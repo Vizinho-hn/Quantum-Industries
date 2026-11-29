@@ -81,8 +81,8 @@ public final class QksRuntimeVerification {
     private static final BlockPos SPLIT = pos(0, 112), JAM = pos(0, 128);
     private static ServerLevel level;
     private static FakePlayer player;
-    private static boolean active, reading, reversed, crossedZero;
-    private static int ticks, checks, removalTick, coastProgress, coastOutput, coastEnergy;
+    private static boolean awaitingChunks, active, reading, reversed, crossedZero;
+    private static int ticks, checks, chunkWaitTicks, removalTick, coastProgress, coastOutput, coastEnergy;
     private static double firstSpeed, bareStartup, flyStartup, previousReverse, coastSpeed, savedReadAngle;
     private static final Properties SAVED = new Properties();
     private record Feed(BlockPos wheel, Direction facing, int mode) {}
@@ -104,11 +104,10 @@ public final class QksRuntimeVerification {
             for (int z = 0; z <= 10; z++) for (int x = 0; x <= 17; x++) level.setChunkForced(x, z, true);
             if (reading) {
                 readSaved();
+                active = true;
             } else {
-                verifyMining();
-                build();
+                awaitingChunks = true;
             }
-            active = true;
         } catch (Throwable error) { finish(error); }
     }
     private static void verifyMining() {
@@ -863,6 +862,26 @@ public final class QksRuntimeVerification {
 
     @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
     public static void tick(ServerTickEvent.Post event) throws Exception {
+        if (awaitingChunks) {
+            for (int z = 0; z <= 10; z++) {
+                for (int x = 0; x <= 17; x++) {
+                    if (!level.isPositionTickingWithEntitiesLoaded(
+                            net.minecraft.world.level.ChunkPos.pack(new BlockPos((x << 4) + 8, 100, (z << 4) + 8)))) {
+                        if (++chunkWaitTicks > 600) {
+                            finish(new AssertionError("QKS fixture chunks did not become ready for entity ticks"));
+                        }
+                        return;
+                    }
+                }
+            }
+            awaitingChunks = false;
+            try {
+                verifyMining();
+                build();
+                active = true;
+            } catch (Throwable error) { finish(error); }
+            return;
+        }
         if (!active) return;
         try {
             check(++ticks <= MAX_TICKS, "runtime deadline");
@@ -1143,6 +1162,7 @@ public final class QksRuntimeVerification {
         finish(null);
     }
     private static void finish(Throwable error) throws Exception {
+        awaitingChunks = false;
         active = false;
         try {
             Files.writeString(ROOT.resolve("result.txt"), error == null
