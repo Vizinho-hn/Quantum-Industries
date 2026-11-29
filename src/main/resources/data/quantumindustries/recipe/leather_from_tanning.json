@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:rotten_flesh",
+    "minecraft:rotten_flesh",
+    "minecraft:rotten_flesh",
+    "minecraft:rotten_flesh",
+    "quantumindustries:graphite_dust",
+    "minecraft:water_bucket"
+  ],
+  "result": {
+    "id": "minecraft:leather",
+    "count": 2
+  }
+}

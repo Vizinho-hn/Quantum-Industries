@@ -1,5 +1,7 @@
 import base64
+import itertools
 import json
+import math
 import struct
 import unittest
 from pathlib import Path
@@ -41,10 +43,45 @@ class MechanicalResourcesTest(unittest.TestCase):
             self.assertEqual(len(bb['elements']), len(boxes))
             embedded = base64.b64decode(bb['textures'][0]['source'].split(',', 1)[1])
             texture_name, size = ('mechanical_shaft_a', 32) if 'shaft' in name else ('mechanical_workshop', 128)
+            if name == "mechanical_sawmill":
+                texture_name = name
             if name == "primitive_water_wheel":
                 texture_name = "water_wheel_d"
             self.assertEqual(embedded, (ASSETS / f'textures/block/{texture_name}.png').read_bytes())
             self.assertEqual(struct.unpack('>II', embedded[16:24]), (size, size))
+    def test_sawmill_belt_deck_and_coaxial_ports(self):
+        boxes = json.loads((ASSETS / 'mechanical/parts.json').read_text())['mechanical_sawmill']
+        ports = [box for box in boxes if '4x4 coupling' in box['name']]
+        self.assertEqual(len(ports), 2)
+        self.assertEqual([ports[0]['from'][0], ports[1]['to'][0]], [0, 16])
+        for port in ports:
+            self.assertEqual(port['group'], 'rotor')
+            self.assertEqual(port['from'][1:], [6, 6])
+            self.assertEqual(port['to'][1:], [10, 10])
+        self.assertEqual(sum('set tooth' in box['name'] for box in boxes), 16)
+        for edge in (0, 16):
+            rollers = [box for box in boxes if box['group'] == 'carriage'
+                       and edge in (box['from'][2], box['to'][2])]
+            self.assertEqual(len(rollers), 2)
+            self.assertTrue(all(box['to'][1] == 12 for box in rollers))
+        geo = json.loads((ASSETS / 'geckolib/models/block/mechanical_sawmill.geo.json').read_text())
+        bones = {bone['name']: bone for bone in geo['minecraft:geometry'][0]['bones']}
+        self.assertEqual(bones['rotor']['pivot'], [0, 8, 0])
+        self.assertEqual(bones['crank']['parent'], 'rotor')
+        for part in boxes:
+            for x, y, z in itertools.product(*zip(part['from'], part['to'])):
+                rotation = part.get('rotation')
+                if rotation:
+                    px, py, pz = rotation['origin']
+                    angle = math.radians(rotation['angle'])
+                    c, s = math.cos(angle), math.sin(angle)
+                    if rotation['axis'] == 'x':
+                        y, z = py + (y - py) * c - (z - pz) * s, pz + (y - py) * s + (z - pz) * c
+                    else:
+                        x, y = px + (x - px) * c - (y - py) * s, py + (x - px) * s + (y - py) * c
+                self.assertTrue(all(-.0001 <= coordinate <= 16.0001 for coordinate in (x, y, z)), part['name'])
+                if part['group'] in ('rotor', 'crank'):
+                    self.assertLessEqual(math.hypot(y - 8, z - 8), 8, part['name'])
 
     def test_orientations_loot_and_item_definitions(self):
         for name in NAMES:

@@ -22,6 +22,20 @@ public final class FormingMaterials {
         return null;
     }
 
+    public static ItemStack manualResult(ItemStack stack) {
+        Metal metal = find(stack);
+        if (metal != null) return new ItemStack(metal.sheet().get());
+        if (stack.is(ModItems.WOOD_PULP.get())) return new ItemStack(Items.PAPER);
+        return ItemStack.EMPTY;
+    }
+
+    public static ItemStack pressResult(ItemStack stack) {
+        Metal metal = find(stack);
+        if (metal != null) return new ItemStack(metal.sheet().get());
+        if (stack.is(ModItems.WOOD_PULP.get())) return new ItemStack(Items.PAPER, 2);
+        return ItemStack.EMPTY;
+    }
+
     private static final class Metals {
         private static final List<Metal> ALL = List.of(
                 new Metal("iron", () -> Items.IRON_INGOT, ModItems.IRON_SHEET),

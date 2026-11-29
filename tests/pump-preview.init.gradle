@@ -1,0 +1,10 @@
+allprojects {
+    afterEvaluate {
+        sourceSets.main.java.srcDir('tests/pump-preview')
+        neoForge.runs.client {
+            gameDirectory = file('build/pump-preview')
+            systemProperty 'quantumindustries.pumpPreview', 'true'
+            programArguments.addAll '--quickPlaySingleplayer', 'PumpQA', '--width', '1280', '--height', '800'
+        }
+    }
+}

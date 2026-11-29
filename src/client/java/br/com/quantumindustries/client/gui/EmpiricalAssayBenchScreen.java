@@ -53,7 +53,7 @@ public final class EmpiricalAssayBenchScreen extends AbstractContainerScreen<Emp
         if(menu.running())return tr("running_live");
         if(menu.reservedMaterial()==null&&AssayCatalog.material(menu.getSlot(0).getItem())==null)return tr("no_sample");
         if(menu.knows(menu.reservedMaterial()!=null?menu.reservedMaterial():AssayCatalog.material(menu.getSlot(0).getItem()),menu.selectedMethod()))return tr("already_known");
-        if(menu.missingTools()!=0)return tr("required."+menu.selectedMethod().id());
+        if(menu.missingTools()!=0)return menu.missingTools()==8?tr("unlit"):tr("required."+menu.selectedMethod().id());
         return tr("ready");
     }
     @Override public void extractContents(GuiGraphicsExtractor g,int mouseX,int mouseY,float partial){
@@ -69,13 +69,14 @@ public final class EmpiricalAssayBenchScreen extends AbstractContainerScreen<Emp
         var actualSample=new net.minecraft.client.renderer.item.ItemStackRenderState();
         minecraft.getItemModelResolver().updateForTopItem(actualSample,menu.experimentSample(),net.minecraft.world.item.ItemDisplayContext.FIXED,minecraft.level,null,0);
         // Actual 3D geometry; only the viewing camera changes between this and the world.
-        g.submitPictureInPictureRenderState(new AssayPictureState(leftPos+86,topPos+49,leftPos+270,topPos+114,menu.selectedMethod()==Method.HEATING||menu.selectedMethod()==Method.REACTION?85f:65f,motion,material,menu.selectedMethod(),menu.bench()==null?0:menu.bench().toolMask(),actualSample));
+        int tools=(menu.bench()==null?0:menu.bench().toolMask())|(menu.lit()?8:0);
+        g.submitPictureInPictureRenderState(new AssayPictureState(leftPos+86,topPos+49,leftPos+270,topPos+114,menu.selectedMethod()==Method.HEATING||menu.selectedMethod()==Method.REACTION?85f:65f,motion,material,menu.selectedMethod(),tools,actualSample));
         small(g,Component.translatable(menu.selectedMethod().translationKey()),90,41,168,LIGHT);
         rect(g,89,125,178,3,0xFF353E3E);
-        if(menu.running())rect(g,89,125,(int)(178*Math.min(1,ticks/200)),3,0xFFAEC6AD);
+        if(menu.running())rect(g,89,125,(int)(178*Math.min(1,ticks/AssayCatalog.TEST_TICKS)),3,0xFFAEC6AD);
         if(menu.running()){
             small(g,tr("phase."+motion.phase()),90,116,85,LIGHT);
-            small(g,tr("remaining",Math.max(0,(200-menu.progressTicks()+19)/20)),184,116,82,LIGHT);
+            small(g,tr("remaining",Math.max(0,(AssayCatalog.TEST_TICKS-menu.progressTicks()+19)/20)),184,116,82,LIGHT);
         }
         for(var method:Method.values())if(menu.selectedMethod()==method)rect(g,84+method.ordinal()*48,150,45,1,0xFFD9E5D0);
         small(g,tr("notebook"),291,43,78,INK);

@@ -1,6 +1,8 @@
 allprojects {
     afterEvaluate {
         sourceSets.main.java.srcDir('tests/runtime')
+        sourceSets.main.java.srcDir('tests')
+        sourceSets.main.java.exclude('connections-runtime/**', 'machine-screen-preview/**')
         neoForge.runs.client {
             gameDirectory = file('build/assay-preview')
             systemProperty 'quantumindustries.previewAssay', 'true'

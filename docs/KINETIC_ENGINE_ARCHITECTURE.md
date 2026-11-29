@@ -51,6 +51,7 @@ Ideal gears obey `omega2 / omega1 = -teeth1 / teeth2`; torque and inertia must b
 ## 4. Compatibility and progression
 
 - Preserve UM, IDs, recipes, saves, per-player research, chunk boundaries and dynamo FE accounting.
+- Finite storage sources declare their local work budget through `availableDriveWork()` and debit positive work through `spendDriveWork(double)`. The solver caps local torque before integration using the maximum possible angular travel in that step, then debits the torque times the actual signed travel. The winch charges only from `claimLoadWork`. Its saved height defines the QKS reserve, while the displayed `mgh` value is a separate physical estimate.
 - Retain the legacy topology API during migration; the QKS manager owns runtime motion. `MechanicalNetwork.invalidate` also invalidates QKS topology (`main/java/br/com/quantumindustries/mechanical/MechanicalNetwork.java:86`).
 - A rotating machine is not necessarily powered. Torque/friction helpers describe dynamics; callers must apply stop/overload checks before delivering work. The sawmill checks both power and speed (`main/java/br/com/quantumindustries/block/entity/MechanicalSawmillBlockEntity.java:93`).
 - Keep the existing one-block wheel and original assets. PR 2 adds larger wheels with dedicated geometry, collision, water sampling and inertia.

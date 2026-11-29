@@ -17,23 +17,23 @@ public final class AssayClientPreview {
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
         if(!Boolean.getBoolean("quantumindustries.previewAssay"))return;var mc=Minecraft.getInstance();
         if(!started){if(!(mc.screen instanceof EmpiricalAssayBenchScreen))return;started=true;}
-        ticks++;int cycle=(ticks-1)/250,step=(ticks-1)%250+1;
+        ticks++;int cycle=(ticks-1)/160,step=(ticks-1)%160+1;
         if(cycle==0&&step==5)capture(mc,"v3-empty-tools.png");
         if(cycle==0&&step==8)AssayPreviewSetup.installTools=true;
         if(cycle<4){
             if(step==10&&mc.screen instanceof EmpiricalAssayBenchScreen s)click(s,106+cycle*48,140);
             if(step==20&&mc.screen instanceof EmpiricalAssayBenchScreen s)click(s,324,168);
-            if(step==90){
+            if(step==65){
                 var b=mc.level.getBlockEntity(new net.minecraft.core.BlockPos(0,100,0));
                 if(b==null||mc.getBlockEntityRenderDispatcher().getRenderer(b).getClass()!=br.com.quantumindustries.client.renderer.EmpiricalAssayRenderer.class)
                     throw new AssertionError("The live apparatus renderer must be registered exactly once");
                 capture(mc,"v2-"+cycle+"-hud.png");
             }
-            if(step==100&&mc.player!=null){mc.player.closeContainer();mc.options.hideGui=true;}
-            if(step==135)capture(mc,"v2-"+cycle+"-world.png");
-            if(step==230){AssayPreviewSetup.photoStage=cycle+1;mc.options.hideGui=false;}
+            if(step==75&&mc.player!=null){mc.player.closeContainer();mc.options.hideGui=true;}
+            if(step==85)capture(mc,"v2-"+cycle+"-world.png");
+            if(step==145){AssayPreviewSetup.photoStage=cycle+1;mc.options.hideGui=false;}
         }
-        if(ticks==1020)capture(mc,"v2-complete.png");
-        if(ticks==1050)mc.stop();
+        if(ticks==660)capture(mc,"v2-complete.png");
+        if(ticks==680)mc.stop();
     }
 }

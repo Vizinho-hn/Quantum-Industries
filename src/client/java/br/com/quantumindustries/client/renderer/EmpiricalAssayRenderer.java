@@ -33,10 +33,14 @@ public class EmpiricalAssayRenderer implements BlockEntityRenderer<EmpiricalAssa
         pose.pushPose();pose.translate(.5,0,.5);pose.mulPose(Axis.YP.rotationDegrees(state.rotation));pose.translate(-.5,0,-.5);
         collector.submitCustomGeometry(pose,RenderTypes.entityCutout(AssayApparatus.TEXTURE),(p,v)->{
             PoseStack stack=new PoseStack();stack.last().pose().set(p.pose());stack.last().normal().set(p.normal());
-            AssayApparatus.draw(stack,v,state.motion,state.material,false,state.lightCoords,state.tools);
+            AssayApparatus.drawOpaque(stack,v,state.motion,state.material,false,state.lightCoords,state.tools);
         });
         AssaySample.submit(pose,collector,state.sample,state.motion,state.material,state.lightCoords);
-        AssayVfx.submit(pose,collector,state.motion,state.material);
+        collector.submitCustomGeometry(pose,RenderTypes.entityTranslucent(AssayApparatus.TEXTURE),(p,v)->{
+            PoseStack stack=new PoseStack();stack.last().pose().set(p.pose());stack.last().normal().set(p.normal());
+            AssayApparatus.drawTranslucent(stack,v,state.motion,state.material,false,state.lightCoords,state.tools);
+        });
+        AssayVfx.submit(pose,collector,state.motion,state.material,state.tools);
         pose.popPose();
     }
     @Override public net.minecraft.world.phys.AABB getRenderBoundingBox(EmpiricalAssayBenchBlockEntity entity){

@@ -11,20 +11,28 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
+import net.minecraft.world.item.crafting.display.RecipeDisplay;
+import net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -47,7 +55,7 @@ public final class FoundationRecipe extends ShapedRecipe {
     private record Pattern(String study, DeferredItem<?> output, int count, int width, ItemLike... cells) {
         String id() { return output.getId().getPath(); }
         List<String> requirements() {
-            if (id().equals("steam_boiler") || id().equals("steam_engine")) return List.of(study, "thermal_annealing");
+            if (id().equals("steam_boiler") || id().equals("steam_engine") || id().equals("refractory_pipe") || id().equals("closed_refractory_pipe")) return List.of(study, "thermal_annealing");
             return (id().equals("mechanical_sawmill") || id().equals("compact_gearbox") || id().equals("mechanical_conveyor")) ? List.of(study, "metal_sheets") : List.of(study);
         }
 
@@ -64,6 +72,8 @@ public final class FoundationRecipe extends ShapedRecipe {
         private boolean matchesItem(ItemStack stack, net.minecraft.world.item.Item expected) {
             if (expected == Items.OAK_PLANKS || expected == Items.DARK_OAK_PLANKS) return stack.is(ItemTags.PLANKS);
             if (expected == Items.OAK_LOG) return stack.is(ItemTags.LOGS);
+            if (expected == Items.COBBLESTONE) return stack.is(ItemTags.STONE_CRAFTING_MATERIALS);
+            if (expected == Items.COAL) return stack.is(ItemTags.COALS);
             if (id().equals("configuration_wrench") && expected == Items.IRON_INGOT
                     && (stack.is(ModItems.ALLOY_SHEETS.get("steel").get())
                         || stack.is(ModItems.INGOTS.get("titanium").get()))) return true;
@@ -75,9 +85,56 @@ public final class FoundationRecipe extends ShapedRecipe {
             return stack.is(expected);
         }
 
+        private static final Item[] VANILLA_PLANKS = {
+                Items.OAK_PLANKS, Items.SPRUCE_PLANKS, Items.BIRCH_PLANKS, Items.JUNGLE_PLANKS,
+                Items.ACACIA_PLANKS, Items.DARK_OAK_PLANKS, Items.MANGROVE_PLANKS, Items.CHERRY_PLANKS,
+                Items.PALE_OAK_PLANKS, Items.BAMBOO_PLANKS, Items.CRIMSON_PLANKS, Items.WARPED_PLANKS
+        };
+        private static final Item[] VANILLA_LOGS = {
+                Items.OAK_LOG, Items.SPRUCE_LOG, Items.BIRCH_LOG, Items.JUNGLE_LOG,
+                Items.ACACIA_LOG, Items.DARK_OAK_LOG, Items.MANGROVE_LOG, Items.CHERRY_LOG,
+                Items.PALE_OAK_LOG, Items.CRIMSON_STEM, Items.WARPED_STEM,
+                Items.STRIPPED_OAK_LOG, Items.STRIPPED_SPRUCE_LOG, Items.STRIPPED_BIRCH_LOG, Items.STRIPPED_JUNGLE_LOG,
+                Items.STRIPPED_ACACIA_LOG, Items.STRIPPED_DARK_OAK_LOG, Items.STRIPPED_MANGROVE_LOG,
+                Items.STRIPPED_CHERRY_LOG, Items.STRIPPED_PALE_OAK_LOG, Items.STRIPPED_CRIMSON_STEM, Items.STRIPPED_WARPED_STEM,
+                Items.OAK_WOOD, Items.SPRUCE_WOOD, Items.BIRCH_WOOD, Items.JUNGLE_WOOD,
+                Items.ACACIA_WOOD, Items.DARK_OAK_WOOD, Items.MANGROVE_WOOD, Items.CHERRY_WOOD,
+                Items.PALE_OAK_WOOD, Items.CRIMSON_HYPHAE, Items.WARPED_HYPHAE,
+                Items.STRIPPED_OAK_WOOD, Items.STRIPPED_SPRUCE_WOOD, Items.STRIPPED_BIRCH_WOOD, Items.STRIPPED_JUNGLE_WOOD,
+                Items.STRIPPED_ACACIA_WOOD, Items.STRIPPED_DARK_OAK_WOOD, Items.STRIPPED_MANGROVE_WOOD,
+                Items.STRIPPED_CHERRY_WOOD, Items.STRIPPED_PALE_OAK_WOOD, Items.STRIPPED_CRIMSON_HYPHAE, Items.STRIPPED_WARPED_HYPHAE
+        };
+
+        private static final Item[] VANILLA_STONES = {
+                Items.COBBLESTONE, Items.COBBLED_DEEPSLATE, Items.BLACKSTONE
+        };
+        private static final Item[] VANILLA_COALS = {
+                Items.COAL, Items.CHARCOAL
+        };
+
+        private static Ingredient tagIngredient(TagKey<Item> tag, Item[] fallbacks) {
+            return BuiltInRegistries.ITEM.get(tag)
+                    .filter(set -> set.size() > 0)
+                    .<HolderSet<Item>>map(set -> set)
+                    .map(Ingredient::of)
+                    .orElseGet(() -> Ingredient.of(fallbacks));
+        }
+
+        private static Ingredient ingredientFor(ItemLike item) {
+            Item raw = item.asItem();
+            if (raw == Items.OAK_PLANKS || raw == Items.DARK_OAK_PLANKS) return tagIngredient(ItemTags.PLANKS, VANILLA_PLANKS);
+            if (raw == Items.OAK_LOG) return tagIngredient(ItemTags.LOGS, VANILLA_LOGS);
+            if (raw == Items.COBBLESTONE) return tagIngredient(ItemTags.STONE_CRAFTING_MATERIALS, VANILLA_STONES);
+            if (raw == Items.COAL) return tagIngredient(ItemTags.COALS, VANILLA_COALS);
+            return Ingredient.of(item);
+        }
+
+        List<Optional<Ingredient>> ingredients() {
+            return Arrays.stream(cells).map(item -> Optional.ofNullable(item).map(Pattern::ingredientFor)).toList();
+        }
+
         ShapedRecipePattern shape() {
-            return new ShapedRecipePattern(width, cells.length / width, Arrays.stream(cells)
-                    .map(item -> Optional.ofNullable(item).map(Ingredient::of)).toList(), Optional.empty());
+            return new ShapedRecipePattern(width, cells.length / width, ingredients(), Optional.empty());
         }
 
         Preview preview() {
@@ -185,13 +242,17 @@ public final class FoundationRecipe extends ShapedRecipe {
                 sheet, ModItems.PRIMITIVE_MECHANICAL_CORE.get(), sheet,
                 insulated, shaft, insulated),
             new Pattern("electromagnetic_induction", ModItems.COPPER_BUSBAR, 4, 3,
-                wire, wire, wire),
+                ModItems.COPPER_SHEET.get(), ModItems.COPPER_SHEET.get(), ModItems.COPPER_SHEET.get()),
             new Pattern("galvanic_storage", ModItems.INSULATED_CONDUIT, 2, 3,
                 insulated, ModItems.COPPER_BUSBAR.get(), insulated),
             new Pattern("fluid_hydrostatics", ModItems.FLUID_PIPE, 4, 3,
                 ModItems.COPPER_SHEET.get(), Items.LEATHER, ModItems.COPPER_SHEET.get()),
             new Pattern("fluid_hydrostatics", ModItems.GLASS_PIPE, 4, 3,
                 Items.GLASS, ModItems.COPPER_WIRE.get(), Items.GLASS),
+            new Pattern("fluid_hydrostatics", ModItems.REFRACTORY_PIPE, 1, 3,
+                ModItems.REFRACTORY_BRICK.get(), ModItems.GLASS_PIPE.get(), ModItems.REFRACTORY_BRICK.get()),
+            new Pattern("fluid_hydrostatics", ModItems.CLOSED_REFRACTORY_PIPE, 1, 3,
+                ModItems.REFRACTORY_BRICK.get(), ModItems.FLUID_PIPE.get(), ModItems.REFRACTORY_BRICK.get()),
             new Pattern("fluid_hydrostatics", ModItems.SETTLING_VAT, 1, 3,
                 Items.GLASS, Items.GLASS, Items.GLASS,
                 ModItems.IRON_SHEET.get(), Items.BUCKET, ModItems.IRON_SHEET.get(),
@@ -355,6 +416,23 @@ public final class FoundationRecipe extends ShapedRecipe {
     public boolean unlocked(Player player) {
         return craft.requirements().stream().allMatch(key -> ResearchCraftingAccess.knows(player, key))
                 && (!craft.study().equals("copper_wire") || ResearchCraftingAccess.knows(player, "conductivity"));
+    }
+
+    @Override public List<Optional<Ingredient>> getIngredients() {
+        return craft.ingredients();
+    }
+
+    @Override protected PlacementInfo createPlacementInfo() {
+        return PlacementInfo.createFromOptionals(craft.ingredients());
+    }
+
+    @Override public List<RecipeDisplay> display() {
+        return List.of(new ShapedCraftingRecipeDisplay(
+                getWidth(),
+                getHeight(),
+                craft.ingredients().stream().map(Ingredient::optionalIngredientToDisplay).toList(),
+                new SlotDisplay.ItemStackSlotDisplay(new ItemStackTemplate(craft.output().get(), craft.count())),
+                new SlotDisplay.ItemSlotDisplay(Items.CRAFTING_TABLE)));
     }
 
     @Override public boolean matches(CraftingInput grid, Level level) {

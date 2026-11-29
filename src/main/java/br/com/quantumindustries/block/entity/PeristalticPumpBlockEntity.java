@@ -2,6 +2,9 @@ package br.com.quantumindustries.block.entity;
 
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.fluid.FluidTransfer;
+import br.com.quantumindustries.fluid.PumpSuction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -22,11 +25,12 @@ import net.neoforged.neoforge.transfer.fluid.FluidStacksResourceHandler;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
-/** Rear inlet with bottom suction fallback; one transfer of up to 50 mB per operation. */
+/** Fixed rear inlet and front discharge; one transfer of up to 50 mB per operation. */
 public final class PeristalticPumpBlockEntity extends BlockEntity implements EnergyInspectable {
     private static final int CAPACITY=240,FE_PER_TICK=2,MAX_RATE=50;
     private final SimpleEnergyHandler battery=new SimpleEnergyHandler(CAPACITY,32,FE_PER_TICK);
-    private static final int INLET_CAPACITY = 250;
+    private static final int INLET_CAPACITY = 1000;
+    private static final int PRIME_TICKS = 40;
     private final FluidStacksResourceHandler inletBuffer = new FluidStacksResourceHandler(1, INLET_CAPACITY) {
         @Override
         protected void onContentsChanged(int slot, net.neoforged.neoforge.fluids.FluidStack stack) {
@@ -35,6 +39,13 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
     };
     private long lastManual=-10;
     private int lastFlow;
+    private BlockPos drainedSource;
+    private long primeUntil;
+    private boolean lostPrime;
+    public enum Status { IDLE, RUNNING, AIR, PRIMING, HEAT, BYPASS, INCOMPLETE, MIXED, BLOCKED }
+    private Status status = Status.IDLE;
+    public Status status() { return status; }
+    public int lastFlow() { return lastFlow; }
     private final br.com.quantumindustries.energy.MachineEnergyPort energyPort =
         new br.com.quantumindustries.energy.MachineEnergyPort(this, battery, () -> true, () -> false, null, this::changed);
 
@@ -44,7 +55,14 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
     @Override public int energy(){return (int)battery.getAmountAsLong();}
     @Override public int capacity(){return CAPACITY;}
     @Override public Component inspectTitle(){return Component.translatable("block.quantumindustries.peristaltic_pump");}
-    @Override public Component inspectDetail(){return Component.translatable("message.quantumindustries.pump.status",lastFlow,energy());}
+    @Override public Component inspectDetail() {
+        return Component.translatable("message.quantumindustries.pump.status", lastFlow, energy())
+                .append(" | ").append(Component.translatable(statusKey()));
+    }
+
+    private String statusKey() {
+        return "message.quantumindustries.pump." + status.name().toLowerCase(java.util.Locale.ROOT);
+    }
     @Override public int receiveEnergy(int offered){
         if(!(level instanceof ServerLevel)||offered<=0)return 0;
         int got;
@@ -52,7 +70,7 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
         if(got>0)changed();return got;
     }
     private boolean isInlet(Direction side) {
-        return side == Direction.DOWN || side == getBlockState()
+        return side == getBlockState()
                 .getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite();
     }
 
@@ -66,7 +84,7 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
                 return inletBuffer.getCapacityAsLong(slot, fluid);
             }
             @Override public boolean isValid(int slot, FluidResource fluid) {
-                return isInlet(side) && inletBuffer.isValid(slot, fluid);
+                return isInlet(side) && !FluidTransfer.isLava(fluid) && inletBuffer.isValid(slot, fluid);
             }
             @Override public int insert(int slot, FluidResource fluid, int amount, TransactionContext transaction) {
                 return level instanceof ServerLevel && !isRemoved() && isValid(slot, fluid)
@@ -78,47 +96,126 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
         };
     }
 
-    /** One transfer operation is atomic for both fluid endpoints. */
-    public boolean pump(boolean powered){
-        if(!(level instanceof ServerLevel server)||(powered&&energy()<FE_PER_TICK))return false;
-        long time=server.getGameTime();
-        if(!powered&&time-lastManual<10)return false;
-        Direction output=getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
-        BlockPos outputPos=worldPosition.relative(output);
-        var target=FluidTransfer.handler(server,outputPos,output.getOpposite());
-        int moved=0;
-        // Keep existing installations deterministic: rear input has priority.
-        // Bottom suction is a fallback, not a second transfer or a second charge.
-        if(target!=null){
-            moved = FluidTransfer.move(inletBuffer, target, MAX_RATE);
-            for(Direction inlet:new Direction[]{output.getOpposite(),Direction.DOWN}){
-                if (moved > 0) break;
-                BlockPos inputPos=worldPosition.relative(inlet);
-                var source=FluidTransfer.handler(server,inputPos,inlet.getOpposite());
-                moved=source==null?FluidTransfer.drawRenewableWater(server,inputPos,target,MAX_RATE)
-                        :FluidTransfer.move(source,target,MAX_RATE);
+    /** World suction is independent of gravity in the passive pipe tanks. */
+    public boolean pump(boolean powered) {
+        if (!(level instanceof ServerLevel server) || powered && energy() < FE_PER_TICK) return false;
+        long time = server.getGameTime();
+        if (!powered && time - lastManual < 10) return false;
+        Direction output = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
+        BlockPos outlet = worldPosition.relative(output);
+        BlockPos inlet = worldPosition.relative(output.getOpposite());
+        if (inletBuffer.getAmountAsInt(0) == 0) drainedSource = null;
+        var line = PumpSuction.inspect(server, inlet, output, outlet, drainedSource);
+        if (line.fault() != PumpSuction.Fault.NONE) {
+            if (line.fault() == PumpSuction.Fault.AIR || line.fault() == PumpSuction.Fault.BYPASS) {
+                lostPrime = true;
+                primeUntil = 0;
+                var leak = line.faultPosition();
+                if (time % 8 == 0) server.sendParticles(ParticleTypes.CLOUD, leak.getX() + .5,
+                        leak.getY() + .5, leak.getZ() + .5, 2, .1, .1, .1, .01);
+            }
+            return report(Status.valueOf(line.fault().name()), 0);
+        }
+        var target = FluidTransfer.handler(server, outlet, output.getOpposite());
+        if (target == null) return report(Status.BLOCKED, 0);
+
+        FluidResource stored = inletBuffer.getResource(0);
+        boolean lava = FluidTransfer.isLava(stored)
+                || line.source() != null && FluidTransfer.isLava(line.source().fluid());
+        if (lava && (!line.refractory()
+                || !(server.getBlockEntity(outlet) instanceof FluidPipeBlockEntity pipe) || !pipe.refractory())) {
+            return report(Status.HEAT, 0);
+        }
+        if (lostPrime) {
+            if (primeUntil == 0) primeUntil = time + PRIME_TICKS;
+            if (time < primeUntil) return report(Status.PRIMING, 0);
+            lostPrime = false;
+            primeUntil = 0;
+        }
+
+        int moved = FluidTransfer.move(inletBuffer, target, MAX_RATE);
+        if (moved == 0 && line.source() != null && inletBuffer.getAmountAsInt(0) == 0) {
+            var source = line.source();
+            if (source.renewable(server)) {
+                moved = FluidTransfer.drawRenewableWater(server, source.position(), target, MAX_RATE);
+            } else if (captureSource(server, source, target)) {
+                moved = FluidTransfer.move(inletBuffer, target, MAX_RATE);
             }
         }
-        if(moved<=0){if(lastFlow!=0){lastFlow=0;changed();}return false;}
-        if(powered){
-            try(var tx=Transaction.openRoot()){battery.extract(FE_PER_TICK,tx);tx.commit();}
-        }else lastManual=time;
-        if(server.getBlockEntity(outputPos) instanceof FluidPipeBlockEntity pipe)pipe.pressurize(20);
-        lastFlow=moved;changed();return true;
+        if (moved == 0 && line.source() == null && !(server.getBlockEntity(inlet) instanceof PeristalticPumpBlockEntity)) {
+            var source = FluidTransfer.handler(server, inlet, output);
+            moved = FluidTransfer.move(new HeatSafeSource(source), target, MAX_RATE);
+        }
+        if (moved == 0) return report(Status.BLOCKED, 0);
+
+        if (powered) {
+            try (var tx = Transaction.openRoot()) {
+                battery.extract(FE_PER_TICK, tx);
+                tx.commit();
+            }
+        } else lastManual = time;
+        if (server.getBlockEntity(outlet) instanceof FluidPipeBlockEntity pipe) pipe.pressurize(20);
+        setChanged();
+        return report(Status.RUNNING, moved);
     }
-    public void tick(){if(level instanceof ServerLevel && energy()>=FE_PER_TICK)pump(true);else if(lastFlow!=0){lastFlow=0;changed();}}
+
+    private boolean captureSource(ServerLevel server, PumpSuction.Source source, ResourceHandler<FluidResource> target) {
+        // Simulate acceptance before consuming a finite world source, then store the
+        // full bucket so subsequent ticks can discharge it at the normal rate.
+        try (var tx = Transaction.openRoot()) {
+            if (target.insert(source.fluid(), MAX_RATE, tx) == 0) return false;
+        }
+        try (var tx = Transaction.openRoot()) {
+            if (inletBuffer.insert(source.fluid(), INLET_CAPACITY, tx) != INLET_CAPACITY) return false;
+            if (!server.setBlock(source.position(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL)) return false;
+            drainedSource = source.position();
+            tx.commit();
+            return true;
+        }
+    }
+
+    private boolean report(Status next, int flow) {
+        if (status != next || lastFlow != flow) {
+            status = next;
+            lastFlow = flow;
+            changed();
+        }
+        return flow > 0;
+    }
+
+    private record HeatSafeSource(ResourceHandler<FluidResource> source) implements ResourceHandler<FluidResource> {
+        @Override public int size() { return source == null ? 0 : source.size(); }
+        @Override public FluidResource getResource(int slot) { return source.getResource(slot); }
+        @Override public long getAmountAsLong(int slot) { return source.getAmountAsLong(slot); }
+        @Override public long getCapacityAsLong(int slot, FluidResource fluid) { return 0; }
+        @Override public boolean isValid(int slot, FluidResource fluid) { return false; }
+        @Override public int insert(int slot, FluidResource fluid, int amount, TransactionContext tx) { return 0; }
+        @Override public int extract(int slot, FluidResource fluid, int amount, TransactionContext tx) {
+            return FluidTransfer.isLava(fluid) ? 0 : source.extract(slot, fluid, amount, tx);
+        }
+    }
+
+    public void tick() {
+        if (!(level instanceof ServerLevel)) return;
+        if (energy() >= FE_PER_TICK) pump(true);
+        else if (lastFlow != 0) report(Status.IDLE, 0);
+    }
     private void changed(){setChanged();if(level!=null)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),Block.UPDATE_CLIENTS);}
     @Override protected void saveAdditional(ValueOutput out){
         super.saveAdditional(out);out.putInt("stored_fe",energy());out.putLong("last_manual",lastManual);
         inletBuffer.serialize(out.child("pump_inlet"));
+        if (drainedSource != null) out.store("drained_source", BlockPos.CODEC, drainedSource);
     }
     @Override protected void loadAdditional(ValueInput in){
         super.loadAdditional(in);battery.set(Math.clamp(in.getIntOr("stored_fe",0),0,CAPACITY));
         lastManual=in.getLongOr("last_manual",-10);
         in.child("pump_inlet").ifPresent(inletBuffer::deserialize);
+        drainedSource = in.read("drained_source", BlockPos.CODEC).orElse(null);
+        lastFlow = Math.clamp(in.getIntOr("visual_flow", 0), 0, MAX_RATE);
+        status = Status.values()[Math.clamp(in.getIntOr("visual_status", 0), 0, Status.values().length - 1)];
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider reg){
-        CompoundTag tag=saveCustomOnly(reg);tag.putInt("visual_flow",lastFlow);return tag;
+        CompoundTag tag=saveCustomOnly(reg);tag.putInt("visual_flow",lastFlow);tag.putInt("visual_status",status.ordinal());return tag;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
 }

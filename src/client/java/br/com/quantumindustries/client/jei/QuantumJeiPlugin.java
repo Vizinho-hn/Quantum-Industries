@@ -1,6 +1,8 @@
 package br.com.quantumindustries.client.jei;
 
 import br.com.quantumindustries.client.MechanicalRecipeCache;
+import br.com.quantumindustries.client.QuantumGuidebookScreen;
+import br.com.quantumindustries.client.codex.CodexJeiBridge;
 import br.com.quantumindustries.block.entity.WireDrawingBenchBlockEntity;
 import br.com.quantumindustries.material.AlloyCatalog;
 import br.com.quantumindustries.material.CrushingCatalog;
@@ -12,16 +14,21 @@ import java.util.List;
 import java.util.function.Supplier;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
+import mezz.jei.api.gui.handlers.IGuiContainerHandler;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
+import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
+import mezz.jei.api.runtime.IJeiRuntime;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -45,6 +52,29 @@ public final class QuantumJeiPlugin implements IModPlugin {
     private static IRecipeType<Process> type(String name) { return IRecipeType.create(id(name), Process.class); }
 
     @Override public Identifier getPluginUid() { return id("jei"); }
+
+    @Override public void registerGuiHandlers(IGuiHandlerRegistration registration) {
+        // Hide JEI overlays (ingredient list, bookmarks, and corner buttons) specifically on Quantum Codex.
+        registration.addGuiScreenHandler(QuantumGuidebookScreen.class, screen -> null);
+        registration.addGuiContainerHandler(QuantumGuidebookScreen.class, new IGuiContainerHandler<>() {
+            @Override
+            public List<Rect2i> getGuiExtraAreas(QuantumGuidebookScreen screen) {
+                return List.of(new Rect2i(0, 0, screen.width, screen.height));
+            }
+        });
+    }
+
+    @Override public void onRuntimeAvailable(IJeiRuntime runtime) {
+        CodexJeiBridge.install(stack -> {
+            var focus = runtime.getJeiHelpers().getFocusFactory().createFocus(RecipeIngredientRole.OUTPUT, VanillaTypes.ITEM_STACK, stack);
+            runtime.getRecipesGui().show(focus);
+            return true;
+        });
+    }
+
+    @Override public void onRuntimeUnavailable() {
+        CodexJeiBridge.clear();
+    }
 
     @Override public void registerCategories(IRecipeCategoryRegistration registration) {
         registration.addRecipeCategories(new ThermoelectricCategory(registration.getJeiHelpers().getGuiHelper()));
@@ -74,23 +104,35 @@ public final class QuantumJeiPlugin implements IModPlugin {
                     .map(recipe -> new Process(List.of(alternatives(recipe.inputsA(), recipe.countA()),
                             alternatives(recipe.inputsB(), recipe.countB())), recipe.assemble())).toList());
         }
-        List<Process> crushing = new ArrayList<>(), forming = new ArrayList<>(), drawing = new ArrayList<>();
+        List<Process> crushing = new ArrayList<>(), forming = new ArrayList<>(), press = new ArrayList<>(), drawing = new ArrayList<>();
         List<Process> heating = new ArrayList<>();
+        List<ItemStack> millPlanks = new ArrayList<>();
         for (Item item : BuiltInRegistries.ITEM) {
             ItemStack input = new ItemStack(item);
             add(crushing, input, CrushingCatalog.resultFor(input));
             add(drawing, input, WireDrawingBenchBlockEntity.resultForSheet(input));
-            var metal = FormingMaterials.find(input);
-            if (metal != null) add(forming, input, new ItemStack(metal.sheet().get()));
+            add(forming, input, FormingMaterials.manualResult(input));
+            add(press, input, FormingMaterials.pressResult(input));
+            if (input.is(net.minecraft.tags.ItemTags.PLANKS)) millPlanks.add(input);
             if (HeatTreatment.isHeated(input)) add(heating, HeatTreatment.cooled(input), input);
         }
         registration.addRecipes(type("jaw_crusher"), crushing);
         registration.addRecipes(type("forming_bench"), forming);
-        registration.addRecipes(type("electromechanical_press"), forming);
+        registration.addRecipes(type("electromechanical_press"), press);
         registration.addRecipes(type("wire_drawing_bench"), drawing);
         registration.addRecipes(type("bellows_brazier"), heating);
-        registration.addRecipes(type("manual_grain_mill"), List.of(new Process(
-                List.of(List.of(new ItemStack(Items.WHEAT))), new ItemStack(ModItems.FLOUR.get()))));
+        List<Process> milling = new ArrayList<>();
+        milling.add(new Process(List.of(List.of(new ItemStack(Items.WHEAT))), new ItemStack(ModItems.FLOUR.get())));
+        if (!millPlanks.isEmpty()) {
+            milling.add(new Process(List.of(millPlanks), new ItemStack(ModItems.WOOD_PULP.get())));
+        }
+        milling.add(new Process(List.of(List.of(new ItemStack(Items.BAMBOO))), new ItemStack(ModItems.WOOD_PULP.get())));
+        if (ModItems.CHEMICAL_PRODUCTS.containsKey("graphite")) {
+            milling.add(new Process(
+                    List.of(List.of(new ItemStack(Items.COAL), new ItemStack(Items.CHARCOAL))),
+                    new ItemStack(ModItems.CHEMICAL_PRODUCTS.get("graphite").get())));
+        }
+        registration.addRecipes(type("manual_grain_mill"), milling);
         registration.addRecipes(type("settling_vat"), List.of(
                 settling(Items.LAPIS_LAZULI, ModItems.GALVANIC_ELECTROLYTE.get()),
                 settling(ModItems.CHEMICAL_PRODUCTS.get("sulfur").get(), ModItems.GALVANIC_ELECTROLYTE.get()),

@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** The bench owns physical inputs; the player owns discoveries and reserve. */
 public class EmpiricalAssayBenchMenu extends AbstractContainerMenu {
-    private static final int VIEW=0, RESERVED=1, SELECTED=2, PROGRESS=3, RUNNING=4, MASKS=5;
+    private static final int VIEW=0, RESERVED=1, SELECTED=2, PROGRESS=3, RUNNING=4, BURN=5, MASKS=6;
     private final SimpleContainer inputs;
     private final ContainerData data=new SimpleContainerData(MASKS+AssayCatalog.MATERIAL_COUNT);
     private final ContainerLevelAccess access;
@@ -50,14 +50,14 @@ public class EmpiricalAssayBenchMenu extends AbstractContainerMenu {
         }
         for(int r=0;r<3;r++)for(int col=0;col<9;col++)addSlot(new Slot(inv,col+r*9+9,92+col*18,155+r*18));
         for(int col=0;col<9;col++)addSlot(new Slot(inv,col,92+col*18,213));
-        if(profile!=null){syncProfile();if(profile.reserved()!=null)data.set(VIEW,profile.reserved().ordinal());}
+        if(profile!=null){syncProfile();if(profile.reserved()!=null)data.set(VIEW,profile.reserved().ordinal());if(bench!=null)data.set(BURN,bench.burnTime);}
         addDataSlots(data);
     }
     private static boolean valid(int slot,ItemStack s) {
         return switch(slot){
             case 0 -> AssayCatalog.material(s)!=null;
             case 1 -> s.is(ModItems.MAGNIFYING_GLASS.get());
-            case 2 -> s.is(ModItems.MANUAL_BELLOWS.get())||s.is(ModItems.FLAME_TEST_KIT.get())||s.is(net.minecraft.world.item.Items.FLINT_AND_STEEL);
+            case 2 -> s.is(ModItems.MANUAL_BELLOWS.get());
             case 3 -> s.is(ModItems.ASSAY_FLASK.get());
             default -> false;
         };
@@ -78,7 +78,8 @@ public class EmpiricalAssayBenchMenu extends AbstractContainerMenu {
     }
     public int discoveries(){return Integer.bitCount(data.get(MASKS+viewedMaterial().ordinal()));}
     public int totalDiscoveries(){int total=0;for(var m:Material.values())total+=Integer.bitCount(data.get(MASKS+m.ordinal()));return total;}
-    public int burnTime(){return bench==null?0:bench.burnTime;}
+    public boolean lit(){return (bench!=null?bench.burnTime:data.get(BURN))>0;}
+    public int burnTime(){return bench!=null?bench.burnTime:data.get(BURN);}
     public ItemStack experimentSample(){return bench==null?inputs.getItem(0):bench.sample();}
     public int progressTicks(){return bench!=null?bench.progress:data.get(PROGRESS);}
     public boolean running(){return bench!=null?bench.busy():data.get(RUNNING)!=0;}
@@ -87,7 +88,10 @@ public class EmpiricalAssayBenchMenu extends AbstractContainerMenu {
         if(method==null)return 0;
         int missing=0;
         if(method==Method.INSPECTION&&!valid(1,inputs.getItem(1)))missing|=1;
-        if(method==Method.HEATING&&!valid(2,inputs.getItem(2)))missing|=2;
+        if(method==Method.HEATING){
+            if(!valid(2,inputs.getItem(2)))missing|=2;
+            else if(!lit())missing|=8;
+        }
         if(method==Method.REACTION&&!valid(3,inputs.getItem(3)))missing|=4;
         return missing;
     }
@@ -117,7 +121,7 @@ public class EmpiricalAssayBenchMenu extends AbstractContainerMenu {
         if(profile==null||closed)return;
         syncProfile();
         if(bench!=null){
-            data.set(PROGRESS,bench.progress);data.set(RUNNING,bench.busy()?1:0);
+            data.set(PROGRESS,bench.progress);data.set(RUNNING,bench.busy()?1:0);data.set(BURN,bench.burnTime);
             if(bench.busy())data.set(SELECTED,bench.activeTestStage);
         }
         broadcastChanges();

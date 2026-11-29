@@ -21,14 +21,20 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.fluid.FluidStacksResourceHandler;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 /** 250 mB segment; passive lines only flow level/down, pressure propagates uphill. */
 public final class FluidPipeBlockEntity extends BlockEntity implements FluidInspectable, ConfigurableConduit {
     public static final int CAPACITY=250, MAX_RATE=50;
     private final FluidStacksResourceHandler tank=new FluidStacksResourceHandler(1,CAPACITY) {
+        @Override public boolean isValid(int slot, FluidResource fluid) {
+            return (refractory() || !FluidTransfer.isLava(fluid)) && super.isValid(slot, fluid);
+        }
+        @Override public int insert(int slot, FluidResource fluid, int amount, TransactionContext transaction) {
+            return isValid(slot, fluid) ? super.insert(slot, fluid, amount, transaction) : 0;
+        }
         @Override protected void onContentsChanged(int slot,net.neoforged.neoforge.fluids.FluidStack stack) {
             FluidPipeBlockEntity.this.changed();
         }
@@ -45,6 +51,7 @@ public final class FluidPipeBlockEntity extends BlockEntity implements FluidInsp
                 : Component.translatable(resource.getFluid().getFluidType().getDescriptionId());
     }
     public FluidStacksResourceHandler tank(){return tank;}
+    public boolean refractory() { return ((FluidPipeBlock) getBlockState().getBlock()).refractory(); }
     @Override public void onLoad() {
         super.onLoad();
         if (level instanceof ServerLevel server) {
@@ -69,8 +76,7 @@ public final class FluidPipeBlockEntity extends BlockEntity implements FluidInsp
     @Override public int storedFluid(){return tank.getAmountAsInt(0);}
     @Override public int fluidCapacity(){return CAPACITY;}
     @Override public Component fluidTitle(){
-        return Component.translatable(getBlockState().is(ModBlocks.GLASS_PIPE.get())
-                ?"block.quantumindustries.glass_pipe":"block.quantumindustries.fluid_pipe");
+        return getBlockState().getBlock().getName();
     }
     @Override public Component fluidDetail(){return Component.translatable("message.quantumindustries.fluid.line",lastFlow,pressureTicks);}
     public void tick(){
@@ -88,12 +94,13 @@ public final class FluidPipeBlockEntity extends BlockEntity implements FluidInsp
             if(neighbor instanceof FluidPipeBlockEntity other && connectionMode(dir) == ConnectionMode.AUTO
                     && storedFluid()<=other.storedFluid()+15)continue;
             var target=FluidTransfer.handler(server,next,dir.getOpposite());
+            boolean lava = FluidTransfer.isLava(tank.getResource(0));
             int moved=FluidTransfer.move(tank,target,MAX_RATE);
             if(moved<=0)continue;
             lastFlow=moved;lastFlowTime=server.getGameTime();flowDirection=dir;
             if(neighbor instanceof FluidPipeBlockEntity pipe && pressureTicks>0)pipe.pressurize(20);
-            if(getBlockState().is(ModBlocks.GLASS_PIPE.get())&&server.getGameTime()%6==0)
-                server.sendParticles(tank.getResource(0).is(Fluids.LAVA)?ParticleTypes.LAVA:ParticleTypes.SPLASH,
+            if(((FluidPipeBlock) getBlockState().getBlock()).hasWindow()&&server.getGameTime()%6==0)
+                server.sendParticles(lava ? ParticleTypes.LAVA : ParticleTypes.SPLASH,
                         worldPosition.getX()+0.5,worldPosition.getY()+0.5,
                         worldPosition.getZ()+0.5,1,0.03,0.03,0.03,0.0);
             changed();break;
@@ -107,7 +114,7 @@ public final class FluidPipeBlockEntity extends BlockEntity implements FluidInsp
             BlockPos sourcePos = worldPosition.relative(side);
             if (!server.hasChunkAt(sourcePos) || server.getBlockEntity(sourcePos) instanceof FluidPipeBlockEntity) continue;
             var source = FluidTransfer.handler(server, sourcePos, side.getOpposite());
-            int moved = source==null?FluidTransfer.drawRenewableWater(server,sourcePos,tank,MAX_RATE):FluidTransfer.move(source, tank, MAX_RATE);
+            int moved = FluidTransfer.move(source, tank, MAX_RATE);
             if (moved <= 0) continue;
             lastFlow = moved;
             flowDirection = side.getOpposite();

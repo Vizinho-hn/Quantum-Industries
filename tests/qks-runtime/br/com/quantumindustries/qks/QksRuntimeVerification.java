@@ -65,6 +65,10 @@ public final class QksRuntimeVerification {
     private static final BlockPos COAST = pos(0, 80), DYNAMO_WHEEL = pos(0, 96), DYNAMO = DYNAMO_WHEEL.east(2);
     private static final BlockPos VERTICAL_GEARBOX = pos(80, 128);
     private static final BlockPos GEARBOX = pos(96, 128), CONVEYOR = pos(112, 128);
+    private static final BlockPos[] WINCHES = {pos(208, 24), pos(208, 40), pos(208, 56), pos(208, 72)};
+    private static final double[] WINCH_CHARGE = new double[3];
+    private static final boolean[] WINCH_DROVE = new boolean[3];
+    private static final double[] WINCH_WOUND = new double[3];
     private static double stoppedBeltFraction;
     private static final BlockPos MOTOR=pos(160,80), CONVERSION_GENERATOR=MOTOR.east(2),
             HYDRO_GENERATOR=pos(160,96), BOILER=pos(176,96), STEAM_ENGINE=BOILER.north(),
@@ -202,11 +206,21 @@ public final class QksRuntimeVerification {
         var winch = (GravityWinchBlockEntity) level.getBlockEntity(pos);
         var weight = new ItemStack(brass);
         winch.installMass(GravityWinchBlockEntity.MassTier.LEAD, player, weight);
+        check(!winch.hasRope() && weight.getCount() == 1, "bare winch cannot attach a weight");
+        var rope = new ItemStack(Items.LEAD, 2);
+        winch.installRope(player, rope);
+        winch.installRope(player, rope);
+        check(winch.hasRope() && rope.getCount() == 1, "winch consumes exactly one lead");
+        near(winch.woundRopeFraction(1), 1, "rope starts wound without a load");
+        winch.installMass(GravityWinchBlockEntity.MassTier.LEAD, player, weight);
         check(weight.isEmpty(), "survival winch charges the real brass weight");
         var saved = winch.saveWithoutMetadata(level.registryAccess());
         var reloaded = new GravityWinchBlockEntity(pos, winch.getBlockState());
         reloaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+        check(reloaded.hasRope(), "reloaded winch retains its rope");
         reloaded.removeMass(player);
+        reloaded.removeRope(player);
+        check(player.getInventory().countItem(Items.LEAD) == 1, "removed rope returns exactly one lead");
         check(player.getInventory().countItem(brass) == 1
                 && player.getInventory().countItem(ModItems.LEAD_SHEET.get()) == 0,
                 "reloaded winch refunds brass without transmutation");
@@ -324,10 +338,98 @@ public final class QksRuntimeVerification {
         check(dynamo.configureMechanicalDrive(player), "authorized dynamo accepts mechanical drive");
         check(dynamo.requestedLoad() == ManualDynamoBlockEntity.MECHANICAL_LOAD, "authorized dynamo load");
     }
+    private static GravityWinchBlockEntity winch(int index) {
+        return (GravityWinchBlockEntity) level.getBlockEntity(WINCHES[index]);
+    }
+
+    private static void buildWinches() {
+        var tiers = GravityWinchBlockEntity.MassTier.values();
+        var weights = new ItemStack[]{ItemStack.EMPTY, new ItemStack(Items.STONE),
+                new ItemStack(Items.IRON_BLOCK), new ItemStack(ModItems.LEAD_SHEET.get())};
+        for (int i = 0; i < WINCHES.length; i++) {
+            var pos = WINCHES[i];
+            axial(pos, ModBlocks.GRAVITY_WINCH.get());
+            axial(pos.west(), ModBlocks.MECHANICAL_SHAFT_BLOCK.get());
+            axial(pos.east(), ModBlocks.MECHANICAL_SHAFT_BLOCK.get());
+            wheel(pos.west(2), ModBlocks.PRIMITIVE_WATER_WHEEL.get(), Direction.EAST);
+            feed(pos.west(2), Direction.EAST, 1);
+            if (i > 0) {
+                winch(i).installRope(player, new ItemStack(Items.LEAD));
+                winch(i).installMass(tiers[i], player, weights[i]);
+                check(weights[i].isEmpty(), "winch consumes one installed " + tiers[i]);
+                near(winch(i).woundRopeFraction(1), 0, "rope fully pays out in an open 32-block shaft");
+            }
+            check(winch(i).massTier() == tiers[i], "winch accepts " + tiers[i]);
+            check(winch(i).mechanicalNeighbors(level, pos).containsAll(List.of(pos.east(), pos.west()))
+                    && !winch(i).connectsMechanical(Direction.NORTH)
+                    && !winch(i).connectsMechanical(Direction.UP), "winch connects only to its axle");
+        }
+    }
+
+    private static void verifyWinches() {
+        if (ticks == 60) {
+            near(winch(0).potentialEnergyJoules(), 0, "empty winch cannot charge");
+            check(winch(0).sourceCapacity() == 0 && winch(0).requestedLoad() == 0, "empty winch has no work");
+            check(winch(1).potentialEnergyJoules() > 0 && winch(2).potentialEnergyJoules() > 0,
+                    "sufficient torque charges stone and iron");
+            check(winch(1).woundRopeFraction(1) > 0 && winch(2).woundRopeFraction(1) > 0,
+                    "raising weights winds rope back onto the reel");
+            near(winch(3).potentialEnergyJoules(), 0, "single wheel cannot lift lead");
+            var additional = WINCHES[3].east(2);
+            wheel(additional, ModBlocks.PRIMITIVE_WATER_WHEEL.get(), Direction.EAST);
+            feed(additional, Direction.EAST, 1);
+            refreshWater();
+        }
+        if (ticks == 120) {
+            check(winch(3).potentialEnergyJoules() > 0, "second wheel lifts lead");
+            for (int i = 1; i < WINCHES.length; i++) {
+                var pos = WINCHES[i];
+                WINCH_CHARGE[i - 1] = winch(i).potentialEnergyJoules();
+                WINCH_WOUND[i - 1] = winch(i).woundRopeFraction(1);
+                winch(i).cycleMode();
+                check(winch(i).effectiveMode() == GravityWinchBlockEntity.Mode.LOCKED
+                        && !winch(i).connectsMechanical(Direction.EAST), "lock disengages the output");
+                put(pos.west(2), Blocks.AIR.defaultBlockState());
+                put(pos.west(), Blocks.AIR.defaultBlockState());
+                put(pos.east(), Blocks.AIR.defaultBlockState());
+            }
+            put(WINCHES[3].east(2), Blocks.AIR.defaultBlockState());
+        }
+        if (ticks == 150) {
+            for (int i = 1; i < WINCHES.length; i++) {
+                near(winch(i).potentialEnergyJoules(), WINCH_CHARGE[i - 1], "lock holds stored work");
+                var pos = WINCHES[i];
+                axial(pos.west(), ModBlocks.MECHANICAL_SHAFT_BLOCK.get());
+                axial(pos.east(), ModBlocks.MECHANICAL_SHAFT_BLOCK.get());
+                winch(i).cycleMode();
+            }
+        }
+        if (ticks > 150 && ticks <= 200) {
+            for (int i = 1; i < WINCHES.length; i++) {
+                var shaft = snap(WINCHES[i].east());
+                double spent = (WINCH_CHARGE[i - 1] - winch(i).potentialEnergyJoules())
+                        * 2.4 / GravityWinchBlockEntity.GRAVITY;
+                double kinetic = .5 * shaft.equivalentInertia() * Math.pow(
+                        shaft.angularVelocity() / shaft.gearRatio(), 2);
+                check(kinetic <= spent + EPS, "winch shaft kinetic energy fits the debited work: " + kinetic + " > " + spent);
+                WINCH_DROVE[i - 1] |= shaft.angularVelocity() < -EPS;
+            }
+        }
+        if (ticks == 200) {
+            for (int i = 1; i < WINCHES.length; i++) {
+                check(winch(i).woundRopeFraction(1) < WINCH_WOUND[i - 1], "lowering a weight unwinds the reel");
+                check(WINCH_DROVE[i - 1], "released " + winch(i).massTier() + " drives the shaft in reverse");
+                check(winch(i).potentialEnergyJoules() < WINCH_CHARGE[i - 1]
+                        && winch(i).potentialEnergyJoules() >= 0, "release debits the weight");
+            }
+        }
+    }
+
     private static void build() {
         player = new FakePlayer(level, new GameProfile(UUID.fromString(OPERATOR), "QksVerifier"));
         WorldResearchData.get(level).unlockAll(player);
         verifyAuditRegressions();
+        buildWinches();
         for (Direction facing : List.of(Direction.EAST, Direction.NORTH)) {
             for (int mode : new int[]{-1, 1, 2, -3}) {
                 var p = pos(32 + FLOWS.size() * 10, 0);
@@ -765,6 +867,7 @@ public final class QksRuntimeVerification {
         try {
             check(++ticks <= MAX_TICKS, "runtime deadline");
             if (reading) { tickRead(); return; }
+            verifyWinches();
             if (ticks == 1) {
                 firstSpeed = speed(REVERSE); bareStartup = speed(BARE); flyStartup = speed(FLY);
                 check(firstSpeed > 0 && bareStartup > flyStartup && flyStartup > 0, "flywheel reduces startup acceleration");

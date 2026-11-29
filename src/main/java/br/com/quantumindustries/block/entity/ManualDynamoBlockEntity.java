@@ -259,8 +259,13 @@ public final class ManualDynamoBlockEntity extends BlockEntity implements Energy
         int scaled=mechanicalRemainder+allowed;
         int produced=scaled/br.com.quantumindustries.energy.GeneratorModel.SCALE;
         mechanicalRemainder=scaled%br.com.quantumindustries.energy.GeneratorModel.SCALE;
-        if(produced>0)try(var transaction=Transaction.openRoot()){
-            if(battery.insert(produced,transaction)>0)transaction.commit();
+        if (produced > 0) {
+            try (var transaction = Transaction.openRoot()) {
+                if (battery.insert(produced, transaction) > 0) {
+                    transaction.commit();
+                    WorldResearchData.get(server).recordDynamoGeneration(mechanicalOperator);
+                }
+            }
         }
         if(energy()>=CAPACITY)mechanicalRemainder=0;
         setChanged();

@@ -26,6 +26,7 @@ Consulte a [arquitetura dos sistemas físicos](docs/PHYSICS_SYSTEMS_ARCHITECTURE
 - [x] Configurar seis pontas de tubos de itens, fluidos e cabos elétricos com chave (Puxar/Empurrar/Nenhum), leitura nos óculos, modo automático compatível e persistência.
 - [x] Exibir Entrada e saída no ciclo da chave, permitindo carregar e descarregar baterias pela mesma ponta.
 - [x] Serraria integrada aos tubos, vínculo persistente de pesquisa e painel dos óculos com estoques/progresso/atividade real.
+- [x] Serraria Mecânica compacta da Era I com eixo coaxial à lâmina, leito alinhado às esteiras e animação de entrada, corte e saída sincronizada pelo servidor.
 - [ ] Analisador de Rede Elétrica MK1 (Era II): validar topologia local, telemetria e painel em cliente/servidor; MK2 (Era III) acrescentará comunicação sem fio de dados; MK3 (Era IV) controle remoto e limites; Era V otimização por IA.
 - [x] Corrigir leitura elétrica dos cabos: fluxo, limite e perdas separados da reserva conectada, sem inventar armazenamento no condutor.
 - [x] Inspeção hidráulica 3D sob demanda: fluxo, parcelas reais de torque e diagnóstico das rodas 1×1/3×3/5×5, com capítulo opcional no Códice.
@@ -35,7 +36,9 @@ Consulte a [arquitetura dos sistemas físicos](docs/PHYSICS_SYSTEMS_ARCHITECTURE
 - [x] Integrar evidências científicas reutilizáveis (inspeção, prensa, aquecimento e reação) às pesquisas, relatórios e HUD.
 - [x] Integrar as receitas desbloqueadas ao livro de receitas do Minecraft.
 - [x] Adicionar comandos administrativos de desbloqueio e limpeza de pesquisas.
-- [ ] Expandir as aplicações dos demais experimentos em máquinas e processos da Era II.\n- [x] Permitir compartilhar quatro observações empíricas com Fichas de Observação escritas no Analisador.
+- [ ] Expandir as aplicações dos demais experimentos em máquinas e processos da Era II.
+- [x] Permitir compartilhar observações empíricas e relatórios de estudos concluídos (paginados em grade 2×3) no Analisador.
+- [x] Reconstruir a interface do **Códice Quantum Industries** com abas temáticas, busca, filtro por era, prévia 3D interativa das máquinas e integração direta de receitas com JEI.
 
 - [ ] Validar em servidor dedicado a autorização persistente do britador/forno/fundidora, o orçamento de cabos com perdas e a análise instrumental Tier 2 (ver `docs/ERA2_STABILIZATION.md`).
 
@@ -62,7 +65,7 @@ Consulte a [arquitetura dos sistemas físicos](docs/PHYSICS_SYSTEMS_ARCHITECTURE
 
 - [x] Implementar as 13 pesquisas originais da Era I e acrescentar Aproveitamento Hidráulico e Metalurgia de Ligas, preservando os IDs e a migração.
 - [x] Liberar o Núcleo Mecânico Primitivo pela pesquisa de Estrutura Eletromecânica.
-- [x] Liberar o Dínamo Manual pelo Projeto do Dínamo e manter Indução Eletromagnética na Era II.
+- [x] Liberar o Dínamo Manual pelo Projeto do Dínamo e manter Indução Eletromagnética na Era II, com evidência individual da primeira geração real no dínamo.
 - [x] Acionar o mesmo Dínamo por roda-d'água e eixos, com carga de 6 UM, geração de 12 FE/8 ticks e autorização individual persistente.
 - [x] Tratar **eras como agrupamentos**, não bloqueios globais: abas com pesquisas podem ser abertas, com pré-requisitos de cada estudo preservados.
 - [x] Desacoplar os ramos de Hidrostática, Pressão Pneumática, Recozimento Térmico e Trefilação de pesquisas elétricas que não são necessárias ao processo.
@@ -78,8 +81,15 @@ Consulte a [arquitetura dos sistemas físicos](docs/PHYSICS_SYSTEMS_ARCHITECTURE
 - [ ] Validar a progressão completa com coleta em survival e dois jogadores reais.
 - [ ] Validar as seis ligas manuais, os crafts revisados do forno e britador, e o caminho até a primeira Fundidora Elétrica em servidor real.
 - [x] Implementar os primeiros blocos da Era II: Acumulador Galvânico (2.400 FE), Prensa Eletromecânica (60 FE/chapa) e transferência adjacente com leitura nos Óculos de Inspeção.
-- [x] Introduzir Barramento de Cobre Nu e Conduíte Isolado para distribuir FE com limites de vazão e perda por caminho; conexões, modelos e hitboxes nas seis direções, incluindo pilhas verticais.\n- [x] Introduzir Trefiladora com acionamento manual ou FE e fios de cobre/ouro (4 por chapa).\n- [x] Introduzir forja térmica com fole e pré-aquecimento para conformação/prensa.\n- [x] Introduzir transdutor piezoelétrico e relé de carga por limiares de acumulador.\n- [x] Criar tubos pneumáticos com animação de pacotes, ejetor manual/FE e classificador gravitacional.
+- [x] Implementar Armazenamento Mecânico da Era I: **Guincho Gravitacional (`gravity_winch`)** e **Tambor de Mola Helicoidal (`mainspring_drum`)** com renderização espiral dinâmica, além de rampas vinculadas na **Esteira Mecânica (`mechanical_conveyor`)**.
+- [x] Adicionar rotas industriais alternativas (`wood_pulp` → papel, `graphite_dust` → corante preto, curtimento de couro) e suporte a tags de variantes de madeira/pedra/carvão nas receitas fundamentais.
+- [x] Introduzir Transportador de Energia de Cobre Nu (`3× Chapa de Cobre → 4`) e Transportador de Energia de Cobre Isolado para distribuir FE com limites de vazão e perda por caminho; conexões, modelos e hitboxes nas seis direções, incluindo pilhas verticais.
+- [x] Introduzir Trefiladora com acionamento manual ou FE e fios de cobre/ouro (4 por chapa).
+- [x] Introduzir forja térmica com fole e pré-aquecimento para conformação/prensa.
+- [x] Introduzir transdutor piezoelétrico e relé de carga por limiares de acumulador.
+- [x] Criar tubos pneumáticos com animação de pacotes, ejetor manual/FE e classificador gravitacional.
 - [x] Criar dutos hidráulicos nativos NeoForge, bomba peristáltica manual/FE e cuba de decantação 8.000 mB (com suporte a Pó de Enxofre, Lápis-Lazúli e Sal Gema).
+- [x] Bomba com sucção traseira, saída pressurizada, perda de escorva por entrada de ar e duto refratário para lava.
 - [ ] Criar fluido registrado de eletrólito refinado e integrar como insumo líquido ao Acumulador sem invalidar receitas anteriores.
 - [ ] Validar redes energéticas e novas máquinas de processamento em mundo survival e servidor dedicado.
 

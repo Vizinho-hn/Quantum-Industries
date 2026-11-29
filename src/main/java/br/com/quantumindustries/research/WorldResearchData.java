@@ -6,6 +6,8 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.resources.Identifier;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.server.level.ServerLevel;
@@ -21,7 +23,9 @@ public final class WorldResearchData extends SavedData {
                     .forGetter(data -> data.legacyPlayers),
             Codec.unboundedMap(Codec.STRING, Codec.STRING.listOf()).optionalFieldOf("completed_research", Map.of())
                     .forGetter(WorldResearchData::encodeProgress),
-            Codec.BOOL.optionalFieldOf("vault_spawned", false).forGetter(WorldResearchData::isVaultSpawned)
+            Codec.BOOL.optionalFieldOf("vault_spawned", false).forGetter(WorldResearchData::isVaultSpawned),
+            Codec.STRING.listOf().optionalFieldOf("dynamo_generators", List.of())
+                    .forGetter(data -> data.dynamoGenerators.stream().sorted().toList())
     ).apply(instance, WorldResearchData::new));
 
     public static final SavedDataType<WorldResearchData> TYPE = new SavedDataType<>(
@@ -33,6 +37,7 @@ public final class WorldResearchData extends SavedData {
     private final boolean conductivity;
     private final boolean copperWire;
     private boolean vaultSpawned;
+    private final Set<String> dynamoGenerators;
 
     public WorldResearchData() { this(false, false, Map.of(), Map.of(), false); }
 
@@ -43,6 +48,12 @@ public final class WorldResearchData extends SavedData {
 
     private WorldResearchData(boolean conductivity, boolean copperWire, Map<String, Integer> legacy,
                               Map<String, List<String>> progress, boolean vaultSpawned) {
+        this(conductivity, copperWire, legacy, progress, vaultSpawned, List.of());
+    }
+
+    private WorldResearchData(boolean conductivity, boolean copperWire, Map<String, Integer> legacy,
+                              Map<String, List<String>> progress, boolean vaultSpawned, List<String> generators) {
+        this.dynamoGenerators = new HashSet<>(generators);
         this.conductivity = conductivity;
         this.copperWire = copperWire;
         this.vaultSpawned = vaultSpawned;
@@ -158,6 +169,14 @@ public final class WorldResearchData extends SavedData {
 
     public boolean evidenceSatisfied(Player player, ResearchCatalog.Study study) {
         return study.evidence().stream().allMatch(evidence -> evidence.satisfied(player));
+    }
+
+    public void recordDynamoGeneration(String operator) {
+        if (dynamoGenerators.add(operator)) setDirty();
+    }
+
+    public boolean hasGeneratedPower(Player player) {
+        return dynamoGenerators.contains(player.getUUID().toString());
     }
 
     public boolean isVaultSpawned() { return vaultSpawned; }

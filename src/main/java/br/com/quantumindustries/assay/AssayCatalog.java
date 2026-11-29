@@ -8,7 +8,7 @@ import net.minecraft.world.item.Items;
 
 /** Shared identifiers for server validation, notebook selection and localization. */
 public final class AssayCatalog {
-    public static final int MATERIAL_COUNT=13, METHOD_COUNT=4, TEST_TICKS=200;
+    public static final int MATERIAL_COUNT=13, METHOD_COUNT=4, TEST_TICKS=100;
     private AssayCatalog(){}
     public enum Method {
         INSPECTION("inspection"),HEATING("heating"),REACTION("reaction"),MECHANICAL("mechanical");

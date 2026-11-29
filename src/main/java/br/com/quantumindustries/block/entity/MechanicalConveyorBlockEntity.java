@@ -1,6 +1,7 @@
 package br.com.quantumindustries.block.entity;
 
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.block.MechanicalConveyorBlock;
 import br.com.quantumindustries.logistics.ItemRouting;
 import br.com.quantumindustries.mechanical.KineticNetworkManager;
 import br.com.quantumindustries.mechanical.KineticLink;
@@ -14,6 +15,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.*;
@@ -36,13 +39,14 @@ public final class MechanicalConveyorBlockEntity extends RotationalBlockEntity i
     }
     public Direction facing() { return getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING); }
     @Override public Direction.Axis axle() { return facing().getClockWise().getAxis(); }
+    @Override public boolean connectsMechanical(Direction face) {
+        return !MechanicalConveyorBlock.isRamp(getBlockState()) && super.connectsMechanical(face);
+    }
     @Override public List<KineticLink> kineticLinks(ServerLevel server, BlockPos pos) {
         var links = new ArrayList<KineticLink>(super.kineticLinks(server, pos));
         for (Direction side : List.of(facing(), facing().getOpposite())) {
-            BlockPos neighbor = pos.relative(side);
-            if (server.hasChunkAt(neighbor)
-                    && server.getBlockEntity(neighbor) instanceof MechanicalConveyorBlockEntity belt
-                    && belt.facing().getAxis() == facing().getAxis())
+            BlockPos neighbor = MechanicalConveyorBlock.connectedBelt(server, pos, getBlockState(), side);
+            if (neighbor != null)
                 links.add(new KineticLink(neighbor, 1.0, .99));
         }
         return List.copyOf(links);
@@ -75,6 +79,10 @@ public final class MechanicalConveyorBlockEntity extends RotationalBlockEntity i
     }
     /** Called by neighboring belt or pneumatic endpoint, never by a distant route. */
     public boolean accept(ItemStack incoming, Direction from) {
+        return accept(incoming, from, 0);
+    }
+
+    private boolean accept(ItemStack incoming, Direction from, double remainingTravel) {
         if (!(level instanceof ServerLevel server) || !knows("mechanical_transmission")
                 || incoming.isEmpty() || !packet.isEmpty() || from.getAxis() != facing().getAxis()) return false;
         var snapshot = KineticNetworkManager.snapshot(server, worldPosition);
@@ -84,7 +92,7 @@ public final class MechanicalConveyorBlockEntity extends RotationalBlockEntity i
             if (from != travel.getOpposite()) return false;
         }
         packet = incoming.split(1);
-        fraction = from == facing().getOpposite() ? 0 : 1;
+        fraction = from == facing().getOpposite() ? remainingTravel : 1 - remainingTravel;
         acceptedTick = server.getGameTime(); changed(); return true;
     }
     private static boolean vanillaInventory(BlockEntity be) {
@@ -96,16 +104,46 @@ public final class MechanicalConveyorBlockEntity extends RotationalBlockEntity i
                 || be instanceof SteamBoilerBlockEntity && knows("fluid_hydrostatics") && knows("thermal_annealing")
                 || be instanceof PneumaticTubeBlockEntity && knows("pneumatic_transport");
     }
+    private boolean collectDroppedItem(ServerLevel server) {
+        if (!packet.isEmpty()) return false;
+        double x = worldPosition.getX(), y = worldPosition.getY(), z = worldPosition.getZ();
+        double top = y + MechanicalConveyorBlock.SURFACE_Y / 16.0;
+        boolean ramp = MechanicalConveyorBlock.isRamp(getBlockState());
+        var surface = new AABB(x + .12, top - (ramp ? 1.02 : .02), z + .12, x + .88, top + .18, z + .88);
+        for (var drop : server.getEntitiesOfClass(ItemEntity.class, surface, item -> item.onGround())) {
+            if (drop.getItem().isEmpty()) continue;
+            double offset = (drop.getX() - x - .5) * facing().getStepX()
+                    + (drop.getZ() - z - .5) * facing().getStepZ();
+            double position = Math.clamp(.5 + offset, 0, 1);
+            double localTop = ramp ? top + position - 1 : top;
+            if (drop.getY() < localTop - .08 || drop.getY() > localTop + .18) continue;
+            packet = drop.getItem().split(1);
+            if (drop.getItem().isEmpty()) drop.discard();
+            else drop.setItem(drop.getItem().copy());
+            fraction = position;
+            acceptedTick = server.getGameTime();
+            changed();
+            return true;
+        }
+        return false;
+    }
+
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;
+        // Refresh the visual joints after loading older worlds or a neighboring chunk.
+        if ((server.getGameTime() + worldPosition.asLong()) % 20 == 0) {
+            var state = getBlockState();
+            var joined = MechanicalConveyorBlock.withJoins(server, worldPosition, state);
+            if (joined != state) server.setBlock(worldPosition, joined, Block.UPDATE_CLIENTS);
+        }
         var snapshot = KineticNetworkManager.snapshot(server, worldPosition);
         applyKineticSnapshot(snapshot);
-        if (!knows("mechanical_transmission") || !snapshot.powered() || Math.abs(snapshot.angularVelocity()) <= 1e-3
-                || acceptedTick == server.getGameTime()) return;
+        if (!knows("mechanical_transmission") || acceptedTick == server.getGameTime()) return;
+        if (collectDroppedItem(server) || !snapshot.powered() || Math.abs(snapshot.angularVelocity()) <= 1e-3) return;
         boolean forward = snapshot.angularVelocity() > 0;
         Direction travel = forward ? facing() : facing().getOpposite();
         if (packet.isEmpty()) {
-            BlockPos source = worldPosition.relative(travel.getOpposite());
+            BlockPos source = MechanicalConveyorBlock.endInventory(worldPosition, getBlockState(), travel.getOpposite());
             if (!server.hasChunkAt(source)) return;
             if (!ItemRouting.canExtractFrom(server, source, travel)) return;
             BlockEntity entity = ItemRouting.endpointEntity(server, source);
@@ -118,14 +156,19 @@ public final class MechanicalConveyorBlockEntity extends RotationalBlockEntity i
             return;
         }
         double step = Math.min(MAX_STEP, Math.abs(snapshot.angularVelocity()) * BLOCKS_PER_RADIAN * .05);
-        fraction = Math.clamp(fraction + (forward ? step : -step), 0, 1);
+        double advanced = fraction + (forward ? step : -step);
+        fraction = Math.clamp(advanced, 0, 1);
         setChanged();
         if (forward ? fraction >= 1 : fraction <= 0) {
-            BlockPos destination = worldPosition.relative(travel);
+            BlockPos destination = MechanicalConveyorBlock.connectedBelt(server, worldPosition, getBlockState(), travel);
+            boolean joined = destination != null;
+            if (!joined) destination = MechanicalConveyorBlock.endInventory(worldPosition, getBlockState(), travel);
             if (server.hasChunkAt(destination)) {
                 BlockEntity target = server.getBlockEntity(destination);
-                if (target instanceof MechanicalConveyorBlockEntity next) next.accept(packet, travel.getOpposite());
+                if (joined && target instanceof MechanicalConveyorBlockEntity next) next.accept(packet, travel.getOpposite(), Math.abs(advanced - fraction));
                 else if (permitted(target)) ItemRouting.insert(server, destination, packet, travel.getOpposite());
+                else if (!joined && server.getBlockState(destination).getCollisionShape(server, destination).isEmpty())
+                    ejectAtEnd(server, destination, travel);
                 if (packet.isEmpty()) { packet = ItemStack.EMPTY; fraction = .5; changed(); return; }
             }
         }
@@ -133,6 +176,15 @@ public final class MechanicalConveyorBlockEntity extends RotationalBlockEntity i
             server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
     }
+    private void ejectAtEnd(ServerLevel server, BlockPos destination, Direction travel) {
+        double y = destination.getY() + MechanicalConveyorBlock.SURFACE_Y / 16.0;
+        var drop = new ItemEntity(server, worldPosition.getX() + .5 + travel.getStepX() * .67,
+                y + .04, worldPosition.getZ() + .5 + travel.getStepZ() * .67, packet.copy());
+        drop.setDeltaMovement(travel.getStepX() * .10, 0, travel.getStepZ() * .10);
+        drop.setDefaultPickUpDelay();
+        if (server.addFreshEntity(drop)) packet = ItemStack.EMPTY;
+    }
+
     @Override public Component statusTitle() { return Component.translatable("block.quantumindustries.mechanical_conveyor"); }
     @Override public Component statusDetail() { return status(); }
     @Override public State statusState() {

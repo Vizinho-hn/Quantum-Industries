@@ -30,7 +30,8 @@ public final class AssayPreviewSetup {
             if(entity instanceof br.com.quantumindustries.block.entity.EmpiricalAssayBenchBlockEntity b){
                 b.inventory().setItem(1,new ItemStack(ModItems.MAGNIFYING_GLASS.get()));
                 b.inventory().setItem(2,new ItemStack(ModItems.MANUAL_BELLOWS.get()));
-                b.inventory().setItem(3,new ItemStack(ModItems.ASSAY_FLASK.get()));toolsInstalled=true;
+                b.inventory().setItem(3,new ItemStack(ModItems.ASSAY_FLASK.get()));
+                b.ignite();toolsInstalled=true;
             }
         }
         if (photoStage!=appliedPhotoStage) {

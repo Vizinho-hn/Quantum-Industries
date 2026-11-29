@@ -59,7 +59,7 @@ public final class ElectromechanicalPressBlockEntity extends BlockEntity impleme
 
     private final ResourceHandler<ItemResource> itemPort = new CombinedResourceHandler<>(
             new MachineItemSlot(this, () -> input, stack -> input = stack,
-                    stack -> automationAuthorized() && FormingMaterials.find(stack) != null, 64, before -> changed()),
+                    stack -> automationAuthorized() && !FormingMaterials.pressResult(stack).isEmpty(), 64, before -> changed()),
             new MachineItemSlot(this, () -> output, stack -> output = stack,
                     null, 64, before -> changed()));
 
@@ -118,8 +118,7 @@ public final class ElectromechanicalPressBlockEntity extends BlockEntity impleme
 
     public boolean insertIngot(ItemStack stack) {
         if (!automationAuthorized()) return false;
-        var metal = FormingMaterials.find(stack);
-        if (!(level instanceof ServerLevel) || metal == null) return false;
+        if (!(level instanceof ServerLevel) || FormingMaterials.pressResult(stack).isEmpty()) return false;
         if (input.isEmpty()) {
             input = stack.copyWithCount(1);
             stack.shrink(1);
@@ -162,18 +161,18 @@ public final class ElectromechanicalPressBlockEntity extends BlockEntity impleme
         return ItemStack.EMPTY;
     }
 
-    private boolean canProcess(FormingMaterials.Metal metal) {
-        if (metal == null) return false;
-        ItemStack result = new ItemStack(metal.sheet().get());
+    private boolean canProcess(ItemStack result) {
+        if (result.isEmpty()) return false;
         if (output.isEmpty()) return true;
-        return ItemStack.isSameItemSameComponents(output, result) && output.getCount() < output.getMaxStackSize();
+        return ItemStack.isSameItemSameComponents(output, result)
+                && output.getCount() + result.getCount() <= output.getMaxStackSize();
     }
 
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;
         if (!automationAuthorized()) return;
-        var metal = FormingMaterials.find(input);
-        if (!canProcess(metal)) {
+        ItemStack result = FormingMaterials.pressResult(input);
+        if (!canProcess(result)) {
             if (progress != 0) {
                 progress = 0;
                 changed();
@@ -197,14 +196,13 @@ public final class ElectromechanicalPressBlockEntity extends BlockEntity impleme
         }
         if (progress >= requiredTicks) {
             progress = 0;
-            ItemStack sheet = new ItemStack(metal.sheet().get());
             server.playSound(null, worldPosition, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.3f, 1.15f);
             server.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, input.getItem()),
                     worldPosition.getX() + 0.5, worldPosition.getY() + 0.55, worldPosition.getZ() + 0.5,
                     6, 0.08, 0.04, 0.08, 0.02);
             input.shrink(1);
-            if (output.isEmpty()) output = sheet;
-            else output.grow(1);
+            if (output.isEmpty()) output = result;
+            else output.grow(result.getCount());
         }
         changed();
     }

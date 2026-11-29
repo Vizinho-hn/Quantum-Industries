@@ -30,6 +30,7 @@ public class ModItems {
     public static final DeferredItem<BlockItem> SMALL_COGWHEEL = ITEMS.registerSimpleBlockItem(ModBlocks.SMALL_COGWHEEL);
     public static final DeferredItem<BlockItem> LARGE_COGWHEEL = ITEMS.registerSimpleBlockItem(ModBlocks.LARGE_COGWHEEL);
     public static final DeferredItem<BlockItem> IRON_FLYWHEEL = ITEMS.registerSimpleBlockItem(ModBlocks.IRON_FLYWHEEL);
+    public static final DeferredItem<BlockItem> LEAD_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.LEAD_BLOCK);
     public static final DeferredItem<BlockItem> GRAVITY_WINCH = ITEMS.registerSimpleBlockItem(ModBlocks.GRAVITY_WINCH);
     public static final DeferredItem<BlockItem> MAINSPRING_DRUM = ITEMS.registerSimpleBlockItem(ModBlocks.MAINSPRING_DRUM);
     public static final DeferredItem<BlockItem> MECHANICAL_PULLEY = ITEMS.registerSimpleBlockItem(ModBlocks.MECHANICAL_PULLEY);
@@ -129,6 +130,7 @@ public class ModItems {
     public static final DeferredItem<Item> PRIMITIVE_RECTIFIER = ITEMS.registerSimpleItem("primitive_rectifier");
     public static final DeferredItem<Item> VOLTAGE_REGULATOR = ITEMS.registerSimpleItem("voltage_regulator");
     public static final DeferredItem<Item> FLOUR = ITEMS.registerSimpleItem("flour");
+    public static final DeferredItem<Item> WOOD_PULP = ITEMS.registerSimpleItem("wood_pulp");
     public static final DeferredItem<Item> BREAD_DOUGH = ITEMS.registerSimpleItem("bread_dough");
     public static final DeferredItem<Item> RUSTIC_BREAD = ITEMS.registerItem("rustic_bread", Item::new,
             properties -> properties.food(new net.minecraft.world.food.FoodProperties.Builder()
@@ -191,6 +193,8 @@ public class ModItems {
     public static final DeferredItem<BlockItem> GRAVITATIONAL_SORTER = ITEMS.registerSimpleBlockItem(ModBlocks.GRAVITATIONAL_SORTER);
     public static final DeferredItem<BlockItem> FLUID_PIPE = ITEMS.registerSimpleBlockItem(ModBlocks.FLUID_PIPE);
     public static final DeferredItem<BlockItem> GLASS_PIPE = ITEMS.registerSimpleBlockItem(ModBlocks.GLASS_PIPE);
+    public static final DeferredItem<BlockItem> REFRACTORY_PIPE = ITEMS.registerSimpleBlockItem(ModBlocks.REFRACTORY_PIPE);
+    public static final DeferredItem<BlockItem> CLOSED_REFRACTORY_PIPE = ITEMS.registerSimpleBlockItem(ModBlocks.CLOSED_REFRACTORY_PIPE);
     public static final DeferredItem<BlockItem> PERISTALTIC_PUMP = ITEMS.registerSimpleBlockItem(ModBlocks.PERISTALTIC_PUMP);
     public static final DeferredItem<BlockItem> SETTLING_VAT = ITEMS.registerSimpleBlockItem(ModBlocks.SETTLING_VAT);
     public static final DeferredItem<Item> GALVANIC_ELECTROLYTE = ITEMS.registerItem("galvanic_electrolyte",

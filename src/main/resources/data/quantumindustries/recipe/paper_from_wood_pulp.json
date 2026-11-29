@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "quantumindustries:wood_pulp",
+    "quantumindustries:wood_pulp",
+    "quantumindustries:wood_pulp",
+    "minecraft:water_bucket"
+  ],
+  "result": {
+    "id": "minecraft:paper",
+    "count": 4
+  }
+}

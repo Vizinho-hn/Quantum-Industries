@@ -1,9 +1,12 @@
 package br.com.quantumindustries.item;
 
+import br.com.quantumindustries.block.MechanicalConveyorBlock;
 import br.com.quantumindustries.logistics.ConfigurableConduit;
 import br.com.quantumindustries.logistics.ConnectionMode;
 import br.com.quantumindustries.logistics.ConnectionTarget;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -12,6 +15,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
@@ -20,6 +24,11 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import java.util.function.Consumer;
 
 public final class ConfigurationWrenchItem extends Item {
+    private static final String CONVEYOR_X = "selected_conveyor_x";
+    private static final String CONVEYOR_Y = "selected_conveyor_y";
+    private static final String CONVEYOR_Z = "selected_conveyor_z";
+    private static final String CONVEYOR_DIM = "selected_conveyor_dimension";
+
     public ConfigurationWrenchItem(Properties properties) { super(properties); }
 
     @Override public InteractionResult useOn(UseOnContext context) {
@@ -50,6 +59,12 @@ public final class ConfigurationWrenchItem extends Item {
         }
 
         BlockState state = level.getBlockState(pos);
+        if (state.getBlock() instanceof MechanicalConveyorBlock) {
+            if (level instanceof ServerLevel server && player instanceof ServerPlayer operator) {
+                return handleConveyorClick(server, operator, context.getItemInHand(), pos, state);
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (state.hasProperty(br.com.quantumindustries.block.JawCrusherBlock.FORMED)
                 && state.getValue(br.com.quantumindustries.block.JawCrusherBlock.FORMED)) return InteractionResult.PASS;
         if (!isRotatableModBlock(state)) return InteractionResult.PASS;
@@ -77,6 +92,75 @@ public final class ConfigurationWrenchItem extends Item {
         return state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)
                 || state.hasProperty(BlockStateProperties.FACING)
                 || state.hasProperty(BlockStateProperties.AXIS);
+    }
+
+    private static InteractionResult handleConveyorClick(ServerLevel server, ServerPlayer operator,
+            ItemStack stack, BlockPos pos, BlockState state) {
+        var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        if (operator.isShiftKeyDown()) {
+            clearSelectedConveyor(stack, data);
+            if (MechanicalConveyorBlock.isRamp(state)) {
+                BlockState flat = MechanicalConveyorBlock.withJoins(server, pos, state.setValue(MechanicalConveyorBlock.RAMP, false));
+                server.setBlock(pos, flat, Block.UPDATE_ALL);
+                operator.sendOverlayMessage(Component.translatable("message.quantumindustries.conveyor.unlinked_ramp"));
+                return InteractionResult.SUCCESS;
+            }
+            BlockState rotated = MechanicalConveyorBlock.withJoins(server, pos, rotateState(state, true));
+            server.setBlock(pos, rotated, Block.UPDATE_ALL);
+            operator.sendOverlayMessage(Component.translatable("gui.quantumindustries.wrench.rotated", rotationLabel(rotated)));
+            return InteractionResult.SUCCESS;
+        }
+
+        String dimension = server.dimension().identifier().toString();
+        if (data.contains(CONVEYOR_X) && dimension.equals(data.getStringOr(CONVEYOR_DIM, ""))) {
+            BlockPos firstPos = new BlockPos(data.getIntOr(CONVEYOR_X, 0), data.getIntOr(CONVEYOR_Y, 0), data.getIntOr(CONVEYOR_Z, 0));
+            if (firstPos.equals(pos)) {
+                clearSelectedConveyor(stack, data);
+                BlockState rotated = MechanicalConveyorBlock.withJoins(server, pos, rotateState(state, false));
+                server.setBlock(pos, rotated, Block.UPDATE_ALL);
+                operator.sendOverlayMessage(Component.translatable("gui.quantumindustries.wrench.rotated", rotationLabel(rotated)));
+                return InteractionResult.SUCCESS;
+            }
+            int dx = Math.abs(firstPos.getX() - pos.getX());
+            int dy = Math.abs(firstPos.getY() - pos.getY());
+            int dz = Math.abs(firstPos.getZ() - pos.getZ());
+            if (dx + dz == 1 && dy == 1 && server.hasChunkAt(firstPos)
+                    && server.getBlockState(firstPos).getBlock() instanceof MechanicalConveyorBlock) {
+                BlockPos higherPos = firstPos.getY() > pos.getY() ? firstPos : pos;
+                BlockPos lowerPos = higherPos.equals(firstPos) ? pos : firstPos;
+                Direction upDir = Direction.getApproximateNearest(
+                        higherPos.getX() - lowerPos.getX(), 0, higherPos.getZ() - lowerPos.getZ());
+                BlockState higherState = server.getBlockState(higherPos)
+                        .setValue(BlockStateProperties.HORIZONTAL_FACING, upDir)
+                        .setValue(MechanicalConveyorBlock.RAMP, true);
+                BlockState lowerState = server.getBlockState(lowerPos);
+                if (lowerState.getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis() != upDir.getAxis()) {
+                    lowerState = lowerState.setValue(BlockStateProperties.HORIZONTAL_FACING, upDir);
+                }
+                server.setBlock(higherPos, MechanicalConveyorBlock.withJoins(server, higherPos, higherState), Block.UPDATE_ALL);
+                server.setBlock(lowerPos, MechanicalConveyorBlock.withJoins(server, lowerPos, lowerState), Block.UPDATE_ALL);
+                clearSelectedConveyor(stack, data);
+                operator.sendOverlayMessage(Component.translatable("message.quantumindustries.conveyor.linked_ramp"));
+                return InteractionResult.SUCCESS;
+            }
+        }
+
+        data.putInt(CONVEYOR_X, pos.getX());
+        data.putInt(CONVEYOR_Y, pos.getY());
+        data.putInt(CONVEYOR_Z, pos.getZ());
+        data.putString(CONVEYOR_DIM, dimension);
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+        operator.sendOverlayMessage(Component.translatable("message.quantumindustries.conveyor.select_first"));
+        return InteractionResult.SUCCESS;
+    }
+
+    private static void clearSelectedConveyor(ItemStack stack, net.minecraft.nbt.CompoundTag data) {
+        if (!data.contains(CONVEYOR_X)) return;
+        data.remove(CONVEYOR_X);
+        data.remove(CONVEYOR_Y);
+        data.remove(CONVEYOR_Z);
+        data.remove(CONVEYOR_DIM);
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
     }
 
     private static BlockState rotateState(BlockState state, boolean reverse) {

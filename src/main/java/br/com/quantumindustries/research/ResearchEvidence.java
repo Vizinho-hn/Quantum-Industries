@@ -28,6 +28,17 @@ public interface ResearchEvidence {
         }
     }
 
+    record DynamoGeneration() implements ResearchEvidence {
+        @Override public boolean satisfied(Player player) {
+            return player.level() instanceof net.minecraft.server.level.ServerLevel level
+                    && WorldResearchData.get(level).hasGeneratedPower(player);
+        }
+
+        @Override public Component description() {
+            return Component.translatable("gui.quantumindustries.research.evidence.dynamo_generation");
+        }
+    }
+
     record Instrumental(String material) implements ResearchEvidence {
         public Instrumental {
             if (br.com.quantumindustries.assay.InstrumentalAnalysis.profiles().stream().noneMatch(p -> p.id().equals(material)))

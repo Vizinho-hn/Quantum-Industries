@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:lead_block",
     "quantumindustries:apatite_ore",
     "quantumindustries:bauxite_ore",
     "quantumindustries:bellows_alloy_kiln",

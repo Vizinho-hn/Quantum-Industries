@@ -3,6 +3,7 @@ package br.com.quantumindustries;
 import br.com.quantumindustries.command.ResearchCommands;
 import br.com.quantumindustries.core.ModCreativeTabs;
 import br.com.quantumindustries.core.ModMenuTypes;
+import br.com.quantumindustries.core.ModSounds;
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.recipe.ModRecipes;
 import org.slf4j.Logger;
@@ -26,6 +27,7 @@ public class QuantumIndustries {
         ModCreativeTabs.register(modEventBus);
         ModMenuTypes.register(modEventBus);
         ModRecipes.register(modEventBus);
+        ModSounds.register(modEventBus);
         modEventBus.addListener(br.com.quantumindustries.fluid.ModFluidCapabilities::register);
         modEventBus.addListener(br.com.quantumindustries.inspection.InspectionNetworking::register);
         NeoForge.EVENT_BUS.addListener(ResearchCommands::register);

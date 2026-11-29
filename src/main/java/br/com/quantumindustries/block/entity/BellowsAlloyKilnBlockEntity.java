@@ -43,6 +43,8 @@ public final class BellowsAlloyKilnBlockEntity extends BlockEntity implements Ma
 
     private boolean fluxReserved;
     private long lastPuff = -10;
+    private long lastPour = -20;
+    private boolean visuallyWorking;
     private ItemStack inputA = ItemStack.EMPTY;
     private ItemStack inputB = ItemStack.EMPTY;
     private ItemStack output = ItemStack.EMPTY;
@@ -84,6 +86,11 @@ public final class BellowsAlloyKilnBlockEntity extends BlockEntity implements Ma
         if (progress > 0) return Math.min(1.0f, (float) progress / requiredTicks(AlloyCatalog.findMatch(inputA, inputB, AlloyCatalog.MANUAL_MAX_TIER)));
         return !output.isEmpty() ? 1.0f : 0.0f;
     }
+    public boolean visuallyWorking() { return visuallyWorking; }
+    public int visualHeat() { return heat; }
+    public long lastPuff() { return lastPuff; }
+    public long lastPour() { return lastPour; }
+
     public ItemStack inputA() { return inputA; }
     public ItemStack inputB() { return inputB; }
 
@@ -218,9 +225,10 @@ public final class BellowsAlloyKilnBlockEntity extends BlockEntity implements Ma
             progress++;
             if (progress % 25 == 0) {
                 server.playSound(null, worldPosition, SoundEvents.BLASTFURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 0.4f, 1.0f);
-                server.sendParticles(ParticleTypes.SMOKE, worldPosition.getX() + 0.5, worldPosition.getY() + 0.9, worldPosition.getZ() + 0.5, 2, 0.08, 0.05, 0.08, 0.01);
+                server.sendParticles(ParticleTypes.SMOKE, worldPosition.getX() + 0.5, worldPosition.getY() + 1.01, worldPosition.getZ() + 0.5, 2, 0.04, 0.04, 0.04, 0.01);
             }
             if (progress >= requiredTicks(recipe)) {
+                lastPour = server.getGameTime();
                 ItemStack produced = recipe.assemble();
                 recipe.consume(inputA, inputB);
                 if (recipe.tier() > 1) fluxReserved = false;
@@ -251,6 +259,7 @@ public final class BellowsAlloyKilnBlockEntity extends BlockEntity implements Ma
         out.putInt("progress", progress);
         out.putInt("flux_reserved", fluxReserved ? 1 : 0);
         out.putLong("last_puff", lastPuff);
+        out.putLong("last_pour", lastPour);
         if (!inputA.isEmpty()) out.store("input_a", ItemStack.CODEC, inputA);
         if (!inputB.isEmpty()) out.store("input_b", ItemStack.CODEC, inputB);
         if (!output.isEmpty()) out.store("output", ItemStack.CODEC, output);
@@ -264,6 +273,8 @@ public final class BellowsAlloyKilnBlockEntity extends BlockEntity implements Ma
         progress = Math.max(0, in.getIntOr("progress", 0));
         fluxReserved = in.getIntOr("flux_reserved", 0) == 1;
         lastPuff = in.getLongOr("last_puff", -10);
+        lastPour = in.getLongOr("last_pour", -20);
+        visuallyWorking = in.getBooleanOr("visually_working", false);
         inputA = in.read("input_a", ItemStack.CODEC).orElse(ItemStack.EMPTY);
         inputB = in.read("input_b", ItemStack.CODEC).orElse(ItemStack.EMPTY);
         output = in.read("output", ItemStack.CODEC).orElse(ItemStack.EMPTY);
@@ -284,6 +295,10 @@ public final class BellowsAlloyKilnBlockEntity extends BlockEntity implements Ma
         }
     }
 
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) { return saveCustomOnly(registries); }
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = saveCustomOnly(registries);
+        tag.putBoolean("visually_working", automationAuthorized() && statusState() == State.WORKING);
+        return tag;
+    }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
 }

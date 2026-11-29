@@ -247,8 +247,10 @@ public final class ResearchTableMenu extends AbstractContainerMenu implements IC
     }
 
     private static boolean matchesCost(ItemStack stack, Item item) {
-        return item == net.minecraft.world.item.Items.OAK_PLANKS
-                ? stack.is(net.minecraft.tags.ItemTags.PLANKS) : stack.is(item);
+        if (item == net.minecraft.world.item.Items.OAK_PLANKS) return stack.is(net.minecraft.tags.ItemTags.PLANKS);
+        if (item == net.minecraft.world.item.Items.COBBLESTONE) return stack.is(net.minecraft.tags.ItemTags.STONE_CRAFTING_MATERIALS);
+        if (item == net.minecraft.world.item.Items.COAL) return stack.is(net.minecraft.tags.ItemTags.COALS);
+        return stack.is(item);
     }
 
     record Cost(Item item, int amount) {}

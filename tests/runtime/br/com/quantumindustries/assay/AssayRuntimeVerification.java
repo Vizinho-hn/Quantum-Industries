@@ -46,9 +46,15 @@ public final class AssayRuntimeVerification {
         var author=player(level);var other=player(level);var bench=place(level,POS,Direction.NORTH);var menu=open(author,POS);
         check(bench.toolMask()==0,"empty slots do not install any instruments");tools(menu);
         check(bench.toolMask()==7,"three inserted instruments installed");
+        check(!menu.getSlot(2).mayPlace(new ItemStack(Items.FLINT_AND_STEEL)),"slot 2 rejects flint and steel");
         for(int slot=1;slot<=3;slot++){var stack=menu.getSlot(slot).getItem().copy();menu.getSlot(slot).set(ItemStack.EMPTY);check((bench.toolMask()&(1<<(slot-1)))==0,"removed instrument disappears");menu.getSlot(slot).set(stack);}
-        check(Method.values().length==4,"four methods");check(AssayCatalog.TEST_TICKS==200,"ten-second assays");
+        check(Method.values().length==4,"four methods");check(AssayCatalog.TEST_TICKS==100,"five-second assays");
         check(!menu.clickMenuButton(author,0),"empty start rejected");check(!menu.clickMenuButton(other,0),"foreign menu rejected");check(!menu.clickMenuButton(author,999),"invalid action rejected");
+        menu.getSlot(0).set(Material.COPPER.sample());
+        check(menu.clickMenuButton(author,1+Method.HEATING.ordinal()),"select heating unlit");
+        check(!menu.clickMenuButton(author,0),"heating requires lit furnace");
+        bench.ignite();
+        check(bench.burnTime==br.com.quantumindustries.block.entity.EmpiricalAssayBenchBlockEntity.IGNITE_TICKS&&bench.lit(),"ignition sets 15 minute burn time");
         for(var material:Material.values()){
             menu.getSlot(0).set(material.sample());tools(menu);
             for(var method:Method.values()){
@@ -56,11 +62,11 @@ public final class AssayRuntimeVerification {
                 if(method!=Method.MECHANICAL){int slot=method==Method.INSPECTION?1:method==Method.HEATING?2:3;var tool=menu.getSlot(slot).getItem().copy();menu.getSlot(slot).set(ItemStack.EMPTY);check(!menu.clickMenuButton(author,0),"required tool "+method);menu.getSlot(slot).set(tool);}
                 check(menu.clickMenuButton(author,0),"start "+material+" "+method);check(menu.getSlot(0).getItem().isEmpty(),"one sample consumed for entire research");
                 check(!menu.clickMenuButton(author,0),"reject double start");check(!menu.getSlot(1).mayPickup(author),"lock tools during test");
-                ticks(bench,author,75);check(!AssayProfile.of(author).knows(material,method),"no early discovery");
+                ticks(bench,author,35);check(!AssayProfile.of(author).knows(material,method),"no early discovery");
                 menu.removed(author);author.containerMenu=author.inventoryMenu;
                 // Closing and walking away must not stop world-owned work.
-                author.setPos(30,100,30);ticks(bench,author,124);check(bench.busy(),"running through tick 199");
-                ticks(bench,author,1);check(!bench.busy(),"finished exactly at tick 200");check(AssayProfile.of(author).knows(material,method),"discovery with HUD closed");
+                author.setPos(30,100,30);ticks(bench,author,64);check(bench.busy(),"running through tick 99");
+                ticks(bench,author,1);check(!bench.busy(),"finished exactly at tick 100");check(AssayProfile.of(author).knows(material,method),"discovery with HUD closed");
                 author.setPos(.5,100,-2);menu=open(author,POS);menu.clickMenuButton(author,10+material.ordinal());
                 check(!menu.clickMenuButton(author,0),"known test does not rerun");
                 if(method!=Method.MECHANICAL){var view=open(other,POS);check(!view.ready(),"other researcher cannot take reserved sample");other.containerMenu=other.inventoryMenu;}
@@ -74,20 +80,20 @@ public final class AssayRuntimeVerification {
         check(legacy.getPersistentData().getCompound(AssayProfile.KEY).orElseThrow().getCompound("discoveries").orElseThrow().getBoolean("copper/galvanic").orElse(false),"galvanic history retained");
         // Persist active machine and finish with no online author; queue survives machine removal.
         var absent=player(level);bench=place(level,POS,Direction.NORTH);bench.inventory().setItem(0,new ItemStack(Items.RAW_COPPER));
-        check(bench.start(absent,Material.COPPER,Method.MECHANICAL),"start offline case");ticks(bench,author,90);
+        check(bench.start(absent,Material.COPPER,Method.MECHANICAL),"start offline case");ticks(bench,author,45);
         var saved=bench.saveWithFullMetadata(level.registryAccess());
         var restored=(EmpiricalAssayBenchBlockEntity)BlockEntity.loadStatic(POS,bench.getBlockState(),saved,level.registryAccess());
-        check(restored!=null&&restored.progress==90&&restored.method()==Method.MECHANICAL,"active state survives NBT roundtrip");
+        check(restored!=null&&restored.progress==45&&restored.method()==Method.MECHANICAL,"active state survives NBT roundtrip");
         check(restored.sample().is(Items.RAW_COPPER),"reserved sample preserves actual raw item model identity");
-        restored.setLevel(level);for(int i=0;i<110;i++)restored.tick();check(!restored.busy(),"offline completion frees apparatus");
+        restored.setLevel(level);for(int i=0;i<55;i++)restored.tick();check(!restored.busy(),"offline completion frees apparatus");
         check(!AssayProfile.of(absent).knows(Material.COPPER,Method.MECHANICAL),"result awaits disconnected author");
         var encoded=AssayDelivery.TYPE.codec().encodeStart(com.mojang.serialization.JsonOps.INSTANCE,AssayDelivery.of(level)).getOrThrow();
         var diskQueue=AssayDelivery.TYPE.codec().parse(com.mojang.serialization.JsonOps.INSTANCE,encoded).getOrThrow();
         diskQueue.deliver(absent);check(AssayProfile.of(absent).knows(Material.COPPER,Method.MECHANICAL),"queued result delivered once");
         AssayDelivery.of(level).deliver(absent);check(AssayProfile.of(absent).mask(Material.COPPER)==(1<<Method.MECHANICAL.ordinal()),"delivery idempotent");
-        var interrupted=player(level);bench=place(level,POS,Direction.NORTH);bench.inventory().setItem(0,new ItemStack(Items.COPPER_INGOT,2));
+        var interrupted=player(level);bench=place(level,POS,Direction.NORTH);bench.ignite();bench.inventory().setItem(0,new ItemStack(Items.COPPER_INGOT,2));
         check(bench.start(interrupted,Material.COPPER,Method.HEATING),"start break case");check(bench.inventory().getItem(0).getCount()==1,"consume only one from stack");
-        for(int i=0;i<35;i++)bench.tick();
+        for(int i=0;i<20;i++)bench.tick();
         bench.preRemoveSideEffects(POS,bench.getBlockState());
         check(bench.inventory().getItem(0).isEmpty(),"physical items removed once on break");
         check(!AssayProfile.of(interrupted).knows(Material.COPPER,Method.HEATING),"breaking does not grant unfinished result");
@@ -97,15 +103,19 @@ public final class AssayRuntimeVerification {
             check(level.getBlockEntity(POS.relative(right))==null,"single block entity for both halves");
         }
         // Motion contact: preparation and return close cleanly; mechanical travel reaches sample height.
-        check(new AssayMotion(Method.MECHANICAL,0).deployed()==0,"initial pose");check(new AssayMotion(Method.MECHANICAL,145).pressure()==1,"press contact hold");check(new AssayMotion(Method.MECHANICAL,200).deployed()==0,"return pose");
-        check(new AssayMotion(Method.MECHANICAL,70).deformation()==0,"sample does not flatten before ram contact");
-        for(int t:new int[]{120,145,180}){
+        check(new AssayMotion(Method.MECHANICAL,0).deployed()==0,"initial pose");check(new AssayMotion(Method.MECHANICAL,72).pressure()==1,"press contact hold");check(new AssayMotion(Method.MECHANICAL,100).deployed()==0,"return pose");
+        check(new AssayMotion(Method.MECHANICAL,40).deformation()==0,"sample does not flatten before ram contact");
+        for(int t:new int[]{62,72,81}){
             var motion=new AssayMotion(Method.MECHANICAL,t);
             float ramBottom=18.8f-2.2f*motion.pressure();
             float sampleTop=16.25f+.8f*(1-.55f*motion.deformation());
             check(Math.abs(ramBottom-sampleTop)<.025f,"ram stays in contact with compressed sample at "+t);
         }
-        check(new AssayMotion(Method.MECHANICAL,195).deformation()>.999f,"metal retains strain as ram retracts");
+        check(new AssayMotion(Method.MECHANICAL,88).deformation()>.999f,"metal retains strain as ram retracts");
+        var transit=new AssayMotion(Method.MECHANICAL,6);
+        check(transit.trayY()>2.2f&&Math.abs(transit.trayX())<0.001f,"sample lifts cleanly above glass dish rim before moving horizontally");
+        var vesselEntry=new AssayMotion(Method.REACTION,15);
+        check(16.25f+vesselEntry.trayY()>21.0f,"sample clears reaction glass vessel rim before descending into liquid");
         checks+=ResearchRuntimeVerification.run(level);
     }
 }

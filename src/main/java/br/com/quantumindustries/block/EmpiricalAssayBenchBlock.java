@@ -75,6 +75,14 @@ public class EmpiricalAssayBenchBlock extends net.minecraft.world.level.block.Ba
         return open(level, pos, player);
     }
     @Override public InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(net.minecraft.world.item.Items.FLINT_AND_STEEL)) {
+            BlockPos anchor = state.getValue(BlockStateProperties.BED_PART) == BedPart.HEAD
+                ? pos.relative(partnerDirection(state)) : pos;
+            if (!level.isClientSide() && level.getBlockEntity(anchor) instanceof br.com.quantumindustries.block.entity.EmpiricalAssayBenchBlockEntity bench) {
+                bench.ignite(player, hand, stack);
+            }
+            return InteractionResult.SUCCESS;
+        }
         return open(level, pos, player);
     }
 }

@@ -48,13 +48,19 @@ public final class PeristalticPumpBlock extends BaseEntityBlock {
                 &&server.getBlockEntity(pos) instanceof PeristalticPumpBlockEntity be){
             if(!WorldResearchData.get(server).knows(op,"peristaltic_mechanics"))
                 op.sendOverlayMessage(Component.translatable("message.quantumindustries.pump.research"));
-            else if(!be.pump(false))op.sendOverlayMessage(Component.translatable("message.quantumindustries.pump.blocked"));
+            else if(!be.pump(false))op.sendOverlayMessage(be.inspectDetail());
         }
         return InteractionResult.SUCCESS;
     }
     @Override protected InteractionResult useWithoutItem(BlockState s,Level level,BlockPos pos,Player player,BlockHitResult hit){
-        if(player instanceof ServerPlayer op&&level.getBlockEntity(pos) instanceof PeristalticPumpBlockEntity be)
-            op.sendOverlayMessage(be.inspectDetail());
+        if (player instanceof ServerPlayer op && level.getBlockEntity(pos) instanceof PeristalticPumpBlockEntity be) {
+            Direction outlet = s.getValue(BlockStateProperties.HORIZONTAL_FACING);
+            String face = hit.getDirection() == outlet ? "outlet"
+                    : hit.getDirection() == outlet.getOpposite() ? "intake" : null;
+            op.sendOverlayMessage(face == null ? be.inspectDetail()
+                    : Component.translatable("message.quantumindustries.pump." + face)
+                            .append(" | ").append(be.inspectDetail()));
+        }
         return InteractionResult.SUCCESS;
     }
 }

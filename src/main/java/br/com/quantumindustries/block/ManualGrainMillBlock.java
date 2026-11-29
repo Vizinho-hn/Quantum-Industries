@@ -64,7 +64,8 @@ public final class ManualGrainMillBlock extends BaseEntityBlock {
 
     @Override protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!stack.is(Items.WHEAT) && !stack.is(ModItems.HAND_CRANK.get())) {
+        boolean validInput = stack.is(Items.WHEAT) || ManualGrainMillBlockEntity.isValidInput(stack);
+        if (!validInput && !stack.is(ModItems.HAND_CRANK.get())) {
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer operator)) {
@@ -72,7 +73,7 @@ public final class ManualGrainMillBlock extends BaseEntityBlock {
         }
         if (server.getBlockEntity(pos) instanceof ManualGrainMillBlockEntity mill) {
             if (!mill.bindAutomation(player)) return InteractionResult.SUCCESS;
-            boolean ok = stack.is(Items.WHEAT) ? mill.insert(stack) : mill.stroke();
+            boolean ok = validInput ? mill.insert(stack) : mill.stroke();
             operator.sendOverlayMessage(ok ? mill.status()
                     : Component.translatable("gui.quantumindustries.grain_mill.help"));
         }

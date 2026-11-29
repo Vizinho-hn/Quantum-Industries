@@ -1,9 +1,15 @@
 package br.com.quantumindustries.client.render;
 
 import br.com.quantumindustries.block.entity.BellowsBrazierBlockEntity;
+import br.com.quantumindustries.block.entity.BellowsAlloyKilnBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricAlloySmelterBlockEntity;
 import br.com.quantumindustries.block.entity.WireDrawingBenchBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.client.kinetic.QksCompiledModel;
+import br.com.quantumindustries.client.kinetic.QksModelCache;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -30,6 +36,8 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 /** Renders the active input/output workpiece resting on the grate or drawbed of Era II processing machines. */
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class MachineWorkpieceRenderer<T extends BlockEntity> implements BlockEntityRenderer<T, MachineWorkpieceRenderer.State> {
+    private static final Identifier KILN_TEXTURE = Identifier.fromNamespaceAndPath(
+            "quantumindustries", "textures/block/bellows_alloy_kiln.png");
     private final ItemModelResolver models;
 
     public MachineWorkpieceRenderer(BlockEntityRendererProvider.Context context) {
@@ -38,14 +46,19 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
 
     public static final class State extends BlockEntityRenderState {
         final ItemStackRenderState item = new ItemStackRenderState();
+        final ItemStackRenderState second = new ItemStackRenderState();
+        final ItemStackRenderState ingot = new ItemStackRenderState();
         Direction facing = Direction.NORTH;
         float x = 0.5f, y = 0.72f, z = 0.5f;
         float scale = 0.45f;
         boolean working;
         long gameTime;
+        boolean kiln, pouring;
+        float compression, heat, melt, ripple;
     }
 
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(ModBlocks.BELLOWS_ALLOY_KILN_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.BELLOWS_BRAZIER_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.WIRE_DRAWING_BENCH_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.ELECTRIC_ALLOY_SMELTER_ENTITY.get(), MachineWorkpieceRenderer::new);
@@ -57,14 +70,37 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
             Vec3 camera, ModelFeatureRenderer.CrumblingOverlay overlay) {
         BlockEntityRenderer.super.extractRenderState(entity, state, partialTick, camera, overlay);
         state.item.clear();
+        state.second.clear();
+        state.ingot.clear();
         state.working = false;
+        state.kiln = false;
         Level level = entity.getLevel();
         if (level == null) return;
         state.gameTime = level.getGameTime();
         state.facing = entity.getBlockState().getValueOrElse(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
 
         ItemStack shown = ItemStack.EMPTY;
-        if (entity instanceof BellowsBrazierBlockEntity brazier) {
+        if (entity instanceof BellowsAlloyKilnBlockEntity kiln) {
+            state.kiln = true;
+            double now = level.getGameTime() + partialTick;
+            float stroke = (float) Math.clamp((now - kiln.lastPuff()) / 10, 0, 1);
+            state.compression = (float) Math.pow(Math.sin(Math.PI * stroke), 2);
+            state.heat = kiln.visualHeat() / (float) BellowsAlloyKilnBlockEntity.MAX_HEAT;
+            state.melt = kiln.visuallyWorking() ? kiln.statusProgress() : 0;
+            state.ripple = (float) Math.sin(now * .32);
+            double pourAge = now - kiln.lastPour();
+            state.pouring = pourAge >= 0 && pourAge < 8 && !kiln.output().isEmpty();
+            if (state.melt < .55f) {
+                resolve(state.item, kiln.inputA(), level);
+                resolve(state.second, kiln.inputB(), level);
+            }
+            resolve(state.ingot, kiln.output(), level);
+            state.x = 4.65f / 16;
+            state.y = 9.55f / 16;
+            state.z = 7.5f / 16;
+            state.scale = .14f;
+            return;
+        } else if (entity instanceof BellowsBrazierBlockEntity brazier) {
             shown = !brazier.output().isEmpty() ? brazier.output() : brazier.input();
             state.x = 0.5f; state.y = 11.7f / 16f; state.z = 0.5f; state.scale = 0.48f;
             state.working = brazier.progress() > 0;
@@ -79,19 +115,81 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
             state.working = smelter.progress() > 0;
         }
 
-        if (shown.isEmpty()) return;
-        models.updateForTopItem(state.item, shown.copyWithCount(1), ItemDisplayContext.FIXED, level, null, 0);
+        resolve(state.item, shown, level);
+    }
+
+    private void resolve(ItemStackRenderState target, ItemStack stack, Level level) {
+        if (!stack.isEmpty()) {
+            models.updateForTopItem(target, stack.copyWithCount(1), ItemDisplayContext.FIXED, level, null, 0);
+        }
     }
 
     @Override public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
-        if (state.item.isEmpty()) return;
         pose.pushPose();
-        float jitter = state.working ? (float) Math.sin(state.gameTime * 0.45) * 0.015f : 0.0f;
-        pose.translate(state.x, state.y + jitter, state.z);
+        pose.translate(.5f, 0, .5f);
         pose.mulPose(Axis.YP.rotationDegrees(180 - state.facing.toYRot()));
+        pose.translate(-.5f, 0, -.5f);
+        if (state.kiln) submitKiln(state, pose, collector);
+        float jitter = state.working ? (float) Math.sin(state.gameTime * 0.45) * 0.015f : 0.0f;
+        submitItem(state.item, pose, collector, state.lightCoords, state.x, state.y + jitter, state.z, state.scale);
+        submitItem(state.second, pose, collector, state.lightCoords, 6.35f / 16, 9.55f / 16, 7.5f / 16, .14f);
+        submitItem(state.ingot, pose, collector, state.lightCoords, 4 / 16f, 1.75f / 16, 1.5f / 16, .18f);
+        pose.popPose();
+    }
+
+    private static void submitKiln(State state, PoseStack pose, SubmitNodeCollector collector) {
+        var model = QksModelCache.get("bellows_alloy_kiln");
+        int light = state.lightCoords;
+        int thermalLight = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(light), Math.round(15 * state.heat)),
+                LightCoordsUtil.sky(light));
+        collector.submitCustomGeometry(pose, RenderTypes.entityCutout(KILN_TEXTURE), (pass, consumer) -> {
+            PoseStack work = new PoseStack();
+            work.last().pose().set(pass.pose());
+            work.last().normal().set(pass.normal());
+
+            work.pushPose();
+            work.translate(0, 5.5 / 16, 13 / 16f);
+            work.mulPose(Axis.XP.rotationDegrees(-12 * state.compression));
+            work.translate(0, -5.5 / 16, -13 / 16f);
+            QksCompiledModel.submitBone(model.bone("bellows_lid"), work.last(), consumer, light);
+            QksCompiledModel.submitBone(model.bone("bellows_handle"), work.last(), consumer, light);
+            work.popPose();
+
+            work.pushPose();
+            work.translate(0, 2 / 16f, 0);
+            work.scale(1, 1 - .46f * state.compression, 1);
+            work.translate(0, -2 / 16f, 0);
+            QksCompiledModel.submitBone(model.bone("bellows_leather"), work.last(), consumer, light);
+            work.popPose();
+
+            if (state.heat > 0) {
+                work.pushPose();
+                work.translate(0, 2 / 16f, 0);
+                work.scale(1, .22f + .78f * state.heat, 1);
+                work.translate(0, -2 / 16f, 0);
+                QksCompiledModel.submitBone(model.bone("embers"), work.last(), consumer, thermalLight);
+                work.popPose();
+            }
+            if (state.melt > .25f) {
+                work.pushPose();
+                work.translate(0, (state.melt - 1) * .032f + state.ripple * .003f, 0);
+                QksCompiledModel.submitBone(model.bone("molten_metal"), work.last(), consumer, thermalLight);
+                work.popPose();
+            }
+            if (state.pouring) {
+                QksCompiledModel.submitBone(model.bone("pour"), work.last(), consumer, thermalLight);
+            }
+        });
+    }
+
+    private static void submitItem(ItemStackRenderState item, PoseStack pose, SubmitNodeCollector collector,
+            int light, float x, float y, float z, float scale) {
+        if (item.isEmpty()) return;
+        pose.pushPose();
+        pose.translate(x, y, z);
         pose.mulPose(Axis.XP.rotationDegrees(90f));
-        pose.scale(state.scale, state.scale, state.scale);
-        state.item.submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+        pose.scale(scale, scale, scale);
+        item.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, 0);
         pose.popPose();
     }
 }
