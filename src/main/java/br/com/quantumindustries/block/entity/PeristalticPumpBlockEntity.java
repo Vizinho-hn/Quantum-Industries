@@ -70,7 +70,7 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
         if(got>0)changed();return got;
     }
     private boolean isInlet(Direction side) {
-        return side == getBlockState()
+        return side == Direction.DOWN || side == getBlockState()
                 .getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite();
     }
 
@@ -105,7 +105,11 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
         BlockPos outlet = worldPosition.relative(output);
         BlockPos inlet = worldPosition.relative(output.getOpposite());
         if (inletBuffer.getAmountAsInt(0) == 0) drainedSource = null;
-        var line = PumpSuction.inspect(server, inlet, output, outlet, drainedSource);
+        boolean rearPipeConnected = server.getBlockEntity(inlet) instanceof FluidPipeBlockEntity first
+                && first.connectionMode(output).allowsOutput();
+        var line = rearPipeConnected || !(server.getBlockEntity(inlet) instanceof FluidPipeBlockEntity)
+                ? PumpSuction.inspect(server, inlet, output, outlet, drainedSource)
+                : new PumpSuction.Line(null, false, PumpSuction.Fault.NONE, null);
         if (line.fault() != PumpSuction.Fault.NONE) {
             if (line.fault() == PumpSuction.Fault.AIR || line.fault() == PumpSuction.Fault.BYPASS) {
                 lostPrime = true;
@@ -146,7 +150,20 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
             var source = FluidTransfer.handler(server, inlet, output);
             moved = FluidTransfer.move(new HeatSafeSource(source), target, MAX_RATE);
         }
-        if (moved == 0) return report(Status.BLOCKED, 0);
+        if (moved == 0) {
+            BlockPos bottomPos = worldPosition.below();
+            var bottomSource = !(server.getBlockEntity(bottomPos) instanceof PeristalticPumpBlockEntity)
+                    ? FluidTransfer.handler(server, bottomPos, Direction.UP) : null;
+            moved = bottomSource == null
+                    ? FluidTransfer.drawRenewableWater(server, bottomPos, target, MAX_RATE)
+                    : FluidTransfer.move(new HeatSafeSource(bottomSource), target, MAX_RATE);
+        }
+        if (moved == 0) {
+            if (!rearPipeConnected && server.getBlockEntity(inlet) instanceof FluidPipeBlockEntity) {
+                return report(Status.INCOMPLETE, 0);
+            }
+            return report(Status.BLOCKED, 0);
+        }
 
         if (powered) {
             try (var tx = Transaction.openRoot()) {
