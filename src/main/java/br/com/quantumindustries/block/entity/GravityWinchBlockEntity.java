@@ -24,17 +24,26 @@ import net.minecraft.world.level.storage.ValueOutput;
 public final class GravityWinchBlockEntity extends RotationalBlockEntity {
     public static final int MAX_SHAFT_DEPTH = 32;
     public static final double GRAVITY = 9.81;
+    private static final double LOAD_CLEARANCE = 0.99;
 
-    private static final double LIFT_SPEED_PER_RAD_S = 0.008;
-    private static final double DESCENT_BLOCKS_PER_TICK = 0.015;
+    private static final double DRUM_RADIUS = 0.25;
+    // QKS work units are gameplay units, independent of the displayed mgh estimate.
+    private static final double WORK_PER_KG_BLOCK = 2.4;
 
     private Mode mode = Mode.WINDING;
     private MassTier massTier = MassTier.NONE;
     private ItemStack installedMass = ItemStack.EMPTY;
     private boolean massPaid;
+    private boolean ropeInstalled;
+    private ItemStack paidRope = ItemStack.EMPTY;
     private int availableDepth = 0;
     private double currentHeight = 0.0;
-    private int depthScanCooldown = 0;
+    private double previousDrop;
+    private double previousPayout;
+    private double previousDrumAngle;
+    private double drumAngle;
+    private int windingDirection = 1;
+    private long visualUpdateTick = Long.MIN_VALUE;
 
     public GravityWinchBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.GRAVITY_WINCH_ENTITY.get(), pos, state);
@@ -108,7 +117,8 @@ public final class GravityWinchBlockEntity extends RotationalBlockEntity {
             if (stack.is(Items.IRON_BLOCK)) {
                 return IRON;
             }
-            if (stack.is(ModItems.LEAD_SHEET.get()) || stack.is(ModItems.BRASS_WEIGHTS.get())) {
+            if (stack.is(ModItems.LEAD_BLOCK.get()) || stack.is(ModItems.LEAD_SHEET.get())
+                    || stack.is(ModItems.BRASS_WEIGHTS.get())) {
                 return LEAD;
             }
             return NONE;
@@ -122,37 +132,93 @@ public final class GravityWinchBlockEntity extends RotationalBlockEntity {
             return;
         }
 
-        if (--depthScanCooldown <= 0) {
-            depthScanCooldown = 20;
-            rescanShaftDepth(server);
-        }
-
+        if (!ropeInstalled || massTier == MassTier.NONE) return;
+        rescanShaftDepth(server);
         tickTransmission();
         KineticSnapshot snap = KineticNetworkManager.snapshot(server, worldPosition);
-        Mode effective = effectiveMode();
-
-        if (massTier == MassTier.NONE || availableDepth <= 0) {
-            return;
+        if (requestedLoad() == 0 || !snap.powered()) return;
+        double work = KineticNetworkManager.claimLoadWork(server, worldPosition);
+        if (work > 0) {
+            windingDirection = snap.spinDirection();
+            moveWeight(Math.min(availableDepth, currentHeight + work / workPerBlock()), windingDirection);
         }
+    }
 
-        if (effective == Mode.WINDING) {
-            double omega = Math.abs(snap.angularVelocity());
-            if (omega > 1e-3 && currentHeight < availableDepth) {
-                currentHeight = Math.min(availableDepth, currentHeight + omega * LIFT_SPEED_PER_RAD_S);
-                setChanged();
-            }
-        } else if (effective == Mode.RELEASING) {
-            if (currentHeight > 0.0) {
-                currentHeight = Math.max(0.0, currentHeight - DESCENT_BLOCKS_PER_TICK);
-                setChanged();
-            }
-        }
+    private double workPerBlock() {
+        return massTier.massKg() * WORK_PER_KG_BLOCK;
+    }
+
+    @Override
+    public double availableDriveWork() {
+        return ropeInstalled ? currentHeight * workPerBlock() : 0;
+    }
+
+    @Override
+    public void spendDriveWork(double work) {
+        if (massTier != MassTier.NONE)
+            moveWeight(Math.max(0, currentHeight - work / workPerBlock()), sourceDirection());
+    }
+
+    private void moveWeight(double height, int direction) {
+        double travel = Math.abs(height - currentHeight);
+        if (travel == 0) return;
+        drumAngle += direction * travel / DRUM_RADIUS;
+        currentHeight = height;
+        syncWeight();
+    }
+
+    private void syncWeight() {
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    public double visualDrop(float partialTick) {
+        return net.minecraft.util.Mth.lerp(visualFraction(partialTick), previousDrop, drop());
+    }
+
+    public boolean hasRope() { return ropeInstalled; }
+
+    private double ropePayout() {
+        return ropeInstalled && massTier != MassTier.NONE ? availableDepth - currentHeight : 0;
+    }
+
+    public double woundRopeFraction(float partialTick) {
+        double payout = net.minecraft.util.Mth.lerp(visualFraction(partialTick), previousPayout, ropePayout());
+        return 1 - Math.clamp(payout / MAX_SHAFT_DEPTH, 0, 1);
+    }
+
+    private double drop() {
+        return availableDepth == 0 ? 0 : ropePayout() * (1 - LOAD_CLEARANCE / availableDepth);
+    }
+
+    public double visualDrumAngle(float partialTick) {
+        return net.minecraft.util.Mth.lerp(visualFraction(partialTick), previousDrumAngle, drumAngle);
+    }
+
+    private float visualFraction(float partialTick) {
+        return level != null && level.getGameTime() == visualUpdateTick ? partialTick : 1;
+    }
+
+    public boolean canHangWeight() { return ropeInstalled && availableDepth > 0; }
+
+    public MassTier massTier() { return massTier; }
+
+    /** Only the load's block identity is exposed to the renderer. */
+    public net.minecraft.world.level.block.Block visualCounterweightBlock() {
+        if (massTier == MassTier.IRON) return net.minecraft.world.level.block.Blocks.IRON_BLOCK;
+        if (massTier == MassTier.LEAD && !installedMass.is(ModItems.BRASS_WEIGHTS.get()))
+            return ModBlocks.LEAD_BLOCK.get();
+        if (massTier != MassTier.STONE) return null;
+        // Legacy saves had a tier but did not retain the item used to install it.
+        return MassTier.fromItem(installedMass) == MassTier.STONE
+                && installedMass.getItem() instanceof net.minecraft.world.item.BlockItem item
+                ? item.getBlock() : net.minecraft.world.level.block.Blocks.STONE;
     }
 
     private void rescanShaftDepth(ServerLevel server) {
         int depth = 0;
         for (int dy = 1; dy <= MAX_SHAFT_DEPTH; dy++) {
-            if (server.getBlockState(worldPosition.below(dy)).isAir()) {
+            if (server.hasChunkAt(worldPosition.below(dy)) && server.getBlockState(worldPosition.below(dy)).isAir()) {
                 depth = dy;
             } else {
                 break;
@@ -163,7 +229,7 @@ public final class GravityWinchBlockEntity extends RotationalBlockEntity {
             if (currentHeight > availableDepth) {
                 currentHeight = availableDepth;
             }
-            setChanged();
+            syncWeight();
         }
     }
 
@@ -174,8 +240,26 @@ public final class GravityWinchBlockEntity extends RotationalBlockEntity {
         return mode;
     }
 
+    public void installRope(ServerPlayer player, ItemStack stack) {
+        if (ropeInstalled || !stack.is(Items.LEAD)) return;
+        if (!player.getAbilities().instabuild) {
+            paidRope = stack.copyWithCount(1);
+            stack.shrink(1);
+        }
+        ropeInstalled = true;
+        changed();
+    }
+
+    public void removeRope(ServerPlayer player) {
+        if (!ropeInstalled || massTier != MassTier.NONE) return;
+        if (!paidRope.isEmpty()) player.getInventory().placeItemBackInInventory(paidRope);
+        paidRope = ItemStack.EMPTY;
+        ropeInstalled = false;
+        changed();
+    }
+
     public void installMass(MassTier newTier, ServerPlayer player, ItemStack heldStack) {
-        if (newTier == MassTier.NONE || newTier != MassTier.fromItem(heldStack)
+        if (!ropeInstalled || newTier == MassTier.NONE || newTier != MassTier.fromItem(heldStack)
                 || (newTier == massTier && ItemStack.isSameItemSameComponents(installedMass, heldStack))) {
             return;
         }
@@ -190,7 +274,7 @@ public final class GravityWinchBlockEntity extends RotationalBlockEntity {
         if (level instanceof ServerLevel server) {
             rescanShaftDepth(server);
         }
-        setChanged();
+        changed();
     }
 
     public void removeMass(ServerPlayer player) {
@@ -201,7 +285,7 @@ public final class GravityWinchBlockEntity extends RotationalBlockEntity {
         if (!refund.isEmpty()) player.getInventory().placeItemBackInInventory(refund);
         massTier = MassTier.NONE;
         currentHeight = 0.0;
-        setChanged();
+        changed();
     }
 
     private ItemStack takePaidMass() {
@@ -217,12 +301,14 @@ public final class GravityWinchBlockEntity extends RotationalBlockEntity {
         if (level instanceof ServerLevel server) {
             ItemStack refund = takePaidMass();
             if (!refund.isEmpty()) Block.popResource(server, pos, refund);
+            if (!paidRope.isEmpty()) Block.popResource(server, pos, paidRope);
+            paidRope = ItemStack.EMPTY;
         }
     }
 
     public void cycleMode() {
         mode = mode.next();
-        setChanged();
+        changed();
     }
 
     public double potentialEnergyJoules() {
@@ -230,13 +316,16 @@ public final class GravityWinchBlockEntity extends RotationalBlockEntity {
     }
 
     public Component statusLine() {
+        if (!ropeInstalled) return Component.translatable("gui.quantumindustries.gravity_winch.no_rope");
         return Component.translatable(
                 "gui.quantumindustries.gravity_winch.status",
                 Component.translatable(effectiveMode().translationKey()),
                 Component.translatable(massTier.translationKey()),
                 String.format("%.1f", currentHeight),
                 availableDepth,
-                String.format("%.0f", potentialEnergyJoules()));
+                String.format("%.0f", potentialEnergyJoules()))
+                .append(Component.translatable("gui.quantumindustries.gravity_winch.rope",
+                        String.format("%.1f", ropePayout()), MAX_SHAFT_DEPTH));
     }
 
     @Override
@@ -245,13 +334,21 @@ public final class GravityWinchBlockEntity extends RotationalBlockEntity {
     }
 
     @Override
-    public boolean allowsCrank() {
-        return true;
+    public boolean connectsMechanical(Direction face) {
+        return face.getAxis() == axle() && effectiveMode() != Mode.LOCKED;
     }
 
     @Override
+    public boolean allowsCrank() {
+        return false;
+    }
+
+    @Override
+    public int sourceDirection() { return -windingDirection; }
+
+    @Override
     public int sourceCapacity() {
-        if (effectiveMode() == Mode.RELEASING && massTier != MassTier.NONE && currentHeight > 1e-4) {
+        if (ropeInstalled && effectiveMode() == Mode.RELEASING && massTier != MassTier.NONE && currentHeight > 0) {
             return massTier.releaseTorque();
         }
         return 0;
@@ -259,10 +356,21 @@ public final class GravityWinchBlockEntity extends RotationalBlockEntity {
 
     @Override
     public int requestedLoad() {
-        if (effectiveMode() == Mode.WINDING && massTier != MassTier.NONE && currentHeight < availableDepth) {
+        if (ropeInstalled && effectiveMode() == Mode.WINDING && massTier != MassTier.NONE && currentHeight < availableDepth) {
             return massTier.windingLoad();
         }
         return 0;
+    }
+
+    @Override
+    public double persistedAngularVelocity() {
+        return effectiveMode() == Mode.LOCKED ? 0 : super.persistedAngularVelocity();
+    }
+
+    @Override
+    public double maxAngularSpeed() {
+        // The disengaged component has no kinetic contribution while its brake is set.
+        return effectiveMode() == Mode.LOCKED ? 1e-9 : super.maxAngularSpeed();
     }
 
     @Override
@@ -287,13 +395,19 @@ public final class GravityWinchBlockEntity extends RotationalBlockEntity {
         output.putString("mass_tier", massTier.name());
         if (!installedMass.isEmpty()) output.store("installed_mass", ItemStack.CODEC, installedMass);
         output.putBoolean("mass_paid", massPaid);
+        output.putBoolean("winch_rope_installed", ropeInstalled);
+        if (!paidRope.isEmpty()) output.store("winch_paid_rope", ItemStack.CODEC, paidRope);
         output.putInt("available_depth", availableDepth);
         output.putDouble("current_height", currentHeight);
+        output.putDouble("winch_drum_angle", drumAngle);
+        output.putInt("winch_winding_direction", windingDirection);
     }
 
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
+        previousDrop = drop();
+        previousPayout = ropePayout();
         try {
             mode = Mode.valueOf(input.getStringOr("winch_mode", Mode.WINDING.name()));
         } catch (IllegalArgumentException ignored) {
@@ -308,7 +422,18 @@ public final class GravityWinchBlockEntity extends RotationalBlockEntity {
         installedMass = input.read("installed_mass", ItemStack.CODEC).orElse(ItemStack.EMPTY);
         massPaid = !installedMass.isEmpty() && MassTier.fromItem(installedMass) == massTier
                 && input.getBooleanOr("mass_paid", false);
+        visualUpdateTick = level == null ? Long.MIN_VALUE : level.getGameTime();
+        // Powered winches from old worlds retain their original rope, without an item refund.
+        ropeInstalled = input.getBooleanOr("winch_rope_installed", massTier != MassTier.NONE);
+        paidRope = ropeInstalled ? input.read("winch_paid_rope", ItemStack.CODEC)
+                .filter(stack -> stack.is(Items.LEAD)).map(stack -> stack.copyWithCount(1)).orElse(ItemStack.EMPTY)
+                : ItemStack.EMPTY;
+        previousDrumAngle = drumAngle;
         availableDepth = Math.clamp(input.getIntOr("available_depth", 0), 0, MAX_SHAFT_DEPTH);
-        currentHeight = Math.clamp(input.getDoubleOr("current_height", 0.0), 0.0, availableDepth);
+        double savedHeight = input.getDoubleOr("current_height", 0.0);
+        currentHeight = Double.isFinite(savedHeight) ? Math.clamp(savedHeight, 0, availableDepth) : 0;
+        windingDirection = input.getIntOr("winch_winding_direction", 1) < 0 ? -1 : 1;
+        drumAngle = input.getDoubleOr("winch_drum_angle", 0);
+        if (!Double.isFinite(drumAngle)) drumAngle = 0;
     }
 }

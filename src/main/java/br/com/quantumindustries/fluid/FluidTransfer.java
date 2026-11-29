@@ -14,6 +14,11 @@ public final class FluidTransfer {
     public static ResourceHandler<FluidResource> handler(ServerLevel level, BlockPos pos, Direction side) {
         return level.hasChunkAt(pos) ? level.getCapability(Capabilities.Fluid.BLOCK, pos, side) : null;
     }
+    public static boolean isLava(FluidResource resource) {
+        return resource.is(net.minecraft.world.level.material.Fluids.LAVA)
+                || resource.is(net.minecraft.world.level.material.Fluids.FLOWING_LAVA);
+    }
+
     public static boolean renewableWater(net.minecraft.world.level.BlockGetter level, BlockPos pos) {
         var water=level.getFluidState(pos);
         if(!water.is(net.minecraft.tags.FluidTags.WATER)||!water.isSource())return false;

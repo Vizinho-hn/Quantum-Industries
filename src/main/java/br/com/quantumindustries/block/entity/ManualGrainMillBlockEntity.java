@@ -10,6 +10,7 @@ import br.com.quantumindustries.core.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -45,7 +46,7 @@ public final class ManualGrainMillBlockEntity extends BlockEntity implements Mac
 
     private final ResourceHandler<ItemResource> itemPort = new CombinedResourceHandler<>(
             new MachineItemSlot(this, () -> input, stack -> input = stack,
-                    stack -> automationAuthorized() && stack.is(Items.WHEAT), 64, before -> changed()),
+                    stack -> automationAuthorized() && isValidInput(stack), 64, before -> changed()),
             new MachineItemSlot(this, () -> output, stack -> output = stack,
                     null, 64, before -> changed()));
 
@@ -55,10 +56,25 @@ public final class ManualGrainMillBlockEntity extends BlockEntity implements Mac
         super(ModBlocks.MANUAL_GRAIN_MILL_ENTITY.get(), pos, state);
     }
 
+    public static ItemStack millResult(ItemStack stack) {
+        if (stack.isEmpty()) return ItemStack.EMPTY;
+        if (stack.is(Items.WHEAT)) return new ItemStack(ModItems.FLOUR.get());
+        if (stack.is(ItemTags.PLANKS) || stack.is(Items.BAMBOO)) return new ItemStack(ModItems.WOOD_PULP.get());
+        if ((stack.is(Items.COAL) || stack.is(Items.CHARCOAL)) && ModItems.CHEMICAL_PRODUCTS.containsKey("graphite")) {
+            return new ItemStack(ModItems.CHEMICAL_PRODUCTS.get("graphite").get());
+        }
+        return ItemStack.EMPTY;
+    }
+
+    public static boolean isValidInput(ItemStack stack) {
+        return !millResult(stack).isEmpty();
+    }
+
     public boolean insert(ItemStack held) {
         if (!automationAuthorized()) return false;
-        if (!(level instanceof ServerLevel) || !held.is(Items.WHEAT)
-                || input.getCount() >= held.getMaxStackSize()) return false;
+        if (!(level instanceof ServerLevel) || !isValidInput(held)) return false;
+        if (!input.isEmpty() && (!ItemStack.isSameItemSameComponents(input, held)
+                || input.getCount() >= held.getMaxStackSize())) return false;
         if (input.isEmpty()) input = held.copyWithCount(1);
         else input.grow(1);
         held.shrink(1);
@@ -70,7 +86,9 @@ public final class ManualGrainMillBlockEntity extends BlockEntity implements Mac
         if (!automationAuthorized()) return false;
         if (!(level instanceof ServerLevel server) || input.isEmpty()
                 || server.getGameTime() - lastStroke < 6) return false;
-        if (!output.isEmpty() && (!output.is(ModItems.FLOUR.get())
+        ItemStack result = millResult(input);
+        if (result.isEmpty()) return false;
+        if (!output.isEmpty() && (!ItemStack.isSameItemSameComponents(output, result)
                 || output.getCount() >= output.getMaxStackSize())) return false;
 
         lastStroke = server.getGameTime();
@@ -78,7 +96,7 @@ public final class ManualGrainMillBlockEntity extends BlockEntity implements Mac
         if (progress >= STROKES) {
             progress = 0;
             input.shrink(1);
-            if (output.isEmpty()) output = new ItemStack(ModItems.FLOUR.get());
+            if (output.isEmpty()) output = result;
             else output.grow(1);
         }
         changed();

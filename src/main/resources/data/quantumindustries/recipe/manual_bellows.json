@@ -8,7 +8,7 @@
   "key": {
     "L": "minecraft:leather",
     "S": "minecraft:stick",
-    "P": "minecraft:oak_planks",
+    "P": "#minecraft:planks",
     "N": "minecraft:iron_nugget"
   },
   "result": {

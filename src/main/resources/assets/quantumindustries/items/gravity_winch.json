@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "quantumindustries:block/gravity_winch"
+    "model": "quantumindustries:item/gravity_winch"
   }
 }

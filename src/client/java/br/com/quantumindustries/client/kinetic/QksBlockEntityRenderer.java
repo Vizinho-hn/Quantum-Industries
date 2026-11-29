@@ -1,6 +1,8 @@
 package br.com.quantumindustries.client.kinetic;
 
 import br.com.quantumindustries.block.MechanicalShaftBlock;
+import br.com.quantumindustries.block.entity.CogwheelBlockEntity;
+import br.com.quantumindustries.block.entity.IronFlywheelBlockEntity;
 import br.com.quantumindustries.block.entity.ManualDynamoBlockEntity;
 import br.com.quantumindustries.block.entity.CompactGearboxBlockEntity;
 import br.com.quantumindustries.block.entity.MechanicalSawmillBlockEntity;
@@ -17,6 +19,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
@@ -34,24 +37,28 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class QksBlockEntityRenderer<T extends BlockEntity> implements BlockEntityRenderer<T, QksRenderState> {
     private static final String MOD_ID = "quantumindustries";
-    private static final Identifier WORKSHOP_TEXTURE = Identifier.fromNamespaceAndPath(
-            MOD_ID, "textures/block/mechanical_workshop.png");
+    private static final Identifier SAWMILL_TEXTURE = Identifier.fromNamespaceAndPath(
+            MOD_ID, "textures/block/mechanical_sawmill.png");
     private static final Identifier DYNAMO_TEXTURE = Identifier.fromNamespaceAndPath(
             MOD_ID, "textures/block/dynamo_materials.png");
     private static final String BASE = "base", ROTOR = "rotor", CRANK = "crank", CARRIAGE = "carriage";
     private static final Identifier WHEEL_TEXTURE =
             Identifier.fromNamespaceAndPath(MOD_ID, "textures/block/water_wheel_d.png");
-    private static final double UNITS_PER_BLOCK = 16.0;
-    private static final double CARRIAGE_CENTER = 0.1, CARRIAGE_AMPLITUDE = 1.7;
-    private static final double CARRIAGE_CYCLES_PER_TICK = 0.05;
     private final String modelPath;
     private final Identifier texture;
     private final Direction.Axis rotorLocalAxis;
+    private final SawmillCargoRenderer sawmillCargo;
 
     public QksBlockEntityRenderer(String modelPath, Identifier texture, Direction.Axis rotorLocalAxis) {
+        this(modelPath, texture, rotorLocalAxis, null);
+    }
+
+    private QksBlockEntityRenderer(String modelPath, Identifier texture, Direction.Axis rotorLocalAxis,
+            BlockEntityRendererProvider.Context context) {
         this.modelPath = modelPath;
         this.texture = texture;
         this.rotorLocalAxis = rotorLocalAxis;
+        sawmillCargo = context == null ? null : new SawmillCargoRenderer(context.itemModelResolver());
     }
 
     @SubscribeEvent
@@ -62,11 +69,11 @@ public final class QksBlockEntityRenderer<T extends BlockEntity> implements Bloc
                         Identifier.fromNamespaceAndPath(MOD_ID, "textures/block/compact_gearbox.png"), Direction.Axis.X));
         event.registerBlockEntityRenderer(ModBlocks.ELECTRIC_SAWMILL_ENTITY.get(), context -> new QksBlockEntityRenderer<>("electric_sawmill", Identifier.fromNamespaceAndPath(MOD_ID,"textures/block/electric_sawmill.png"), Direction.Axis.X));
         event.registerBlockEntityRenderer(ModBlocks.SMALL_COGWHEEL_ENTITY.get(),
-                context -> new QksBlockEntityRenderer<>("small_cogwheel", Identifier.fromNamespaceAndPath(MOD_ID, "textures/block/small_cogwheel.png"), Direction.Axis.Z));
+                context -> new QksBlockEntityRenderer<>("small_cogwheel", Identifier.fromNamespaceAndPath(MOD_ID, "textures/block/iron_flywheel_a.png"), Direction.Axis.Z));
         event.registerBlockEntityRenderer(ModBlocks.LARGE_COGWHEEL_ENTITY.get(),
-                context -> new QksBlockEntityRenderer<>("large_cogwheel", Identifier.fromNamespaceAndPath(MOD_ID, "textures/block/large_cogwheel.png"), Direction.Axis.Z));
+                context -> new QksBlockEntityRenderer<>("large_cogwheel", Identifier.fromNamespaceAndPath(MOD_ID, "textures/block/iron_flywheel_a.png"), Direction.Axis.Z));
         event.registerBlockEntityRenderer(ModBlocks.IRON_FLYWHEEL_ENTITY.get(),
-                context -> new QksBlockEntityRenderer<>("iron_flywheel", Identifier.fromNamespaceAndPath(MOD_ID, "textures/block/iron_flywheel.png"), Direction.Axis.Z));
+                context -> new QksBlockEntityRenderer<>("iron_flywheel", Identifier.fromNamespaceAndPath(MOD_ID, "textures/block/iron_flywheel_a.png"), Direction.Axis.Z));
         event.registerBlockEntityRenderer(ModBlocks.MECHANICAL_PULLEY_ENTITY.get(),
                 context -> new QksBlockEntityRenderer<>("mechanical_pulley", Identifier.fromNamespaceAndPath(MOD_ID, "textures/block/mechanical_pulley.png"), Direction.Axis.Z));
         event.registerBlockEntityRenderer(ModBlocks.MEDIUM_WATER_WHEEL_ENTITY.get(),
@@ -80,7 +87,7 @@ public final class QksBlockEntityRenderer<T extends BlockEntity> implements Bloc
         event.registerBlockEntityRenderer(ModBlocks.PRIMITIVE_WATER_WHEEL_ENTITY.get(),
                 context -> new QksBlockEntityRenderer<>("primitive_water_wheel", WHEEL_TEXTURE, Direction.Axis.Z));
         event.registerBlockEntityRenderer(ModBlocks.MECHANICAL_SAWMILL_ENTITY.get(),
-                context -> new QksBlockEntityRenderer<>("mechanical_sawmill", WORKSHOP_TEXTURE, Direction.Axis.X));
+                context -> new QksBlockEntityRenderer<>("mechanical_sawmill", SAWMILL_TEXTURE, Direction.Axis.X, context));
         event.registerBlockEntityRenderer(ModBlocks.MANUAL_DYNAMO_ENTITY.get(),
                 context -> new QksBlockEntityRenderer<>("manual_dynamo", DYNAMO_TEXTURE, Direction.Axis.X));
     }
@@ -102,9 +109,8 @@ public final class QksBlockEntityRenderer<T extends BlockEntity> implements Bloc
             state.crankVisible = rot.installed();
             state.baseVisible = !(rot instanceof MechanicalShaftBlockEntity)
                     || MechanicalShaftBlock.isGrounded(rot.getLevel(), rot.getBlockPos(), state.axle);
-            state.cutting = rot instanceof MechanicalSawmillBlockEntity saw && saw.rotating() && !saw.input().isEmpty();
-            state.carriageOffsetZ = state.cutting ? (float) ((CARRIAGE_CENTER + CARRIAGE_AMPLITUDE
-                    * Math.sin(time * CARRIAGE_CYCLES_PER_TICK * Math.PI * 2.0)) / UNITS_PER_BLOCK) : 0.0f;
+            if (sawmillCargo != null && rot instanceof MechanicalSawmillBlockEntity saw)
+                state.sawmillCargo = sawmillCargo.extract(saw, partialTick, state.sawmillCargo);
             state.facing = entity.getBlockState().hasProperty(BlockStateProperties.HORIZONTAL_FACING)
                     ? entity.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING)
                     : switch (state.axle) { case X -> Direction.WEST; case Y -> Direction.UP; case Z -> Direction.NORTH; };
@@ -114,8 +120,8 @@ public final class QksBlockEntityRenderer<T extends BlockEntity> implements Bloc
                 var positive = mechanicalNeighbor(shaft, negativeFace.getOpposite());
                 state.shaftNegativeTipScale = connectedPortScale(negative, negativeFace.getOpposite());
                 state.shaftPositiveTipScale = connectedPortScale(positive, negativeFace);
-                state.shaftNegativeTipReach = wheelTipReach(negative);
-                state.shaftPositiveTipReach = wheelTipReach(positive);
+                state.shaftNegativeTipReach = connectedTipReach(negative);
+                state.shaftPositiveTipReach = connectedTipReach(positive);
             }
         } else if (entity instanceof ManualDynamoBlockEntity dynamo) {
             state.axle = dynamo.axle();
@@ -176,8 +182,11 @@ public final class QksBlockEntityRenderer<T extends BlockEntity> implements Bloc
         return (float) width / MechanicalShaftBlock.PORT_SIZE;
     }
 
-    // Hub face depths in model units, matching the three style D wheel rigs.
-    private static float wheelTipReach(MechanicalParticipant neighbor) {
+    // Extend the tip from the block boundary to its seat in the adjacent model.
+    private static float connectedTipReach(MechanicalParticipant neighbor) {
+        // Flywheel socket mouth is at |Z|=3.6. Seat the tip 0.4 units inside.
+        if (neighbor instanceof IronFlywheelBlockEntity) return 8 - 3.2f;
+        if (neighbor instanceof CogwheelBlockEntity) return 8 - 3.8f;
         if (neighbor instanceof PrimitiveWaterWheelBlockEntity) return 8 - 3.86f;
         if (neighbor instanceof MediumWaterWheelBlockEntity) return 8 - 5.56f;
         if (neighbor instanceof LargeWaterWheelBlockEntity) return 8 - 7.41f;
@@ -209,11 +218,19 @@ public final class QksBlockEntityRenderer<T extends BlockEntity> implements Bloc
             work.last().normal().set(passPose.normal());
             for (String root : model.rootBoneNames()) submitBone(model, root, state, work, consumer);
         });
+        if (state.sawmillCargo != null) state.sawmillCargo.submit(pose, collector, state.lightCoords);
         pose.popPose();
     }
 
     @Override public net.minecraft.world.phys.AABB getRenderBoundingBox(T entity) {
         var bounds = new net.minecraft.world.phys.AABB(entity.getBlockPos());
+        if (entity instanceof MechanicalSawmillBlockEntity) return bounds.inflate(.25, .15, .25);
+        if (entity instanceof IronFlywheelBlockEntity) {
+            return bounds.inflate(1.0);
+        }
+        if (entity instanceof CogwheelBlockEntity) {
+            return bounds.inflate(.4);
+        }
         if (entity instanceof MechanicalShaftBlockEntity shaft) {
             Direction.Axis axis = shaft.axle();
             return bounds.inflate(axis == Direction.Axis.X ? .3 : 0, axis == Direction.Axis.Y ? .3 : 0,

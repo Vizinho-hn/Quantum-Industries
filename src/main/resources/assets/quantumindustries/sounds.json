@@ -1,0 +1,6 @@
+{
+  "mechanical_sawmill.cut": {
+    "subtitle": "subtitles.quantumindustries.mechanical_sawmill.cut",
+    "sounds": ["quantumindustries:block/mechanical_sawmill_cut"]
+  }
+}

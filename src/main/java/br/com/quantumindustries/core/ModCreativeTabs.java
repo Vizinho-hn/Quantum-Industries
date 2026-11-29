@@ -55,6 +55,7 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.ELECTRIC_SAWMILL.get());
                     output.accept(ModItems.MANUAL_GRAIN_MILL.get());
                     output.accept(ModItems.FLOUR.get());
+                    output.accept(ModItems.WOOD_PULP.get());
                     output.accept(ModItems.BREAD_DOUGH.get());
                     output.accept(ModItems.RUSTIC_BREAD.get());
                     output.accept(ModItems.MECHANICAL_SHAFT_BLOCK.get());
@@ -100,6 +101,8 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.GRAVITATIONAL_SORTER.get());
                     output.accept(ModItems.FLUID_PIPE.get());
                     output.accept(ModItems.GLASS_PIPE.get());
+                    output.accept(ModItems.CLOSED_REFRACTORY_PIPE.get());
+                    output.accept(ModItems.REFRACTORY_PIPE.get());
                     output.accept(ModItems.PERISTALTIC_PUMP.get());
                     output.accept(ModItems.SETTLING_VAT.get());
                     output.accept(ModItems.GALVANIC_ELECTROLYTE.get());
@@ -113,6 +116,7 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.ELECTRIC_FURNACE.get());
                     output.accept(ModItems.JAW_CRUSHER.get());
                     output.accept(ModItems.LEAD_SHEET.get());
+                    output.accept(ModItems.LEAD_BLOCK.get());
                     output.accept(ModItems.TIN_SHEET.get());
                     output.accept(ModItems.ZINC_SHEET.get());
                     output.accept(ModItems.BRONZE_GEAR.get());

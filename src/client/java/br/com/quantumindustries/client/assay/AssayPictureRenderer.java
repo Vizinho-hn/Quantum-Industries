@@ -17,15 +17,16 @@ public final class AssayPictureRenderer extends PictureInPictureRenderer<AssayPi
         Minecraft.getInstance().gameRenderer.getLighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
         pose.scale(1,-1,1);pose.mulPose(Axis.XP.rotationDegrees(-25));pose.mulPose(Axis.YP.rotationDegrees(-25));
         switch(state.focus()){
-            case MECHANICAL->pose.translate(-.5,-1.43,-.48);
-            case INSPECTION->pose.translate(-1,-1.25,-.5);
-            case HEATING->pose.translate(-1.55,-1.16,-.25);
-            case REACTION->pose.translate(-1.55,-1.3,-.75);
+            case MECHANICAL->pose.translate(-.5,-1.40,-.50);
+            case INSPECTION->pose.translate(-1.0,-1.24,-.50);
+            case HEATING->pose.translate(-1.58,-1.24,-.72);
+            case REACTION->pose.translate(-1.54,-1.22,-.25);
         }
-        AssayApparatus.draw(pose,bufferSource.getBuffer(RenderTypes.entityCutout(AssayApparatus.TEXTURE)),state.motion(),state.material(),true,0x00F000F0,state.tools());
+        AssayApparatus.drawOpaque(pose,bufferSource.getBuffer(RenderTypes.entityCutout(AssayApparatus.TEXTURE)),state.motion(),state.material(),true,0x00F000F0,state.tools());
         var features=Minecraft.getInstance().gameRenderer.getFeatureRenderDispatcher();
         AssaySample.submit(pose,features.getSubmitNodeStorage(),state.sample(),state.motion(),state.material(),0x00F000F0);
         features.renderAllFeatures();
-        if(AssayVfx.burning(state.motion()))AssayVfx.draw(pose,bufferSource.getBuffer(RenderTypes.entityTranslucentEmissive(AssayVfx.FLAME)),state.motion(),state.material());
+        AssayApparatus.drawTranslucent(pose,bufferSource.getBuffer(RenderTypes.entityTranslucent(AssayApparatus.TEXTURE)),state.motion(),state.material(),true,0x00F000F0,state.tools());
+        if(AssayVfx.burning(state.motion(),state.tools()))AssayVfx.draw(pose,bufferSource.getBuffer(RenderTypes.entityTranslucentEmissive(AssayVfx.FLAME)),state.motion(),state.material(),state.tools());
     }
 }

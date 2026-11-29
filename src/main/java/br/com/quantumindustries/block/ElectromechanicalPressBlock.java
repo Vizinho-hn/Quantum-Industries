@@ -63,7 +63,7 @@ public final class ElectromechanicalPressBlock extends BaseEntityBlock {
 
     @Override protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
-        if (FormingMaterials.find(stack) == null) return InteractionResult.TRY_WITH_EMPTY_HAND;
+        if (FormingMaterials.pressResult(stack).isEmpty()) return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer operator)
                 || !(server.getBlockEntity(pos) instanceof ElectromechanicalPressBlockEntity press)) {
             return InteractionResult.SUCCESS;

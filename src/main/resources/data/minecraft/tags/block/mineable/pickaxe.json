@@ -1,12 +1,14 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:lead_block",
     "quantumindustries:apatite_ore",
     "quantumindustries:bauxite_ore",
     "quantumindustries:bellows_alloy_kiln",
     "quantumindustries:bellows_brazier",
     "quantumindustries:cassiterite_ore",
     "quantumindustries:cinnabar_ore",
+    "quantumindustries:closed_refractory_pipe",
     "quantumindustries:cobaltite_ore",
     "quantumindustries:compact_gearbox",
     "quantumindustries:copper_busbar",
@@ -57,6 +59,7 @@
     "quantumindustries:piezo_switch",
     "quantumindustries:pneumatic_tube",
     "quantumindustries:quantum_vault",
+    "quantumindustries:refractory_pipe",
     "quantumindustries:rutile_ore",
     "quantumindustries:scientific_analyzer",
     "quantumindustries:settling_vat",

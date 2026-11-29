@@ -1,0 +1,1740 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "north": "true|reduced",
+        "east": "false",
+        "south": "true|reduced",
+        "west": "false",
+        "up": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_straight"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "east": "true|reduced",
+        "south": "false",
+        "west": "true|reduced",
+        "up": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_straight",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false",
+        "up": "true",
+        "down": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_straight",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "AND": [
+              {
+                "OR": [
+                  {
+                    "north": "false"
+                  },
+                  {
+                    "east": "true|reduced"
+                  },
+                  {
+                    "south": "false"
+                  },
+                  {
+                    "west": "true|reduced"
+                  },
+                  {
+                    "up": "true"
+                  },
+                  {
+                    "down": "true"
+                  }
+                ]
+              },
+              {
+                "OR": [
+                  {
+                    "north": "true|reduced"
+                  },
+                  {
+                    "east": "false"
+                  },
+                  {
+                    "south": "true|reduced"
+                  },
+                  {
+                    "west": "false"
+                  },
+                  {
+                    "up": "true"
+                  },
+                  {
+                    "down": "true"
+                  }
+                ]
+              },
+              {
+                "OR": [
+                  {
+                    "north": "true|reduced"
+                  },
+                  {
+                    "east": "true|reduced"
+                  },
+                  {
+                    "south": "true|reduced"
+                  },
+                  {
+                    "west": "true|reduced"
+                  },
+                  {
+                    "up": "false"
+                  },
+                  {
+                    "down": "false"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_core"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "AND": [
+              {
+                "AND": [
+                  {
+                    "OR": [
+                      {
+                        "north": "false"
+                      },
+                      {
+                        "east": "true|reduced"
+                      },
+                      {
+                        "south": "false"
+                      },
+                      {
+                        "west": "true|reduced"
+                      },
+                      {
+                        "up": "true"
+                      },
+                      {
+                        "down": "true"
+                      }
+                    ]
+                  },
+                  {
+                    "OR": [
+                      {
+                        "north": "true|reduced"
+                      },
+                      {
+                        "east": "false"
+                      },
+                      {
+                        "south": "true|reduced"
+                      },
+                      {
+                        "west": "false"
+                      },
+                      {
+                        "up": "true"
+                      },
+                      {
+                        "down": "true"
+                      }
+                    ]
+                  },
+                  {
+                    "OR": [
+                      {
+                        "north": "true|reduced"
+                      },
+                      {
+                        "east": "true|reduced"
+                      },
+                      {
+                        "south": "true|reduced"
+                      },
+                      {
+                        "west": "true|reduced"
+                      },
+                      {
+                        "up": "false"
+                      },
+                      {
+                        "down": "false"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "north": "false"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_cap"
+      }
+    },
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_side"
+      }
+    },
+    {
+      "when": {
+        "north": "reduced"
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_reducer"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "AND": [
+              {
+                "AND": [
+                  {
+                    "OR": [
+                      {
+                        "north": "false"
+                      },
+                      {
+                        "east": "true|reduced"
+                      },
+                      {
+                        "south": "false"
+                      },
+                      {
+                        "west": "true|reduced"
+                      },
+                      {
+                        "up": "true"
+                      },
+                      {
+                        "down": "true"
+                      }
+                    ]
+                  },
+                  {
+                    "OR": [
+                      {
+                        "north": "true|reduced"
+                      },
+                      {
+                        "east": "false"
+                      },
+                      {
+                        "south": "true|reduced"
+                      },
+                      {
+                        "west": "false"
+                      },
+                      {
+                        "up": "true"
+                      },
+                      {
+                        "down": "true"
+                      }
+                    ]
+                  },
+                  {
+                    "OR": [
+                      {
+                        "north": "true|reduced"
+                      },
+                      {
+                        "east": "true|reduced"
+                      },
+                      {
+                        "south": "true|reduced"
+                      },
+                      {
+                        "west": "true|reduced"
+                      },
+                      {
+                        "up": "false"
+                      },
+                      {
+                        "down": "false"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "east": "false"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_cap",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_side",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "reduced"
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_reducer",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "AND": [
+              {
+                "AND": [
+                  {
+                    "OR": [
+                      {
+                        "north": "false"
+                      },
+                      {
+                        "east": "true|reduced"
+                      },
+                      {
+                        "south": "false"
+                      },
+                      {
+                        "west": "true|reduced"
+                      },
+                      {
+                        "up": "true"
+                      },
+                      {
+                        "down": "true"
+                      }
+                    ]
+                  },
+                  {
+                    "OR": [
+                      {
+                        "north": "true|reduced"
+                      },
+                      {
+                        "east": "false"
+                      },
+                      {
+                        "south": "true|reduced"
+                      },
+                      {
+                        "west": "false"
+                      },
+                      {
+                        "up": "true"
+                      },
+                      {
+                        "down": "true"
+                      }
+                    ]
+                  },
+                  {
+                    "OR": [
+                      {
+                        "north": "true|reduced"
+                      },
+                      {
+                        "east": "true|reduced"
+                      },
+                      {
+                        "south": "true|reduced"
+                      },
+                      {
+                        "west": "true|reduced"
+                      },
+                      {
+                        "up": "false"
+                      },
+                      {
+                        "down": "false"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "south": "false"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_cap",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_side",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "reduced"
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_reducer",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "AND": [
+              {
+                "AND": [
+                  {
+                    "OR": [
+                      {
+                        "north": "false"
+                      },
+                      {
+                        "east": "true|reduced"
+                      },
+                      {
+                        "south": "false"
+                      },
+                      {
+                        "west": "true|reduced"
+                      },
+                      {
+                        "up": "true"
+                      },
+                      {
+                        "down": "true"
+                      }
+                    ]
+                  },
+                  {
+                    "OR": [
+                      {
+                        "north": "true|reduced"
+                      },
+                      {
+                        "east": "false"
+                      },
+                      {
+                        "south": "true|reduced"
+                      },
+                      {
+                        "west": "false"
+                      },
+                      {
+                        "up": "true"
+                      },
+                      {
+                        "down": "true"
+                      }
+                    ]
+                  },
+                  {
+                    "OR": [
+                      {
+                        "north": "true|reduced"
+                      },
+                      {
+                        "east": "true|reduced"
+                      },
+                      {
+                        "south": "true|reduced"
+                      },
+                      {
+                        "west": "true|reduced"
+                      },
+                      {
+                        "up": "false"
+                      },
+                      {
+                        "down": "false"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "west": "false"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_cap",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_side",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "reduced"
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_reducer",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "AND": [
+              {
+                "AND": [
+                  {
+                    "OR": [
+                      {
+                        "north": "false"
+                      },
+                      {
+                        "east": "true|reduced"
+                      },
+                      {
+                        "south": "false"
+                      },
+                      {
+                        "west": "true|reduced"
+                      },
+                      {
+                        "up": "true"
+                      },
+                      {
+                        "down": "true"
+                      }
+                    ]
+                  },
+                  {
+                    "OR": [
+                      {
+                        "north": "true|reduced"
+                      },
+                      {
+                        "east": "false"
+                      },
+                      {
+                        "south": "true|reduced"
+                      },
+                      {
+                        "west": "false"
+                      },
+                      {
+                        "up": "true"
+                      },
+                      {
+                        "down": "true"
+                      }
+                    ]
+                  },
+                  {
+                    "OR": [
+                      {
+                        "north": "true|reduced"
+                      },
+                      {
+                        "east": "true|reduced"
+                      },
+                      {
+                        "south": "true|reduced"
+                      },
+                      {
+                        "west": "true|reduced"
+                      },
+                      {
+                        "up": "false"
+                      },
+                      {
+                        "down": "false"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "up": "false"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_cap",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_side",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "AND": [
+              {
+                "AND": [
+                  {
+                    "OR": [
+                      {
+                        "north": "false"
+                      },
+                      {
+                        "east": "true|reduced"
+                      },
+                      {
+                        "south": "false"
+                      },
+                      {
+                        "west": "true|reduced"
+                      },
+                      {
+                        "up": "true"
+                      },
+                      {
+                        "down": "true"
+                      }
+                    ]
+                  },
+                  {
+                    "OR": [
+                      {
+                        "north": "true|reduced"
+                      },
+                      {
+                        "east": "false"
+                      },
+                      {
+                        "south": "true|reduced"
+                      },
+                      {
+                        "west": "false"
+                      },
+                      {
+                        "up": "true"
+                      },
+                      {
+                        "down": "true"
+                      }
+                    ]
+                  },
+                  {
+                    "OR": [
+                      {
+                        "north": "true|reduced"
+                      },
+                      {
+                        "east": "true|reduced"
+                      },
+                      {
+                        "south": "true|reduced"
+                      },
+                      {
+                        "west": "true|reduced"
+                      },
+                      {
+                        "up": "false"
+                      },
+                      {
+                        "down": "false"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true|reduced"
+              },
+              {
+                "east": "true|reduced"
+              },
+              {
+                "south": "true|reduced"
+              },
+              {
+                "west": "true|reduced"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_cap",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_side",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "north": "true|reduced",
+        "east": "false",
+        "south": "false",
+        "west": "false",
+        "up": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_terminal"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "east": "true|reduced",
+        "south": "false",
+        "west": "false",
+        "up": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_terminal",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "east": "false",
+        "south": "true|reduced",
+        "west": "false",
+        "up": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_terminal",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "true|reduced",
+        "up": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_terminal",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false",
+        "up": "true",
+        "down": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_terminal",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false",
+        "up": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/refractory_pipe_terminal",
+        "x": 90
+      }
+    }
+  ]
+}

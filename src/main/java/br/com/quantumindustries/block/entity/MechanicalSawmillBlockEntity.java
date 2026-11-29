@@ -1,5 +1,6 @@
 package br.com.quantumindustries.block.entity;
 
+import br.com.quantumindustries.core.ModSounds;
 import br.com.quantumindustries.logistics.MachineItemSlot;
 import net.neoforged.neoforge.transfer.CombinedResourceHandler;
 import net.neoforged.neoforge.transfer.ResourceHandler;
@@ -13,10 +14,14 @@ import br.com.quantumindustries.research.ResearchIds;
 import br.com.quantumindustries.research.WorldResearchData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -24,10 +29,15 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 public final class MechanicalSawmillBlockEntity extends RotationalBlockEntity {
+    private static final int VISUAL_SYNC_TICKS = 2;
+    public static final double CUT_LINE = .28, HALF_LOG_LENGTH = .20;
     private ItemStack input = ItemStack.EMPTY, output = ItemStack.EMPTY;
     private String operator = "", processId = "", automationOperator = "";
     private long lastInputTransfer = Long.MIN_VALUE / 2, lastOutputTransfer = Long.MIN_VALUE / 2;
     private int clientDuration, clientState, clientInputTransport, clientOutputTransport;
+    private int previousClientProgress;
+    private long clientProgressTime;
+    private ItemStack clientRecipeResult = ItemStack.EMPTY;
     private int lastState = -1, lastInputState = -1, lastOutputState = -1;
     public enum ProcessingState { WAITING, CUTTING, NO_POWER, OUTPUT_FULL, RESEARCH, INVALID }
     private int progress;
@@ -52,6 +62,14 @@ public final class MechanicalSawmillBlockEntity extends RotationalBlockEntity {
     public ItemStack input() { return input.copy(); }
     public ItemStack output() { return output.copy(); }
     public int progress() { return progress; }
+    public ItemStack visualRecipeResult() { return clientRecipeResult.copy(); }
+    public double visualProgress(float partialTick) {
+        if (clientDuration <= 0 || level == null) return 0;
+        double alpha = Math.clamp((level.getGameTime() + partialTick - clientProgressTime)
+                / VISUAL_SYNC_TICKS, 0, 1);
+        return Math.clamp((previousClientProgress + (progress - previousClientProgress) * alpha)
+                / clientDuration, 0, 1);
+    }
 
     /** Legacy machines bind on the first authorized interaction; new placements bind immediately. */
     public boolean automationBound() { return !automationOperator.isEmpty(); }
@@ -88,10 +106,14 @@ public final class MechanicalSawmillBlockEntity extends RotationalBlockEntity {
         if (!(level instanceof ServerLevel server)) return ProcessingState.values()[Math.clamp(clientState, 0, ProcessingState.values().length - 1)];
         if (input.isEmpty()) return ProcessingState.WAITING;
         var holder = MechanicalProcesses.find(server, input);
-        if (holder == null) return ProcessingState.INVALID;
-        if (!WorldResearchData.get(server).knows(operator, ResearchIds.of(holder.value().research()))) return ProcessingState.RESEARCH;
-        var result = holder.value().result();
-        if (!output.isEmpty() && (!ItemStack.isSameItemSameComponents(output, result) || output.getCount() + result.getCount() > output.getMaxStackSize())) return ProcessingState.OUTPUT_FULL;
+        return processingState(server, holder == null ? null : holder.value());
+    }
+
+    private ProcessingState processingState(ServerLevel server, MechanicalProcessingRecipe recipe) {
+        if (input.isEmpty()) return ProcessingState.WAITING;
+        if (recipe == null) return ProcessingState.INVALID;
+        if (!WorldResearchData.get(server).knows(operator, ResearchIds.of(recipe.research()))) return ProcessingState.RESEARCH;
+        if (!hasOutputSpace(recipe.result())) return ProcessingState.OUTPUT_FULL;
         return rotating() && isSpinning() ? ProcessingState.CUTTING : ProcessingState.NO_POWER;
     }
     public int inputTransportState() { return level instanceof ServerLevel ? transportState(true) : clientInputTransport; }
@@ -110,11 +132,18 @@ public final class MechanicalSawmillBlockEntity extends RotationalBlockEntity {
         }
         return 0;
     }
-    private void syncInspection() {
+    private void syncInspection(boolean progressUpdate) {
         int state = processingState().ordinal(), in = inputTransportState(), out = outputTransportState();
         if (state != lastState || in != lastInputState || out != lastOutputState) {
-            lastState = state; lastInputState = in; lastOutputState = out; changed();
+            lastState = state; lastInputState = in; lastOutputState = out;
+            syncVisual();
+        } else if (progressUpdate) {
+            syncVisual();
         }
+    }
+
+    private void syncVisual() {
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }
 
     public boolean insert(Player player, ItemStack held) {
@@ -153,24 +182,24 @@ public final class MechanicalSawmillBlockEntity extends RotationalBlockEntity {
         return taken;
     }
 
-    private MechanicalProcessingRecipe availableProcess() {
+    private RecipeHolder<MechanicalProcessingRecipe> availableProcess() {
         if (!(level instanceof ServerLevel server) || input.isEmpty()) return null;
         var holder = MechanicalProcesses.find(server, input);
         if (holder == null) return null;
         var recipe = holder.value();
         if (!WorldResearchData.get(server).knows(operator, ResearchIds.of(recipe.research()))) return null;
-        var result = recipe.result();
-        if (!output.isEmpty() && (!ItemStack.isSameItemSameComponents(output, result)
-                || output.getCount() + result.getCount() > output.getMaxStackSize())) return null;
-        return recipe;
+        return hasOutputSpace(recipe.result()) ? holder : null;
+    }
+
+    private boolean hasOutputSpace(ItemStack result) {
+        return output.isEmpty() || ItemStack.isSameItemSameComponents(output, result)
+                && output.getCount() + result.getCount() <= output.getMaxStackSize();
     }
 
     @Override public int requestedLoad() {
-        var recipe = availableProcess();
-        return recipe == null ? 0 : recipe.mechanicalLoad();
+        var holder = availableProcess();
+        return holder == null ? 0 : holder.value().mechanicalLoad();
     }
-
-    @Override protected boolean isCutting() { return rotating() && !input.isEmpty(); }
 
     @Override public double kineticInertia() { return 2.5; }
     @Override public double kineticDrag() { return .20; }
@@ -178,13 +207,14 @@ public final class MechanicalSawmillBlockEntity extends RotationalBlockEntity {
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;
         var net = br.com.quantumindustries.mechanical.KineticNetworkManager.snapshot(server, worldPosition);
-        var recipe = availableProcess();
+        var holder = availableProcess();
         applyKineticSnapshot(net);
-        if (recipe == null || !net.powered() || Math.abs(net.angularVelocity()) <= 1e-3) { syncInspection(); return; }
-        var holder = MechanicalProcesses.find(server, input);
+        if (holder == null || !net.powered() || Math.abs(net.angularVelocity()) <= 1e-3) { syncInspection(false); return; }
+        var recipe = holder.value();
         String current = holder.id().identifier().toString();
         if (!current.equals(processId)) { processId = current; progress = 0; }
         progress++;
+        emitCuttingEffects(server, progress / (double) recipe.ticks());
         if (progress >= recipe.ticks()) {
             var result = recipe.result();
             input.shrink(1);
@@ -194,9 +224,21 @@ public final class MechanicalSawmillBlockEntity extends RotationalBlockEntity {
             changed();
         } else {
             setChanged();
-            if (server.getGameTime() % 10 == 0) changed();
         }
-        syncInspection();
+        syncInspection(progress != 0 && server.getGameTime() % VISUAL_SYNC_TICKS == 0);
+    }
+
+    private void emitCuttingEffects(ServerLevel server, double travel) {
+        if (Math.abs(travel - CUT_LINE) >= HALF_LOG_LENGTH || progress % 4 != 0) return;
+        Direction front = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
+        double towardFront = .5 - CUT_LINE;
+        server.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, input.getItem()),
+                worldPosition.getX() + .5 + front.getStepX() * towardFront,
+                worldPosition.getY() + .80,
+                worldPosition.getZ() + .5 + front.getStepZ() * towardFront,
+                3, .035, .035, .035, .055);
+        if (progress % 8 == 0)
+            server.playSound(null, worldPosition, ModSounds.SAWMILL_CUT.get(), SoundSource.BLOCKS, .35f, 1f);
     }
 
     public Component status() {
@@ -215,6 +257,8 @@ public final class MechanicalSawmillBlockEntity extends RotationalBlockEntity {
     }
     @Override protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
+        ItemStack oldInput = input;
+        int oldProgress = progress;
         input = in.read("input", ItemStack.CODEC).orElse(ItemStack.EMPTY);
         output = in.read("output", ItemStack.CODEC).orElse(ItemStack.EMPTY);
         progress = Math.clamp(in.getIntOr("progress", 0), 0, 12000);
@@ -225,11 +269,29 @@ public final class MechanicalSawmillBlockEntity extends RotationalBlockEntity {
         clientInputTransport = in.getIntOr("inspection_input", 0);
         clientOutputTransport = in.getIntOr("inspection_output", 0);
         processId = in.getStringOr("process", "");
+        if (level != null && level.isClientSide()) {
+            clientRecipeResult = in.read("visual_recipe_result", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+            if (oldProgress != progress || !ItemStack.isSameItemSameComponents(oldInput, input)) {
+                previousClientProgress = clientState == ProcessingState.CUTTING.ordinal() && oldProgress < progress
+                        && progress - oldProgress <= VISUAL_SYNC_TICKS
+                        && ItemStack.isSameItemSameComponents(oldInput, input) ? oldProgress : progress;
+                clientProgressTime = level.getGameTime();
+            } else if (clientState != ProcessingState.CUTTING.ordinal()) {
+                previousClientProgress = progress;
+            }
+        }
     }
     @Override public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
         var tag = super.getUpdateTag(registries);
-        tag.putInt("inspection_duration", processingDuration()); tag.putInt("inspection_state", processingState().ordinal());
-        tag.putInt("inspection_input", inputTransportState()); tag.putInt("inspection_output", outputTransportState());
+        if (level instanceof ServerLevel server) {
+            var holder = input.isEmpty() ? null : MechanicalProcesses.find(server, input);
+            var recipe = holder == null ? null : holder.value();
+            tag.putInt("inspection_duration", recipe == null ? 0 : recipe.ticks());
+            tag.putInt("inspection_state", processingState(server, recipe).ordinal());
+            tag.putInt("inspection_input", inputTransportState());
+            tag.putInt("inspection_output", outputTransportState());
+            if (recipe != null) tag.store("visual_recipe_result", ItemStack.CODEC, recipe.result().copyWithCount(1));
+        }
         return tag;
     }
     @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {

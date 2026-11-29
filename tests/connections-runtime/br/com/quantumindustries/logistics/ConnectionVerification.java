@@ -224,7 +224,8 @@ public final class ConnectionVerification {
         var lower=(FluidPipeBlockEntity)level.getBlockEntity(bottom);
         for(Direction side:Direction.values())mode(bottom,side,ConnectionMode.NONE);
         mode(bottom,Direction.UP,ConnectionMode.PUSH);
-        check(lower.getBlockState().getValue(br.com.quantumindustries.block.FluidPipeBlock.UP),"bottom pipe visibly connects to pump");
+        check(br.com.quantumindustries.block.FluidPipeBlock.end(lower.getBlockState(), Direction.UP)
+                != br.com.quantumindustries.block.FluidPipeBlock.End.CLOSED, "bottom pipe visibly connects to pump");
         try(var tx=Transaction.openRoot()){
             check(lower.tank().insert(FluidResource.of(Fluids.WATER),50,tx)==50,"stage bottom pipe water");
             tx.commit();

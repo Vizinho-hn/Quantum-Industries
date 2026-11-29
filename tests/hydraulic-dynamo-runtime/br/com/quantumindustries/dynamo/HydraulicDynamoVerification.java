@@ -1,6 +1,16 @@
 package br.com.quantumindustries.dynamo;
 
 import br.com.quantumindustries.ModItems;
+import br.com.quantumindustries.assay.AssayCatalog;
+import br.com.quantumindustries.assay.AssayProfile;
+import br.com.quantumindustries.block.JawCrusherBlock;
+import br.com.quantumindustries.block.entity.JawCrusherBlockEntity;
+import br.com.quantumindustries.block.entity.ResearchTableBlockEntity;
+import br.com.quantumindustries.menu.ResearchTableMenu;
+import br.com.quantumindustries.research.ResearchCatalog;
+import net.minecraft.world.inventory.SimpleContainerData;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import br.com.quantumindustries.block.entity.ManualDynamoBlockEntity;
 import br.com.quantumindustries.block.entity.MechanicalSawmillBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
@@ -66,6 +76,7 @@ public final class HydraulicDynamoVerification {
                 previousEnergy = Integer.parseInt(Files.readString(Path.of("../restart-ready.txt")));
                 check(dynamo.energy() == previousEnergy, "restart preserves stored energy");
                 check(dynamo.requestedLoad() == 6, "restart preserves the authorized mechanical operator");
+                check(WorldResearchData.get(level).hasGeneratedPower(player), "generation evidence survives restart");
                 stage = 10;
             } else {
                 WorldResearchData.get(level).clearAll(player);
@@ -146,8 +157,13 @@ public final class HydraulicDynamoVerification {
                 if (ticks < 24) return;
                 var accumulator = (br.com.quantumindustries.block.entity.EnergyInspectable) level.getBlockEntity(DYNAMO.east());
                 check(accumulator.energy() > 0, "shaft-driven energy reaches the accumulator through the opposite electrical port");
-                Files.writeString(Path.of("../complete.txt"), "PASS: hydraulic dynamo restart and " + checks + " checks\n");
-                finish(null);
+                startCrusher();
+                stage = 12;
+                ticks = 0;
+                return;
+            }
+            if (stage == 12) {
+                testCrusherTick();
                 return;
             }
             if (ticks == 16) {
@@ -160,6 +176,7 @@ public final class HydraulicDynamoVerification {
             }
             if (ticks == 48) {
                 check(dynamo.energy() > 0 && dynamo.energy() <= 48 && dynamo.isTurning(), "authorized hydraulic drive produces bounded speed-dependent FE");
+                check(WorldResearchData.get(level).hasGeneratedPower(player), "shaft operator receives generation evidence");
                 previousEnergy = dynamo.energy();
             }
             if (ticks == 64) {
@@ -213,7 +230,18 @@ public final class HydraulicDynamoVerification {
             }
             if (ticks == 176) {
                 check(dynamo.energy() == previousEnergy, "installed manual crank cannot generate from water");
-                check(dynamo.turn() && !dynamo.turn(), "manual turn generates once and respects cooldown");
+                var guest = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "ManualDynamoQA"));
+                guest.setPos(8.5, 100, 9.5);
+                var research = WorldResearchData.get(level);
+                var induction = ResearchCatalog.STUDIES.get(ResearchCatalog.indexOf("electromagnetic_induction"));
+                AssayProfile.of(guest).complete(AssayCatalog.Material.REDSTONE, AssayCatalog.Method.REACTION);
+                AssayProfile.of(guest).complete(AssayCatalog.Material.COPPER, AssayCatalog.Method.REACTION);
+                dynamo.getBlockState().useWithoutItem(level, guest, machineHit());
+                check(!research.evidenceSatisfied(guest, induction), "failed generation and assays alone cannot satisfy induction");
+                research.unlockAll(guest);
+                dynamo.getBlockState().useWithoutItem(level, guest, machineHit());
+                check(research.evidenceSatisfied(guest, induction) && !dynamo.turn(), "manual generation satisfies induction evidence");
+                dynamo.configureMechanicalDrive(player);
                 check(dynamo.energy() == previousEnergy + 12, "manual generation still supplies 12 FE");
                 check(dynamo.detach() && !dynamo.detach(), "paid crank is returned exactly once");
             }
@@ -232,6 +260,74 @@ public final class HydraulicDynamoVerification {
                 finish(null);
             }
         } catch (Throwable error) { finish(error); }
+    }
+
+    private static BlockHitResult machineHit() {
+        return new BlockHitResult(Vec3.atCenterOf(DYNAMO), Direction.UP, DYNAMO, false);
+    }
+
+    private static void startCrusher() {
+        level.setBlock(SHAFT, Blocks.AIR.defaultBlockState(), 3);
+        player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "CrusherSurvival"));
+        player.setGameMode(GameType.SURVIVAL);
+        player.setPos(8.5, 100, 9.5);
+        check(!player.getAbilities().instabuild && !WorldResearchData.get(level).hasGeneratedPower(player),
+                "new survival operator has no generation credit from shared machinery");
+        level.setBlock(DYNAMO, ModBlocks.JAW_CRUSHER.get().defaultBlockState()
+                .setValue(JawCrusherBlock.REFINED, true).setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH), 3);
+        var table = DYNAMO.south(2);
+        level.setBlock(table, ModBlocks.RESEARCH_TABLE_TIER_1.get().defaultBlockState(), 3);
+        var menu = new ResearchTableMenu(1, player.getInventory(), (ResearchTableBlockEntity) level.getBlockEntity(table),
+                new SimpleContainerData(ResearchTableMenu.DATA_SIZE));
+        player.containerMenu = menu;
+        var profile = AssayProfile.of(player);
+        profile.complete(AssayCatalog.Material.IRON, AssayCatalog.Method.MECHANICAL);
+        profile.complete(AssayCatalog.Material.TIN, AssayCatalog.Method.MECHANICAL);
+        for (String key : java.util.List.of("material_observation", "material_malleability", "manual_forming",
+                "metal_sheets", "basic_mechanics", "mechanical_transmission", "mineral_beneficiation", "hydraulic_power")) {
+            int slot = ResearchCatalog.indexOf(key);
+            for (var cost : ResearchCatalog.STUDIES.get(slot).costs())
+                player.getInventory().add(new ItemStack(cost.item(), cost.amount()));
+            check(menu.clickMenuButton(player, slot), "survival study " + key);
+        }
+        feedCrusher();
+    }
+
+    private static void feedCrusher() {
+        var ore = new ItemStack(Items.RAW_COPPER);
+        level.getBlockState(DYNAMO).useItemOn(ore, level, player, InteractionHand.MAIN_HAND, machineHit());
+        check(ore.isEmpty(), "crusher consumes the survival player's raw copper");
+    }
+
+    private static void testCrusherTick() throws Exception {
+        var crusher = (JawCrusherBlockEntity) level.getBlockEntity(DYNAMO);
+        if (ticks == 1 || ticks == 9 || ticks == 17) {
+            crusher.getBlockState().useItemOn(new ItemStack(ModItems.HAND_CRANK.get()), level, player,
+                    InteractionHand.MAIN_HAND, machineHit());
+            if (ticks < 17) check(crusher.output().isEmpty(), "three strokes required");
+        }
+        var furnacePos = DYNAMO.south(3);
+        if (ticks == 17) {
+            check(crusher.output().getCount() == 2, "three strokes produce two dust");
+            player.setShiftKeyDown(true);
+            crusher.getBlockState().useWithoutItem(level, player, machineHit());
+            player.setShiftKeyDown(false);
+            level.setBlock(furnacePos, Blocks.FURNACE.defaultBlockState(), 3);
+            var furnace = (FurnaceBlockEntity) level.getBlockEntity(furnacePos);
+            var dust = player.getInventory().getItem(0);
+            check(dust.getCount() == 2, "player collects both dust");
+            furnace.setItem(0, dust.split(2));
+            furnace.setItem(1, new ItemStack(Items.COAL));
+            shaft(Direction.Axis.X);
+            feedCrusher();
+        }
+        if (ticks == 430) {
+            check(crusher.output().getCount() == 2, "wheel and shaft process second ore without manual strokes");
+            var output = ((FurnaceBlockEntity) level.getBlockEntity(furnacePos)).getItem(2);
+            check(output.is(Items.COPPER_INGOT) && output.getCount() == 2, "first raw copper smelts into two ingots");
+            Files.writeString(Path.of("../complete.txt"), "PASS: survival crusher research, three strokes, two ingots, hydraulic second batch; dynamo evidence persisted and isolated\n");
+            finish(null);
+        }
     }
 
     private static void finish(Throwable error) throws Exception {

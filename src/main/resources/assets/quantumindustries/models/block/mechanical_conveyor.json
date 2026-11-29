@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "atlas": "quantumindustries:block/era1_artisan_machines",
-    "particle": "quantumindustries:block/era1_artisan_machines"
+    "atlas": "quantumindustries:block/mechanical_conveyor_a",
+    "particle": "quantumindustries:block/mechanical_conveyor_a"
   },
   "display": {
     "gui": {
@@ -13,7 +13,7 @@
       ],
       "translation": [
         0,
-        0,
+        1.5,
         0
       ],
       "scale": [
@@ -47,7 +47,7 @@
       ],
       "translation": [
         0,
-        0,
+        1.5,
         0
       ],
       "scale": [
@@ -81,7 +81,7 @@
       ],
       "translation": [
         0,
-        0,
+        1.5,
         0
       ],
       "scale": [
@@ -93,897 +93,2427 @@
   },
   "elements": [
     {
-      "name": "west oak frame",
+      "name": "Oeste \u2022 longarina inferior",
       "from": [
-        0,
-        0,
-        0
+        0.0,
+        4.0,
+        0.0
       ],
       "to": [
-        3,
-        6,
-        16
+        1.5,
+        5.5,
+        16.0
       ],
       "faces": {
         "north": {
           "uv": [
-            0.25,
-            0.25,
-            3.75,
-            3.75
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         },
         "south": {
           "uv": [
-            0.25,
-            0.25,
-            3.75,
-            3.75
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         },
         "east": {
           "uv": [
-            0.25,
-            0.25,
-            3.75,
-            3.75
+            0,
+            0,
+            8,
+            4
           ],
           "texture": "#atlas"
         },
         "west": {
           "uv": [
-            0.25,
-            0.25,
-            3.75,
-            3.75
+            0,
+            0,
+            8,
+            4
           ],
           "texture": "#atlas"
         },
         "up": {
           "uv": [
-            0.25,
-            0.25,
-            3.75,
-            3.75
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas",
+          "rotation": 90
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas",
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "name": "Leste \u2022 longarina inferior",
+      "from": [
+        14.5,
+        4.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        5.5,
+        16.0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            4,
+            4,
+            8
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            0,
+            4,
+            4,
+            8
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas",
+          "rotation": 90
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas",
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "name": "Oeste \u2022 guia superior",
+      "from": [
+        0.0,
+        11.0,
+        0.0
+      ],
+      "to": [
+        1.5,
+        12.5,
+        16.0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            4,
+            4,
+            8
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            0,
+            4,
+            4,
+            8
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas",
+          "rotation": 90
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas",
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "name": "Leste \u2022 guia superior",
+      "from": [
+        14.5,
+        11.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        12.5,
+        16.0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            4,
+            4,
+            8
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            0,
+            4,
+            4,
+            8
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas",
+          "rotation": 90
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas",
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "name": "Oeste \u2022 montante norte",
+      "from": [
+        0.0,
+        5.5,
+        0.0
+      ],
+      "to": [
+        1.5,
+        11.0,
+        0.65
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            4,
+            4,
+            8
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            0,
+            4,
+            4,
+            8
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            0,
+            4,
+            4,
+            8
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            0,
+            4,
+            4,
+            8
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         },
         "down": {
           "uv": [
-            0.25,
-            0.25,
-            3.75,
-            3.75
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         }
       }
     },
     {
-      "name": "east oak frame",
+      "name": "Oeste \u2022 montante sul",
       "from": [
-        13,
-        0,
-        0
+        0.0,
+        5.5,
+        15.35
       ],
       "to": [
-        16,
-        6,
-        16
+        1.5,
+        11.0,
+        16.0
       ],
       "faces": {
         "north": {
           "uv": [
-            0.25,
-            0.25,
-            3.75,
-            3.75
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         },
         "south": {
           "uv": [
-            0.25,
-            0.25,
-            3.75,
-            3.75
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         },
         "east": {
           "uv": [
-            0.25,
-            0.25,
-            3.75,
-            3.75
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         },
         "west": {
           "uv": [
-            0.25,
-            0.25,
-            3.75,
-            3.75
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         },
         "up": {
           "uv": [
-            0.25,
-            0.25,
-            3.75,
-            3.75
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         },
         "down": {
           "uv": [
-            0.25,
-            0.25,
-            3.75,
-            3.75
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         }
       }
     },
     {
-      "name": "undertray",
+      "name": "Leste \u2022 montante norte",
       "from": [
-        3,
-        1,
-        1
+        14.5,
+        5.5,
+        0.0
       ],
       "to": [
-        13,
-        3,
-        15
+        16.0,
+        11.0,
+        0.65
       ],
       "faces": {
         "north": {
           "uv": [
-            4.25,
-            0.25,
-            7.75,
-            3.75
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         },
         "south": {
           "uv": [
-            4.25,
-            0.25,
-            7.75,
-            3.75
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         },
         "east": {
           "uv": [
-            4.25,
-            0.25,
-            7.75,
-            3.75
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         },
         "west": {
           "uv": [
-            4.25,
-            0.25,
-            7.75,
-            3.75
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         },
         "up": {
           "uv": [
-            4.25,
-            0.25,
-            7.75,
-            3.75
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         },
         "down": {
           "uv": [
-            4.25,
-            0.25,
-            7.75,
-            3.75
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         }
       }
     },
     {
-      "name": "leather upper run",
+      "name": "Leste \u2022 montante sul",
       "from": [
-        3,
-        6.5,
-        0
+        14.5,
+        5.5,
+        15.35
       ],
       "to": [
-        13,
-        8,
-        16
+        16.0,
+        11.0,
+        16.0
       ],
       "faces": {
         "north": {
           "uv": [
-            8.25,
-            8.25,
-            11.75,
-            11.75
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         },
         "south": {
           "uv": [
-            8.25,
-            8.25,
-            11.75,
-            11.75
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         },
         "east": {
           "uv": [
-            8.25,
-            8.25,
-            11.75,
-            11.75
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         },
         "west": {
           "uv": [
-            8.25,
-            8.25,
-            11.75,
-            11.75
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         },
         "up": {
           "uv": [
-            8.25,
-            8.25,
-            11.75,
-            11.75
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         },
         "down": {
           "uv": [
-            8.25,
-            8.25,
-            11.75,
-            11.75
+            0,
+            4,
+            4,
+            8
           ],
           "texture": "#atlas"
         }
       }
     },
     {
-      "name": "leather return run",
+      "name": "Oeste \u2022 painel de ferro",
       "from": [
-        3,
-        3,
-        0
+        0.45,
+        5.5,
+        0.65
       ],
       "to": [
-        13,
-        4.5,
-        16
+        1.35,
+        11.0,
+        15.35
       ],
       "faces": {
         "north": {
           "uv": [
-            8.25,
-            8.25,
-            11.75,
-            11.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "south": {
           "uv": [
-            8.25,
-            8.25,
-            11.75,
-            11.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "east": {
           "uv": [
-            8.25,
-            8.25,
-            11.75,
-            11.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "west": {
           "uv": [
-            8.25,
-            8.25,
-            11.75,
-            11.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "up": {
           "uv": [
-            8.25,
-            8.25,
-            11.75,
-            11.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "down": {
           "uv": [
-            8.25,
-            8.25,
-            11.75,
-            11.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         }
       }
     },
     {
-      "name": "iron roller",
+      "name": "Leste \u2022 painel de ferro",
       "from": [
-        2.5,
-        4.5,
-        1
+        14.65,
+        5.5,
+        0.65
       ],
       "to": [
-        13.5,
-        6.5,
-        3
+        15.55,
+        11.0,
+        15.35
       ],
       "faces": {
         "north": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "south": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "east": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "west": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "up": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "down": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         }
       }
     },
     {
-      "name": "west bronze bearing",
+      "name": "Oeste \u2022 canaleta",
       "from": [
-        0,
-        4,
-        1
+        1.5,
+        10.25,
+        2.0
       ],
       "to": [
-        2.5,
-        7,
-        3
+        2.25,
+        11.5,
+        14.0
       ],
       "faces": {
         "north": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "south": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "east": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "west": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "up": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "down": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         }
       }
     },
     {
-      "name": "east bronze bearing",
+      "name": "Leste \u2022 canaleta",
       "from": [
-        13.5,
-        4,
-        1
+        13.75,
+        10.25,
+        2.0
       ],
       "to": [
-        16,
-        7,
-        3
+        14.5,
+        11.5,
+        14.0
       ],
       "faces": {
         "north": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "south": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "east": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "west": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "up": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "down": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         }
       }
     },
     {
-      "name": "iron roller",
+      "name": "Chassi interno",
       "from": [
-        2.5,
-        4.5,
-        13
+        1.35,
+        6.25,
+        1.5
       ],
       "to": [
-        13.5,
-        6.5,
-        15
+        14.65,
+        11.0,
+        14.5
       ],
       "faces": {
         "north": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "south": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "east": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "west": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "up": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         },
         "down": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            8,
+            0,
+            12,
+            8
           ],
           "texture": "#atlas"
         }
       }
     },
     {
-      "name": "west bronze bearing",
+      "name": "Retorno inferior",
       "from": [
-        0,
-        4,
-        13
+        2.25,
+        5.5,
+        0.75
       ],
       "to": [
-        2.5,
-        7,
-        15
+        13.75,
+        6.25,
+        15.25
       ],
       "faces": {
         "north": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            8,
+            16,
+            16
           ],
           "texture": "#atlas"
         },
         "south": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            8,
+            16,
+            16
           ],
           "texture": "#atlas"
         },
         "east": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            8,
+            16,
+            16
           ],
           "texture": "#atlas"
         },
         "west": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            8,
+            16,
+            16
           ],
           "texture": "#atlas"
         },
         "up": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            8,
+            16,
+            16
           ],
           "texture": "#atlas"
         },
         "down": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            8,
+            16,
+            16
           ],
           "texture": "#atlas"
         }
       }
     },
     {
-      "name": "east bronze bearing",
+      "name": "Correia superior",
       "from": [
-        13.5,
-        4,
-        13
+        2.25,
+        11.0,
+        0.5
       ],
       "to": [
-        16,
-        7,
-        15
+        13.75,
+        12.0,
+        15.5
       ],
       "faces": {
         "north": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            8,
+            16,
+            16
           ],
           "texture": "#atlas"
         },
         "south": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            8,
+            16,
+            16
           ],
           "texture": "#atlas"
         },
         "east": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            8,
+            16,
+            16
           ],
           "texture": "#atlas"
         },
         "west": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            8,
+            16,
+            16
           ],
           "texture": "#atlas"
         },
         "up": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            8,
+            16,
+            16
           ],
           "texture": "#atlas"
         },
         "down": {
           "uv": [
-            12.25,
-            4.25,
-            15.75,
-            7.75
+            8,
+            8,
+            16,
+            16
           ],
           "texture": "#atlas"
         }
       }
     },
     {
-      "name": "west axle connector",
+      "name": "Oeste \u2022 mancal",
       "from": [
-        0,
-        4.25,
-        6.5
+        0.35,
+        5.75,
+        5.25
       ],
       "to": [
-        3,
+        1.35,
+        10.75,
+        10.75
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        }
+      }
+    },
+    {
+      "name": "Oeste \u2022 colar",
+      "from": [
+        0.15,
+        6.25,
+        5.75
+      ],
+      "to": [
+        0.35,
+        10.25,
+        10.25
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "down": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": "#atlas"
+        }
+      }
+    },
+    {
+      "name": "Oeste \u2022 ten\u00e3o",
+      "from": [
+        0.0,
         6.75,
-        9.5
+        6.25
+      ],
+      "to": [
+        0.15,
+        9.75,
+        9.75
       ],
       "faces": {
         "north": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            12,
+            0,
+            16,
+            4
           ],
           "texture": "#atlas"
         },
         "south": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            12,
+            0,
+            16,
+            4
           ],
           "texture": "#atlas"
         },
         "east": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            12,
+            0,
+            16,
+            4
           ],
           "texture": "#atlas"
         },
         "west": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            12,
+            4,
+            16,
+            8
           ],
           "texture": "#atlas"
         },
         "up": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            12,
+            0,
+            16,
+            4
           ],
           "texture": "#atlas"
         },
         "down": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            12,
+            0,
+            16,
+            4
           ],
           "texture": "#atlas"
         }
       }
     },
     {
-      "name": "east axle connector",
+      "name": "Leste \u2022 mancal",
       "from": [
-        13,
-        4.25,
-        6.5
+        14.65,
+        5.75,
+        5.25
       ],
       "to": [
-        16,
-        6.75,
-        9.5
+        15.65,
+        10.75,
+        10.75
       ],
       "faces": {
         "north": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            12,
+            0,
+            16,
+            4
           ],
           "texture": "#atlas"
         },
         "south": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            12,
+            0,
+            16,
+            4
           ],
           "texture": "#atlas"
         },
         "east": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            12,
+            0,
+            16,
+            4
           ],
           "texture": "#atlas"
         },
         "west": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            12,
+            0,
+            16,
+            4
           ],
           "texture": "#atlas"
         },
         "up": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            12,
+            0,
+            16,
+            4
           ],
           "texture": "#atlas"
         },
         "down": {
           "uv": [
-            8.25,
-            0.25,
-            11.75,
-            3.75
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        }
+      }
+    },
+    {
+      "name": "Leste \u2022 colar",
+      "from": [
+        15.65,
+        6.25,
+        5.75
+      ],
+      "to": [
+        15.85,
+        10.25,
+        10.25
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "down": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": "#atlas"
+        }
+      }
+    },
+    {
+      "name": "Leste \u2022 ten\u00e3o",
+      "from": [
+        15.85,
+        6.75,
+        6.25
+      ],
+      "to": [
+        16.0,
+        9.75,
+        9.75
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            12,
+            4,
+            16,
+            8
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        }
+      }
+    },
+    {
+      "name": "Norte \u2022 travessa da base",
+      "from": [
+        1.5,
+        4.0,
+        0.0
+      ],
+      "to": [
+        14.5,
+        5.5,
+        0.75
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            4,
+            4,
+            8
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            0,
+            4,
+            4,
+            8
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas",
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas",
+          "rotation": 0
+        }
+      }
+    },
+    {
+      "name": "Norte \u2022 aro do rolete oeste",
+      "from": [
+        1.5,
+        5.75,
+        0.25
+      ],
+      "to": [
+        2.25,
+        11.75,
+        2.0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        }
+      }
+    },
+    {
+      "name": "Norte \u2022 chanfro do rolete oeste",
+      "from": [
+        1.5,
+        6.5,
+        0.0
+      ],
+      "to": [
+        2.25,
+        11.0,
+        0.25
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        }
+      }
+    },
+    {
+      "name": "Norte \u2022 aro do rolete leste",
+      "from": [
+        13.75,
+        5.75,
+        0.25
+      ],
+      "to": [
+        14.5,
+        11.75,
+        2.0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        }
+      }
+    },
+    {
+      "name": "Norte \u2022 chanfro do rolete leste",
+      "from": [
+        13.75,
+        6.5,
+        0.0
+      ],
+      "to": [
+        14.5,
+        11.0,
+        0.25
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        }
+      }
+    },
+    {
+      "name": "Norte \u2022 volta de couro",
+      "from": [
+        2.25,
+        6.0,
+        0.5
+      ],
+      "to": [
+        13.75,
+        11.5,
+        1.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "down": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        }
+      }
+    },
+    {
+      "name": "Norte \u2022 curva frontal de couro",
+      "from": [
+        2.25,
+        6.75,
+        0.25
+      ],
+      "to": [
+        13.75,
+        11.0,
+        0.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "down": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        }
+      }
+    },
+    {
+      "name": "Sul \u2022 travessa da base",
+      "from": [
+        1.5,
+        4.0,
+        15.25
+      ],
+      "to": [
+        14.5,
+        5.5,
+        16.0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            4,
+            4,
+            8
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            0,
+            4,
+            4,
+            8
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas",
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ],
+          "texture": "#atlas",
+          "rotation": 0
+        }
+      }
+    },
+    {
+      "name": "Sul \u2022 aro do rolete oeste",
+      "from": [
+        1.5,
+        5.75,
+        14.0
+      ],
+      "to": [
+        2.25,
+        11.75,
+        15.75
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        }
+      }
+    },
+    {
+      "name": "Sul \u2022 chanfro do rolete oeste",
+      "from": [
+        1.5,
+        6.5,
+        15.75
+      ],
+      "to": [
+        2.25,
+        11.0,
+        16.0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        }
+      }
+    },
+    {
+      "name": "Sul \u2022 aro do rolete leste",
+      "from": [
+        13.75,
+        5.75,
+        14.0
+      ],
+      "to": [
+        14.5,
+        11.75,
+        15.75
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        }
+      }
+    },
+    {
+      "name": "Sul \u2022 chanfro do rolete leste",
+      "from": [
+        13.75,
+        6.5,
+        15.75
+      ],
+      "to": [
+        14.5,
+        11.0,
+        16.0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ],
+          "texture": "#atlas"
+        }
+      }
+    },
+    {
+      "name": "Sul \u2022 volta de couro",
+      "from": [
+        2.25,
+        6.0,
+        14.5
+      ],
+      "to": [
+        13.75,
+        11.5,
+        15.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "down": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        }
+      }
+    },
+    {
+      "name": "Sul \u2022 curva traseira de couro",
+      "from": [
+        2.25,
+        6.75,
+        15.5
+      ],
+      "to": [
+        13.75,
+        11.0,
+        15.75
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "south": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "east": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "west": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "up": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#atlas"
+        },
+        "down": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
           ],
           "texture": "#atlas"
         }

@@ -20,22 +20,33 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import java.util.Map;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class GasTransporterBlock extends BaseEntityBlock {
+    public static final Map<Direction, BooleanProperty> PROPERTY_BY_DIRECTION = Map.of(
+            Direction.NORTH, BlockStateProperties.NORTH,
+            Direction.SOUTH, BlockStateProperties.SOUTH,
+            Direction.EAST, BlockStateProperties.EAST,
+            Direction.WEST, BlockStateProperties.WEST,
+            Direction.UP, BlockStateProperties.UP,
+            Direction.DOWN, BlockStateProperties.DOWN);
+
     public GasTransporterBlock(Properties properties) {
         super(properties);
         var state = stateDefinition.any();
-        for (var property : FluidPipeBlock.PROPERTY_BY_DIRECTION.values()) state = state.setValue(property, false);
+        for (var property : PROPERTY_BY_DIRECTION.values()) state = state.setValue(property, false);
         registerDefaultState(state);
     }
 
     @Override protected MapCodec<GasTransporterBlock> codec() { return simpleCodec(GasTransporterBlock::new); }
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        FluidPipeBlock.PROPERTY_BY_DIRECTION.values().forEach(builder::add);
+        PROPERTY_BY_DIRECTION.values().forEach(builder::add);
     }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new GasTransporterBlockEntity(pos, state);
@@ -71,14 +82,14 @@ public final class GasTransporterBlock extends BaseEntityBlock {
                             && face == facing.getOpposite() && own.allowsOutput();
                 }
             }
-            state = state.setValue(FluidPipeBlock.PROPERTY_BY_DIRECTION.get(side), connected);
+            state = state.setValue(PROPERTY_BY_DIRECTION.get(side), connected);
         }
         return state;
     }
     @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         VoxelShape shape = Block.box(4, 4, 4, 12, 12, 12);
         for (Direction side : Direction.values()) {
-            if (!state.getValue(FluidPipeBlock.PROPERTY_BY_DIRECTION.get(side))) continue;
+            if (!state.getValue(PROPERTY_BY_DIRECTION.get(side))) continue;
             shape = Shapes.or(shape, switch (side) {
                 case NORTH -> Block.box(5, 5, 0, 11, 11, 4);
                 case SOUTH -> Block.box(5, 5, 12, 11, 11, 16);

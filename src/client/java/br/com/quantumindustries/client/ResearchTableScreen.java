@@ -111,6 +111,14 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
         return (size + 1) / 2;
     }
 
+    private static int reportPageCount(int size) {
+        return (size + 5) / 6;
+    }
+
+    private List<Integer> completedStudies() {
+        return IntStream.range(0, ENTRIES.length).filter(this::complete).boxed().toList();
+    }
+
     private void pagination(GuiGraphicsExtractor g, int page, int count) {
         if (count == 0) return;
         reportButton(g, 420, 71, 28, "<", page > 0);
@@ -178,7 +186,7 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
                 pagination(g, recipePage, pageCount(recipes.size()));
             } else if (tab == 3) {
                 report(g);
-                pagination(g, reportPage, pageCount(ENTRIES.length));
+                pagination(g, reportPage, reportPageCount(completedStudies().size()));
             } else {
                 text(g, tr("gui.quantumindustries.text.knowledge_base"), 155, 77, CYAN);
                 if (!notebook) reportButton(g, 265, 71, 145, tr(instrumentalPage ? "gui.quantumindustries.text.knowledge_base" : "gui.quantumindustries.instrumental.title"), true);
@@ -360,16 +368,23 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
             reportButton(g, x + 7, 153, 115, tr("gui.quantumindustries.text.store"), true);
             reportButton(g, x + 7, 175, 115, tr("gui.quantumindustries.text.withdraw"), menu.supply(i) > 0);
         }
-        text(g, tr("gui.quantumindustries.text.select_a_completed_study"), 155, 211, MUTED);
-        for (int id = reportPage * 2; id < Math.min(reportPage * 2 + 2, ENTRIES.length); id++) {
-            int x = 155 + (id % 2) * 204;
+        text(g, tr("gui.quantumindustries.text.select_a_completed_study"), 155, 207, MUTED);
+        List<Integer> completed = completedStudies();
+        int pages = Math.max(1, reportPageCount(completed.size()));
+        reportPage = Math.clamp(reportPage, 0, pages - 1);
+        for (int slot = 0; slot < 6; slot++) {
+            int idx = reportPage * 6 + slot;
+            if (idx >= completed.size()) break;
+            int id = completed.get(idx);
+            int x = 155 + (slot % 2) * 204;
+            int y = 220 + (slot / 2) * 22;
             boolean active = selectedReport == id;
-            theme.frame(g, x, 225, 193, 19, active ? CYAN : LINE,
+            theme.frame(g, x, y, 193, 19, active ? CYAN : LINE,
                     active ? 0xFF145368 : PANEL, DARK);
-            text(g, state(id) == State.HIDDEN ? tr("gui.quantumindustries.text.hidden_research") : ENTRIES[id].name(), x + 8, 231, complete(id) ? TEXT : MUTED);
+            clipped(g, ENTRIES[id].name(), x + 8, y + 6, 177, TEXT);
         }
-        text(g, tr("gui.quantumindustries.text.give_the_report_to_another_player"), 155, 265, TEXT);
-        text(g, tr("gui.quantumindustries.text.right_click_to_learn_copper_wire_requires_conductivity"), 155, 279, MUTED);
+        text(g, tr("gui.quantumindustries.text.give_the_report_to_another_player"), 155, 294, TEXT);
+        text(g, tr("gui.quantumindustries.text.right_click_to_learn_copper_wire_requires_conductivity"), 155, 308, MUTED);
     }
 
     private boolean canWrite(int id) {
@@ -389,10 +404,14 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
             if (y >= 153 && y < 172) action = ResearchTableMenu.REPORT_DEPOSIT + i;
             if (y >= 175 && y < 194) action = ResearchTableMenu.REPORT_WITHDRAW + i;
         }
-        if (y >= 225 && y < 244) {
-            int id = x >= 155 && x < 348 ? 0 : x >= 359 && x < 552 ? 1 : -1;
-            int study = reportPage * 2 + id;
-            if (id >= 0 && study < ENTRIES.length && complete(study)) {
+        List<Integer> completed = completedStudies();
+        for (int slot = 0; slot < 6; slot++) {
+            int idx = reportPage * 6 + slot;
+            if (idx >= completed.size()) break;
+            int bx = 155 + (slot % 2) * 204;
+            int by = 220 + (slot / 2) * 22;
+            if (x >= bx && x < bx + 193 && y >= by && y < by + 19) {
+                int study = completed.get(idx);
                 selectedReport = study;
                 selected = study;
                 return true;
@@ -622,7 +641,8 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
                 }
                 return true;
             }
-            if ((tab == 1 && !notebook && !instrumentalPage || tab == 2 || tab == 3) && y >= 71 && y < 90 && (x >= 420 && x < 448 || x >= 516 && x < 544)) {
+            if ((tab == 1 && !notebook && !instrumentalPage || tab == 2 || tab == 3) && y >= 71 && y < 90 && (x >= 420 && x < 448 || x >= 516 && x < 544)) {
+
                 int step = x < 448 ? -1 : 1;
                 if (tab == 2) {
                     List<Integer> recipes = unlockedRecipes();
@@ -630,7 +650,7 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
                 } else if (tab == 1) {
                     knowledgePage = Math.clamp(knowledgePage + step, 0, 1);
                 } else {
-                    reportPage = Math.max(0, Math.min(pageCount(ENTRIES.length) - 1, reportPage + step));
+                    reportPage = Math.max(0, Math.min(Math.max(1, reportPageCount(completedStudies().size())) - 1, reportPage + step));
                 }
                 return true;
             }

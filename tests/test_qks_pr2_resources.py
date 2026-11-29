@@ -51,6 +51,8 @@ class QksPr2Resources(unittest.TestCase):
                 self.assertEqual(document['format_version'], '1.12.0')
                 geo = geometry(name)
                 texture = 'water_wheel_d' if name in WHEELS else name
+                if name in AXIS[:3]:
+                    texture = 'iron_flywheel_a'
                 png = (ASSETS / f'textures/block/{texture}.png').read_bytes()
                 dimensions = struct.unpack('>II', png[16:24])
                 self.assertEqual(dimensions, (geo['description']['texture_width'], geo['description']['texture_height']))
@@ -65,11 +67,26 @@ class QksPr2Resources(unittest.TestCase):
                     self.assertTrue(all(c['origin'][:2] == [-width/2, 8-width/2]
                                         and c['size'][:2] == [width, width] for c in sockets))
                     self.assertAlmostEqual(sockets[0]['origin'][2], -sockets[1]['origin'][2]-sockets[1]['size'][2])
+                elif name in AXIS[:2]:
+                    for side in ('frontal', 'traseiro'):
+                        walls = {c['name'].split(' | ')[-1]: c for c in cubes
+                                 if c['name'].startswith(f'soquete oco 4x4 {side} | ')}
+                        self.assertEqual(set(walls), {'superior', 'inferior', 'esquerda', 'direita'})
+                        for low, high, axis, center in [('esquerda', 'direita', 0, 0), ('inferior', 'superior', 1, 8)]:
+                            start = walls[low]['origin'][axis] + walls[low]['size'][axis]
+                            end = walls[high]['origin'][axis]
+                            self.assertAlmostEqual((start + end) / 2, center)
+                            self.assertGreaterEqual(end - start, 4)
+                            self.assertLess(end - start, 5)
                 else:
                     self.assertTrue(any(c['origin'] == [-2, 6, -8] and c['size'] == [4, 4, 16] for c in cubes))
                 for bone in bones.values():
                     for cube in bone['cubes']:
-                        self.assertTrue(all(s >= (.04 if name in WHEELS else .5) for s in cube['size']))
+                        minimum = .04 if name in WHEELS else .5
+                        for prefix, thickness in [('parafuso da flange ', .24), ('face plank ', .16), ('Trava de latão ', .18)]:
+                            if cube.get('name', '').startswith(prefix):
+                                minimum = thickness
+                        self.assertGreaterEqual(min(cube['size']), minimum, cube.get('name'))
                         validate_uv(cube, *dimensions)
 
     def test_uv_checker_rejects_out_of_bounds_and_zero_area_faces(self):
@@ -81,7 +98,7 @@ class QksPr2Resources(unittest.TestCase):
     def test_teeth_paddles_and_true_multiblock_dimensions(self):
         for name, count in (('small_cogwheel', 8), ('large_cogwheel', 16)):
             cubes = geometry(name)['bones'][0]['cubes']
-            self.assertEqual(sum(c.get('name', '').startswith('Tooth ') for c in cubes), count)
+            self.assertEqual(sum(c.get('name', '').startswith('dente de carvalho ') for c in cubes), count)
         for name, radius, paddles in (('medium_water_wheel', 21.5, 12), ('large_water_wheel', 37.5, 12)):
             rotor = next(b for b in geometry(name)['bones'] if b['name'] == 'rotor')
             self.assertEqual(sum(c.get('name') == 'Fundo da caçamba' for c in rotor['cubes']), paddles)

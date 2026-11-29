@@ -39,6 +39,19 @@ public final class FormingBenchBlock extends Block {
             return InteractionResult.SUCCESS;
         }
         ItemStack metal = player.getOffhandItem();
+        if (metal.is(ModItems.WOOD_PULP.get())) {
+            if (!WorldResearchData.get(serverLevel).knows(player, "manual_forming")) {
+                server.sendOverlayMessage(Component.translatable("message.quantumindustries.forming.research"));
+                return InteractionResult.SUCCESS;
+            }
+            if (player.getCooldowns().isOnCooldown(hammer)) return InteractionResult.SUCCESS;
+            player.getCooldowns().addCooldown(hammer, 8);
+            metal.shrink(1);
+            player.getInventory().placeItemBackInInventory(new ItemStack(net.minecraft.world.item.Items.PAPER));
+            hammer.hurtAndBreak(1, player, hand);
+            server.sendOverlayMessage(Component.translatable("message.quantumindustries.forming.ready"));
+            return InteractionResult.SUCCESS;
+        }
         var material = FormingMaterials.find(metal);
         if (material == null || !WorldResearchData.get(serverLevel).knows(player, "metal_sheets")) {
             server.sendOverlayMessage(Component.translatable(material == null ? "message.quantumindustries.forming.metal"

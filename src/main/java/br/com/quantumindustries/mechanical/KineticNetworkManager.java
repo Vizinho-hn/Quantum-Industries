@@ -229,13 +229,42 @@ public final class KineticNetworkManager {
             var component = new Component();
             boolean same = old != null && old.topology.members().equals(topology.members());
             component.id = root.asLong(); component.version = same ? old.version : ++runtime.version;
-            component.topology = topology;
+
             double initialAngle = old == null ? topology.initialAngle()
                     : old.motion.unwrappedAngle() * old.topology.members().get(phaseAnchor).ratio()
                             / topology.members().get(phaseAnchor).ratio();
             var initial = same ? old.motion : new Motion(initialAngle, topology.initialOmega(), 0, 0, false, StopReason.NONE);
             boolean needsStep = old == null || old.steppedTick != runtime.time;
+            var finiteDrive = new HashMap<BlockPos, Double>();
+            if (needsStep && !topology.jammed()) {
+                double drive = topology.drive();
+                double maximumTravel = (Math.abs(initial.omega()) + topology.maxSpeed()) * STEP_SECONDS * .5;
+                for (var entry : topology.members().entrySet()) {
+                    if (!(level.getBlockEntity(entry.getKey()) instanceof MechanicalParticipant p)) continue;
+                    double available = p.availableDriveWork();
+                    if (!Double.isFinite(available)) continue;
+                    double original = p.kineticDriveTorque();
+                    if (original == 0) continue;
+                    var coupling = entry.getValue();
+                    double travel = maximumTravel * Math.abs(coupling.ratio());
+                    double limited = Math.copySign(Math.min(Math.abs(original), available / travel), original);
+                    drive += KineticDynamics.reflectDriveTorque(limited - original, coupling.ratio(), coupling.efficiency());
+                    finiteDrive.put(entry.getKey(), limited);
+                }
+                if (!finiteDrive.isEmpty()) topology = new Topology(topology.members(), topology.inertia(),
+                        topology.drag(), drive, topology.resistance(), topology.friction(), topology.maxSpeed(),
+                        topology.capacity(), topology.load(), topology.limited(), topology.jammed(),
+                        topology.initialAngle(), topology.initialOmega());
+            }
+            component.topology = topology;
             component.motion = needsStep ? advance(topology, initial) : refreshMotion(topology, initial);
+            for (var entry : finiteDrive.entrySet()) {
+                double travel = (component.motion.unwrappedAngle() - initial.unwrappedAngle())
+                        * topology.members().get(entry.getKey()).ratio();
+                double work = entry.getValue() * travel;
+                if (work > 0 && level.getBlockEntity(entry.getKey()) instanceof MechanicalParticipant p)
+                    p.spendDriveWork(work);
+            }
             component.steppedTick = runtime.time;
             for (var entry : topology.members().entrySet()) {
                 var pos = entry.getKey(); double r = entry.getValue().ratio(); var m = component.motion;

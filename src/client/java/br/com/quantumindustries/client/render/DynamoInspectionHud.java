@@ -10,6 +10,7 @@ import br.com.quantumindustries.block.entity.GasTransporterBlockEntity;
 import br.com.quantumindustries.block.entity.RotaryConversionBlockEntity;
 import br.com.quantumindustries.block.entity.SteamBoilerBlockEntity;
 import br.com.quantumindustries.block.entity.MachineStatusInspectable;
+import br.com.quantumindustries.block.entity.MainspringDrumBlockEntity;
 import br.com.quantumindustries.block.entity.PneumaticTubeBlockEntity;
 import br.com.quantumindustries.block.entity.ThermoelectricGeneratorBlockEntity;
 import br.com.quantumindustries.client.inspection.ClientInspectionCache;
@@ -335,6 +336,15 @@ public final class DynamoInspectionHud {
                     Component.translatable("gui.quantumindustries.mechanical.axis." + snap.axle().getName()), spin));
         }
         lines.add(Component.translatable("gui.quantumindustries.mechanical.nodes", snap.nodeCount()));
+        if (minecraft.level != null
+                && minecraft.level.getBlockEntity(snap.target()) instanceof MainspringDrumBlockEntity drum) {
+            lines.add(Component.translatable("gui.quantumindustries.mainspring_drum.inspect_mode",
+                    Component.translatable(drum.effectiveMode().translationKey())));
+            lines.add(Component.translatable("gui.quantumindustries.mainspring_drum.inspect_energy",
+                    String.format(Locale.ROOT, "%.0f", drum.tension() * 100.0),
+                    String.format(Locale.ROOT, "%.0f", drum.elasticEnergyJoules()),
+                    String.format(Locale.ROOT, "%.0f", MainspringDrumBlockEntity.MAX_ENERGY_JOULES)));
+        }
         if (shift) {
             lines.add(Component.translatable("gui.quantumindustries.mechanical.angular_velocity", decimal(snap.angularVelocity())));
             lines.add(Component.translatable("gui.quantumindustries.mechanical.angular_acceleration", decimal(snap.angularAcceleration())));

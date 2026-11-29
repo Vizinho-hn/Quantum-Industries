@@ -3,6 +3,7 @@ package br.com.quantumindustries.material;
 import br.com.quantumindustries.ModItems;
 import java.util.List;
 import java.util.function.Supplier;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -67,8 +68,20 @@ public final class CrushingCatalog {
         if (input.is(Items.WHEAT)) {
             return new ItemStack(ModItems.FLOUR.get(), 2);
         }
+        if (input.is(ItemTags.LOGS)) {
+            return new ItemStack(ModItems.WOOD_PULP.get(), 4);
+        }
+        if (input.is(ItemTags.PLANKS)) {
+            return new ItemStack(ModItems.WOOD_PULP.get(), 2);
+        }
+        if (input.is(Items.BAMBOO)) {
+            return new ItemStack(ModItems.WOOD_PULP.get(), 1);
+        }
         if (input.is(Items.COAL) && ModItems.CHEMICAL_PRODUCTS.containsKey("graphite")) {
             return new ItemStack(ModItems.CHEMICAL_PRODUCTS.get("graphite").get(), 2);
+        }
+        if (input.is(Items.CHARCOAL) && ModItems.CHEMICAL_PRODUCTS.containsKey("graphite")) {
+            return new ItemStack(ModItems.CHEMICAL_PRODUCTS.get("graphite").get(), 1);
         }
         for (String metalId : List.of("aluminum", "uranium", "osmium", "platinum", "tungsten", "titanium", "cobalt")) {
             var raw = ModItems.RAW_MATERIALS.get(metalId);

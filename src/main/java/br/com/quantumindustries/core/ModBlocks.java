@@ -72,6 +72,8 @@ public class ModBlocks {
             BLOCKS.registerBlock("iron_flywheel", br.com.quantumindustries.block.IronFlywheelBlock::new, p -> p.strength(2.5F).noOcclusion());
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.IronFlywheelBlockEntity>> IRON_FLYWHEEL_ENTITY =
             BLOCK_ENTITIES.register("iron_flywheel", () -> new BlockEntityType<>(br.com.quantumindustries.block.entity.IronFlywheelBlockEntity::new, Set.of(IRON_FLYWHEEL.get()), false));
+    public static final DeferredBlock<Block> LEAD_BLOCK = BLOCKS.registerSimpleBlock("lead_block",
+            properties -> properties.strength(5.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops());
     public static final DeferredBlock<br.com.quantumindustries.block.GravityWinchBlock> GRAVITY_WINCH =
             BLOCKS.registerBlock("gravity_winch", br.com.quantumindustries.block.GravityWinchBlock::new, p -> p.strength(2.5F).noOcclusion());
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.GravityWinchBlockEntity>> GRAVITY_WINCH_ENTITY =
@@ -189,6 +191,12 @@ public class ModBlocks {
     public static final DeferredBlock<br.com.quantumindustries.block.FluidPipeBlock> GLASS_PIPE =
             BLOCKS.registerBlock("glass_pipe",p->new br.com.quantumindustries.block.FluidPipeBlock(p,true),
                     p->p.strength(1.0F).noOcclusion());
+    public static final DeferredBlock<br.com.quantumindustries.block.FluidPipeBlock> REFRACTORY_PIPE =
+            BLOCKS.registerBlock("refractory_pipe", p -> new br.com.quantumindustries.block.FluidPipeBlock(p, true, true),
+                    p -> p.strength(1.8F).noOcclusion());
+    public static final DeferredBlock<br.com.quantumindustries.block.FluidPipeBlock> CLOSED_REFRACTORY_PIPE =
+            BLOCKS.registerBlock("closed_refractory_pipe", p -> new br.com.quantumindustries.block.FluidPipeBlock(p, false, true),
+                    p -> p.strength(1.8F).noOcclusion());
     public static final DeferredBlock<br.com.quantumindustries.block.PeristalticPumpBlock> PERISTALTIC_PUMP =
             BLOCKS.registerBlock("peristaltic_pump",br.com.quantumindustries.block.PeristalticPumpBlock::new,
                     p->p.strength(2.5F).noOcclusion());
@@ -198,7 +206,7 @@ public class ModBlocks {
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.FluidPipeBlockEntity>> FLUID_PIPE_ENTITY =
             BLOCK_ENTITIES.register("fluid_pipe",()->new BlockEntityType<>(
                     br.com.quantumindustries.block.entity.FluidPipeBlockEntity::new,
-                    Set.of(FLUID_PIPE.get(),GLASS_PIPE.get()),false));
+                    Set.of(FLUID_PIPE.get(), GLASS_PIPE.get(), REFRACTORY_PIPE.get(), CLOSED_REFRACTORY_PIPE.get()),false));
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.PeristalticPumpBlockEntity>> PERISTALTIC_PUMP_ENTITY =
             BLOCK_ENTITIES.register("peristaltic_pump",()->new BlockEntityType<>(
                     br.com.quantumindustries.block.entity.PeristalticPumpBlockEntity::new,Set.of(PERISTALTIC_PUMP.get()),false));

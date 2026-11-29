@@ -21,6 +21,9 @@ public interface MechanicalParticipant {
     /** Torque/friction helpers describe dynamics; callers gate power delivery via StopReason and overload checks. */
     default double staticFrictionTorque() { return 0.08; }
     default double kineticDriveTorque() { return sourceCapacity() * (sourceDirection() < 0 ? -1.0 : 1.0); }
+    /** Local work budget for sources backed by finite storage. */
+    default double availableDriveWork() { return Double.POSITIVE_INFINITY; }
+    default void spendDriveWork(double work) {}
     default double kineticLoadTorque() { return requestedLoad() * 0.75; }
     default double maxAngularSpeed() { return 12.0; }
     /** Signed local port speed relative to this participant's generalized rotor. */

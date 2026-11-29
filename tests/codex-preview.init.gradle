@@ -1,0 +1,16 @@
+allprojects {
+    afterEvaluate {
+        sourceSets.main.java.srcDir('tests/codex-preview')
+        def w = findProperty('codexWidth') ?: '1920'
+        def h = findProperty('codexHeight') ?: '1080'
+        def tag = findProperty('codexTag') ?: "${w}x${h}"
+        def ped = findProperty('codexPedestal') ?: 'false'
+        neoForge.runs.client {
+            gameDirectory = file('build/codex-preview')
+            systemProperty 'quantumindustries.codexPreview', 'true'
+            systemProperty 'quantumindustries.codexTag', tag
+            systemProperty 'quantumindustries.codexPedestal', ped.toString()
+            programArguments.addAll '--quickPlaySingleplayer', 'CodexQA', '--width', w.toString(), '--height', h.toString()
+        }
+    }
+}

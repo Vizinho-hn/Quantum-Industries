@@ -69,6 +69,29 @@ mangue, cerejeira, carvalho pálido, carmesim e distorcida. Os respectivos
 blocos de madeira/hifas e variantes descascadas também são aceitos. Bambu não
 é tratado como tora: seu rendimento vanilla é diferente.
 
+### Linha de esteiras
+
+Monte **baú → esteira → serraria → esteira → baú**. Alinhe a esteira de entrada
+à frente da serraria e a de saída à traseira. A altura das bordas do leito
+é Y=12, igual à da esteira plana. Os roletes levam o material ao centro do
+leito, enquanto os encaixes laterais de 4×4 ficam em Y=8 e terminam nas faces
+do bloco. Oriente as esteiras para levar os itens ao destino com o sentido de
+rotação instalado. Uma roda-d'água pode alimentar os três blocos por eixos e
+caixas de transmissão compactas. Vincule cada máquina a um operador que
+conheça Transmissão Mecânica.
+
+A animação usa a tora da fila, o progresso confirmado pelo servidor e o
+resultado da receita. Há serragem e som apenas enquanto a tora avança sob
+os dentes. A saída usa a pilha real, e um baú cheio acumula tábuas na esteira
+e no buffer até faltar espaço para o próximo lote. As permissões por face
+dos tubos e de instalações anteriores continuam válidas.
+
+O [modelo editável](../design/mechanical/mechanical_sawmill.bbmodel) contém
+`base` para a estrutura, `rotor` para o eixo e a lâmina, `carriage` para o
+leito e `crank` para a manivela. O renderizador nativo aplica a fase do QKS
+ao rotor e à manivela. O exportador dedicado é
+[`tools/export-mechanical-sawmill.py`](../tools/export-mechanical-sawmill.py).
+
 ## Movimento e carga, sem FE
 
 Fonte → eixo alinhado → máquina. Instalar manivela na própria serraria permite

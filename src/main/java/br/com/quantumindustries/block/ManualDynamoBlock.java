@@ -93,6 +93,7 @@ public final class ManualDynamoBlock extends BaseEntityBlock {
         } else if (dynamo.energy() == ManualDynamoBlockEntity.CAPACITY) {
             message(operator, "full");
         } else if (dynamo.turn()) {
+            WorldResearchData.get(server).recordDynamoGeneration(operator.getUUID().toString());
             server.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, .45f, 1.15f);
         }
         return InteractionResult.SUCCESS;

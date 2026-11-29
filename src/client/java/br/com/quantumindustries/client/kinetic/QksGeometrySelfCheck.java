@@ -16,7 +16,7 @@ public final class QksGeometrySelfCheck {
             "primitive_water_wheel", Map.of("rotor", 102),
             "medium_water_wheel", Map.of("rotor", 142),
             "large_water_wheel", Map.of("rotor", 142),
-            "mechanical_sawmill", Map.of("base", 14, "carriage", 2, "rotor", 21, "crank", 2),
+            "mechanical_sawmill", Map.of("base", 77, "carriage", 26, "rotor", 39, "crank", 2),
             "manual_dynamo", Map.of("base", 48, "rotor", 38, "crank", 3));
 
     private QksGeometrySelfCheck() {}
