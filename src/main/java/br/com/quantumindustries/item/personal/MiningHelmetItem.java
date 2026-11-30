@@ -21,12 +21,17 @@ public final class MiningHelmetItem extends Item {
     @Override public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!player.isShiftKeyDown()) return super.use(level, player, hand);
         if (player instanceof net.minecraft.server.level.ServerPlayer server) {
-            ItemStack stack = player.getItemInHand(hand);
-            boolean enabled = !enabled(stack);
-            CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> data.putBoolean("lamp", enabled));
-            server.sendOverlayMessage(Component.translatable("message.quantumindustries.personal.lamp_" + (enabled ? "on" : "off")));
+            toggle(server, player.getItemInHand(hand));
         }
         return InteractionResult.SUCCESS;
+    }
+
+    public static void toggle(net.minecraft.server.level.ServerPlayer player, ItemStack stack) {
+        boolean enabled = !enabled(stack);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> data.putBoolean("lamp", enabled));
+        player.sendOverlayMessage(Component.translatable("message.quantumindustries.personal.lamp_" + (enabled ? "on" : "off")));
+        player.level().playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.LEVER_CLICK,
+                net.minecraft.sounds.SoundSource.PLAYERS, .25f, enabled ? 1.2f : .8f);
     }
 
     private static boolean enabled(ItemStack stack) {

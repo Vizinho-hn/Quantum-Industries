@@ -503,3 +503,5 @@ Comece pela Bancada Portátil, pela Bolsa de Minérios e pelas ferramentas de fe
 - **Produção:** a Bancada Portátil usa a fabricação 3×3 normal. A Foice Mecânica colhe culturas maduras e pode replantar com sementes do inventário. A Serra Portátil corta troncos ou árvores reconhecidas e tem limite configurável no servidor.
 
 Veja o [manual de Engenharia Pessoal](docs/PERSONAL_ENGINEERING.md) para controles e limites.
+
+O refinamento acrescenta prévias de área, prospecção por famílias, controles configuráveis para mochila e capacete, remoção segura da expansão e recarga da picareta pelo Tambor de Mola.

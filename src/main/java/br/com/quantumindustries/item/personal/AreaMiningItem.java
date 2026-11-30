@@ -12,6 +12,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -35,10 +37,12 @@ public final class AreaMiningItem extends Item {
     private static final ThreadLocal<Boolean> SECONDARY_BREAK = new ThreadLocal<>();
     private static final TagKey<Block> ORES = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("c", "ores"));
     private final TagKey<Block> effectiveBlocks;
+    private final boolean excavator;
 
     public AreaMiningItem(Properties properties, boolean excavator) {
         super(excavator ? properties.shovel(ToolMaterial.IRON, 1.5f, -3f)
                 : properties.pickaxe(ToolMaterial.IRON, 2f, -3.2f));
+        this.excavator = excavator;
         effectiveBlocks = excavator ? BlockTags.MINEABLE_WITH_SHOVEL : BlockTags.MINEABLE_WITH_PICKAXE;
     }
 
@@ -64,7 +68,7 @@ public final class AreaMiningItem extends Item {
         boolean result = super.mineBlock(stack, level, state, center, miner);
         if (!(level instanceof ServerLevel server) || !(miner instanceof ServerPlayer player)
                 || stack.isEmpty() || player.getMainHandItem() != stack || SECONDARY_BREAK.get() != null
-                || !MiningSettings.enabled(stack, AREA) || !eligible(server, stack, state, center)) return result;
+                || !areaEnabled(stack) || !eligible(server, stack, state, center)) return result;
         // The primary block still exists when vanilla calls mineBlock, so the server can verify its face.
         var eye = player.getEyePosition();
         var end = eye.add(player.getViewVector(1).scale(Math.min(8.0, player.blockInteractionRange())));
@@ -78,28 +82,57 @@ public final class AreaMiningItem extends Item {
                 ClipContext.Fluid.NONE, player));
         if (hit.getType() != HitResult.Type.BLOCK || !hit.getBlockPos().equals(center)) return result;
         float primaryHardness = state.getDestroySpeed(level, center);
+        boolean expanded = false;
         SECONDARY_BREAK.set(true);
         try {
             for (BlockPos pos : adjacentPlane(center, hit.getDirection().getAxis())) {
                 if (stack.isEmpty() || player.getMainHandItem() != stack) break;
-                if (!server.hasChunkAt(pos) || !server.getWorldBorder().isWithinBounds(pos)
-                        || !player.mayInteract(server, pos) || !player.isWithinBlockInteractionRange(pos, 1)) continue;
-                BlockState neighbor = server.getBlockState(pos);
-                if (eligible(server, stack, neighbor, pos) && neighbor.getDestroySpeed(server, pos) <= primaryHardness * 1.5f) {
+                if (eligibleSecondary(server, player, stack, pos, primaryHardness)) {
                     // Uses the normal player path and fires NeoForge protection events per block.
-                    player.gameMode.destroyBlock(pos);
+                    expanded |= player.gameMode.destroyBlock(pos);
                 }
             }
         } finally {
             SECONDARY_BREAK.remove();
         }
+        if (expanded) server.playSound(null, center, excavator ? SoundEvents.GRAVEL_BREAK : SoundEvents.ANVIL_LAND,
+                SoundSource.BLOCKS, 0.32f, excavator ? 0.88f : 1.45f);
         return result;
     }
 
-    private boolean eligible(ServerLevel level, ItemStack stack, BlockState state, BlockPos pos) {
+    private boolean eligible(Level level, ItemStack stack, BlockState state, BlockPos pos) {
         return state.is(effectiveBlocks) && !state.hasBlockEntity() && state.getDestroySpeed(level, pos) > 0
                 && (state.is(ORES) || !BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals("quantumindustries"))
                 && stack.isCorrectToolForDrops(state);
+    }
+
+    public static boolean areaEnabled(ItemStack stack) {
+        return MiningSettings.enabled(stack, AREA);
+    }
+
+    private boolean eligibleSecondary(Level level, Player player, ItemStack stack, BlockPos pos, float hardness) {
+        if (!level.hasChunkAt(pos) || !level.getWorldBorder().isWithinBounds(pos)
+                || (level instanceof ServerLevel server && !player.mayInteract(server, pos)) || !player.isWithinBlockInteractionRange(pos, 1)) return false;
+        var state = level.getBlockState(pos);
+        return eligible(level, stack, state, pos) && state.getDestroySpeed(level, pos) <= hardness * 1.5f;
+    }
+
+    /** The server still checks protection events when each block is actually broken. */
+    public List<BlockPos> preview(Level level, Player player, ItemStack stack, BlockHitResult hit) {
+        BlockPos center = hit.getBlockPos();
+        if (!level.hasChunkAt(center)) return List.of();
+        var state = level.getBlockState(center);
+        if (player.isSpectator() || (level instanceof ServerLevel server && !player.mayInteract(server, center)) || !eligible(level, stack, state, center)) return List.of();
+        if (!areaEnabled(stack)) return List.of(center);
+        int remaining = player.isCreative() ? 9 : stack.getMaxDamage() - stack.getDamageValue();
+        var blocks = new ArrayList<BlockPos>(Math.min(9, Math.max(1, remaining)));
+        blocks.add(center);
+        float hardness = state.getDestroySpeed(level, center);
+        for (BlockPos pos : adjacentPlane(center, hit.getDirection().getAxis())) {
+            if (blocks.size() >= remaining) break;
+            if (eligibleSecondary(level, player, stack, pos, hardness)) blocks.add(pos);
+        }
+        return blocks;
     }
 
     public static List<BlockPos> adjacentPlane(BlockPos center, Direction.Axis normal) {

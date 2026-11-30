@@ -33,7 +33,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class ImpactPickaxeItem extends Item {
     private static final String IMPACT = "qi_impact";
     private static final String STROKE_UNTIL = "qi_impact_stroke_until";
-    private static final int CAPACITY = 12;
+    public static final int CAPACITY = 12;
     private static final int WINDING = 3;
     private static final ToolMaterial STEEL = new ToolMaterial(BlockTags.INCORRECT_FOR_DIAMOND_TOOL,
             768, 7f, 2f, 12, TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "ingots/steel")));
@@ -51,7 +51,7 @@ public final class ImpactPickaxeItem extends Item {
                 MiningSettings.setEnabled(stack, IMPACT, !MiningSettings.enabled(stack, IMPACT));
                 server.sendOverlayMessage(mode(stack));
             } else {
-                MiningSettings.setCharge(stack, Math.min(CAPACITY, charge(stack) + WINDING));
+                addCharge(stack, WINDING);
                 player.getCooldowns().addCooldown(stack, 16);
                 level.playSound(null, player.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.PLAYERS, .5f, .8f);
                 server.sendOverlayMessage(reserve(stack));
@@ -107,8 +107,31 @@ public final class ImpactPickaxeItem extends Item {
                 && state.is(BlockTags.MINEABLE_WITH_PICKAXE) && stack.isCorrectToolForDrops(state);
     }
 
-    private static int charge(ItemStack stack) {
+    public static int charge(ItemStack stack) {
         return MiningSettings.charge(stack, CAPACITY);
+    }
+
+    public static int addCharge(ItemStack stack, int steps) {
+        if (!(stack.getItem() instanceof ImpactPickaxeItem) || steps <= 0) return 0;
+        int stored = charge(stack);
+        int added = Math.min(steps, CAPACITY - stored);
+        if (added > 0) MiningSettings.setCharge(stack, stored + added);
+        return added;
+    }
+
+    @Override
+    public boolean isBarVisible(ItemStack stack) {
+        return charge(stack) < CAPACITY || super.isBarVisible(stack);
+    }
+
+    @Override
+    public int getBarWidth(ItemStack stack) {
+        return super.isBarVisible(stack) ? super.getBarWidth(stack) : Math.round(13f * charge(stack) / CAPACITY);
+    }
+
+    @Override
+    public int getBarColor(ItemStack stack) {
+        return super.isBarVisible(stack) ? super.getBarColor(stack) : 0xCF9B4B;
     }
 
     private static Component mode(ItemStack stack) {

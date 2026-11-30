@@ -11,6 +11,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -57,6 +61,7 @@ public final class PortableSawItem extends Item {
             return InteractionResult.SUCCESS;
         }
         serverPlayer.getCooldowns().addCooldown(tool, 16);
+        var cut = false;
         for (BlockPos pos : logs) {
             if (tool.isEmpty() || player.getMainHandItem() != tool) break;
             if (!level.hasChunkAt(pos) || !serverPlayer.mayInteract(level, pos)) break;
@@ -64,7 +69,9 @@ public final class PortableSawItem extends Item {
             if (!current.is(state.getBlock()) || !tool.isCorrectToolForDrops(current)) break;
             // Uses vanilla per-block drops, experience, axe wear and NeoForge break events.
             if (!serverPlayer.gameMode.destroyBlock(pos)) break;
+            cut = true;
         }
+        if (cut) level.playSound(null, context.getClickedPos(), SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, .8f, .75f);
         return InteractionResult.SUCCESS;
     }
 
@@ -73,6 +80,8 @@ public final class PortableSawItem extends Item {
         var pending = new ArrayDeque<BlockPos>();
         var visited = new HashSet<BlockPos>();
         boolean canopy = false;
+        if (!level.hasChunkAt(origin.below()) || !level.getBlockState(origin.below()).is(BlockTags.DIRT)) return List.of();
+        if (!verticalTrunk(level, origin, species)) return List.of();
         pending.add(origin);
         visited.add(origin);
         while (!pending.isEmpty()) {
@@ -81,16 +90,63 @@ public final class PortableSawItem extends Item {
             if (logs.size() > logLimit) return List.of();
             for (Direction side : Direction.values()) {
                 BlockPos neighbor = pos.relative(side);
-                if (!level.hasChunkAt(neighbor)) continue;
+                if (!level.hasChunkAt(neighbor)) return List.of();
                 var state = level.getBlockState(neighbor);
-                if (neighbor.getY() >= origin.getY() + 2 && state.getBlock() instanceof LeavesBlock
-                        && !state.getValue(LeavesBlock.PERSISTENT)) canopy = true;
-                if (!state.is(species) || !visited.add(neighbor)) continue;
-                if (Math.abs(neighbor.getX() - origin.getX()) > MAX_HORIZONTAL_DISTANCE || Math.abs(neighbor.getZ() - origin.getZ()) > MAX_HORIZONTAL_DISTANCE
-                        || Math.abs(neighbor.getY() - origin.getY()) > logLimit) return List.of();
-                pending.addLast(neighbor);
+                if (state.is(BlockTags.PLANKS) || state.is(BlockTags.WOODEN_FENCES)
+                        || state.is(BlockTags.WOODEN_STAIRS) || state.is(BlockTags.WOODEN_SLABS)) return List.of();
+                if (neighbor.getY() >= origin.getY() + 2 && naturalLeaf(level, neighbor)) canopy = true;
+                if (!state.is(species) || visited.contains(neighbor)) continue;
+                // Sideways logs at the base often belong to fences, floors and other constructions.
+                if (side.getAxis().isHorizontal() && neighbor.getY() < origin.getY() + 2
+                        && (!verticalTrunk(level, neighbor, species)
+                        || neighbor.getY() == origin.getY() && !level.getBlockState(neighbor.below()).is(BlockTags.DIRT))) {
+                    return List.of();
+                }
+                if (!queue(origin, pending, visited, neighbor, logLimit)) return List.of();
+            }
+            if (pos.getY() >= origin.getY() + 1) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        if (dx == 0 && dz == 0) continue;
+                        BlockPos branch = pos.offset(dx, 1, dz);
+                        if (!level.hasChunkAt(branch)) return List.of();
+                        if (visited.contains(branch) || !level.getBlockState(branch).is(species)
+                                || !touchesNaturalLeaf(level, branch)) continue;
+                        if (!queue(origin, pending, visited, branch, logLimit)) return List.of();
+                    }
+                }
             }
         }
         return canopy ? logs : List.of();
+    }
+
+    private static boolean queue(BlockPos origin, ArrayDeque<BlockPos> pending, HashSet<BlockPos> visited,
+                                 BlockPos neighbor, int logLimit) {
+        if (Math.abs(neighbor.getX() - origin.getX()) > MAX_HORIZONTAL_DISTANCE
+                || Math.abs(neighbor.getZ() - origin.getZ()) > MAX_HORIZONTAL_DISTANCE
+                || neighbor.getY() < origin.getY() || neighbor.getY() - origin.getY() > logLimit
+                || visited.size() >= logLimit) return false;
+        visited.add(neighbor);
+        pending.addLast(neighbor);
+        return true;
+    }
+
+    private static boolean verticalTrunk(ServerLevel level, BlockPos pos, Block species) {
+        var state = level.getBlockState(pos);
+        return state.is(species) && state.hasProperty(RotatedPillarBlock.AXIS)
+                && state.getValue(RotatedPillarBlock.AXIS) == Direction.Axis.Y;
+    }
+
+    private static boolean touchesNaturalLeaf(ServerLevel level, BlockPos pos) {
+        for (Direction direction : Direction.values()) {
+            if (naturalLeaf(level, pos.relative(direction))) return true;
+        }
+        return false;
+    }
+
+    private static boolean naturalLeaf(ServerLevel level, BlockPos pos) {
+        if (!level.hasChunkAt(pos)) return false;
+        var state = level.getBlockState(pos);
+        return state.getBlock() instanceof LeavesBlock && !state.getValue(LeavesBlock.PERSISTENT);
     }
 }

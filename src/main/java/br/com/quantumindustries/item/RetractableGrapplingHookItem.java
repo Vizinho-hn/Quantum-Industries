@@ -20,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 @EventBusSubscriber(modid = "quantumindustries")
 public final class RetractableGrapplingHookItem extends Item {
@@ -110,9 +111,15 @@ public final class RetractableGrapplingHookItem extends Item {
         }
         if (now == anchor.attaches()) PersonalToolModes.feedback(player, "hook_engaged");
         double speed = Math.min(MAX_SPEED, Math.max(0.20, player.getDeltaMovement().dot(direction) + 0.12));
-        player.setDeltaMovement(direction.scale(speed));
+        Vec3 nextVelocity = direction.scale(speed);
+        // The eye ray can clear a ledge while the player's torso would strike it.
+        if (!level.noCollision(player, player.getBoundingBox().expandTowards(nextVelocity))) {
+            release(player);
+            return;
+        }
+        player.setDeltaMovement(nextVelocity);
         player.hurtMarked = true;
-        player.resetFallDistance();
+
         if (now % 3 == 0) drawRope(level, eye, anchor.point());
     }
 
@@ -141,6 +148,11 @@ public final class RetractableGrapplingHookItem extends Item {
             }
         }
         return true;
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) ACTIVE.remove(player);
     }
 
     private static void release(ServerPlayer player) {

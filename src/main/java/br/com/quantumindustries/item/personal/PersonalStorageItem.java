@@ -36,6 +36,45 @@ import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 public final class PersonalStorageItem extends Item {
     private static final TagKey<Item> MINERALS = TagKey.create(Registries.ITEM,
             Identifier.fromNamespaceAndPath("quantumindustries", "pouch_minerals"));
+    private enum MineralFilter {
+        ALL, ORES, GEMS, PROCESSED;
+
+        private static final TagKey<Item> RAW = common("raw_materials");
+        private static final TagKey<Item> ORE = common("ores");
+        private static final TagKey<Item> GEM = common("gems");
+        private static final TagKey<Item> DUST = common("dusts");
+        private static final TagKey<Item> NUGGET = common("nuggets");
+
+        private static TagKey<Item> common(String path) {
+            return TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", path));
+        }
+
+        static MineralFilter of(ItemStack stack) {
+            var value = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getIntOr("mineral_filter", 0);
+            return values()[Math.clamp(value, 0, values().length - 1)];
+        }
+
+        static MineralFilter forSample(ItemStack sample) {
+            if (ORES.accepts(sample)) return ORES;
+            if (GEMS.accepts(sample)) return GEMS;
+            if (PROCESSED.accepts(sample)) return PROCESSED;
+            return ALL;
+        }
+
+        boolean accepts(ItemStack stack) {
+            return switch (this) {
+                case ALL -> true;
+                case ORES -> stack.is(RAW) || stack.is(ORE);
+                case GEMS -> stack.is(GEM);
+                case PROCESSED -> stack.is(DUST) || stack.is(NUGGET);
+            };
+        }
+
+        Component label() {
+            return Component.translatable("message.quantumindustries.personal.filter." + name().toLowerCase(java.util.Locale.ROOT));
+        }
+    }
+
     private final boolean mineralsOnly;
 
     public PersonalStorageItem(Properties properties, boolean mineralsOnly) {
@@ -53,8 +92,11 @@ public final class PersonalStorageItem extends Item {
                 .nonEmptyItemCopyStream().count();
         output.accept(Component.translatable("message.quantumindustries.personal.storage_capacity",
                 used, capacity(stack, mineralsOnly)));
-        if (mineralsOnly) output.accept(Component.translatable("message.quantumindustries.personal."
-                + (property(stack, "collect") ? "collect_on" : "collect_off")));
+        if (mineralsOnly) {
+            output.accept(Component.translatable("message.quantumindustries.personal."
+                    + (property(stack, "collect") ? "collect_on" : "collect_off")));
+            output.accept(MineralFilter.of(stack).label());
+        }
     }
 
     @Override public boolean canFitInsideContainerItems() { return false; }
@@ -65,6 +107,15 @@ public final class PersonalStorageItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (player.isShiftKeyDown()) {
             if (mineralsOnly) {
+                var sample = player.getOffhandItem();
+                if (sample.is(MINERALS)) {
+                    MineralFilter filter = MineralFilter.forSample(sample);
+                    if (filter == MineralFilter.of(stack)) filter = MineralFilter.ALL;
+                    int ordinal = filter.ordinal();
+                    CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> data.putInt("mineral_filter", ordinal));
+                    server.sendOverlayMessage(filter.label());
+                    return InteractionResult.SUCCESS;
+                }
                 boolean collect = !property(stack, "collect");
                 setProperty(stack, "collect", collect);
                 notice(server, collect ? "collect_on" : "collect_off");
@@ -77,12 +128,47 @@ public final class PersonalStorageItem extends Item {
                 notice(server, "expanded");
                 return InteractionResult.SUCCESS;
             }
+            if (module.isEmpty() && property(stack, "expanded")) {
+                removeExpansion(server, stack);
+                return InteractionResult.SUCCESS;
+            }
         }
-        Storage storage = new Storage(stack, mineralsOnly);
-        server.openMenu(new SimpleMenuProvider((id, inventory, owner) ->
-                new StorageMenu(id, inventory, storage, inventory.getSelectedSlot()),
-                Component.translatable(getDescriptionId())));
+        open(server, stack, server.getInventory().getSelectedSlot(), mineralsOnly);
         return InteractionResult.SUCCESS;
+    }
+
+    public static void openEquipped(ServerPlayer player) {
+        var stack = player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
+        if (stack.is(ModItems.MODULAR_BACKPACK.get()) && player.containerMenu == player.inventoryMenu) {
+            open(player, stack, -1, false);
+        }
+    }
+
+    private static void open(ServerPlayer player, ItemStack stack, int boundSlot, boolean mineralsOnly) {
+        if (!player.isAlive() || player.isSpectator()) return;
+        Storage storage = new Storage(stack, mineralsOnly);
+        player.openMenu(new SimpleMenuProvider((id, inventory, owner) ->
+                new StorageMenu(id, inventory, storage, boundSlot), stack.getHoverName()));
+    }
+
+    static boolean removeExpansion(ServerPlayer player, ItemStack backpack) {
+        if (!backpack.is(ModItems.MODULAR_BACKPACK.get()) || !property(backpack, "expanded")) return false;
+        var contents = NonNullList.withSize(27, ItemStack.EMPTY);
+        backpack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(contents);
+        for (int slot = 18; slot < 27; slot++) {
+            if (!contents.get(slot).isEmpty()) {
+                notice(player, "expansion_occupied");
+                return false;
+            }
+        }
+        var module = new ItemStack(ModItems.BACKPACK_EXPANSION.get());
+        if (!player.getInventory().add(module)) {
+            notice(player, "expansion_inventory_full");
+            return false;
+        }
+        setProperty(backpack, "expanded", false);
+        notice(player, "expansion_removed");
+        return true;
     }
 
     private static boolean property(ItemStack stack, String key) {
@@ -105,7 +191,8 @@ public final class PersonalStorageItem extends Item {
         if (!incoming.is(MINERALS) || entity.hasPickUpDelay() || entity.getTarget() != null && !entity.getTarget().equals(player.getUUID()) || player.containerMenu instanceof StorageMenu) return;
         for (int index = 0; index < player.getInventory().getContainerSize(); index++) {
             ItemStack pouch = player.getInventory().getItem(index);
-            if (!pouch.is(ModItems.ORE_POUCH.get()) || !property(pouch, "collect")) continue;
+            if (!pouch.is(ModItems.ORE_POUCH.get()) || !property(pouch, "collect")
+                    || !MineralFilter.of(pouch).accepts(incoming)) continue;
             incoming = new Storage(pouch, true).addItem(incoming);
             if (incoming.isEmpty()) {
                 player.take(entity, entity.getItem().getCount());
@@ -170,7 +257,9 @@ public final class PersonalStorageItem extends Item {
         }
 
         @Override public boolean stillValid(Player player) {
-            return player.isAlive() && player.getInventory().getItem(boundSlot) == storage.owner;
+            ItemStack active = boundSlot < 0 ? player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)
+                    : player.getInventory().getItem(boundSlot);
+            return player.isAlive() && active == storage.owner;
         }
 
         @Override public void clicked(int slot, int button, ContainerInput type, Player player) {

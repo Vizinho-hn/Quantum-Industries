@@ -17,3 +17,11 @@
 Os modelos editáveis ficam em `design/personal-engineering`. A mochila e o capacete usam uma camada de equipamento nativa quando vestidos. Os inventários portáteis usam componentes persistentes da pilha e menus sincronizados com o servidor. As ferramentas que quebram blocos passam pelo caminho de quebra do servidor, permitindo que a proteção de terreno cancele cada quebra.
 
 Nenhuma receita nova exige pesquisas. Alguns materiais industriais avançados ainda vêm de instalações antigas que exigem pesquisa para sua operação. A Epic 72 acompanha essa migração. A prospecção lê os minérios já existentes no mundo.
+
+## Controles e manutenção
+
+- Nas opções de controles do Minecraft, vincule **Abrir mochila equipada** e **Alternar lâmpada do capacete**. As duas ações usam o equipamento realmente vestido no servidor.
+- Para recuperar a expansão, segure a mochila, esvazie a terceira fileira, deixe espaço no inventário e use Shift + clique direito com a mão secundária vazia.
+- Para recarregar a picareta, enrole um Tambor de Mola por eixo QKS, mude o tambor para Travado e interaja segurando a picareta. Cada operação assistida custa 3 unidades de trabalho armazenado pelo tambor, na escala de jogo.
+- As partículas das ferramentas indicam candidatos. Regras de proteção ainda são decididas pelos eventos de quebra do servidor.
+- O gancho mantém o estado de queda do jogador e continua representando a corda com partículas.

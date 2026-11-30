@@ -60,10 +60,12 @@ public final class PersonalProductionVerification {
                 verifySaw();
                 startHook();
             }
+            if (ticks == 44) player.fallDistance = 8;
             RetractableGrapplingHookItem.pull(new PlayerTickEvent.Post(player));
             if (ticks == 44) {
                 check(player.getDeltaMovement().x > 0, "rope pulls toward anchor");
                 check(player.getDeltaMovement().length() <= 0.70, "retraction velocity capped");
+                check(player.fallDistance == 8, "retraction does not erase fall distance");
             }
             if (ticks == 45) {
                 put(ANCHOR, Blocks.AIR);
@@ -115,16 +117,26 @@ public final class PersonalProductionVerification {
         player.setItemInHand(InteractionHand.MAIN_HAND, saw);
         player.setPos(6.5, 112, 10.5);
         cycle(saw);
+        put(TREE.below(), Blocks.DIRT);
         for (int y = 0; y < 3; y++) put(TREE.above(y), Blocks.OAK_LOG);
         put(TREE.above(3), Blocks.OAK_LEAVES);
         BlockPos construction = TREE.east(3);
         put(construction, Blocks.OAK_LOG);
         interact(saw, construction);
         check(level.getBlockState(construction).is(Blocks.OAK_LOG), "leafless construction pulsed safely");
+        put(TREE.above().west(), Blocks.OAK_PLANKS);
+        interact(saw, TREE);
+        check(level.getBlockState(TREE).is(Blocks.OAK_LOG), "planks adjoining trunk abort tree operation");
+        put(TREE.above().west(), Blocks.AIR);
+        // Upward branch touches the trunk only diagonally and has natural foliage.
+        BlockPos diagonal = TREE.above(2).east().south();
+        put(diagonal, Blocks.OAK_LOG);
+        put(diagonal.above(), Blocks.OAK_LEAVES);
         interact(saw, TREE);
         for (int y = 0; y < 3; y++) check(level.getBlockState(TREE.above(y)).isAir(), "connected trunk felled");
         check(level.getBlockState(construction).is(Blocks.OAK_LOG), "separate structure preserved");
-        check(saw.getDamageValue() == 3, "saw wears once per log");
+        check(level.getBlockState(diagonal).isAir(), "natural diagonal branch felled");
+        check(saw.getDamageValue() == 4, "saw wears once per log");
     }
 
     private static void startHook() {
