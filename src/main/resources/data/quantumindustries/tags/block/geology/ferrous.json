@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "#c:ores/iron",
+      "required": false
+    },
+    {
+      "id": "#c:ores/nickel",
+      "required": false
+    },
+    {
+      "id": "#c:ores/cobalt",
+      "required": false
+    },
+    {
+      "id": "#c:ores/tungsten",
+      "required": false
+    }
+  ]
+}

@@ -43,7 +43,45 @@ public final class StorageVerification {
         PersonalStorageItem.pickUp(new ItemEntityPickupEvent.Pre(player, item));
         check(item.isRemoved() && new PersonalStorageItem.Storage(pouch, true).getItem(0).getCount() == 12,
                 "mineral pickup is transferred once to persistent storage");
+        verifyExpansionRemoval(player, pack);
+        verifyDrumTransfer(level);
         verifyWorkbench(player);
+    }
+
+    private static void verifyExpansionRemoval(FakePlayer player, ItemStack pack) {
+        var storage = new PersonalStorageItem.Storage(pack, false);
+        storage.setItem(18, new ItemStack(Items.STICK));
+        check(!PersonalStorageItem.removeExpansion(player, pack), "occupied expansion cannot be removed");
+        check(new PersonalStorageItem.Storage(pack, false).getItem(18).is(Items.STICK), "blocked removal preserves contents");
+        storage.removeItem(18, 1);
+        int before = player.getInventory().countItem(ModItems.BACKPACK_EXPANSION.get());
+        check(PersonalStorageItem.removeExpansion(player, pack), "empty expansion is removable");
+        check(!PersonalStorageItem.removeExpansion(player, pack), "cannot recover the same module twice");
+        check(player.getInventory().countItem(ModItems.BACKPACK_EXPANSION.get()) == before + 1,
+                "exactly one module is returned");
+        var shrunk = new PersonalStorageItem.Storage(pack, false);
+        check(shrunk.getContainerSize() == 18 && shrunk.getItem(0).getCount() == 42, "base storage survives removal");
+    }
+
+    private static void verifyDrumTransfer(ServerLevel level) {
+        var pos = new net.minecraft.core.BlockPos(3, 128, 3);
+        var block = br.com.quantumindustries.core.ModBlocks.MAINSPRING_DRUM.get();
+        level.setBlock(pos, block.defaultBlockState(), 3);
+        var drum = (br.com.quantumindustries.block.entity.MainspringDrumBlockEntity) level.getBlockEntity(pos);
+        var pickaxe = new ItemStack(ModItems.IMPACT_PICKAXE.get());
+        check(drum.chargePortableSpring(pickaxe) == 0, "empty and unlocked drum cannot charge");
+        var saved = new net.minecraft.nbt.CompoundTag();
+        saved.putString("spring_mode", "LOCKED");
+        saved.putDouble("spring_tension", .5);
+        drum.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), saved));
+        double energy = drum.elasticEnergyJoules();
+        int added = drum.chargePortableSpring(pickaxe);
+        check(added == ImpactPickaxeItem.CAPACITY && ImpactPickaxeItem.charge(pickaxe) == added,
+                "charged drum refills a portable spring");
+        check(Math.abs(energy - drum.elasticEnergyJoules() - added * 3) < .000001, "drum debits real stored work");
+        check(drum.chargePortableSpring(pickaxe) == 0, "full portable spring takes no more work");
+        level.removeBlock(pos, false);
     }
 
     private static void verifyWorkbench(FakePlayer player) {

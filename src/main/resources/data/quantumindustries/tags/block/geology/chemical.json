@@ -1,0 +1,24 @@
+{
+  "values": [
+    {
+      "id": "#c:ores/salt",
+      "required": false
+    },
+    {
+      "id": "#c:ores/sulfur",
+      "required": false
+    },
+    {
+      "id": "#c:ores/apatite",
+      "required": false
+    },
+    {
+      "id": "#c:ores/cinnabar",
+      "required": false
+    },
+    {
+      "id": "#c:ores/uranium",
+      "required": false
+    }
+  ]
+}

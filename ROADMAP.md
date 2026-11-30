@@ -152,3 +152,5 @@ Uma fase não deve avançar apenas porque os blocos existem. Os sistemas centrai
 - [x] Adicionar ferramentas pessoais de mineração, apoio à exploração, agricultura, armazenamento e fabricação sem novos bloqueios de pesquisa.
 - [ ] Avaliar o balanceamento em survival prolongado e em multiplayer com jogadores reais.
 - [ ] Migrar os bloqueios das máquinas antigas conforme a [Epic 72](https://github.com/Vizinho-hn/Quantum-Industries/issues/72).
+
+- [x] Refinar equipamentos pessoais com prévias, controles ao vestir, recarga pelo Tambor de Mola e proteção adicional na derrubada e retração.

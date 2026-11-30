@@ -83,6 +83,15 @@ public final class MainspringDrumBlock extends AxialTransmissionBlock {
             Player player,
             InteractionHand hand,
             BlockHitResult hit) {
+        if (stack.is(ModItems.IMPACT_PICKAXE.get())) {
+            if (player instanceof ServerPlayer operator
+                    && level.getBlockEntity(pos) instanceof MainspringDrumBlockEntity drum) {
+                int steps = drum.chargePortableSpring(stack);
+                operator.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(
+                        "message.quantumindustries.personal.spring_transfer", steps));
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (!stack.is(ModItems.HAND_CRANK.get())) {
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         }

@@ -172,6 +172,22 @@ public final class MainspringDrumBlockEntity extends RotationalBlockEntity {
         }
     }
 
+    /**
+     * Transfers stored QKS work to a portable spring while the drive is locked.
+     * Three units of stored work purchase one assisted operation.
+     */
+    public int chargePortableSpring(net.minecraft.world.item.ItemStack stack) {
+        if (!(level instanceof ServerLevel) || effectiveMode() != Mode.LOCKED
+                || !stack.is(br.com.quantumindustries.ModItems.IMPACT_PICKAXE.get())) return 0;
+        double energy = elasticEnergyJoules();
+        int affordable = (int) (energy / 3.0);
+        int steps = br.com.quantumindustries.item.personal.ImpactPickaxeItem.addCharge(stack, affordable);
+        if (steps > 0) {
+            updateTension(Math.sqrt(2.0 * Math.max(0.0, energy - 3.0 * steps) / SPRING_CONSTANT_K), true);
+        }
+        return steps;
+    }
+
     public double elasticEnergyJoules() {
         return 0.5 * SPRING_CONSTANT_K * tension * tension;
     }

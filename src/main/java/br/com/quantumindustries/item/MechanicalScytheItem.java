@@ -6,6 +6,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -26,6 +28,10 @@ public final class MechanicalScytheItem extends Item {
 
     public MechanicalScytheItem(Properties properties) {
         super(properties);
+    }
+
+    public static boolean canHarvest(net.minecraft.world.level.block.state.BlockState state) {
+        return state.is(CROPS) && state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state);
     }
 
     @Override
@@ -50,24 +56,32 @@ public final class MechanicalScytheItem extends Item {
         if (serverPlayer.isSpectator() || serverPlayer.getCooldowns().isOnCooldown(tool)) return InteractionResult.FAIL;
         boolean replant = PersonalToolModes.enabled(tool, REPLANT);
         serverPlayer.getCooldowns().addCooldown(tool, 6);
+        boolean missingSeed = false;
+        boolean harvested = false;
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-1, 0, -1), origin.offset(1, 0, 1))) {
             if (tool.isEmpty() || player.getMainHandItem() != tool) break;
             if (!level.hasChunkAt(pos) || !serverPlayer.mayInteract(level, pos)) continue;
             var state = level.getBlockState(pos);
-            if (!state.is(CROPS) || !(state.getBlock() instanceof CropBlock crop) || !crop.isMaxAge(state)) continue;
+            if (!canHarvest(state)) continue;
             ItemStack seedType = replant ? state.getCloneItemStack(level, pos, false) : ItemStack.EMPTY;
             if (serverPlayer.gameMode.destroyBlock(pos)) {
                 if (!player.isCreative()) tool.hurtAndBreak(1, serverPlayer, InteractionHand.MAIN_HAND);
-                if (!seedType.isEmpty()) replant(serverPlayer, level, pos, seedType);
+                harvested = true;
+                if (!seedType.isEmpty() && !replant(serverPlayer, level, pos, seedType)) missingSeed = true;
             }
         }
+        if (harvested) {
+            level.playSound(null, origin, SoundEvents.CROP_BREAK, SoundSource.BLOCKS, .65f, .85f);
+        }
+        if (missingSeed) PersonalToolModes.feedback(serverPlayer, "scythe_missing_seeds");
         return InteractionResult.SUCCESS;
     }
 
-    private static void replant(ServerPlayer player, ServerLevel level, BlockPos pos, ItemStack seedType) {
-        if (!level.getBlockState(pos).isAir()) return;
+    /** Returns false only when no compatible seed was in the inventory. */
+    private static boolean replant(ServerPlayer player, ServerLevel level, BlockPos pos, ItemStack seedType) {
+        if (!level.getBlockState(pos).isAir()) return true;
         BlockPos soil = pos.below();
-        if (!player.mayInteract(level, soil)) return;
+        if (!player.mayInteract(level, soil)) return true;
         var inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             ItemStack seed = inventory.getItem(i);
@@ -75,7 +89,8 @@ public final class MechanicalScytheItem extends Item {
             BlockHitResult hit = new BlockHitResult(Vec3.atBottomCenterOf(pos), Direction.UP, soil, false);
             // The seed's normal placement path checks survival, permissions, events and consumption.
             seed.useOn(new UseOnContext(level, player, InteractionHand.MAIN_HAND, seed, hit));
-            return;
+            return true;
         }
+        return false;
     }
 }
