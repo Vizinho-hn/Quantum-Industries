@@ -210,7 +210,7 @@ public final class ConnectionVerification {
         check(!pump.pump(true)&&pump.energy()==32&&target.storedFluid()==0,"isolated source below does not generate water");
         level.setBlock(bottom.west(),Blocks.WATER.defaultBlockState(),3);
         level.setBlock(bottom.north(),Blocks.WATER.defaultBlockState(),3);
-        check(pump.pump(true)&&pump.energy()==30&&target.storedFluid()==50,"bottom renewable water feeds pump at existing rate and cost");
+        check(pump.pump(true)&&pump.energy()==31&&target.storedFluid()==50,"bottom renewable water feeds pump at 50 mB per operation and 1 FE");
         check(level.getFluidState(bottom).isSource(),"renewable source remains");
         level.setBlock(pos.west(),ModBlocks.SETTLING_VAT.get().defaultBlockState(),3);
         var rear=(SettlingVatBlockEntity)level.getBlockEntity(pos.west());
@@ -218,7 +218,7 @@ public final class ConnectionVerification {
             check(rear.tank().insert(FluidResource.of(Fluids.WATER),50,tx)==50,"stage rear water");
             tx.commit();
         }
-        check(pump.pump(true)&&rear.storedFluid()==0&&target.storedFluid()==100&&pump.energy()==28,
+        check(pump.pump(true)&&rear.storedFluid()==0&&target.storedFluid()==100&&pump.energy()==30,
                 "rear input retains priority and one operation cannot double flow");
         level.setBlock(bottom,ModBlocks.GLASS_PIPE.get().defaultBlockState(),3);
         var lower=(FluidPipeBlockEntity)level.getBlockEntity(bottom);
@@ -230,18 +230,18 @@ public final class ConnectionVerification {
             check(lower.tank().insert(FluidResource.of(Fluids.WATER),50,tx)==50,"stage bottom pipe water");
             tx.commit();
         }
-        check(pump.pump(true)&&lower.storedFluid()==0&&target.storedFluid()==150&&pump.energy()==26,
+        check(pump.pump(true)&&lower.storedFluid()==0&&target.storedFluid()==150&&pump.energy()==29,
                 "pump draws stored water from bottom pipe without prior pressure");
-        check(!pump.pump(true)&&pump.energy()==26&&target.storedFluid()==150,"empty sources consume no energy");
+        check(!pump.pump(true)&&pump.energy()==29&&target.storedFluid()==150,"empty sources consume no energy");
         try(var tx=Transaction.openRoot()){
             check(lower.tank().insert(FluidResource.of(Fluids.WATER),50,tx)==50,"stage water for blocked outlet");
             tx.commit();
         }
         mode(bottom,Direction.UP,ConnectionMode.NONE);
-        check(!pump.pump(true)&&lower.storedFluid()==50&&pump.energy()==26,"disabled bottom pipe respects port configuration");
+        check(!pump.pump(true)&&lower.storedFluid()==50&&pump.energy()==29,"disabled bottom pipe respects port configuration");
         mode(bottom,Direction.UP,ConnectionMode.PUSH);
         level.setBlock(pos.east(),Blocks.AIR.defaultBlockState(),3);
-        check(!pump.pump(true)&&lower.storedFluid()==50&&pump.energy()==26,"blocked outlet consumes neither water nor FE");
+        check(!pump.pump(true)&&lower.storedFluid()==50&&pump.energy()==29,"blocked outlet consumes neither water nor FE");
         for(var cell:new BlockPos[]{pos,pos.west(),bottom,bottom.west(),bottom.north()})
             level.setBlock(cell,Blocks.AIR.defaultBlockState(),3);
     }
