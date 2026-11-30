@@ -138,6 +138,7 @@ Uma fase não deve avançar apenas porque os blocos existem. Os sistemas centrai
 
 - [ ] Validar gerenciamento térmico (Era II): dissipadores, ventilador pago, inventário persistente, refrigeração em biomas frios/quentes, gráficos, renderização e QA cliente/servidor.
 - [ ] Evolução térmica: trocadores de calor, circuito líquido e criogenia; calor de fontes finitas e rede térmica compartilhada.
+- [x] Exibir os requisitos de cada capítulo do Códice e reduzir os custos da bomba peristáltica (1 FE/t) e da serraria elétrica (3 FE/t).
 - [x] Introduzir transporte de vapor da Era II com dutos independentes, pressão, ramificações, pesquisa, craft e documentação no Códice.
 - [ ] Validar conversão da Era II: gerador eletromagnético, motor elétrico, caldeira, motor a vapor e gerador termoelétrico; verificar autorização, conservação, portas, persistência, modelos e uso em survival.
 

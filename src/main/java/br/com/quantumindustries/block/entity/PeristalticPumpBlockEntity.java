@@ -27,7 +27,7 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 /** Fixed rear inlet and front discharge; one transfer of up to 50 mB per operation. */
 public final class PeristalticPumpBlockEntity extends BlockEntity implements EnergyInspectable {
-    private static final int CAPACITY=240,FE_PER_TICK=2,MAX_RATE=50;
+    private static final int CAPACITY=240,FE_PER_TICK=1,MAX_RATE=50;
     private final SimpleEnergyHandler battery=new SimpleEnergyHandler(CAPACITY,32,FE_PER_TICK);
     private static final int INLET_CAPACITY = 1000;
     private static final int PRIME_TICKS = 40;

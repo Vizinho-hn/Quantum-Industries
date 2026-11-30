@@ -296,7 +296,7 @@ public final class GuidebookCatalog {
         chapter("item_transport", "pneumatic_transport", 2, () -> new ItemStack(ModItems.PNEUMATIC_TUBE.get())),
         chapter("liquid_transport", "fluid_hydrostatics", 2, () -> new ItemStack(ModItems.FLUID_PIPE.get())),
         chapter("gas_transport", "industrial_gas_transport", 2, () -> new ItemStack(ModItems.GAS_TRANSPORTER.get())),
-        chapter("energy_transport", "conductivity", 2, () -> new ItemStack(ModItems.INSULATED_CONDUIT.get())),
+        chapter("energy_transport", "electromagnetic_induction", 2, () -> new ItemStack(ModItems.COPPER_BUSBAR.get())),
         machine("steam_boiler", "fluid_hydrostatics", 2, () -> new ItemStack(ModItems.STEAM_BOILER.get()), "thermal_annealing"),
         machine("steam_engine", "fluid_hydrostatics", 2, () -> new ItemStack(ModItems.STEAM_ENGINE.get()), "thermal_annealing"),
         chapter("steam_distribution", "industrial_gas_transport", 2, () -> new ItemStack(ModItems.STEAM_ENGINE.get())),
