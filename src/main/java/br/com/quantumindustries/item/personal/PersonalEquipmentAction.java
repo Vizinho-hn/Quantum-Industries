@@ -1,6 +1,9 @@
 package br.com.quantumindustries.item.personal;
 
 import br.com.quantumindustries.ModItems;
+import com.mojang.datafixers.util.Pair;
+import java.util.List;
+import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -29,6 +32,8 @@ public record PersonalEquipmentAction(boolean backpack) implements CustomPacketP
                 if (stack.is(ModItems.MINING_HELMET.get()) && !player.getCooldowns().isOnCooldown(stack)) {
                     player.getCooldowns().addCooldown(stack, 5);
                     MiningHelmetItem.toggle(player, stack);
+                    player.connection.send(new ClientboundSetEquipmentPacket(player.getId(),
+                            List.of(Pair.of(EquipmentSlot.HEAD, stack.copy()))));
                 }
             }
         }));
