@@ -671,6 +671,14 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
 
     private List<FormattedCharSequence> chapterLines(Chapter chapter) {
         List<FormattedCharSequence> lines = new ArrayList<>();
+        if (!chapter.requiredStudies().isEmpty()) {
+            String studies = chapter.requiredStudies().stream()
+                    .map(ResearchCatalog::find)
+                    .map(study -> tr(study.name()))
+                    .collect(java.util.stream.Collectors.joining(" · "));
+            lines.addAll(font.split(Component.translatable("gui.quantumindustries.guidebook.chapter_research", studies), STAGE_W - 22));
+            lines.add(FormattedCharSequence.EMPTY);
+        }
         for (String paragraph : chapter.paragraphs()) {
             lines.addAll(font.split(Component.translatable(paragraph), STAGE_W - 22));
             lines.add(FormattedCharSequence.EMPTY);

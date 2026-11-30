@@ -10,7 +10,7 @@ Implementação na branch `feat/electric-sawmill-era2`, destinada a PR sem merge
 | Câmara | Uma tora por ciclo, seleção circular determinística |
 | Resultado | 8 tábuas da espécie correspondente |
 | Duração | 40 ticks pagos (2 segundos a 20 TPS) |
-| Consumo | 4 FE/t, 160 FE por ciclo |
+| Consumo | 3 FE/t, 120 FE por ciclo |
 | Reserva / recebimento | 1.200 FE / até 64 FE somados por tick |
 | Bloqueios | Falta de energia, saída sem espaço, material incompatível ou pesquisa ausente |
 
@@ -69,7 +69,7 @@ Use Java 25 e o cache Gradle configurado. Na raiz do repositório, em PowerShell
 
 A suíte dedicada usa uma pasta única em `build/electric-sawmill-verification/` e escuta somente em `127.0.0.1:25585`; as fases são escrita, reinício e chunk. O preview usa `build/electric-sawmill-preview/` e exige um mundo de QA `ElectricSawQA` nessa pasta de saves (pode ser um mundo criativo descartável). Não abre saves pessoais. Classes de QA são opt-in e não entram no build normal.
 
-Para testar no jogo local, abra `C:\Users\HianP\Desktop\Projeto\Jogar.cmd` com esta branch selecionada. Em survival, conclua a pesquisa, faça o craft e interaja uma vez com a serraria para vincular o operador de automação. Configure a face do tubo junto ao baú de origem como Puxar e a face para a máquina como Empurrar; no outro tubo, Puxar da máquina e Empurrar para o baú de destino. O dínamo hidráulico existente pode fornecer menos que 4 FE/t em média: nesse caso a serraria pausa e retoma conforme acumula os 4 FE necessários ao próximo tick, sem inventar geração adicional.
+Para testar no jogo local, abra `C:\Users\HianP\Desktop\Projeto\Jogar.cmd` com esta branch selecionada. Em survival, conclua a pesquisa, faça o craft e interaja uma vez com a serraria para vincular o operador de automação. Configure a face do tubo junto ao baú de origem como Puxar e a face para a máquina como Empurrar; no outro tubo, Puxar da máquina e Empurrar para o baú de destino. O dínamo hidráulico existente pode fornecer menos que 3 FE/t em média: nesse caso a serraria pausa e retoma conforme acumula os 3 FE necessários ao próximo tick, sem inventar geração adicional.
 
 ## Evidências nativas
 

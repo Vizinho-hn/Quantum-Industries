@@ -25,8 +25,8 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 /** Single chamber: one input is committed exactly once after forty paid ticks. */
 public final class ElectricSawmillBlockEntity extends BlockEntity
     implements EnergyInspectable, MachineStatusInspectable {
-  public static final int CAPACITY = 1200, WORK_TICKS = 40, FE_PER_TICK = 4;
-  private final SimpleEnergyHandler battery = new SimpleEnergyHandler(CAPACITY, 64, 4);
+  public static final int CAPACITY = 1200, WORK_TICKS = 40, FE_PER_TICK = 3;
+  private final SimpleEnergyHandler battery = new SimpleEnergyHandler(CAPACITY, 64, FE_PER_TICK);
   private final SimpleContainer inventory =
       new SimpleContainer(8) {
         @Override
@@ -216,7 +216,7 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
       var r = result(i);
       if (!r.isEmpty()) {
         valid = true;
-        if (room(r)) return energy() < 4 ? 2 : 1;
+        if (room(r)) return energy() < FE_PER_TICK ? 2 : 1;
       }
     }
     return valid ? 3 : any ? 4 : 1;
@@ -273,7 +273,7 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
         active >= 0
             && room(result(active))
             && WorldResearchData.get(s).knows(owner, ResearchIds.of("electric_wood_processing"))
-            && energy() >= 4;
+            && energy() >= FE_PER_TICK;
     if (run && s.getGameTime() % 20 == 0)
       s.playSound(
           null,
@@ -284,7 +284,7 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
           1.2f);
     if (run) {
       try (var tx = Transaction.openRoot()) {
-        if (battery.extract(4, tx) != 4) return;
+        if (battery.extract(FE_PER_TICK, tx) != FE_PER_TICK) return;
         tx.commit();
       }
       if (++progress == 40) {

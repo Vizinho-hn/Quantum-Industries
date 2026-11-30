@@ -53,7 +53,7 @@ public final class ElectricSawmillScreen extends AbstractContainerScreen<Electri
     text(
         g,
         Component.translatable(
-            "gui.quantumindustries.electric_sawmill.cost", menu.working() ? 4 : 0),
+            "gui.quantumindustries.electric_sawmill.cost", menu.working() ? br.com.quantumindustries.block.entity.ElectricSawmillBlockEntity.FE_PER_TICK : 0),
         180,
         111,
         0xFFA5D9E4);

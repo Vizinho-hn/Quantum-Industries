@@ -160,3 +160,5 @@ Não faça commits, push, merge, force-push nem mudanças destrutivas sem autori
 - Transmissões com dois eixos podem usar uma única fase sincronizada do QKS. Aplique o sinal de cada porta ao grupo giratório em seu eixo de mundo. Separe o modelo estático da geometria móvel para evitar duplicação ou cintilação.
 
 - Em transporte industrial, preserve os IDs de blocos e os dados de mundos existentes. Compartilhe a configuração por face, mas mantenha cada meio restrito aos próprios recursos e portas. Para vapor, confira a conservação somando os reservatórios, o que está nos dutos e os débitos dos motores em um teste com ramificação.
+
+- Ao revisar capítulos de equipamentos, confira os desbloqueios em FoundationRecipe e diferencie componentes de fabricação de blocos instaláveis. Se mudar custo em FE, use a mesma constante na máquina e na interface e revise as traduções e a documentação.
