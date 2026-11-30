@@ -39,6 +39,17 @@ public final class GuidebookCatalog {
     );
 
     public static final List<Chapter> CHAPTERS = List.of(
+        chapter("mining_hammer", null, 0, () -> new ItemStack(ModItems.MINING_HAMMER.get())),
+        chapter("mechanical_excavator", null, 0, () -> new ItemStack(ModItems.MECHANICAL_EXCAVATOR.get())),
+        chapter("impact_pickaxe", null, 0, () -> new ItemStack(ModItems.IMPACT_PICKAXE.get())),
+        chapter("geological_hammer", null, 0, () -> new ItemStack(ModItems.GEOLOGICAL_HAMMER.get())),
+        chapter("ore_pouch", null, 0, () -> new ItemStack(ModItems.ORE_POUCH.get())),
+        chapter("modular_backpack", null, 0, () -> new ItemStack(ModItems.MODULAR_BACKPACK.get())),
+        chapter("portable_workbench", null, 0, () -> new ItemStack(ModItems.PORTABLE_WORKBENCH.get())),
+        chapter("mining_helmet", null, 0, () -> new ItemStack(ModItems.MINING_HELMET.get())),
+        chapter("mechanical_scythe", null, 0, () -> new ItemStack(ModItems.MECHANICAL_SCYTHE.get())),
+        chapter("portable_saw", null, 0, () -> new ItemStack(ModItems.PORTABLE_SAW.get())),
+        chapter("retractable_grappling_hook", null, 0, () -> new ItemStack(ModItems.RETRACTABLE_GRAPPLING_HOOK.get())),
         INTRO_VAULT,
         new Chapter("material_observation", "material_observation", 1,
             "guidebook.quantumindustries.material_observation.title",

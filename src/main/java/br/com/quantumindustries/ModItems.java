@@ -14,6 +14,23 @@ import net.neoforged.bus.api.IEventBus;
 public class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(QuantumIndustries.MODID);
 
+    public static final DeferredItem<Item> MINING_HAMMER = ITEMS.registerItem("mining_hammer", p -> new br.com.quantumindustries.item.personal.AreaMiningItem(p, false));
+    public static final DeferredItem<Item> MECHANICAL_EXCAVATOR = ITEMS.registerItem("mechanical_excavator", p -> new br.com.quantumindustries.item.personal.AreaMiningItem(p, true));
+    public static final DeferredItem<Item> IMPACT_PICKAXE = ITEMS.registerItem("impact_pickaxe", br.com.quantumindustries.item.personal.ImpactPickaxeItem::new);
+    public static final DeferredItem<Item> GEOLOGICAL_HAMMER = ITEMS.registerItem("geological_hammer", br.com.quantumindustries.item.personal.GeologicalHammerItem::new);
+    public static final DeferredItem<Item> ORE_POUCH = ITEMS.registerItem("ore_pouch", p -> new br.com.quantumindustries.item.personal.PersonalStorageItem(p, true), p -> p.stacksTo(1));
+    public static final DeferredItem<Item> MODULAR_BACKPACK = ITEMS.registerItem("modular_backpack", p -> new br.com.quantumindustries.item.personal.PersonalStorageItem(p, false),
+            p -> p.stacksTo(1).component(net.minecraft.core.component.DataComponents.EQUIPPABLE,
+                    net.minecraft.world.item.equipment.Equippable.builder(net.minecraft.world.entity.EquipmentSlot.CHEST)
+                            .setAsset(net.minecraft.resources.ResourceKey.create(net.minecraft.world.item.equipment.EquipmentAssets.ROOT_ID,
+                                    net.minecraft.resources.Identifier.fromNamespaceAndPath("quantumindustries", "modular_backpack"))).build()));
+    public static final DeferredItem<Item> BACKPACK_EXPANSION = ITEMS.registerItem("backpack_expansion", Item::new);
+    public static final DeferredItem<Item> PORTABLE_WORKBENCH = ITEMS.registerItem("portable_workbench", br.com.quantumindustries.item.personal.PortableWorkbenchItem::new, p -> p.stacksTo(1));
+    public static final DeferredItem<Item> MINING_HELMET = ITEMS.registerItem("mining_helmet", br.com.quantumindustries.item.personal.MiningHelmetItem::new, p -> p.humanoidArmor(net.minecraft.world.item.equipment.ArmorMaterials.IRON, net.minecraft.world.item.equipment.ArmorType.HELMET).component(net.minecraft.core.component.DataComponents.EQUIPPABLE, net.minecraft.world.item.equipment.Equippable.builder(net.minecraft.world.entity.EquipmentSlot.HEAD).setAsset(net.minecraft.resources.ResourceKey.create(net.minecraft.world.item.equipment.EquipmentAssets.ROOT_ID, net.minecraft.resources.Identifier.fromNamespaceAndPath("quantumindustries","mining_helmet"))).build()));
+    public static final DeferredItem<Item> MECHANICAL_SCYTHE = ITEMS.registerItem("mechanical_scythe", br.com.quantumindustries.item.MechanicalScytheItem::new, p -> p.durability(384));
+    public static final DeferredItem<Item> PORTABLE_SAW = ITEMS.registerItem("portable_saw", br.com.quantumindustries.item.PortableSawItem::new, p -> p.durability(512));
+    public static final DeferredItem<Item> RETRACTABLE_GRAPPLING_HOOK = ITEMS.registerItem("retractable_grappling_hook", br.com.quantumindustries.item.RetractableGrapplingHookItem::new, p -> p.durability(256));
+
     public static final DeferredItem<BlockItem> ELECTROMAGNETIC_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.ELECTROMAGNETIC_GENERATOR);
     public static final DeferredItem<BlockItem> ELECTRIC_MOTOR = ITEMS.registerSimpleBlockItem(ModBlocks.ELECTRIC_MOTOR);
     public static final DeferredItem<BlockItem> GAS_TRANSPORTER = ITEMS.registerSimpleBlockItem(ModBlocks.GAS_TRANSPORTER);

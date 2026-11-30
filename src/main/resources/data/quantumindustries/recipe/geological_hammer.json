@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "KII",
+    " S ",
+    " L "
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "K": "minecraft:iron_nugget",
+    "L": "minecraft:leather",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "quantumindustries:geological_hammer"
+  }
+}

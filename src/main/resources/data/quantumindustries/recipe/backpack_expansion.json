@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "LRL",
+    "LBL",
+    " L "
+  ],
+  "key": {
+    "B": "minecraft:oak_planks",
+    "L": "minecraft:leather",
+    "R": "minecraft:string"
+  },
+  "result": {
+    "id": "quantumindustries:backpack_expansion"
+  }
+}
