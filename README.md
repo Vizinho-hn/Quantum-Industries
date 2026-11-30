@@ -492,3 +492,14 @@ Carvão ou carvão vegetal: baú → Transportador de Itens em Puxar → tubo em
 Itens, líquidos, gases e energia usam redes independentes. Na Era II, a pesquisa **Transporte de Gases Industriais** libera a receita de quatro Transportadores de Gases de Cobre. Ligue a saída frontal da caldeira à entrada traseira dos motores. Uma única caldeira produz 10 uV/t e cada motor ativo consome 10 uV/t. Ramificações dão acesso a mais motores, mas a produção limita o trabalho total sustentado.
 
 Use os Óculos de Inspeção para conferir o conteúdo, a pressão, a temperatura e a vazão do duto e a Chave de Configuração para alterar a direção permitida por face. O [guia de transporte industrial](docs/INDUSTRIAL_TRANSPORT.md) detalha as portas, os limites e a migração.
+
+
+### Engenharia Pessoal
+
+Comece pela Bancada Portátil, pela Bolsa de Minérios e pelas ferramentas de ferro. A oficina industrial fornece chapas, engrenagens, eixos e aço para construção de equipamentos mecânicos. As novas receitas e a operação desses itens não consultam pesquisas. O Códice oferece instruções e acesso às receitas via JEI, quando instalado. A migração dos bloqueios das máquinas antigas permanece na Epic 72.
+
+- **Mineração:** Martelo de Mineração e Escavadeira Mecânica alternam entre bloco único e 3×3. A Picareta de Impacto usa uma reserva de mola armada manualmente. O Martelo Geológico indica intensidade de amostras próximas sem marcar coordenadas.
+- **Exploração:** Bolsa de Minérios com coleta opcional e nove espaços, Mochila Modular com 18 espaços expansíveis para 27, Capacete de Mineração e Gancho Retrátil. O capacete clareia a visão de quem o equipa. O gancho lança a partir do chão e tem alcance de 20 blocos.
+- **Produção:** a Bancada Portátil usa a fabricação 3×3 normal. A Foice Mecânica colhe culturas maduras e pode replantar com sementes do inventário. A Serra Portátil corta troncos ou árvores reconhecidas e tem limite configurável no servidor.
+
+Veja o [manual de Engenharia Pessoal](docs/PERSONAL_ENGINEERING.md) para controles e limites.

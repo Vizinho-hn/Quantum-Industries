@@ -1,0 +1,399 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "mechanical_excavator",
+  "resolution": {
+    "width": 32,
+    "height": 32
+  },
+  "elements": [
+    {
+      "name": "wood 1",
+      "type": "cube",
+      "uuid": "00859b49-b749-5047-b4d1-34d5b7dd90e5",
+      "from": [
+        7,
+        1,
+        7
+      ],
+      "to": [
+        9,
+        13,
+        9
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "bronze 2",
+      "type": "cube",
+      "uuid": "6fda9f7e-b84a-5188-bfef-192382caa865",
+      "from": [
+        5,
+        8,
+        6
+      ],
+      "to": [
+        11,
+        12,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            16,
+            0,
+            24,
+            8
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            16,
+            0,
+            24,
+            8
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            16,
+            0,
+            24,
+            8
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            16,
+            0,
+            24,
+            8
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            16,
+            0,
+            24,
+            8
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            16,
+            0,
+            24,
+            8
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "iron 3",
+      "type": "cube",
+      "uuid": "844820d4-2f9d-5737-ba4f-6fa185e279ed",
+      "from": [
+        3,
+        11,
+        7
+      ],
+      "to": [
+        13,
+        15,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "iron 4",
+      "type": "cube",
+      "uuid": "dd8e67f6-d07f-5657-8093-36f1183af160",
+      "from": [
+        4,
+        15,
+        7
+      ],
+      "to": [
+        12,
+        16,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "texture": 0
+        }
+      }
+    }
+  ],
+  "outliner": [
+    "00859b49-b749-5047-b4d1-34d5b7dd90e5",
+    "6fda9f7e-b84a-5188-bfef-192382caa865",
+    "844820d4-2f9d-5737-ba4f-6fa185e279ed",
+    "dd8e67f6-d07f-5657-8093-36f1183af160"
+  ],
+  "textures": [
+    {
+      "name": "personal_engineering.png",
+      "id": "0",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABKUlEQVR4nGO0VRP/z4AHCGjZ4pNm+PviJF55ho+/8EqzgAh3QzmGp+8xFV558AJMR8fEM9y9ewdD/sTxo2A6JtCU4cnTNxjyB07dB9OR9toMT168xZA/fPMFxAHn7mFKIoN9e3fjlT966jZe+WNXHuCUY2IYYMA00A5ggTFef/yKV+Hz58/wyt9/+gGv/MO3X/E7QJSfG0Xi5tO3DEI8HHC+pKQUivyF82cZxCUk4XxFaQEU+cPnnzLIiCHMlBdGNf/o3TcMMgKcDIwDnQ0Z93Tb43WAS+lBRgYaAhYQ4ZxawPDhxVUMybOb8Wc/qjngyYllDCM2GzINtANYYIybl18NrAPUdcVQJJZve8lgJMtIHwfcxOJ7elg+CkbBKBgFo2AUjIJRAAoBAKYPWr/CYd/QAAAAAElFTkSuQmCC",
+      "uuid": "d0236d29-b93c-55f4-ab62-649547078e21"
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        25,
+        35,
+        0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        10,
+        -65,
+        15
+      ],
+      "translation": [
+        1,
+        2,
+        1
+      ],
+      "scale": [
+        0.72,
+        0.72,
+        0.72
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        35
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
+      ]
+    },
+    "ground": {
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ]
+    }
+  }
+}

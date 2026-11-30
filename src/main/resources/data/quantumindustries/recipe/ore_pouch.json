@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "RLR",
+    "L L",
+    " L "
+  ],
+  "key": {
+    "L": "minecraft:leather",
+    "R": "minecraft:string"
+  },
+  "result": {
+    "id": "quantumindustries:ore_pouch"
+  }
+}

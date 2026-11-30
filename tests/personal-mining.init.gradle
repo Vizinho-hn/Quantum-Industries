@@ -1,0 +1,9 @@
+allprojects {
+    afterEvaluate {
+        sourceSets.main.java.srcDir('tests/personal-mining-runtime')
+        neoForge.runs.server {
+            gameDirectory = file(providers.gradleProperty('personalMiningRunDir').get() + '/world')
+            systemProperty 'quantumindustries.verifyPersonalMining', 'true'
+        }
+    }
+}

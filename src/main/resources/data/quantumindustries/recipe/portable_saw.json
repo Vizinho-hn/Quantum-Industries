@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " II",
+    "GXI",
+    " L "
+  ],
+  "key": {
+    "G": "quantumindustries:bronze_gear",
+    "I": "minecraft:iron_ingot",
+    "L": "minecraft:leather",
+    "X": "quantumindustries:mechanical_shaft"
+  },
+  "result": {
+    "id": "quantumindustries:portable_saw"
+  }
+}

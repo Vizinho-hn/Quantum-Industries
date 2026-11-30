@@ -12,6 +12,9 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
+import br.com.quantumindustries.item.PersonalProductionConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
@@ -21,7 +24,8 @@ public class QuantumIndustries {
     public static final String MODID = "quantumindustries";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    public QuantumIndustries(IEventBus modEventBus) {
+    public QuantumIndustries(IEventBus modEventBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SERVER, PersonalProductionConfig.SPEC, "quantumindustries-personal-server.toml");
         modEventBus.addListener(this::commonSetup);
         ModItems.register(modEventBus);
         ModCreativeTabs.register(modEventBus);

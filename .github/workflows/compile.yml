@@ -32,6 +32,8 @@ jobs:
         run: bash tools/verify-connections.sh
       - name: Verify kinetic network and industrial conversion
         run: bash tools/verify-qks.sh
+      - name: Verify survival equipment and portable storage
+        run: bash tools/verify-personal-engineering.sh
       - name: Compile and package mod
         run: bash ./gradlew --no-daemon build
       - name: Upload testable mod jar

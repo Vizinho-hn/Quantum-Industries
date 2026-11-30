@@ -1,0 +1,245 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "backpack_expansion",
+  "resolution": {
+    "width": 32,
+    "height": 32
+  },
+  "elements": [
+    {
+      "name": "leather 1",
+      "type": "cube",
+      "uuid": "c333bce4-0dc6-51e8-a1c2-a03a660135de",
+      "from": [
+        4,
+        3,
+        5
+      ],
+      "to": [
+        12,
+        13,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            24,
+            0,
+            32,
+            8
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            24,
+            0,
+            32,
+            8
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            24,
+            0,
+            32,
+            8
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            24,
+            0,
+            32,
+            8
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            24,
+            0,
+            32,
+            8
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            24,
+            0,
+            32,
+            8
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "bronze 2",
+      "type": "cube",
+      "uuid": "b39afeb3-4df3-5087-a0aa-68bcd627ff68",
+      "from": [
+        4,
+        10,
+        4
+      ],
+      "to": [
+        12,
+        13,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            16,
+            0,
+            24,
+            8
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            16,
+            0,
+            24,
+            8
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            16,
+            0,
+            24,
+            8
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            16,
+            0,
+            24,
+            8
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            16,
+            0,
+            24,
+            8
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            16,
+            0,
+            24,
+            8
+          ],
+          "texture": 0
+        }
+      }
+    }
+  ],
+  "outliner": [
+    "c333bce4-0dc6-51e8-a1c2-a03a660135de",
+    "b39afeb3-4df3-5087-a0aa-68bcd627ff68"
+  ],
+  "textures": [
+    {
+      "name": "personal_engineering.png",
+      "id": "0",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABKUlEQVR4nGO0VRP/z4AHCGjZ4pNm+PviJF55ho+/8EqzgAh3QzmGp+8xFV558AJMR8fEM9y9ewdD/sTxo2A6JtCU4cnTNxjyB07dB9OR9toMT168xZA/fPMFxAHn7mFKIoN9e3fjlT966jZe+WNXHuCUY2IYYMA00A5ggTFef/yKV+Hz58/wyt9/+gGv/MO3X/E7QJSfG0Xi5tO3DEI8HHC+pKQUivyF82cZxCUk4XxFaQEU+cPnnzLIiCHMlBdGNf/o3TcMMgKcDIwDnQ0Z93Tb43WAS+lBRgYaAhYQ4ZxawPDhxVUMybOb8Wc/qjngyYllDCM2GzINtANYYIybl18NrAPUdcVQJJZve8lgJMtIHwfcxOJ7elg+CkbBKBgFo2AUjIJRAAoBAKYPWr/CYd/QAAAAAElFTkSuQmCC",
+      "uuid": "d0236d29-b93c-55f4-ab62-649547078e21"
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        25,
+        35,
+        0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        10,
+        -65,
+        15
+      ],
+      "translation": [
+        1,
+        2,
+        1
+      ],
+      "scale": [
+        0.72,
+        0.72,
+        0.72
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        35
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
+      ]
+    },
+    "ground": {
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ]
+    }
+  }
+}

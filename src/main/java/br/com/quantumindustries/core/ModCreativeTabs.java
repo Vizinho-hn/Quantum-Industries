@@ -18,6 +18,18 @@ public final class ModCreativeTabs {
                 .title(Component.translatable("itemGroup.quantumindustries.main"))
                 .icon(() -> new ItemStack(ModItems.SCIENTIFIC_ANALYZER.get()))
                 .displayItems((parameters, output) -> {
+                    output.accept(ModItems.MINING_HAMMER.get());
+                    output.accept(ModItems.MECHANICAL_EXCAVATOR.get());
+                    output.accept(ModItems.IMPACT_PICKAXE.get());
+                    output.accept(ModItems.GEOLOGICAL_HAMMER.get());
+                    output.accept(ModItems.ORE_POUCH.get());
+                    output.accept(ModItems.MODULAR_BACKPACK.get());
+                    output.accept(ModItems.BACKPACK_EXPANSION.get());
+                    output.accept(ModItems.PORTABLE_WORKBENCH.get());
+                    output.accept(ModItems.MINING_HELMET.get());
+                    output.accept(ModItems.MECHANICAL_SCYTHE.get());
+                    output.accept(ModItems.PORTABLE_SAW.get());
+                    output.accept(ModItems.RETRACTABLE_GRAPPLING_HOOK.get());
                     output.accept(ModItems.SCIENTIFIC_ANALYZER_TIER_1.get());
                     output.accept(ModItems.SCIENTIFIC_ANALYZER.get());
                     output.accept(ModItems.QUANTUM_VAULT.get());

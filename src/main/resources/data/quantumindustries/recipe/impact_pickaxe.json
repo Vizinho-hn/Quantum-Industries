@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "FFF",
+    " GX",
+    " S "
+  ],
+  "key": {
+    "F": "quantumindustries:steel_ingot",
+    "G": "quantumindustries:bronze_gear",
+    "S": "minecraft:stick",
+    "X": "quantumindustries:mechanical_shaft"
+  },
+  "result": {
+    "id": "quantumindustries:impact_pickaxe"
+  }
+}
