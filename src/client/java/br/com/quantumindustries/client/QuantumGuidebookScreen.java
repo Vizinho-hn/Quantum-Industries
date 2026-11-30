@@ -29,6 +29,8 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
     // 1344x752 reference scaled cleanly 1:2 to 672x376 virtual pixels, preserving exact aspect ratio.
     private static final int W = 672, H = 376;
     private static final int HEADER_H = 34;
+    private static final int ERA_X = 236, ERA_Y = 5, ERA_W = 200, ERA_H = 24;
+    private static final int ERA_ARROW_W = 22;
     private static final int FOOTER_Y = 346;
 
     // Column geometry matching reference proportions (~24% left, ~48% center, ~26% right)
@@ -192,6 +194,18 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
         }
     }
 
+    private void drawEraArrow(GuiGraphicsExtractor g, int x, double mx, double my, int direction) {
+        boolean hover = inside(mx, my, x, ERA_Y, ERA_ARROW_W, ERA_H);
+        drawDarkButton(g, x, ERA_Y, ERA_ARROW_W, ERA_H, hover);
+        int centerX = x + ERA_ARROW_W / 2;
+        int centerY = ERA_Y + ERA_H / 2;
+        for (int offset = -3; offset <= 3; offset++) {
+            int pixelX = centerX + direction * (2 - Math.abs(offset));
+            g.fill(pixelX, centerY + offset, pixelX + 2, centerY + offset + 1, hover ? TEXT : CYAN);
+        }
+    }
+
+
     private void drawHeader(GuiGraphicsExtractor g, double mx, double my) {
         // Left: Q logo + vertical cyan line + QUANTUM CODEX / QUANTUM INDUSTRIES
         drawLogoQ(g, 10, 6, 22);
@@ -200,7 +214,7 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
         drawScaledText(g, font, tr("gui.quantumindustries.codex.brand_sub"), 44, 20, 0.78f, CYAN_SOFT);
 
         // Center: Era banner pill (clickable to cycle eras)
-        int pillX = 236, pillY = 5, pillW = 200, pillH = 24;
+        int pillX = ERA_X, pillY = ERA_Y, pillW = ERA_W, pillH = ERA_H;
         drawEraPill(g, pillX, pillY, pillW, pillH);
         String eraBanner = tr(switch (eraFilter) {
             case 0 -> "gui.quantumindustries.guidebook.era_banner.0";
@@ -209,6 +223,9 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
             default -> "gui.quantumindustries.guidebook.era_banner.all";
         });
         centeredClipped(g, eraBanner, pillX + pillW / 2, pillY + 8, pillW - 18, TEXT);
+
+        drawEraArrow(g, ERA_X - ERA_ARROW_W - 3, mx, my, -1);
+        drawEraArrow(g, ERA_X + ERA_W + 3, mx, my, 1);
 
         // Right: Search bar + Close [X]
         int searchX = 480, searchY = 6, searchW = 152, searchH = 22;
@@ -713,9 +730,11 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
             }
 
             // Era pill cycle (-1 -> 0 -> 1 -> 2 -> -1)
-            if (inside(mx, my, 236, 5, 200, 24)) {
+            boolean previousEra = inside(mx, my, ERA_X - ERA_ARROW_W - 3, ERA_Y, ERA_ARROW_W, ERA_H);
+            boolean nextEra = inside(mx, my, ERA_X + ERA_W + 3, ERA_Y, ERA_ARROW_W, ERA_H);
+            if (previousEra || nextEra || inside(mx, my, ERA_X, ERA_Y, ERA_W, ERA_H)) {
                 showingIntroTutorial = false;
-                eraFilter = eraFilter >= 2 ? -1 : eraFilter + 1;
+                eraFilter = Math.floorMod(eraFilter + (previousEra ? 0 : 2), 4) - 1;
                 selectedIndex = 0;
                 listPage = 0;
                 readingPage = 0;
