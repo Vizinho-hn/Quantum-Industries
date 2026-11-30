@@ -162,3 +162,5 @@ Não faça commits, push, merge, force-push nem mudanças destrutivas sem autori
 - Em transporte industrial, preserve os IDs de blocos e os dados de mundos existentes. Compartilhe a configuração por face, mas mantenha cada meio restrito aos próprios recursos e portas. Para vapor, confira a conservação somando os reservatórios, o que está nos dutos e os débitos dos motores em um teste com ramificação.
 
 - Ao revisar capítulos de equipamentos, confira os desbloqueios em FoundationRecipe e diferencie componentes de fabricação de blocos instaláveis. Se mudar custo em FE, use a mesma constante na máquina e na interface e revise as traduções e a documentação.
+
+- Equipamentos pessoais usam receitas comuns e Códice consultivo. Preserve a validação do servidor por bloco e mantenha inventários portáteis vinculados à pilha que abriu o menu. Veja docs/PERSONAL_ENGINEERING.md.

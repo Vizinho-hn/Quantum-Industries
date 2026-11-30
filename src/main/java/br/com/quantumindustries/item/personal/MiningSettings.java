@@ -24,4 +24,3 @@ final class MiningSettings {
 
     private MiningSettings() {}
 }
-

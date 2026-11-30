@@ -145,3 +145,10 @@ Uma fase não deve avançar apenas porque os blocos existem. Os sistemas centrai
 - [x] Correção local dos registros ausentes das máquinas industriais, esteira, caixa de engrenagens e chave de circuito; build novamente funcional.
 
 - [x] Gearbox compacta com carcaça aberta, engrenagens animadas pelo QKS, três configurações de eixos e diagnóstico nos óculos.
+
+
+## Engenharia Pessoal
+
+- [x] Adicionar ferramentas pessoais de mineração, apoio à exploração, agricultura, armazenamento e fabricação sem novos bloqueios de pesquisa.
+- [ ] Avaliar o balanceamento em survival prolongado e em multiplayer com jogadores reais.
+- [ ] Migrar os bloqueios das máquinas antigas conforme a [Epic 72](https://github.com/Vizinho-hn/Quantum-Industries/issues/72).

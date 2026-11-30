@@ -1,0 +1,9 @@
+allprojects {
+    afterEvaluate {
+        sourceSets.main.java.srcDir('tests/personal-production-runtime')
+        neoForge.runs.server {
+            gameDirectory = file(providers.gradleProperty('personalProductionRunDir').get() + '/world')
+            systemProperty 'quantumindustries.verifyPersonalProduction', 'true'
+        }
+    }
+}

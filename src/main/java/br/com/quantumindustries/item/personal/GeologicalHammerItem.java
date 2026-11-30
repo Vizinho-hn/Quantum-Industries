@@ -65,4 +65,3 @@ public final class GeologicalHammerItem extends Item {
         return score;
     }
 }
-

@@ -84,6 +84,13 @@ class PlacementAndItemTest(unittest.TestCase):
     @staticmethod
     def gui_model_references(model):
         """The model ids this item definition renders in the GUI slot."""
+        if not model:
+            return []
+        if model.get("type") == "minecraft:condition":
+            return [
+                ref for branch in ("on_true", "on_false")
+                for ref in PlacementAndItemTest.gui_model_references(model[branch])
+            ]
         if model.get("type") == "minecraft:model":
             return [model["model"]]
         references = []
@@ -138,6 +145,13 @@ class PlacementAndItemTest(unittest.TestCase):
     @staticmethod
     def all_model_references(model):
         """Every model id an item definition can render, in any case and fallback."""
+        if not model:
+            return []
+        if model.get("type") == "minecraft:condition":
+            return [
+                ref for branch in ("on_true", "on_false")
+                for ref in PlacementAndItemTest.all_model_references(model[branch])
+            ]
         if model.get("type") == "minecraft:model":
             return [model["model"]]
         references = []

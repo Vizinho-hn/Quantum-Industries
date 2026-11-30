@@ -127,4 +127,3 @@ public final class ImpactPickaxeItem extends Item {
         tooltip.accept(reserve(stack));
     }
 }
-
