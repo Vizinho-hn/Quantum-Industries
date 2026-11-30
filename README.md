@@ -427,6 +427,12 @@ procedimento de verificação. Para jogar manualmente, use `./gradlew runClient`
 As classes de verificação e preview ficam fora do JAR normal. Para preparar o
 servidor de teste do dínamo, consulte [Dínamo Manual V1](docs/MANUAL_DYNAMO.md).
 
+## Créditos e integrações externas
+
+Agradecemos a mezz (JEI), Rivalzin (Better Search), Snownee (Jade), Xeonz (Zoomly), à equipe GeckoLib e à equipe NeoForged, além de seus colaboradores. Consulte [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) para autoria, licenças e links oficiais.
+
+O Better Search 1.6.4 é carregado automaticamente no `runClient` de desenvolvimento, sem exigir instalação no servidor ou incluir o mod no nosso JAR. Configure português e inglês no menu do Better Search (Alt + O) para pesquisar nos dois idiomas, inclusive no JEI. Em instalações normais, instale o [Better Search](https://modrinth.com/mod/bettersearch) separadamente se desejar. Para executar o cliente de desenvolvimento sem ele, use `./gradlew runClient -PdisableBetterSearch` (Windows: `.\\gradlew.bat runClient -PdisableBetterSearch`). GeckoLib e NeoForge continuam obrigatórios.
+
 ## Licença
 
 **Todos os direitos reservados (© 2026 Hian e Guilherme).** A concepção e a idealização do Quantum Industries são atribuídas a Hian e Guilherme. O acesso público ao repositório não concede licença para copiar, modificar, redistribuir ou explorar os conteúdos originais do projeto. Consulte o arquivo [LICENSE](LICENSE) para os termos completos, respeitados os direitos e licenças de terceiros.

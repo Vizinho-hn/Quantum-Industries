@@ -33,7 +33,7 @@ displayName="${mod_name}" #mandatory
 #logoFile="examplemod.png" #optional
 
 # A text field displayed in the mod UI
-#credits="" #optional
+credits="Thanks to mezz (JEI), Rivalzin (Better Search), Snownee (Jade), Xeonz (Zoomly), GeckoLib and NeoForged contributors. See META-INF/THIRD_PARTY_NOTICES.md."
 
 # The authors of the mod, displayed in the mod UI (optional)
 #authors=""
