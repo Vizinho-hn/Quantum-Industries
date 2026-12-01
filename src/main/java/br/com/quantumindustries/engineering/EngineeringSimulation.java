@@ -3,6 +3,8 @@ package br.com.quantumindustries.engineering;
 import br.com.quantumindustries.block.entity.MechanicalSawmillBlockEntity;
 import br.com.quantumindustries.block.entity.MechanicalConveyorBlockEntity;
 import br.com.quantumindustries.block.entity.ManualDynamoBlockEntity;
+import br.com.quantumindustries.block.entity.MediumWaterWheelBlockEntity;
+import br.com.quantumindustries.block.entity.LargeWaterWheelBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricSawmillBlockEntity;
 import br.com.quantumindustries.block.entity.CopperCableBlockEntity;
 import br.com.quantumindustries.energy.CableNetwork;
@@ -40,6 +42,9 @@ public final class EngineeringSimulation {
     private final Map<BlockPos, List<Route>> routes = new LinkedHashMap<>();
     private final Map<BlockPos, Integer> cableUsage = new java.util.HashMap<>();
     private final Map<BlockPos, Map<String, String>> portModes;
+    private final VirtualLiquids liquids;
+    private final Map<BlockPos, ThermalCell> thermal = new LinkedHashMap<>();
+    private final boolean placedWater;
     private final Map<BlockPos, ElectricUnit> electric = new LinkedHashMap<>();
     private final Map<BlockPos, Unit> units = new LinkedHashMap<>();
     private final Map<BlockPos, Integer> chests = new LinkedHashMap<>();
@@ -64,6 +69,8 @@ public final class EngineeringSimulation {
         this.settings = settings;
         flow = settings.flow();
         blocks = EngineeringTopology.blocks(project);
+        liquids = new VirtualLiquids(blocks);
+        placedWater = blocks.values().stream().anyMatch(state -> state.is(net.minecraft.world.level.block.Blocks.WATER));
         portModes = EngineeringTopology.ports(project);
         for (var entry : blocks.entrySet()) {
             var part = EngineeringTopology.part(entry.getValue());
@@ -75,6 +82,8 @@ public final class EngineeringSimulation {
                 electric.put(entry.getKey(), new ElectricUnit(false, settings.stock()));
             if (state.is(br.com.quantumindustries.core.ModBlocks.LEAD_ACID_ACCUMULATOR.get()))
                 electric.put(entry.getKey(), new ElectricUnit(true, 0));
+            if (state.is(br.com.quantumindustries.core.ModBlocks.THERMOELECTRIC_GENERATOR.get()))
+                thermal.put(entry.getKey(), new ThermalCell(entry.getKey(), liquids));
             if (EngineeringTopology.singleChest(state)) chests.put(entry.getKey(), 0);
         }
         for (var entry : units.entrySet()) {
@@ -98,6 +107,7 @@ public final class EngineeringSimulation {
         for (var entry : electric.entrySet()) {
             if (entry.getValue().battery) routes.put(entry.getKey(), routesFrom(entry.getKey(), false));
         }
+        for (var pos : thermal.keySet()) routes.put(pos, routesFrom(pos, true));
         var used = new java.util.HashSet<BlockPos>();
         for (BlockPos pos : units.keySet()) {
             if (used.contains(pos)) continue;
@@ -157,6 +167,12 @@ public final class EngineeringSimulation {
                 unit.energy -= accepted;
                 if (accepted > 0) dirty = true;
             }
+        }
+        for (var entry : thermal.entrySet()) {
+            var generator = entry.getValue();
+            generatedFe += generator.tick();
+            generator.energy -= supply(entry.getKey(), Math.min(generator.energy,
+                    br.com.quantumindustries.block.entity.ThermoelectricGeneratorBlockEntity.TRANSFER));
         }
         for (var entry : electric.entrySet()) {
             var device = entry.getValue();
@@ -337,7 +353,8 @@ public final class EngineeringSimulation {
                 chests.values().stream().mapToInt(Integer::intValue).sum(), List.copyOf(cargo),
                 net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(recipe.result().getItem()), generatedFe, consumedFe,
                 electric.values().stream().mapToInt(device -> device.energy).sum()
-                        + units.values().stream().mapToInt(unit -> unit.energy).sum(), lostFe, diagnosticCell);
+                        + units.values().stream().mapToInt(unit -> unit.energy).sum()
+                        + thermal.values().stream().mapToInt(unit -> unit.energy).sum(), lostFe, diagnosticCell);
     }
 
     private String status(Unit saw, KineticNetworkManager.Motion motion) {
@@ -361,16 +378,34 @@ public final class EngineeringSimulation {
                     : unit.cargo ? MechanicalConveyorBlockEntity.LOAD
                     : unit.part == EngineeringTopology.Part.DYNAMO && unit.energy < ManualDynamoBlockEntity.CAPACITY
                     ? ManualDynamoBlockEntity.MECHANICAL_LOAD : 0;
-            var wet = unit.part == EngineeringTopology.Part.WHEEL ? wetted(unit.axle()) : null;
+            var wet = unit.part == EngineeringTopology.Part.WHEEL ? wetted(pos, unit.axle()) : null;
             boolean driving = wet != null && wet.active();
-            return new KineticNetworkManager.Node(unit.links, driving ? PrimitiveWaterWheelBlockEntity.CAPACITY : 0,
-                    load, unit.kineticInertia(), unit.drag(driving),
-                    driving ? PrimitiveWaterWheelBlockEntity.driveTorque(wet) : 0, load * .75,
+            var state = blocks.get(pos);
+            int radius = state.is(br.com.quantumindustries.core.ModBlocks.LARGE_WATER_WHEEL.get()) ? LargeWaterWheelBlockEntity.RADIUS
+                    : state.is(br.com.quantumindustries.core.ModBlocks.MEDIUM_WATER_WHEEL.get()) ? MediumWaterWheelBlockEntity.RADIUS : 0;
+            int capacity = driving ? PrimitiveWaterWheelBlockEntity.CAPACITY : 0;
+            double inertia = unit.kineticInertia(), drag = unit.drag(driving);
+            double drive = driving ? PrimitiveWaterWheelBlockEntity.driveTorque(wet) : 0;
+            if (radius != 0) {
+                int rated = radius == 1 ? MediumWaterWheelBlockEntity.CAPACITY
+                        : LargeWaterWheelBlockEntity.CAPACITY;
+                var rim = HydraulicTorque.evaluateRim(unit.axle(), liquids.wheelContacts(pos, unit.axle(), radius), radius, rated);
+                capacity = rim.capacity();
+                drive = rim.torque();
+                boolean medium = radius == MediumWaterWheelBlockEntity.RADIUS;
+                inertia = medium ? MediumWaterWheelBlockEntity.INERTIA : LargeWaterWheelBlockEntity.INERTIA;
+                double dryDrag = medium ? MediumWaterWheelBlockEntity.DRY_DRAG : LargeWaterWheelBlockEntity.DRY_DRAG;
+                double wetDrag = medium ? MediumWaterWheelBlockEntity.WET_DRAG : LargeWaterWheelBlockEntity.WET_DRAG;
+                drag = dryDrag + (wetDrag - dryDrag) * rim.wettedFraction();
+            }
+            return new KineticNetworkManager.Node(unit.links, capacity,
+                    load, inertia, drag, drive, load * .75,
                     unit.staticFrictionTorque(), unit.maxAngularSpeed(), 0, 0);
         }, IndustrialProject.MAX_BLOCKS);
     }
 
-    private HydraulicTorque.Result wetted(Direction.Axis axis) {
+    private HydraulicTorque.Result wetted(BlockPos pos, Direction.Axis axis) {
+        if (placedWater) return HydraulicTorque.evaluate(axis, liquids.wheelContacts(pos, axis, 0));
         // Explicitly synthetic falling water on one tangential face, with the real axial torque calculation.
         var contact = axis == Direction.Axis.X
                 ? new HydraulicTorque.Sample(0, 0, flow, 0, -1, 0)

@@ -37,11 +37,13 @@ public final class EngineeringVerification {
             verifySimulation(level, store);
             verifyElectrical(level, store);
             verifyProjection();
+            verifyLiquids(level, store);
             var sameOwner = new FakePlayer(level, new GameProfile(OWNER, "EngineeringQA"));
             Path marker = Path.of("../project-id.txt");
             if (Files.exists(marker)) {
                 var project = store.read(READER, UUID.fromString(Files.readString(marker).strip()));
                 check(project.name().equals("Oficina Hidráulica") && project.elements().size() == 1, "persistent project");
+                check(project.dimensions().equals(new BlockPos(12, 4, 12)), "resized grid survives restart");
                 check(project.blueprintToken().isPresent(), "blueprint token survives restart");
                 check(project.resources().get(net.minecraft.resources.Identifier.parse("minecraft:oak_log")) == 12
                         && "true".equals(project.environment().get("test_feed_continuous")),
@@ -67,6 +69,13 @@ public final class EngineeringVerification {
                 rejected(() -> store.place(OWNER, id, CELL, Blocks.STONE.defaultBlockState()));
                 rejected(() -> store.place(OWNER, id, new BlockPos(-1, 1, 1), Blocks.STONE.defaultBlockState()));
                 store.share(OWNER, id, READER, true);
+                var original = store.read(OWNER, id);
+                rejected(() -> store.resize(READER, id, original.modified(), new BlockPos(12, 4, 12)));
+                rejected(() -> store.resize(OWNER, id, original.modified(), new BlockPos(2, 4, 3)));
+                rejected(() -> store.resize(OWNER, id, original.modified(), new BlockPos(12, 5, 12)));
+                var expanded = store.resize(OWNER, id, original.modified(), new BlockPos(12, 4, 12));
+                check(expanded.elements().equals(original.elements()) && expanded.contains(new BlockPos(11, 0, 11)),
+                        "expansion preserves blocks and enables new cells");
                 rejected(() -> store.remove(READER, id, CELL));
                 var copy = store.duplicate(READER, id, "Minha oficina");
                 check(copy.author().equals(READER) && copy.elements().equals(store.read(OWNER, id).elements()), "reader imports a private copy");
@@ -87,6 +96,10 @@ public final class EngineeringVerification {
                     if (stack.is(br.com.quantumindustries.ModItems.ENGINEERING_BLUEPRINT.get())) physical = stack;
                 }
                 check(!physical.isEmpty(), "export hands the owner a tangible blueprint");
+                check(EngineeringBlueprintItem.represents(physical, id)
+                        && !EngineeringBlueprintItem.represents(physical, UUID.randomUUID())
+                        && !EngineeringBlueprintItem.represents(net.minecraft.world.item.ItemStack.EMPTY, id),
+                        "only the corresponding blueprint enables the projection");
                 var guest = new FakePlayer(level, new GameProfile(READER, "EngineeringGuest"));
                 EngineeringBlueprintItem.importCopy(guest, physical);
                 var guestCopy = store.list(READER).stream().filter(candidate -> candidate.author().equals(READER)).findFirst()
@@ -215,7 +228,7 @@ public final class EngineeringVerification {
     private static void verifyProjection() {
         var start = new BlockPos(6, 104, 8);
         var projection = new EngineeringProjection(net.minecraft.resources.Identifier.parse("minecraft:overworld"),
-                start, EngineeringProjection.orientation(Direction.WEST), java.util.List.of());
+                start, EngineeringProjection.orientation(Direction.WEST), UUID.randomUUID(), java.util.List.of());
         check(projection.position(new BlockPos(1, 2, 3)).equals(new BlockPos(3, 106, 9)),
                 "projection rotates around the selected origin");
         var oak = Blocks.OAK_LOG.defaultBlockState();
@@ -230,6 +243,38 @@ public final class EngineeringVerification {
                 "projection flags solid obstruction");
         check(EngineeringProjection.compare(oak, Blocks.TORCH.defaultBlockState(), false) == EngineeringProjection.Match.WRONG_BLOCK,
                 "projection flags incorrect non-solid blocks");
+    }
+
+    private static void verifyLiquids(net.minecraft.server.level.ServerLevel level, EngineeringProjects store) {
+        var owner = UUID.randomUUID();
+        var p = store.create(owner, "Virtual liquids", new BlockPos(6, 4, 6));
+        var wheel = new BlockPos(1, 1, 1);
+        var water = wheel.south();
+        store.place(owner, p.id(), wheel, ModBlocks.PRIMITIVE_WATER_WHEEL.get().defaultBlockState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
+        var still = store.place(owner, p.id(), water, Blocks.WATER.defaultBlockState());
+        var recipe = br.com.quantumindustries.recipe.MechanicalProcesses.find(level,
+                net.minecraft.world.item.Items.OAK_LOG.getDefaultInstance()).value();
+        var setup = new EngineeringSimulation.Settings(1, false, 0);
+        var stationary = new EngineeringSimulation(still, recipe, setup);
+        stationary.tick();
+        check(stationary.snapshot().capacity() == 0, "still water cannot turn the wheel");
+        store.remove(owner, p.id(), water);
+        var falling = Blocks.WATER.defaultBlockState().setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 8);
+        p = store.place(owner, p.id(), water, falling);
+        var wet = new EngineeringSimulation(p, recipe, setup);
+        for (int n = 0; n < 20; n++) wet.tick();
+        check(wet.snapshot().capacity() > 0 && wet.snapshot().angles().get(wheel) != 0, "placed falling water drives wheel");
+        var thermal = new BlockPos(4, 1, 4);
+        store.place(owner, p.id(), thermal, ModBlocks.THERMOELECTRIC_GENERATOR.get().defaultBlockState());
+        store.place(owner, p.id(), thermal.below(), Blocks.MAGMA_BLOCK.defaultBlockState());
+        p = store.place(owner, p.id(), thermal.above(), falling);
+        var cooled = new EngineeringSimulation(p, recipe, setup);
+        for (int n = 0; n < 40; n++) cooled.tick();
+        check(cooled.snapshot().generatedFe() > 0 && cooled.snapshot().generatedFe() == cooled.snapshot().storedFe(),
+                "placed water and magma generate conserved virtual FE");
+        check(EngineeringCatalog.canPlace(Blocks.LAVA.defaultBlockState()), "lava can be placed");
+        store.delete(owner, p.id());
     }
 
     private static void command(ServerStartedEvent event, FakePlayer player, String arguments) {

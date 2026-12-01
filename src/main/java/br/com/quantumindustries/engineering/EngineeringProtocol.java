@@ -17,7 +17,7 @@ public final class EngineeringProtocol {
     private static final int MAX_DOCUMENT_BYTES = 512 * 1024;
     private EngineeringProtocol() {}
 
-    public enum Action { LIST, OPEN, NEW, RENAME, COPY, DELETE, PLACE, REMOVE, ROTATE, MOVE, DUPLICATE, UNDO, REDO, CLEAR, SIM_CONFIG, SIM_TOGGLE, SIM_STEP, SIM_RESET, SIM_FLOW, SIM_END, EXPORT, PORT, SWITCH }
+    public enum Action { LIST, OPEN, NEW, RENAME, COPY, DELETE, PLACE, REMOVE, ROTATE, MOVE, DUPLICATE, UNDO, REDO, CLEAR, SIM_CONFIG, SIM_TOGGLE, SIM_STEP, SIM_RESET, SIM_FLOW, SIM_END, EXPORT, PORT, SWITCH, RESIZE }
 
     public record Request(int menu, Action action, UUID project, long revision, BlockPos source, BlockPos destination,
             String value) implements CustomPacketPayload {
@@ -139,7 +139,7 @@ public final class EngineeringProtocol {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToServer(Request.TYPE, Request.CODEC, (request, context) -> {
+        event.registrar("2").playToServer(Request.TYPE, Request.CODEC, (request, context) -> {
             if (context.player() instanceof ServerPlayer player && player.containerMenu instanceof EngineeringMenu menu
                     && menu.containerId == request.menu()) menu.accept(player, request);
         }).playToClient(Reply.TYPE, Reply.CODEC, (reply, context) -> {

@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import br.com.quantumindustries.client.codex.CodexTheme;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
@@ -49,6 +50,8 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
     private int panV;
     private boolean requested;
     private boolean adding;
+    private boolean cameraDrag;
+    private int pointerX, pointerY;
     private boolean waiting;
     private int waitingTicks;
     private String confirm = "";
@@ -85,7 +88,7 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         catalog = BuiltInRegistries.BLOCK.keySet().stream().map(id -> {
             var block = BuiltInRegistries.BLOCK.getValue(id);
             return EngineeringCatalog.canPlace(block.defaultBlockState())
-                    ? new CatalogEntry(id, block.asItem().getDefaultInstance()) : null;
+                    ? new CatalogEntry(id, EngineeringCatalog.icon(block.defaultBlockState()).getDefaultInstance()) : null;
         }).filter(java.util.Objects::nonNull).sorted(java.util.Comparator.comparing(e ->
                 e.stack().getHoverName().getString().toLowerCase(Locale.ROOT))).toList();
         query = new EditBox(font, leftPos + 4, topPos + 77, LEFT - 9, 16, label("search"));
@@ -99,6 +102,10 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         name = new EditBox(font, leftPos + 4, topPos + 24, Math.min(130, panelWidth - 202), 16, label("name"));
         name.setHint(label("name"));
         name.setMaxLength(IndustrialProject.MAX_NAME);
+        if (!menu.tierOne()) {
+            name.setTextColor(CodexTheme.TEXT);
+            query.setTextColor(CodexTheme.TEXT);
+        }
         addRenderableWidget(name);
         addRenderableWidget(query);
         filtered = catalog;
@@ -124,11 +131,17 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         scene = project() == null ? List.of() : project().elements().stream().flatMap(element ->
                 EngineeringCatalog.resolve(element).stream().map(state -> new EngineeringScene.Cell(element.position(), state))).toList();
         var totals = new LinkedHashMap<Item, Integer>();
-        for (var cell : scene) totals.merge(cell.block().getBlock().asItem(), 1, Integer::sum);
+        for (var cell : scene) totals.merge(EngineeringCatalog.icon(cell.block()), 1, Integer::sum);
         materials = java.util.Collections.unmodifiableMap(totals);
         unavailable = project() == null ? 0 : project().elements().size() - scene.size();
         shaftWarnings = project() == null ? 0 : EngineeringTopology.misalignedShafts(project());
         topology = project() == null ? List.of() : EngineeringTopology.diagram(project());
+        if (project() != null) {
+            layer = Math.clamp(layer, 0, (view == 3 ? project().dimensions().getY() : layers(project())) - 1);
+            panU = Math.clamp(panU, 0, axisU(project()) - 1);
+            panV = Math.clamp(panV, 0, axisV(project()) - 1);
+            if (selected != null && !project().contains(selected)) selected = null;
+        }
         if (project() != null && !project().id().equals(old)) {
             name.setValue(project().name());
             stock = 8;
@@ -149,25 +162,56 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
 
     @Override public void extractContents(GuiGraphicsExtractor g, int mx, int my, float partial) {
         int x = leftPos, y = topPos, w = panelWidth, h = panelHeight;
-        panel(g, x, y, w, h, menu.tierOne() ? 0xFF55432D : 0xFF182B35);
-        panel(g, x + 2, y + 2, w - 4, 43, menu.tierOne() ? 0xFF846744 : 0xFF2D4552);
-        draw(g, label(menu.tierOne() ? "tier1" : "tier2"), x + 6, y + 8, 0xFFFFFFFF, w - 12);
+        pointerX = mx;
+        pointerY = my;
+        if (menu.tierOne()) {
+            panel(g, x, y, w, h, 0xFF55432D);
+            panel(g, x + 2, y + 2, w - 4, 43, 0xFF846744);
+            draw(g, label("tier1"), x + 6, y + 8, 0xFFFFFFFF, w - 12);
+        } else {
+            g.fillGradient(x, y, x + w, y + h, CodexTheme.BG_TOP, CodexTheme.BG_BOTTOM);
+            panel(g, x, y, w, 45, CodexTheme.HEADER_BG);
+            panel(g, x, y + 44, w, 1, CodexTheme.CYAN_LINE);
+            panel(g, x + w / 4, y + 44, w / 2, 1, CodexTheme.CYAN_SOFT);
+            CodexTheme.drawLogoQ(g, x + 5, y + 4, 15);
+            String title = font.plainSubstrByWidth(label("tier2").getString(), Math.max(0, w - 156));
+            CodexTheme.drawScaledBoldText(g, font, title, x + 25, y + 8, 1, CodexTheme.TEXT);
+        }
         header(g);
-        panel(g, x + 3, y + 66, LEFT - 6, h - 86, 0xFF312B23);
-        panel(g, x + w - RIGHT + 3, y + 66, RIGHT - 6, h - 86, 0xFF312B23);
-        button(g, x + 4, y + 48, LEFT - 8, label(adding ? "projects" : "add"), true);
+        if (project() != null) {
+            var dimensions = project().dimensions();
+            button(g, x + w - 128, y + 4, 42, Component.literal("−"), editable());
+            draw(g, Component.literal(dimensions.getX() + "×" + dimensions.getZ()), x + w - 82, y + 8, 0xFFFFFFFF, 32);
+            button(g, x + w - 46, y + 4, 42, Component.literal("+"), editable());
+            if (inside(mx, my, x + w - 128, y + 4, 42, 15)) {
+                g.setComponentTooltipForNextFrame(font, List.of(label("grid_less")), mx, my);
+            } else if (inside(mx, my, x + w - 46, y + 4, 42, 15)) {
+                g.setComponentTooltipForNextFrame(font, List.of(label("grid_more")), mx, my);
+            }
+        }
         query.visible = adding;
+        if (menu.tierOne()) {
+            panel(g, x + 3, y + 66, LEFT - 6, h - 86, 0xFF312B23);
+            panel(g, x + w - RIGHT + 3, y + 66, RIGHT - 6, h - 86, 0xFF312B23);
+        } else {
+            CodexTheme.drawPanel(g, x + 2, y + 66, LEFT - 5, h - 86);
+            CodexTheme.drawPanel(g, x + w - RIGHT + 2, y + 66, RIGHT - 5, h - 86);
+            panel(g, x, y + h - 18, w, 18, CodexTheme.FOOTER_BG);
+            panel(g, x, y + h - 18, w, 1, CodexTheme.CYAN_LINE);
+        }
+        button(g, x + 4, y + 48, LEFT - 8, label(adding ? "projects" : "add"), true);
         if (adding) drawCatalog(g, mx, my); else drawProjects(g);
-        drawGrid(g, mx, my);
         drawMaterials(g);
+        drawGrid(g, mx, my);
         if (!menu.tierOne() && project() != null) drawSimulation(g, mx, my);
         name.extractRenderState(g, mx, my, partial);
-        if (adding) query.extractRenderState(g, mx, my, partial);
+        if (query.visible) query.extractRenderState(g, mx, my, partial);
         String status = seen != null && !seen.error().isEmpty() ? "error." + seen.error()
                 : !confirm.isEmpty() ? "confirm" : waiting ? "loading" : transfer != null ? "target" : "controls";
         Component message = status.startsWith("error.")
                 ? Component.translatable("commands.quantumindustries.engineering." + status) : label(status);
-        draw(g, message, x + 5, y + h - 14, 0xFFFFFFFF, w - 10);
+        int statusColor = menu.tierOne() ? 0xFFFFFFFF : status.startsWith("error.") ? CodexTheme.AMBER : CodexTheme.SUBTEXT;
+        draw(g, message, x + 5, y + h - 14, statusColor, w - 10);
     }
 
     @Override protected void extractLabels(GuiGraphicsExtractor g, int x, int y) {}
@@ -181,7 +225,7 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         int x = leftPos + LEFT, y = topPos + 48;
         String[] views = menu.tierOne() ? new String[]{"top", "front", "side"}
                 : new String[]{"top", "front", "side", "scene"};
-        for (int i = 0; i < views.length; i++) button(g, x + 36 * i, y, 34, label(views[i]), view == i);
+        for (int i = 0; i < views.length; i++) button(g, x + 36 * i, y, 34, label(views[i]), view == i, true);
         int start = viewButtons();
         button(g, x + start, y, 16, Component.literal("-"), true);
         button(g, x + start + 18, y, 16, Component.literal("+"), true);
@@ -196,7 +240,7 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
             var summary = seen.projects().get(projectOffset + i);
             button(g, leftPos + 4, topPos + 69 + i * 18, LEFT - 8,
                     Component.literal((summary.editable() ? "" : "• ") + summary.name()),
-                    project() != null && summary.id().equals(project().id()));
+                    project() != null && summary.id().equals(project().id()), true);
         }
     }
 
@@ -205,7 +249,9 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         for (int i = 0; i < cap && offset + i < filtered.size(); i++) {
             var item = filtered.get(offset + i);
             int x = leftPos + 5 + (i % 4) * 19, y = topPos + 97 + (i / 4) * 19;
-            panel(g, x, y, 18, 18, item.id().equals(placing) ? 0xFF8F6736 : 0xFF544736);
+            boolean selected = item.id().equals(placing);
+            if (menu.tierOne()) panel(g, x, y, 18, 18, selected ? 0xFF8F6736 : 0xFF544736);
+            else CodexTheme.drawTab(g, x, y, 18, 18, selected, inside(mx, my, x, y, 18, 18));
             g.item(item.stack(), x + 1, y + 1);
             if (inside(mx, my, x, y, 18, 18)) {
                 g.setComponentTooltipForNextFrame(font,
@@ -216,10 +262,11 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
 
     private void drawGrid(GuiGraphicsExtractor g, int mx, int my) {
         int x = gridX(), y = gridY(), w = gridWidth(), h = gridHeight();
-        panel(g, x, y, w, h, menu.tierOne() ? 0xFFE7D5A9 : 0xFFADC0C6);
+        if (menu.tierOne()) panel(g, x, y, w, h, 0xFFE7D5A9);
+        else CodexTheme.drawPanel(g, x, y, w, h);
         var p = project();
         if (p == null) {
-            draw(g, label("pick_project"), x + 8, y + 8, 0xFF443725, w - 16);
+            draw(g, label("pick_project"), x + 8, y + 8, menu.tierOne() ? 0xFF443725 : CodexTheme.SUBTEXT, w - 16);
             return;
         }
         if (view == 3) {
@@ -231,7 +278,7 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         for (int u = panU; u < axisU(p) && cellX(u) < x + w; u++) {
             for (int v = panV; v < axisV(p) && cellY(v) < y + h; v++) {
                 int a = cellX(u), b = cellY(v);
-                panel(g, a, b, size - 1, size - 1, 0x28FFFFFF);
+                panel(g, a, b, size - 1, size - 1, menu.tierOne() ? 0x28FFFFFF : CodexTheme.CYAN_TRACE);
             }
         }
         for (var e : p.elements()) {
@@ -239,10 +286,12 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
             if (slice(cell) != layer || u(cell) < panU || v(cell) < panV) continue;
             int a = cellX(u(cell)), b = cellY(v(cell));
             if (a >= x + w || b >= y + h) continue;
-            panel(g, a, b, size - 1, size - 1, cell.equals(selected) ? 0xFFA97237 : 0xFF798479);
+            int color = menu.tierOne() ? (cell.equals(selected) ? 0xFFA97237 : 0xFF798479)
+                    : (cell.equals(selected) ? CodexTheme.CYAN_LINE : 0xFF183748);
+            panel(g, a, b, size - 1, size - 1, color);
             var state = EngineeringCatalog.resolve(e);
             if (state.isPresent()) {
-                var stack = state.get().getBlock().asItem().getDefaultInstance();
+                var stack = EngineeringCatalog.icon(state.get()).getDefaultInstance();
                 g.item(stack, a + (size - 16) / 2, b + (size - 16) / 2);
                 if (inside(mx, my, a, b, size, size)) {
                     g.setComponentTooltipForNextFrame(font, List.of(stack.getHoverName(),
@@ -256,7 +305,7 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
             int a = cellX(u(cursor)), b = cellY(v(cursor));
             panel(g, a, b, size - 1, size - 1, element(cursor) == null ? 0x885C9B50 : 0x88BA5340);
             var block = placing == null ? null : BuiltInRegistries.BLOCK.getValue(placing);
-            if (block != null && element(cursor) == null) g.item(block.asItem().getDefaultInstance(), a + 1, b + 1);
+            if (block != null && element(cursor) == null) g.item(EngineeringCatalog.icon(block.defaultBlockState()).getDefaultInstance(), a + 1, b + 1);
         }
         g.disableScissor();
         drawTools(g, mx, my);
@@ -268,9 +317,12 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         int step = Math.max(12, w / actions.length);
         for (int i = 0; i < actions.length; i++) {
             int ax = x + i * step, ay = y + h + 2;
-            button(g, ax, ay, step - 2, label(actions[i] + ".short"), editable());
+            boolean fluidTool = i == 1 && selected != null && element(selected) != null
+                    && EngineeringCatalog.resolve(element(selected)).filter(EngineeringCatalog::liquid).isPresent();
+            String actionName = fluidTool ? "liquid_mode" : actions[i];
+            button(g, ax, ay, step - 2, label(actionName + ".short"), editable());
             if (inside(mx, my, ax, ay, step - 2, 15)) {
-                g.setTooltipForNextFrame(label(actions[i]), mx, my);
+                g.setTooltipForNextFrame(label(actionName), mx, my);
             }
         }
     }
@@ -283,7 +335,7 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
             drawProperties(g, x, y, cable);
             return;
         }
-        draw(g, label("materials"), x, y, 0xFFEBD7AE, RIGHT - 12);
+        draw(g, label("materials"), x, y, (menu.tierOne() ? 0xFFEBD7AE : CodexTheme.CYAN), RIGHT - 12);
         var p = project();
         if (p == null) return;
         int i = 0, shown = 0;
@@ -311,7 +363,7 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
     }
 
     private void drawProperties(GuiGraphicsExtractor g, int x, int y, net.minecraft.world.level.block.state.BlockState cable) {
-        draw(g, label("ports"), x, y, 0xFFEBD7AE, RIGHT - 12);
+        draw(g, label("ports"), x, y, (menu.tierOne() ? 0xFFEBD7AE : CodexTheme.CYAN), RIGHT - 12);
         draw(g, Component.literal(selected.toShortString()), x, y + 12, 0xFFFFFFFF, RIGHT - 12);
         if (cable.is(br.com.quantumindustries.core.ModBlocks.INDUSTRIAL_CIRCUIT_SWITCH.get())) {
             button(g, x, topPos + 97, RIGHT - 12, label(cable.getValue(
@@ -349,7 +401,7 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
                 setFocused(name);
                 return name.mouseClicked(event, doubleClick);
             }
-            if (adding && query.isMouseOver(mx, my)) {
+            if (query.visible && query.isMouseOver(mx, my)) {
                 setFocused(query);
                 return query.mouseClicked(event, doubleClick);
             }
@@ -367,6 +419,14 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         int x = mx - leftPos, y = my - topPos;
         if (x < 0 || y < 0 || x >= panelWidth || y >= panelHeight) return false;
         var p = project();
+        if (p != null && y >= 4 && y < 19 && x >= panelWidth - 128) {
+            int delta = x < panelWidth - 86 ? -4 : x >= panelWidth - 46 && x < panelWidth - 4 ? 4 : 0;
+            var old = p.dimensions();
+            var size = new BlockPos(Math.clamp(old.getX() + delta, 1, IndustrialProject.MAX_SIDE),
+                    old.getY(), Math.clamp(old.getZ() + delta, 1, IndustrialProject.MAX_SIDE));
+            if (editable() && !size.equals(old)) send(Action.RESIZE, p.id(), BlockPos.ZERO, size, "");
+            return true;
+        }
         if (y >= 24 && y < 40 && x >= panelWidth - 196) {
             int button = (x - panelWidth + 196) / 39;
             String value = name.getValue();
@@ -389,6 +449,7 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
             }
             else {
                 int dx = x - LEFT;
+                if (dx < 0) return true;
                 int buttons = viewButtons();
                 if (dx < buttons - 2) {
                     view = dx / 36;
@@ -453,6 +514,13 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
             }
         }
         var cursor = cursor(mx, my);
+        if (cursor == null && inside(mx, my, gridX(), gridY(), gridWidth(), gridHeight())
+                && (view != 3 || scenePlaneCell(mx, my) == null)) {
+            cameraDrag = true;
+            setDragging(true);
+            dragX = dragY = 0;
+            return true;
+        }
         if (cursor != null) {
             if (placing != null && editable()) send(Action.PLACE, p.id(), BlockPos.ZERO, cursor, placing.toString());
             else if (transfer != null && selected != null && editable()) {
@@ -482,14 +550,23 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         return false;
     }
 
+    @Override public boolean mouseReleased(MouseButtonEvent event) {
+        if (event.button() == 0 && cameraDrag) {
+            cameraDrag = false;
+            setDragging(false);
+            return true;
+        }
+        return super.mouseReleased(event);
+    }
+
     @Override protected boolean hasClickedOutside(double x, double y, int left, int top) {
         return !inside((int) x, (int) y, leftPos, topPos, panelWidth, panelHeight);
     }
 
     @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (event.button() != 2 || project() == null) return false;
+        if ((event.button() != 2 && !(event.button() == 0 && cameraDrag)) || project() == null) return false;
         if (view == 3) {
-            if (minecraft.player != null && minecraft.player.isShiftKeyDown()) {
+            if (event.button() == 0 || (minecraft.player != null && minecraft.player.isShiftKeyDown())) {
                 focus = focus.subtract(unproject(dx / size, dy / size, 0));
             } else {
                 yaw += (float)dx * .9f;
@@ -580,8 +657,7 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
 
     private void drawScene(GuiGraphicsExtractor g, int mx, int my) {
         int x = gridX(), y = gridY(), w = gridWidth(), h = gridHeight();
-        panel(g, x, y, w, h, 0xFF1C3741);
-        g.enableScissor(x, y, x + w, y + h);
+        g.enableScissor(x + 2, y + 2, x + w - 2, y + h - 2);
         var dims = project().dimensions();
         for (int u = 0; u <= dims.getX(); u++) gridLine(g, u, 0, u, dims.getZ());
         for (int v = 0; v <= dims.getZ(); v++) gridLine(g, 0, v, dims.getX(), v);
@@ -607,7 +683,7 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
                 panel(g, (int)point.x() - 2, (int)point.y() - 2, 5, 5, 0xFFFFCE61);
             }
         }
-        draw(g, label("scene_controls"), x + 4, y + 4, 0xFFFFFFFF, w - 8);
+        draw(g, label("scene_controls"), x + 7, y + 5, CodexTheme.SUBTEXT, w - 14);
         if (selected != null && element(selected) != null) {
             var cell = element(selected);
             var label = EngineeringCatalog.resolve(cell).map(state -> state.getBlock().getName().getString()).orElse(cell.block().toString());
@@ -653,8 +729,11 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
     private void simulationClick(int action, IndustrialProject p) {
         switch (action) {
             case 0 -> {
-                if (placing != null) feedItem = BuiltInRegistries.ITEM.getKey(BuiltInRegistries.BLOCK.getValue(placing).asItem());
-                send(Action.SIM_CONFIG, p.id(), BlockPos.ZERO, new BlockPos(stock, continuous ? 1 : 0, 1), feedItem.toString());
+                if (placing != null) {
+                    var block = BuiltInRegistries.BLOCK.getValue(placing);
+                    if (!EngineeringCatalog.liquid(block.defaultBlockState())) feedItem = BuiltInRegistries.ITEM.getKey(block.asItem());
+                }
+                send(Action.SIM_CONFIG, p.id(), BlockPos.ZERO, new BlockPos(stock, continuous ? 1 : 0, 0), feedItem.toString());
                 placing = null;
                 view = 3;
             }
@@ -693,7 +772,7 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
     private void gridLine(GuiGraphicsExtractor g, int x1, int z1, int x2, int z2) {
         var start = screenPoint(new net.minecraft.world.phys.Vec3(x1, layer, z1));
         var end = screenPoint(new net.minecraft.world.phys.Vec3(x2, layer, z2));
-        drawSegment(g, start, end, x1 == 0 && z1 == 0 ? 0xFF5E8D94 : 0xFF2A4D56, 1);
+        drawSegment(g, start, end, x1 == 0 && z1 == 0 ? CodexTheme.CYAN_LINE : CodexTheme.CYAN_TRACE, 1);
     }
 
     private static void drawSegment(GuiGraphicsExtractor g, org.joml.Vector2d start, org.joml.Vector2d end,
@@ -721,8 +800,8 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
     private BlockPos sceneCursor(int x, int y) {
         double u = (x - gridX() - gridWidth() / 2.0) / size;
         double v = (y - gridY() - gridHeight() / 2.0) / size;
-        var from = focus.add(unproject(u, v, 64));
-        var to = focus.add(unproject(u, v, -64));
+        var from = focus.add(unproject(u, v, -64));
+        var to = focus.add(unproject(u, v, 64));
         var box = new net.minecraft.world.phys.AABB(0, 0, 0, 1, 1, 1);
         net.minecraft.world.phys.BlockHitResult best = null;
         double nearest = Double.POSITIVE_INFINITY;
@@ -738,17 +817,24 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         boolean positioning = placing != null || transfer != null;
         BlockPos target;
         if (best != null) target = positioning ? best.getBlockPos().relative(best.getDirection()) : best.getBlockPos();
-        else {
-            if (!positioning || Math.abs(to.y() - from.y()) < 1e-6) return null;
-            double t = (layer - from.y()) / (to.y() - from.y());
-            target = BlockPos.containing(from.x() + t * (to.x() - from.x()), layer, from.z() + t * (to.z() - from.z()));
-        }
+        else return positioning ? scenePlaneCell(x, y) : null;
+        return project().contains(target) ? target : null;
+    }
+
+    private BlockPos scenePlaneCell(int x, int y) {
+        double u = (x - gridX() - gridWidth() / 2.0) / size;
+        double v = (y - gridY() - gridHeight() / 2.0) / size;
+        var point = focus.add(unproject(u, v, 0));
+        var ray = unproject(0, 0, 1);
+        if (Math.abs(ray.y()) < 1e-6) return null;
+        var intersection = point.add(ray.scale((layer - point.y()) / ray.y()));
+        var target = BlockPos.containing(intersection.x(), layer, intersection.z());
         return project().contains(target) ? target : null;
     }
 
     private int gridX() { return leftPos + LEFT; }
     private int gridY() { return topPos + 67; }
-    private int gridWidth() { return Math.max(12, panelWidth - LEFT - RIGHT); }
+    private int gridWidth() { return Math.max(12, panelWidth - (LEFT + RIGHT)); }
     private int gridHeight() { return Math.max(12, panelHeight - (menu.tierOne() ? 107 : 125)); }
     private int cellX(int u) { return gridX() + 1 + (u - panU) * size; }
     private int cellY(int v) { return gridY() + 1 + (v - panV) * size; }
@@ -783,8 +869,22 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         return mx >= x && my >= y && mx < x + w && my < y + h;
     }
     private void button(GuiGraphicsExtractor g, int x, int y, int w, Component caption, boolean active) {
-        panel(g, x, y, w, 15, active ? 0xFF6C5840 : 0xFF423A31);
-        draw(g, caption, x + 3, y + 4, active ? 0xFFFFFFFF : 0xFFB7AD9D, w - 5);
+        button(g, x, y, w, caption, active, false);
+    }
+
+    private void button(GuiGraphicsExtractor g, int x, int y, int w, Component caption, boolean active, boolean tab) {
+        if (menu.tierOne()) {
+            panel(g, x, y, w, 15, active ? 0xFF6C5840 : 0xFF423A31);
+            draw(g, caption, x + 3, y + 4, active ? 0xFFFFFFFF : 0xFFB7AD9D, w - 5);
+        } else {
+            boolean hovered = inside(pointerX, pointerY, x, y, w, 15);
+            if (tab) CodexTheme.drawTab(g, x, y, w, 15, active, hovered);
+            else if (active && hovered) CodexTheme.drawCyanButton(g, x, y, w, 15, true);
+            else CodexTheme.drawTab(g, x, y, w, 15, false, false);
+            String text = font.plainSubstrByWidth(caption.getString(), Math.max(0, w - 6));
+            g.text(font, text, x + (w - font.width(text)) / 2, y + 4,
+                    active ? CodexTheme.TEXT : CodexTheme.SUBTEXT, false);
+        }
     }
     private void draw(GuiGraphicsExtractor g, Component text, int x, int y, int color, int max) {
         g.text(font, font.plainSubstrByWidth(text.getString(), Math.max(0, max)), x, y, color, false);

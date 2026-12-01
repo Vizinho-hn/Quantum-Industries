@@ -59,7 +59,9 @@ public final class EngineeringSceneRenderer extends PictureInPictureRenderer<Eng
             var pos = cell.position();
             pose.pushPose();
             pose.translate(pos.getX(), pos.getY(), pos.getZ());
-            if (!CodexMachinePreviewRenderer.submitVirtualMachine(cell.block(), pose, bufferSource,
+            if (br.com.quantumindustries.engineering.EngineeringCatalog.liquid(cell.block())) {
+                br.com.quantumindustries.client.renderer.FluidPipeSightRenderer.previewLiquid(pose.last(), bufferSource, cell.block());
+            } else if (!CodexMachinePreviewRenderer.submitVirtualMachine(cell.block(), pose, bufferSource,
                     scene.angles().getOrDefault(pos, 0f))) {
                 var quads = cache.computeIfAbsent(cell.block(), state -> {
                     var parts = new ArrayList<BlockStateModelPart>();

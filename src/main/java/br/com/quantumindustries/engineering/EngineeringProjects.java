@@ -53,6 +53,22 @@ public final class EngineeringProjects extends SavedData {
         return copyNew(actor, name, size, List.of(), Map.of(), Map.of());
     }
 
+    public IndustrialProject resize(UUID actor, UUID id, long expected, BlockPos size) {
+        var project = owned(actor, id);
+        if (project.modified() != expected) throw new IllegalArgumentException("stale");
+        if (size.getX() < 1 || size.getX() > IndustrialProject.MAX_SIDE
+                || size.getZ() < 1 || size.getZ() > IndustrialProject.MAX_SIDE
+                || size.getY() != project.dimensions().getY()) throw new IllegalArgumentException("dimensions");
+        if (size.equals(project.dimensions())) return project;
+        if (project.elements().stream().anyMatch(element ->
+                element.position().getX() >= size.getX() || element.position().getZ() >= size.getZ())) {
+            throw new IllegalArgumentException("resize_occupied");
+        }
+        return save(new IndustrialProject(project.id(), project.author(), project.name(), project.version(),
+                project.created(), nextRevision(project), size, project.elements(), project.readers(),
+                project.resources(), project.environment(), project.blueprintToken()));
+    }
+
     public IndustrialProject duplicate(UUID actor, UUID id, String name) {
         var source = read(actor, id);
         return copyNew(actor, name, source.dimensions(), source.elements(), source.resources(), source.environment());

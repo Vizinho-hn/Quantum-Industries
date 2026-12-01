@@ -122,6 +122,13 @@ public final class EngineeringMenu extends AbstractContainerMenu {
                 requireActive(store, actor, request);
                 store.rename(actor, active, request.value());
             }
+            case RESIZE -> {
+                var project = requireActive(store, actor, request);
+                store.resize(actor, active, project.modified(), request.destination());
+                undo.clear();
+                redo.clear();
+                resetSimulation();
+            }
             case EXPORT -> {
                 requireActive(store, actor, request);
                 if (!(player instanceof ServerPlayer operator)) throw bad("unavailable");
@@ -239,8 +246,9 @@ public final class EngineeringMenu extends AbstractContainerMenu {
             case PORT, SWITCH -> configurePort(project, request);
             case ROTATE -> {
                 var source = at(project, request.source());
-                var rotated = EngineeringCatalog.rotate(EngineeringCatalog.resolve(source).orElseThrow(() -> bad("block")),
-                        Rotation.CLOCKWISE_90);
+                var state = EngineeringCatalog.resolve(source).orElseThrow(() -> bad("block"));
+                var rotated = EngineeringCatalog.liquid(state) ? EngineeringCatalog.cycleLiquid(state)
+                        : EngineeringCatalog.rotate(state, Rotation.CLOCKWISE_90);
                 var capture = EngineeringCatalog.capture(source.position(), rotated);
                 var ports = new java.util.LinkedHashMap<String, String>();
                 for (var side : net.minecraft.core.Direction.values()) {

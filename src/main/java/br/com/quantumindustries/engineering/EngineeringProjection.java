@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,7 +16,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 
-public record EngineeringProjection(Identifier dimension, BlockPos origin, Rotation rotation,
+public record EngineeringProjection(Identifier dimension, BlockPos origin, Rotation rotation, UUID project,
         List<IndustrialProject.Element> elements) implements CustomPacketPayload {
     private static final Codec<List<IndustrialProject.Element>> CELLS =
             IndustrialProject.Element.CODEC.listOf(0, IndustrialProject.MAX_BLOCKS);
@@ -27,6 +28,7 @@ public record EngineeringProjection(Identifier dimension, BlockPos origin, Rotat
         buffer.writeIdentifier(value.dimension());
         buffer.writeBlockPos(value.origin());
         buffer.writeEnum(value.rotation());
+        buffer.writeUUID(value.project());
         var bytes = CELLS.encodeStart(JsonOps.INSTANCE, value.elements()).getOrThrow().toString().getBytes(StandardCharsets.UTF_8);
         if (bytes.length > MAX_BYTES) throw new IllegalArgumentException("Projection too large");
         buffer.writeByteArray(bytes);
@@ -34,8 +36,9 @@ public record EngineeringProjection(Identifier dimension, BlockPos origin, Rotat
         var dimension = buffer.readIdentifier();
         var origin = buffer.readBlockPos();
         var rotation = buffer.readEnum(Rotation.class);
+        var project = buffer.readUUID();
         var json = JsonParser.parseString(new String(buffer.readByteArray(MAX_BYTES), StandardCharsets.UTF_8));
-        return new EngineeringProjection(dimension, origin, rotation, CELLS.parse(JsonOps.INSTANCE, json).getOrThrow());
+        return new EngineeringProjection(dimension, origin, rotation, project, CELLS.parse(JsonOps.INSTANCE, json).getOrThrow());
     });
 
     public EngineeringProjection {

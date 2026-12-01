@@ -2,6 +2,7 @@ package br.com.quantumindustries.client.engineering;
 
 import br.com.quantumindustries.client.codex.CodexMachinePreviewRenderer;
 import br.com.quantumindustries.client.inspection.MechanicalOverlayRenderer;
+import br.com.quantumindustries.engineering.EngineeringBlueprintItem;
 import br.com.quantumindustries.engineering.EngineeringCatalog;
 import br.com.quantumindustries.engineering.EngineeringProjection;
 import com.mojang.blaze3d.vertex.QuadInstance;
@@ -29,6 +30,7 @@ public final class EngineeringProjectionRenderer {
     private static List<Cell> cells = List.of();
     private static ClientLevel world;
     private static BlockPos origin;
+    private static java.util.UUID project;
     private static final HashMap<BlockState, List<BakedQuad>> MODELS = new HashMap<>();
     private static Object lastModels;
     private EngineeringProjectionRenderer() {}
@@ -40,6 +42,7 @@ public final class EngineeringProjectionRenderer {
         if (level == null || !level.dimension().identifier().equals(request.dimension())) return;
         world = level;
         origin = request.origin();
+        project = request.project();
         cells = request.elements().stream().flatMap(element -> EngineeringCatalog.resolve(element)
                 .stream().map(state -> new Cell(request.position(element.position()), EngineeringCatalog.rotate(state, request.rotation())))).toList();
     }
@@ -59,7 +62,9 @@ public final class EngineeringProjectionRenderer {
             cells = List.of();
         }
         if (level == null || game.player == null || game.options.hideGui || cells.isEmpty()
-                || !origin.closerThan(game.player.blockPosition(), 64)) return;
+                || !origin.closerThan(game.player.blockPosition(), 64)
+                || !(EngineeringBlueprintItem.represents(game.player.getMainHandItem(), project)
+                || EngineeringBlueprintItem.represents(game.player.getOffhandItem(), project))) return;
         var modelSet = game.getModelManager().getBlockStateModelSet();
         if (lastModels != modelSet) {
             MODELS.clear();
@@ -95,7 +100,9 @@ public final class EngineeringProjectionRenderer {
             pose.pushPose();
             pose.translate(pos.getX(), pos.getY(), pos.getZ());
             instance.setColor(0x6273DBF5);
-            if (!CodexMachinePreviewRenderer.submitVirtualMachine(cell.state(), pose, buffers, 0, 0x6273DBF5)) {
+            if (br.com.quantumindustries.engineering.EngineeringCatalog.liquid(cell.state())) {
+                br.com.quantumindustries.client.renderer.FluidPipeSightRenderer.previewLiquid(pose.last(), buffers, cell.state());
+            } else if (!CodexMachinePreviewRenderer.submitVirtualMachine(cell.state(), pose, buffers, 0, 0x6273DBF5)) {
                 var quads = MODELS.computeIfAbsent(cell.state(), state -> {
                     var parts = new ArrayList<BlockStateModelPart>();
                     modelSet.get(state).collectParts(RandomSource.create(42), parts);

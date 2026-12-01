@@ -119,7 +119,7 @@ public final class EngineeringCommands {
                         element.position().toShortString()));
                 continue;
             }
-            totals.merge(state.get().getBlock().asItem(), 1, Integer::sum);
+            totals.merge(EngineeringCatalog.icon(state.get()), 1, Integer::sum);
         }
         for (var entry : totals.entrySet()) {
             var item = entry.getKey();
