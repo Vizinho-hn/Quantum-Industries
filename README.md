@@ -475,6 +475,9 @@ Os equipamentos usam pesquisas existentes, vínculo persistente de operador, a r
 
 ### Códice Quantum Industries e Armazenamento Mecânico (Eras I e II)
 
+Com o tablet do Códice na mão, agache e clique com o botão direito em uma máquina documentada para abrir o capítulo dela.
+
+
 O **Códice Quantum Industries** (`quantum_guidebook`, obtido no **Quantum Vault**) apresenta interface tática reconstruída com busca textual, filtro por eras, abas de **Visão geral**, **Construção**, **Como usar** e **Experimentos**, **prévia 3D interativa** das máquinas/blocos (arrastável com o mouse) e integração direta com o **JEI** pelo botão *Ver receita*.
 
 O **Guincho Gravitacional** (`gravity_winch`) da Era I armazena trabalho do QKS. O carretel vem vazio. Instale um laço do Minecraft com clique direito para abastecê-lo com até 32 blocos de corda. Clique com pedra, bloco de ferro, bloco de chumbo, chapa de chumbo ou pesos de latão para instalar o contrapeso. Com a mão vazia, clique para alternar entre enrolar, travar e liberar. Agache e clique para retirar o peso e depois a corda. O carretel esvazia à medida que o peso desce e volta a encher na subida. Deixe um poço livre (até 32 blocos) e acople um eixo horizontal em qualquer ponta. A trava desacopla a transmissão e mantém o peso suspenso. Um sinal de redstone pode liberar a carga. A descida retorna trabalho à rede até o limite armazenado. O gancho mostra o modelo do material pendurado, em escala para caber no poço. Nove lingotes de chumbo formam um bloco, que pode ser desmontado nos mesmos nove lingotes. O **Tambor de Mola Helicoidal** (`mainspring_drum`) complementa o armazenamento cinético compacto sem exigir poço vertical, renderizando em tempo real a compressão da espiral interna e expondo o modo da mola, tensão percentual e energia potencial (`J`) nos Óculos de Inspeção.

@@ -42,6 +42,7 @@ Consulte a [arquitetura dos sistemas físicos](docs/PHYSICS_SYSTEMS_ARCHITECTURE
 - [x] Adicionar comandos administrativos de desbloqueio e limpeza de pesquisas.
 - [ ] Expandir as aplicações dos demais experimentos em máquinas e processos da Era II.
 - [x] Permitir compartilhar observações empíricas e relatórios de estudos concluídos (paginados em grade 2×3) no Analisador.
+- [x] Abrir capítulos do Códice ao agachar e clicar em máquinas documentadas com o tablet.
 - [x] Reconstruir a interface do **Códice Quantum Industries** com abas temáticas, busca, filtro por era, prévia 3D interativa das máquinas e integração direta de receitas com JEI.
 
 - [ ] Validar em servidor dedicado a automação persistente do britador/forno/fundidora, o orçamento de cabos com perdas e a análise instrumental Tier 2 (ver `docs/ERA2_STABILIZATION.md`).

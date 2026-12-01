@@ -629,6 +629,7 @@
   "block.quantumindustries.quantum_vault": "Quantum Vault",
   "item.quantumindustries.quantum_vault": "Quantum Vault",
   "item.quantumindustries.quantum_guidebook": "Códice Quantum Industries",
+  "tooltip.quantumindustries.quantum_guidebook.block_shortcut": "Agache e clique com o botão direito em uma máquina para abrir seu capítulo.",
   "message.quantumindustries.vault_landed": "§b⚡ Um Quantum Vault caiu em uma cratera fumegante próximo a você!",
   "message.quantumindustries.vault_opened": "§a✔ Trava do Quantum Vault aberta — Códice Quantum Industries recebido!",
   "guidebook.quantumindustries.chemical_leaching.operation": "Processe Halita na Cuba de Decantação para obter HCl e utilize o Fertilizante Fosfatado diretamente nas plantações para estimular o crescimento imediato.",

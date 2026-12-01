@@ -651,6 +651,7 @@
   "block.quantumindustries.quantum_vault": "Quantum Vault",
   "item.quantumindustries.quantum_vault": "Quantum Vault",
   "item.quantumindustries.quantum_guidebook": "Quantum Guidebook",
+  "tooltip.quantumindustries.quantum_guidebook.block_shortcut": "Sneak and right-click a machine to open its chapter.",
   "message.quantumindustries.vault_landed": "§b⚡ A Quantum Vault has crash-landed in a smoking crater near you!",
   "message.quantumindustries.vault_opened": "§a✔ Quantum Vault unsealed — Quantum Guidebook received!",
   "guidebook.quantumindustries.intro_vault.title": "The Fallen Vault & First Steps",
