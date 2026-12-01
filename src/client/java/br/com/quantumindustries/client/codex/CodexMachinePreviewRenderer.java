@@ -117,6 +117,38 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
         pose.popPose();
     }
 
+    /** Draw the same kinetic geometry in a virtual cell without binding a BlockEntity. */
+    public static boolean submitVirtualMachine(BlockState state, PoseStack pose, MultiBufferSource buffers, float angle) {
+        Identifier key = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        QksSpec spec = MOD.equals(key.getNamespace()) ? QKS_MODELS.get(key.getPath()) : null;
+        if (spec == null) return false;
+        Direction facing = state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)
+                ? state.getValue(BlockStateProperties.HORIZONTAL_FACING)
+                : state.hasProperty(BlockStateProperties.AXIS) ? switch (state.getValue(BlockStateProperties.AXIS)) {
+                    case X -> Direction.WEST;
+                    case Y -> Direction.UP;
+                    case Z -> Direction.NORTH;
+                } : Direction.NORTH;
+        pose.pushPose();
+        pose.translate(.5f, .5f, .5f);
+        if (facing == Direction.UP) pose.mulPose(Axis.XP.rotationDegrees(90));
+        else pose.mulPose(Axis.YP.rotationDegrees(switch (facing) {
+            case EAST -> -90;
+            case SOUTH -> 180;
+            case WEST -> 90;
+            default -> 0;
+        }));
+        pose.translate(-.5f, -.5f, -.5f);
+        var model = QksModelCache.get(spec.modelPath());
+        var consumer = buffers.getBuffer(RenderTypes.entityCutout(spec.texture()));
+        Axis rotorAxis = key.getPath().endsWith("sawmill") || key.getPath().equals("manual_dynamo") ? Axis.XP : Axis.ZP;
+        float rotorAngle = br.com.quantumindustries.client.kinetic.QksBlockEntityRenderer.worldAxisSign(
+                rotorAxis == Axis.XP ? Direction.Axis.X : Direction.Axis.Z, facing) * angle;
+        for (String root : model.rootBoneNames()) submitQksBone(model, root, pose, consumer, rotorAngle, rotorAxis);
+        pose.popPose();
+        return true;
+    }
+
     private static List<PlacedState> previewStates(Block block) {
         BlockState base = block.defaultBlockState();
         if (base.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
@@ -171,17 +203,22 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
     }
 
     private static void submitQksBone(QksCompiledModel model, String name, PoseStack pose, VertexConsumer consumer) {
+        submitQksBone(model, name, pose, consumer, 0, Axis.XP);
+    }
+
+    private static void submitQksBone(QksCompiledModel model, String name, PoseStack pose, VertexConsumer consumer, float angle, Axis rotorAxis) {
         if ("crank".equals(name)) return;
         QksCompiledModel.CompiledBone bone = model.bone(name);
         pose.pushPose();
         pose.translate(bone.pivotX(), bone.pivotY(), bone.pivotZ());
+        if ("rotor".equals(name) && angle != 0) pose.mulPose(rotorAxis.rotationDegrees(angle));
         if (bone.defaultRotZ() != 0) pose.mulPose(Axis.ZP.rotationDegrees(bone.defaultRotZ()));
         if (bone.defaultRotY() != 0) pose.mulPose(Axis.YP.rotationDegrees(bone.defaultRotY()));
         if (bone.defaultRotX() != 0) pose.mulPose(Axis.XP.rotationDegrees(bone.defaultRotX()));
         pose.translate(-bone.pivotX(), -bone.pivotY(), -bone.pivotZ());
         QksCompiledModel.submitBone(bone, pose.last(), consumer, FULL_BRIGHT);
         for (String child : model.childBoneNames(name)) {
-            submitQksBone(model, child, pose, consumer);
+            submitQksBone(model, child, pose, consumer, angle, rotorAxis);
         }
         pose.popPose();
     }

@@ -17,6 +17,7 @@ public class ModItems {
     public static final DeferredItem<Item> MINING_HAMMER = ITEMS.registerItem("mining_hammer", p -> new br.com.quantumindustries.item.personal.AreaMiningItem(p, false));
     public static final DeferredItem<Item> MECHANICAL_EXCAVATOR = ITEMS.registerItem("mechanical_excavator", p -> new br.com.quantumindustries.item.personal.AreaMiningItem(p, true));
     public static final DeferredItem<Item> IMPACT_PICKAXE = ITEMS.registerItem("impact_pickaxe", br.com.quantumindustries.item.personal.ImpactPickaxeItem::new);
+    public static final DeferredItem<Item> ENGINEERING_BLUEPRINT = ITEMS.registerItem("engineering_blueprint", br.com.quantumindustries.engineering.EngineeringBlueprintItem::new);
     public static final DeferredItem<Item> PROSPECTING_COMPASS = ITEMS.registerItem("prospecting_compass", br.com.quantumindustries.item.personal.ProspectingCompassItem::new);
     public static final DeferredItem<Item> GEOLOGICAL_HAMMER = ITEMS.registerItem("geological_hammer", br.com.quantumindustries.item.personal.GeologicalHammerItem::new);
     public static final DeferredItem<Item> ORE_POUCH = ITEMS.registerItem("ore_pouch", p -> new br.com.quantumindustries.item.personal.PersonalStorageItem(p, true), p -> p.stacksTo(1));

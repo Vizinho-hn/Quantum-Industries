@@ -11,6 +11,9 @@ public class ModMenuTypes {
     public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.MachineProcessingMenu>> ELECTRIC_ALLOY_SMELTER_MENU;
     public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.MachineProcessingMenu>> JAW_CRUSHER_MENU;
     public static final DeferredRegister<MenuType<?>> MENU_TYPES = DeferredRegister.create(net.minecraft.core.registries.Registries.MENU, "quantumindustries");
+    public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.engineering.EngineeringMenu>> ENGINEERING_MENU =
+            MENU_TYPES.register("engineering", () -> IMenuTypeExtension.create((id, inventory, buffer) ->
+                    new br.com.quantumindustries.engineering.EngineeringMenu(id, inventory, buffer.readBlockPos(), buffer.readBoolean())));
     public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.ElectricSawmillMenu>> ELECTRIC_SAWMILL_MENU = MENU_TYPES.register("electric_sawmill", () -> IMenuTypeExtension.create((id, inv, buf) -> new br.com.quantumindustries.menu.ElectricSawmillMenu(id, inv, buf.readBlockPos())));
     public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.ElectricFurnaceMenu>> ELECTRIC_FURNACE_MENU = MENU_TYPES.register("electric_furnace", () -> IMenuTypeExtension.create((id, inv, buf) -> new br.com.quantumindustries.menu.ElectricFurnaceMenu(id, inv, buf.readBlockPos())));
     public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>,MenuType<br.com.quantumindustries.menu.ElectricalNetworkAnalyzerMenu>> ELECTRICAL_NETWORK_ANALYZER_MENU =

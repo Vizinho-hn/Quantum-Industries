@@ -34,11 +34,14 @@ public final class EngineeringVerification {
                     .anyMatch(EngineeringCatalog.Entry::placeable), "mod equipment is available in the same catalog");
             var level = event.getServer().overworld();
             var store = EngineeringProjects.get(level);
+            verifySimulation(level, store);
+            verifyElectrical(level, store);
             var sameOwner = new FakePlayer(level, new GameProfile(OWNER, "EngineeringQA"));
             Path marker = Path.of("../project-id.txt");
             if (Files.exists(marker)) {
                 var project = store.read(READER, UUID.fromString(Files.readString(marker).strip()));
                 check(project.name().equals("Oficina Hidráulica") && project.elements().size() == 1, "persistent project");
+                check(project.blueprintToken().isPresent(), "blueprint token survives restart");
                 check(EngineeringCatalog.resolve(project.elements().getFirst()).orElseThrow()
                         .getValue(BlockStateProperties.AXIS) == Direction.Axis.X, "persistent orientation");
                 level.setBlock(BENCH, ModBlocks.RESEARCH_TABLE.get().defaultBlockState(), 3);
@@ -64,6 +67,28 @@ public final class EngineeringVerification {
                 var copy = store.duplicate(READER, id, "Minha oficina");
                 check(copy.author().equals(READER) && copy.elements().equals(store.read(OWNER, id).elements()), "reader imports a private copy");
                 store.delete(READER, copy.id());
+                rejected(() -> store.issueBlueprint(READER, id));
+                var token = store.issueBlueprint(OWNER, id).blueprintToken().orElseThrow();
+                rejected(() -> store.importBlueprint(READER, id, UUID.randomUUID()));
+                var imported = store.importBlueprint(READER, id, token);
+                check(imported.author().equals(READER) && imported.blueprintToken().isEmpty(), "physical blueprint imports a private copy");
+                store.delete(READER, imported.id());
+                sameOwner.getInventory().setItem(9, net.minecraft.world.item.Items.PAPER.getDefaultInstance());
+                EngineeringBlueprintItem.export(sameOwner, store, id);
+                check(sameOwner.getInventory().countItem(net.minecraft.world.item.Items.PAPER) == 0,
+                        "export consumes exactly one paper");
+                net.minecraft.world.item.ItemStack physical = net.minecraft.world.item.ItemStack.EMPTY;
+                for (int slot = 0; slot < sameOwner.getInventory().getContainerSize(); slot++) {
+                    var stack = sameOwner.getInventory().getItem(slot);
+                    if (stack.is(br.com.quantumindustries.ModItems.ENGINEERING_BLUEPRINT.get())) physical = stack;
+                }
+                check(!physical.isEmpty(), "export hands the owner a tangible blueprint");
+                var guest = new FakePlayer(level, new GameProfile(READER, "EngineeringGuest"));
+                EngineeringBlueprintItem.importCopy(guest, physical);
+                var guestCopy = store.list(READER).stream().filter(candidate -> candidate.author().equals(READER)).findFirst()
+                        .orElseThrow();
+                check(guestCopy.elements().equals(store.read(OWNER, id).elements()), "physical item imports a copy");
+                store.delete(READER, guestCopy.id());
                 project = store.read(OWNER, id);
                 var encoded = IndustrialProject.CODEC.encodeStart(JsonOps.INSTANCE, project).getOrThrow();
                 check(IndustrialProject.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow().equals(project), "codec round trip");
@@ -82,6 +107,88 @@ public final class EngineeringVerification {
         } finally {
             event.getServer().halt(false);
         }
+    }
+
+    private static void verifySimulation(net.minecraft.server.level.ServerLevel level, EngineeringProjects store) {
+        var author = UUID.randomUUID();
+        var project = store.create(author, "Simulation fixture", new BlockPos(6, 3, 4));
+        var wheel = new BlockPos(0, 0, 1);
+        var shaft = new BlockPos(1, 0, 1);
+        var saw = new BlockPos(2, 0, 1);
+        store.place(author, project.id(), wheel, ModBlocks.PRIMITIVE_WATER_WHEEL.get().defaultBlockState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
+        store.place(author, project.id(), shaft, ModBlocks.MECHANICAL_SHAFT_BLOCK.get().defaultBlockState()
+                .setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+        project = store.place(author, project.id(), saw, ModBlocks.MECHANICAL_SAWMILL.get().defaultBlockState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        var item = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG);
+        var recipe = br.com.quantumindustries.recipe.MechanicalProcesses.find(level, item).value();
+        var settings = new EngineeringSimulation.Settings(2, false, 1);
+        var run = new EngineeringSimulation(project, recipe, settings);
+        for (int i = 0; i < recipe.ticks() + 5; i++) run.tick();
+        var first = run.snapshot();
+        check(first.processed() == 1 && first.stock() == 1 && first.produced() == recipe.output().count(),
+                "powered saw uses its datapack process and conserves input");
+        check(first.capacity() > 0 && first.angles().get(wheel).equals(first.angles().get(saw)),
+                "wheel and saw share the calculated QKS angular phase");
+        run.cycleFlow();
+        for (int i = 0; i < recipe.ticks() + 5; i++) run.tick();
+        check(run.snapshot().processed() == 1 && run.snapshot().status().equals("no_motion"), "no flow stops work");
+        run.cycleFlow();
+        for (int i = 0; i < recipe.ticks() + 5; i++) run.tick();
+        check(run.snapshot().processed() == 2 && run.snapshot().stock() == 0, "reversed drive still processes");
+        var secondWheel = new BlockPos(1, 0, 2);
+        var belt = new BlockPos(2, 0, 2);
+        var chest = new BlockPos(2, 0, 3);
+        store.place(author, project.id(), secondWheel, ModBlocks.PRIMITIVE_WATER_WHEEL.get().defaultBlockState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
+        store.place(author, project.id(), belt, ModBlocks.MECHANICAL_CONVEYOR.get().defaultBlockState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
+        var logisticsPlan = store.place(author, project.id(), chest, Blocks.CHEST.defaultBlockState());
+        var logistics = new EngineeringSimulation(logisticsPlan, recipe, settings);
+        for (int i = 0; i < 1000; i++) logistics.tick();
+        check(logistics.snapshot().stored() == 2 * recipe.output().count()
+                && logistics.snapshot().stored() == logistics.snapshot().produced()
+                && logistics.snapshot().cargo().isEmpty(), "powered conveyor transfers every plank to the virtual chest");
+        store.remove(author, project.id(), secondWheel);
+        store.remove(author, project.id(), belt);
+        store.remove(author, project.id(), chest);
+        var old = store.read(author, project.id());
+        project = store.remove(author, project.id(), shaft);
+        var separated = new EngineeringSimulation(project, recipe, settings);
+        for (int i = 0; i < recipe.ticks() + 5; i++) separated.tick();
+        check(separated.snapshot().processed() == 0, "disconnected machine stays idle");
+        rejected(() -> store.edit(author, old.id(), old.modified(), java.util.List.of(), java.util.List.of()));
+        store.delete(author, project.id());
+    }
+
+    private static void verifyElectrical(net.minecraft.server.level.ServerLevel level, EngineeringProjects store) {
+        var author = UUID.randomUUID();
+        var p = store.create(author, "Electrical fixture", new BlockPos(8, 3, 3));
+        store.place(author, p.id(), new BlockPos(0, 0, 0), ModBlocks.PRIMITIVE_WATER_WHEEL.get().defaultBlockState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
+        store.place(author, p.id(), new BlockPos(1, 0, 0), ModBlocks.MECHANICAL_SHAFT_BLOCK.get().defaultBlockState()
+                .setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+        store.place(author, p.id(), new BlockPos(2, 0, 0), ModBlocks.MANUAL_DYNAMO.get().defaultBlockState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
+        var cable = new BlockPos(3, 0, 0);
+        store.place(author, p.id(), cable, ModBlocks.INSULATED_CONDUIT.get().defaultBlockState());
+        store.place(author, p.id(), new BlockPos(4, 0, 0), ModBlocks.LEAD_ACID_ACCUMULATOR.get().defaultBlockState());
+        p = store.place(author, p.id(), new BlockPos(5, 0, 0), ModBlocks.ELECTRIC_SAWMILL.get().defaultBlockState());
+        var recipe = br.com.quantumindustries.recipe.MechanicalProcesses.find(level,
+                net.minecraft.world.item.Items.OAK_LOG.getDefaultInstance()).value();
+        var settings = new EngineeringSimulation.Settings(2, false, 1);
+        var simulation = new EngineeringSimulation(p, recipe, settings);
+        for (int i = 0; i < 2000; i++) simulation.tick();
+        var data = simulation.snapshot();
+        check(data.processed() == 2 && data.produced() == 16, "electric saw respects FE and original recipe yield");
+        check(data.generatedFe() == data.consumedFe() + data.storedFe() + data.lostFe()
+                && data.consumedFe() == 240, "electric circuit conserves FE including cable loss");
+        var disconnected = new EngineeringSimulation(store.remove(author, p.id(), cable), recipe, settings);
+        for (int i = 0; i < 250; i++) disconnected.tick();
+        check(disconnected.snapshot().processed() == 0 && "no_energy".equals(disconnected.snapshot().status()),
+                "disconnected electric network cannot run its saw");
+        store.delete(author, p.id());
     }
 
     private static void command(ServerStartedEvent event, FakePlayer player, String arguments) {

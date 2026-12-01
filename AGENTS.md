@@ -27,6 +27,7 @@ Instruções para agentes de programação (incluindo Codex). Este arquivo compl
 ## Regras de implementação
 
 - Projetos de engenharia usam coordenadas locais, IDs de registro e propriedades serializadas. Preserve os limites e a autorização de leitura e escrita do servidor. Veja [Fase B1](docs/ENGINEERING_B1.md).
+- Simulação da bancada: use o solver QKS, receitas e limites reais com células e estoques virtuais. Os renderizadores devem receber snapshots sem Block Entities do mundo. Mantenha tokens de plantas fora das respostas de edição.
 - Prospecção mineral: grave as posições naturais no attachment do próprio chunk durante a geração e retire posições quando o minério for substituído. A bússola consulta apenas chunks carregados e sincroniza somente direção aproximada e intensidade. Veja [prospecção mineral](docs/MINERAL_PROSPECTING.md).
 - Serraria Elétrica: reutiliza `MechanicalProcesses` para espécies/variantes, com rendimento elétrico de 8 tábuas. Menu expõe o `SimpleContainer` real (0–3 entrada, 4–7 saída). Preserve progresso/receita/slot reservado durante NBT load; callbacks de alteração do inventário não devem invalidar a reserva enquanto o próprio save está sendo restaurado. O limite de recebimento FE é acumulado por tick, não por chamada.
 

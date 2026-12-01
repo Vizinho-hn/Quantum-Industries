@@ -1,0 +1,678 @@
+package br.com.quantumindustries.client.engineering;
+
+import br.com.quantumindustries.engineering.EngineeringCatalog;
+import br.com.quantumindustries.engineering.EngineeringMenu;
+import br.com.quantumindustries.engineering.EngineeringProtocol.Action;
+import br.com.quantumindustries.engineering.EngineeringProtocol.Reply;
+import br.com.quantumindustries.engineering.EngineeringProtocol.Request;
+import br.com.quantumindustries.engineering.IndustrialProject;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+
+public final class EngineeringScreen extends AbstractContainerScreen<EngineeringMenu> {
+    private static final String KEY = "gui.quantumindustries.engineering.";
+    private static final UUID NONE = new UUID(0, 0);
+    private static final int LEFT = 88;
+    private static final int RIGHT = 104;
+    private final Inventory inventory;
+    private Reply seen;
+    private EditBox query;
+    private EditBox name;
+    private List<CatalogEntry> catalog;
+    private List<CatalogEntry> filtered = List.of();
+    private int panelWidth;
+    private int panelHeight;
+    private int offset;
+    private int projectOffset;
+    private int materialsOffset;
+    private int layer;
+    private int view;
+    private int size = 21;
+    private int panU;
+    private int panV;
+    private boolean requested;
+    private boolean adding;
+    private boolean waiting;
+    private int waitingTicks;
+    private String confirm = "";
+    private Identifier placing;
+    private BlockPos selected;
+    private Action transfer;
+    private double dragX;
+    private double dragY;
+    private List<EngineeringScene.Cell> scene = List.of();
+    private net.minecraft.world.phys.Vec3 focus = net.minecraft.world.phys.Vec3.ZERO;
+    private float yaw = -28;
+    private float pitch = 26;
+    private java.util.Map<Item, Integer> materials = java.util.Map.of();
+    private int unavailable;
+    private int shaftWarnings;
+    private int stock = 8;
+    private boolean continuous;
+    private static final String[] SIM_BUTTONS = {"config", "run", "step", "reset", "water", "end", "stock", "feed"};
+
+    public EngineeringScreen(EngineeringMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title);
+        this.inventory = inventory;
+    }
+
+    @Override protected void init() {
+        panelWidth = Math.min(width - 10, 640);
+        panelHeight = Math.min(height - 10, 440);
+        super.init();
+        leftPos = (width - panelWidth) / 2;
+        topPos = (height - panelHeight) / 2;
+        catalog = BuiltInRegistries.BLOCK.keySet().stream().map(id -> {
+            var block = BuiltInRegistries.BLOCK.getValue(id);
+            return EngineeringCatalog.canPlace(block.defaultBlockState())
+                    ? new CatalogEntry(id, block.asItem().getDefaultInstance()) : null;
+        }).filter(java.util.Objects::nonNull).sorted(java.util.Comparator.comparing(e ->
+                e.stack().getHoverName().getString().toLowerCase(Locale.ROOT))).toList();
+        query = new EditBox(font, leftPos + 4, topPos + 77, LEFT - 9, 16, label("search"));
+        query.setMaxLength(48);
+        query.setHint(label("search"));
+        query.setResponder(value -> {
+            String needle = value.strip().toLowerCase(Locale.ROOT);
+            filtered = catalog.stream().filter(entry -> entry.searchKey().contains(needle)).toList();
+            offset = 0;
+        });
+        name = new EditBox(font, leftPos + 4, topPos + 24, Math.min(130, panelWidth - 202), 16, label("name"));
+        name.setHint(label("name"));
+        name.setMaxLength(IndustrialProject.MAX_NAME);
+        addRenderableWidget(name);
+        addRenderableWidget(query);
+        filtered = catalog;
+    }
+
+    @Override protected void containerTick() {
+        if (waiting && ++waitingTicks > 40) {
+            waiting = false;
+            if (seen == null) requested = false;
+        }
+        if (!requested) {
+            requested = true;
+            send(Action.LIST, NONE, BlockPos.ZERO, BlockPos.ZERO, "");
+        }
+        sync();
+    }
+
+    private void sync() {
+        if (seen == menu.reply()) return;
+        UUID old = project() == null ? NONE : project().id();
+        seen = menu.reply();
+        waiting = false;
+        scene = project() == null ? List.of() : project().elements().stream().flatMap(element ->
+                EngineeringCatalog.resolve(element).stream().map(state -> new EngineeringScene.Cell(element.position(), state))).toList();
+        var totals = new LinkedHashMap<Item, Integer>();
+        for (var cell : scene) totals.merge(cell.block().getBlock().asItem(), 1, Integer::sum);
+        materials = java.util.Collections.unmodifiableMap(totals);
+        unavailable = project() == null ? 0 : project().elements().size() - scene.size();
+        shaftWarnings = project() == null ? 0
+                : br.com.quantumindustries.engineering.EngineeringTopology.misalignedShafts(project());
+        if (project() != null && !project().id().equals(old)) {
+            name.setValue(project().name());
+            selected = null;
+            placing = null;
+            view = menu.tierOne() ? 0 : 3;
+            layer = panU = panV = materialsOffset = 0;
+            centerScene();
+        }
+    }
+
+    @Override public void extractContents(GuiGraphicsExtractor g, int mx, int my, float partial) {
+        int x = leftPos, y = topPos, w = panelWidth, h = panelHeight;
+        panel(g, x, y, w, h, menu.tierOne() ? 0xFF55432D : 0xFF182B35);
+        panel(g, x + 2, y + 2, w - 4, 43, menu.tierOne() ? 0xFF846744 : 0xFF2D4552);
+        draw(g, label(menu.tierOne() ? "tier1" : "tier2"), x + 6, y + 8, 0xFFFFFFFF, w - 12);
+        header(g);
+        panel(g, x + 3, y + 66, LEFT - 6, h - 86, 0xFF312B23);
+        panel(g, x + w - RIGHT + 3, y + 66, RIGHT - 6, h - 86, 0xFF312B23);
+        button(g, x + 4, y + 48, LEFT - 8, label(adding ? "projects" : "add"), true);
+        query.visible = adding;
+        if (adding) drawCatalog(g, mx, my); else drawProjects(g);
+        drawGrid(g, mx, my);
+        drawMaterials(g);
+        if (!menu.tierOne() && project() != null) drawSimulation(g, mx, my);
+        name.extractRenderState(g, mx, my, partial);
+        if (adding) query.extractRenderState(g, mx, my, partial);
+        String status = seen != null && !seen.error().isEmpty() ? "error." + seen.error()
+                : !confirm.isEmpty() ? "confirm" : waiting ? "loading" : transfer != null ? "target" : "controls";
+        Component message = status.startsWith("error.")
+                ? Component.translatable("commands.quantumindustries.engineering." + status) : label(status);
+        draw(g, message, x + 5, y + h - 14, 0xFFFFFFFF, w - 10);
+    }
+
+    @Override protected void extractLabels(GuiGraphicsExtractor g, int x, int y) {}
+
+    private void header(GuiGraphicsExtractor g) {
+        String[] names = {"new", "rename", "copy", "delete", "export"};
+        for (int i = 0; i < names.length; i++) {
+            button(g, leftPos + panelWidth - 196 + 39 * i, topPos + 24, 37, label(names[i]),
+                    i == 0 || project() != null && (i == 2 || editable()));
+        }
+        int x = leftPos + LEFT, y = topPos + 48;
+        String[] views = menu.tierOne() ? new String[]{"top", "front", "side"}
+                : new String[]{"top", "front", "side", "scene"};
+        for (int i = 0; i < views.length; i++) button(g, x + 36 * i, y, 34, label(views[i]), view == i);
+        int start = viewButtons();
+        button(g, x + start, y, 16, Component.literal("-"), true);
+        button(g, x + start + 18, y, 16, Component.literal("+"), true);
+        draw(g, Component.literal(Integer.toString(layer + 1)), x + start + 39, y + 4, 0xFFFFFFFF, 15);
+        if (!menu.tierOne()) button(g, x + start + 57, y, 34, label("center"), view == 3);
+    }
+
+    private void drawProjects(GuiGraphicsExtractor g) {
+        if (seen == null) return;
+        int rows = Math.max(1, (panelHeight - 89) / 18);
+        for (int i = 0; i < rows && projectOffset + i < seen.projects().size(); i++) {
+            var summary = seen.projects().get(projectOffset + i);
+            button(g, leftPos + 4, topPos + 69 + i * 18, LEFT - 8,
+                    Component.literal((summary.editable() ? "" : "• ") + summary.name()),
+                    project() != null && summary.id().equals(project().id()));
+        }
+    }
+
+    private void drawCatalog(GuiGraphicsExtractor g, int mx, int my) {
+        int cap = catalogCapacity();
+        for (int i = 0; i < cap && offset + i < filtered.size(); i++) {
+            var item = filtered.get(offset + i);
+            int x = leftPos + 5 + (i % 4) * 19, y = topPos + 97 + (i / 4) * 19;
+            panel(g, x, y, 18, 18, item.id().equals(placing) ? 0xFF8F6736 : 0xFF544736);
+            g.item(item.stack(), x + 1, y + 1);
+            if (inside(mx, my, x, y, 18, 18)) {
+                g.setComponentTooltipForNextFrame(font,
+                        List.of(item.stack().getHoverName(), Component.literal(item.id().toString())), mx, my);
+            }
+        }
+    }
+
+    private void drawGrid(GuiGraphicsExtractor g, int mx, int my) {
+        int x = gridX(), y = gridY(), w = gridWidth(), h = gridHeight();
+        panel(g, x, y, w, h, menu.tierOne() ? 0xFFE7D5A9 : 0xFFADC0C6);
+        var p = project();
+        if (p == null) {
+            draw(g, label("pick_project"), x + 8, y + 8, 0xFF443725, w - 16);
+            return;
+        }
+        if (view == 3) {
+            drawScene(g, mx, my);
+            drawTools(g, mx, my);
+            return;
+        }
+        g.enableScissor(x, y, x + w, y + h);
+        for (int u = panU; u < axisU(p) && cellX(u) < x + w; u++) {
+            for (int v = panV; v < axisV(p) && cellY(v) < y + h; v++) {
+                int a = cellX(u), b = cellY(v);
+                panel(g, a, b, size - 1, size - 1, 0x28FFFFFF);
+            }
+        }
+        for (var e : p.elements()) {
+            BlockPos cell = e.position();
+            if (slice(cell) != layer || u(cell) < panU || v(cell) < panV) continue;
+            int a = cellX(u(cell)), b = cellY(v(cell));
+            if (a >= x + w || b >= y + h) continue;
+            panel(g, a, b, size - 1, size - 1, cell.equals(selected) ? 0xFFA97237 : 0xFF798479);
+            var state = EngineeringCatalog.resolve(e);
+            if (state.isPresent()) {
+                var stack = state.get().getBlock().asItem().getDefaultInstance();
+                g.item(stack, a + (size - 16) / 2, b + (size - 16) / 2);
+                if (inside(mx, my, a, b, size, size)) {
+                    g.setComponentTooltipForNextFrame(font, List.of(stack.getHoverName(),
+                            Component.literal(e.position().toShortString()), Component.literal(e.state().toString())), mx, my);
+                }
+            } else draw(g, Component.literal("?"), a + 4, b + 4, 0xFFFFFFFF, size - 4);
+        }
+        var cursor = cursor(mx, my);
+        if (cursor != null && editable() && (placing != null || transfer != null)) {
+            int a = cellX(u(cursor)), b = cellY(v(cursor));
+            panel(g, a, b, size - 1, size - 1, element(cursor) == null ? 0x885C9B50 : 0x88BA5340);
+            var block = placing == null ? null : BuiltInRegistries.BLOCK.getValue(placing);
+            if (block != null && element(cursor) == null) g.item(block.asItem().getDefaultInstance(), a + 1, b + 1);
+        }
+        g.disableScissor();
+        drawTools(g, mx, my);
+    }
+
+    private void drawTools(GuiGraphicsExtractor g, int mx, int my) {
+        int x = gridX(), y = gridY(), w = gridWidth(), h = gridHeight();
+        String[] actions = {"remove", "rotate", "move", "duplicate", "undo", "redo", "clear"};
+        int step = Math.max(12, w / actions.length);
+        for (int i = 0; i < actions.length; i++) {
+            int ax = x + i * step, ay = y + h + 2;
+            button(g, ax, ay, step - 2, label(actions[i] + ".short"), editable());
+            if (inside(mx, my, ax, ay, step - 2, 15)) {
+                g.setTooltipForNextFrame(label(actions[i]), mx, my);
+            }
+        }
+    }
+
+    private void drawMaterials(GuiGraphicsExtractor g) {
+        int x = leftPos + panelWidth - RIGHT + 6, y = topPos + 72;
+        draw(g, label("materials"), x, y, 0xFFEBD7AE, RIGHT - 12);
+        var p = project();
+        if (p == null) return;
+        int i = 0, shown = 0;
+        for (var entry : materials.entrySet()) {
+            if (i++ < materialsOffset) continue;
+            if (shown++ >= Math.max(1, (panelHeight - 121) / 22)) break;
+            y += 22;
+            var stack = entry.getKey().getDefaultInstance();
+            g.item(stack, x, y - 3);
+            draw(g, stack.getHoverName(), x + 18, y - 2, 0xFFFFFFFF, RIGHT - 31);
+            int need = entry.getValue(), have = inventory.countItem(entry.getKey());
+            draw(g, Component.literal(have + " / " + need), x + 18, y + 8, have >= need ? 0xFF91D69C : 0xFFF2B37F,
+                    RIGHT - 31);
+        }
+        Component result = unavailable > 0 ? Component.translatable(KEY + "missing", unavailable)
+                : shaftWarnings > 0 ? Component.translatable(KEY + "misaligned", shaftWarnings) : label("physical_unknown");
+        draw(g, result, x, topPos + panelHeight - 36, 0xFFE6B573, RIGHT - 12);
+    }
+
+    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        int mx = (int) event.x(), my = (int) event.y();
+        if (event.button() == 2 && inside(mx, my, gridX(), gridY(), gridWidth(), gridHeight())) {
+            dragX = dragY = 0;
+            return true;
+        }
+        sync();
+        if (event.button() == 0) {
+            if (name.isMouseOver(mx, my)) {
+                setFocused(name);
+                return name.mouseClicked(event, doubleClick);
+            }
+            if (adding && query.isMouseOver(mx, my)) {
+                setFocused(query);
+                return query.mouseClicked(event, doubleClick);
+            }
+            setFocused(null);
+        }
+        if (event.button() != 0) {
+            if (event.button() == 1 && inside(mx, my, gridX(), gridY(), gridWidth(), gridHeight())) {
+                placing = null;
+                transfer = null;
+                selected = null;
+                return true;
+            }
+            return false;
+        }
+        int x = mx - leftPos, y = my - topPos;
+        if (x < 0 || y < 0 || x >= panelWidth || y >= panelHeight) return false;
+        var p = project();
+        if (y >= 24 && y < 40 && x >= panelWidth - 196) {
+            int button = (x - panelWidth + 196) / 39;
+            String value = name.getValue();
+            if (button == 0) send(Action.NEW, NONE, BlockPos.ZERO, new BlockPos(16, 8, 16),
+                    value.isBlank() ? label("default_name").getString() : value);
+            if (p != null) {
+                if (button == 1 && editable()) send(Action.RENAME, p.id(), BlockPos.ZERO, BlockPos.ZERO, value);
+                if (button == 2) send(Action.COPY, p.id(), BlockPos.ZERO, BlockPos.ZERO, value);
+                if (button == 3 && editable()) confirm(Action.DELETE);
+                if (button == 4 && editable()) send(Action.EXPORT, p.id(), BlockPos.ZERO, BlockPos.ZERO, "");
+            }
+            return true;
+        }
+        if (y >= 48 && y < 64) {
+            if (x < LEFT) adding = !adding;
+            else {
+                int dx = x - LEFT;
+                int buttons = viewButtons();
+                if (dx < buttons - 2) {
+                    view = dx / 36;
+                    if (view != 3) size = Math.clamp(size, 18, 32);
+                    layer = panU = panV = 0;
+                } else if (p != null && dx < buttons + 35) {
+                    layer = Math.clamp(layer + (dx < buttons + 17 ? -1 : 1), 0, layers(p) - 1);
+                } else if (view == 3 && dx >= buttons + 57 && dx < buttons + 91) {
+                    if (selected == null) centerScene();
+                    else focus = selected.getCenter();
+                }
+            }
+            return true;
+        }
+        if (x < LEFT && y >= 69) {
+            if (adding) {
+                int row = (y - 97) / 19;
+                int col = (x - 5) / 19;
+                int slot = offset + row * 4 + col;
+                if (editable() && y >= 97 && x >= 5 && col < 4 && row * 4 + col < catalogCapacity()
+                        && slot >= 0 && slot < filtered.size()) {
+                    placing = filtered.get(slot).id();
+                    transfer = null;
+                }
+            } else if (seen != null) {
+                int idx = projectOffset + (y - 69) / 18;
+                if (idx < seen.projects().size()) send(Action.OPEN, seen.projects().get(idx).id(),
+                        BlockPos.ZERO, BlockPos.ZERO, "");
+            }
+            return true;
+        }
+        if (p == null) return false;
+        if (x >= panelWidth - RIGHT && y >= 88 && y < panelHeight - 36) {
+            int index = materialsOffset + (y - 88) / 22;
+            if (index < materials.size()) {
+                var item = java.util.List.copyOf(materials.keySet()).get(index);
+                return br.com.quantumindustries.client.codex.CodexJeiBridge.showRecipe(item.getDefaultInstance());
+            }
+        }
+        var cursor = cursor(mx, my);
+        if (cursor != null) {
+            if (placing != null && editable()) send(Action.PLACE, p.id(), BlockPos.ZERO, cursor, placing.toString());
+            else if (transfer != null && selected != null && editable()) {
+                send(transfer, p.id(), selected, cursor, "");
+                transfer = null;
+            } else selected = cursor;
+            return true;
+        }
+        int simStep = Math.max(12, gridWidth() / SIM_BUTTONS.length);
+        if (!menu.tierOne() && inside(mx, my, gridX(), gridY() + gridHeight() + 19, simStep * SIM_BUTTONS.length, 15)) {
+            simulationClick((mx - gridX()) / simStep, p);
+            return true;
+        }
+        int step = Math.max(12, gridWidth() / 7), toolbar = gridY() + gridHeight() + 2;
+        if (editable() && inside(mx, my, gridX(), toolbar, step * 7, 15)) {
+            int action = (mx - gridX()) / step;
+            if (action == 6) confirm(Action.CLEAR);
+            if (action == 4 || action == 5) send(action == 4 ? Action.UNDO : Action.REDO, p.id(),
+                    BlockPos.ZERO, BlockPos.ZERO, "");
+            if (selected != null && action < 4) {
+                placing = null;
+                if (action < 2) send(action == 0 ? Action.REMOVE : Action.ROTATE, p.id(), selected, selected, "");
+                else transfer = action == 2 ? Action.MOVE : Action.DUPLICATE;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    @Override protected boolean hasClickedOutside(double x, double y, int left, int top) {
+        return !inside((int) x, (int) y, leftPos, topPos, panelWidth, panelHeight);
+    }
+
+    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (event.button() != 2 || project() == null) return false;
+        if (view == 3) {
+            if (minecraft.player != null && minecraft.player.isShiftKeyDown()) {
+                focus = focus.subtract(unproject(dx / size, dy / size, 0));
+            } else {
+                yaw += (float)dx * .9f;
+                pitch = Math.clamp(pitch + (float)dy * .6f, 5, 85);
+            }
+            return true;
+        }
+        dragX -= dx;
+        dragY -= dy;
+        int horizontal = (int) (dragX / size);
+        int vertical = (int) (dragY / size);
+        panU = Math.clamp(panU + horizontal, 0, axisU(project()) - 1);
+        panV = Math.clamp(panV + vertical, 0, axisV(project()) - 1);
+        dragX -= horizontal * size;
+        dragY -= vertical * size;
+        return true;
+    }
+
+    @Override public boolean mouseScrolled(double x, double y, double dx, double dy) {
+        if (dy == 0 && dx == 0) return false;
+        int step = dy > 0 ? -1 : 1;
+        if (x < gridX()) {
+            if (adding) offset = Math.clamp(offset + step * 4, 0, Math.max(0, filtered.size() - catalogCapacity()));
+            else if (seen != null) projectOffset = Math.clamp(projectOffset + step, 0, Math.max(0, seen.projects().size() - 1));
+            return true;
+        }
+        if (x >= leftPos + panelWidth - RIGHT) {
+            materialsOffset = Math.clamp(materialsOffset + step, 0, Math.max(0, materials.size() - 1));
+            return true;
+        }
+        if (project() != null && inside((int)x, (int)y, gridX(), gridY(), gridWidth(), gridHeight())) {
+            if (view == 3) {
+                size = Math.clamp(size - step * 3, 8, 96);
+                return true;
+            }
+            if (minecraft.player != null && minecraft.player.isShiftKeyDown()) {
+                panV = Math.clamp(panV + step, 0, axisV(project()) - 1);
+            } else if (dx != 0) {
+                panU = Math.clamp(panU + (dx > 0 ? 1 : -1), 0, axisU(project()) - 1);
+            } else size = Math.clamp(size - step * 2, 18, 32);
+            return true;
+        }
+        return false;
+    }
+
+    private void confirm(Action action) {
+        if (confirm.equals(action.name())) {
+            send(action, project().id(), BlockPos.ZERO, BlockPos.ZERO, "");
+            confirm = "";
+        } else confirm = action.name();
+    }
+
+    private void send(Action action, UUID id, BlockPos from, BlockPos to, String value) {
+        if (waiting) return;
+        waiting = true;
+        waitingTicks = 0;
+        if (action != Action.DELETE && action != Action.CLEAR) confirm = "";
+        ClientPacketDistributor.sendToServer(new Request(menu.containerId, action, id,
+                project() == null ? 0 : project().modified(), from, to, value));
+    }
+
+    private IndustrialProject project() { return seen == null ? null : seen.document(); }
+    private boolean editable() { return project() != null && project().author().equals(inventory.player.getUUID()); }
+    private int viewButtons() { return menu.tierOne() ? 110 : 146; }
+
+    private void centerScene() {
+        if (scene.isEmpty()) {
+            focus = new net.minecraft.world.phys.Vec3(project().dimensions().getX() / 2.0, 0,
+                    project().dimensions().getZ() / 2.0);
+            size = Math.clamp(gridWidth() / Math.max(1, project().dimensions().getX()), 12, 32);
+        } else {
+            int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+            int maxX = -1, maxY = -1, maxZ = -1;
+            for (var cell : scene) {
+                var p = cell.position();
+                minX = Math.min(minX, p.getX()); minY = Math.min(minY, p.getY()); minZ = Math.min(minZ, p.getZ());
+                maxX = Math.max(maxX, p.getX()); maxY = Math.max(maxY, p.getY()); maxZ = Math.max(maxZ, p.getZ());
+            }
+            focus = new net.minecraft.world.phys.Vec3((minX + maxX + 1) / 2.0, (minY + maxY + 1) / 2.0,
+                    (minZ + maxZ + 1) / 2.0);
+            if (view == 3) {
+                int span = Math.max(maxX - minX + 1, maxZ - minZ + 1);
+                size = Math.clamp(Math.min(gridWidth() / Math.max(span + 3, 1),
+                        gridHeight() / Math.max(maxY - minY + span / 2 + 4, 1)), 8, 64);
+            }
+        }
+    }
+
+    private void drawScene(GuiGraphicsExtractor g, int mx, int my) {
+        int x = gridX(), y = gridY(), w = gridWidth(), h = gridHeight();
+        panel(g, x, y, w, h, 0xFF1C3741);
+        g.enableScissor(x, y, x + w, y + h);
+        var dims = project().dimensions();
+        for (int u = 0; u <= dims.getX(); u++) gridLine(g, u, 0, u, dims.getZ());
+        for (int v = 0; v <= dims.getZ(); v++) gridLine(g, 0, v, dims.getX(), v);
+        g.disableScissor();
+        var sim = menu.simulationReply();
+        var angles = sim == null || sim.telemetry() == null ? java.util.Map.<BlockPos, Float>of() : sim.telemetry().angles();
+        g.submitPictureInPictureRenderState(new EngineeringScene(scene, angles, focus, yaw, pitch,
+                x, y, w, h, size));
+        g.nextStratum();
+        var target = cursor(mx, my);
+        if (target != null && (placing != null || transfer != null)) {
+            var point = screenPoint(target.getCenter());
+            if (inside((int)point.x(), (int)point.y(), x + 5, y + 5, w - 10, h - 10))
+                panel(g, (int)point.x() - 4, (int)point.y() - 4, 8, 8,
+                        element(target) == null ? 0xA05AFF83 : 0xA0FF675A);
+        }
+        if (selected != null) {
+            var point = screenPoint(selected.getCenter());
+            if (inside((int)point.x(), (int)point.y(), x + 5, y + 5, w - 10, h - 10)) {
+                panel(g, (int)point.x() - 2, (int)point.y() - 2, 5, 5, 0xFFFFCE61);
+            }
+        }
+        draw(g, label("scene_controls"), x + 4, y + 4, 0xFFFFFFFF, w - 8);
+        if (sim != null && sim.telemetry() != null) {
+            var t = sim.telemetry();
+            var cargoStack = BuiltInRegistries.ITEM.getValue(t.result()).getDefaultInstance();
+            for (var cargo : t.cargo()) {
+                var pos = cargo.position();
+                var direction = cargo.facing();
+                double travel = cargo.fraction() - .5;
+                var point = screenPoint(new net.minecraft.world.phys.Vec3(pos.getX() + .5 + direction.getStepX() * travel,
+                        pos.getY() + .95, pos.getZ() + .5 + direction.getStepZ() * travel));
+                if (inside((int)point.x(), (int)point.y(), x + 8, y + 8, w - 16, h - 16))
+                    g.item(cargoStack, (int)point.x() - 8, (int)point.y() - 8);
+            }
+            draw(g, Component.translatable(KEY + "sim_metrics", t.tick(), t.stock(), t.produced(), t.stored(), t.injected(),
+                    t.load(), t.capacity()), x + 4, y + h - 22, 0xFFFFFFFF, w - 8);
+            draw(g, label("sim_status." + t.status()), x + 4, y + h - 11, 0xFFFFDE91, w - 8);
+            draw(g, Component.translatable(KEY + "sim_energy", t.generatedFe(), t.consumedFe(), t.storedFe(), t.lostFe()),
+                    x + 4, y + h - 33, 0xFFFFDE91, w - 8);
+        }
+    }
+
+    private void drawSimulation(GuiGraphicsExtractor g, int mx, int my) {
+        int x = gridX(), y = gridY() + gridHeight() + 19, step = Math.max(12, gridWidth() / SIM_BUTTONS.length);
+        for (int i = 0; i < SIM_BUTTONS.length; i++) {
+            String key = SIM_BUTTONS[i];
+            Component caption = i == 6 ? Component.literal(Integer.toString(stock)) : i == 7
+                    ? label(continuous ? "sim_continuous" : "sim_finite") : label("sim_" + key);
+            if (i == 1 && menu.simulationReply() != null && menu.simulationReply().running()) caption = label("sim_pause");
+            int a = x + i * step;
+            button(g, a, y, step - 2, caption, true);
+            if (inside(mx, my, a, y, step - 2, 15)) {
+                g.setTooltipForNextFrame(label("sim_tip." + key), mx, my);
+            }
+        }
+    }
+
+    private void simulationClick(int action, IndustrialProject p) {
+        switch (action) {
+            case 0 -> {
+                var item = placing == null ? net.minecraft.world.item.Items.OAK_LOG
+                        : BuiltInRegistries.BLOCK.getValue(placing).asItem();
+                send(Action.SIM_CONFIG, p.id(), BlockPos.ZERO, new BlockPos(stock, continuous ? 1 : 0, 1),
+                        BuiltInRegistries.ITEM.getKey(item).toString());
+                placing = null;
+                view = 3;
+            }
+            case 1 -> send(Action.SIM_TOGGLE, p.id(), BlockPos.ZERO, BlockPos.ZERO, "");
+            case 2 -> send(Action.SIM_STEP, p.id(), BlockPos.ZERO, BlockPos.ZERO, "");
+            case 3 -> send(Action.SIM_RESET, p.id(), BlockPos.ZERO, BlockPos.ZERO, "");
+            case 4 -> send(Action.SIM_FLOW, p.id(), BlockPos.ZERO, BlockPos.ZERO, "");
+            case 5 -> send(Action.SIM_END, p.id(), BlockPos.ZERO, BlockPos.ZERO, "");
+            case 6 -> stock = stock == 64 ? 1 : stock == 1 ? 8 : stock * 2;
+            case 7 -> continuous = !continuous;
+            default -> {}
+        }
+    }
+
+    private void gridLine(GuiGraphicsExtractor g, int x1, int z1, int x2, int z2) {
+        var start = screenPoint(new net.minecraft.world.phys.Vec3(x1, layer, z1));
+        var end = screenPoint(new net.minecraft.world.phys.Vec3(x2, layer, z2));
+        double dx = end.x() - start.x(), dy = end.y() - start.y();
+        g.pose().pushMatrix();
+        g.pose().translate((float)start.x(), (float)start.y()).rotate((float)Math.atan2(dy, dx));
+        g.fill(0, 0, (int)Math.hypot(dx, dy), 1, x1 == 0 && z1 == 0 ? 0xFF5E8D94 : 0xFF2A4D56);
+        g.pose().popMatrix();
+    }
+
+    private org.joml.Vector2d screenPoint(net.minecraft.world.phys.Vec3 point) {
+        var delta = point.subtract(focus);
+        var rot = new org.joml.Vector3d(delta.x(), delta.y(), delta.z());
+        rot.rotateY(Math.toRadians(yaw)).rotateX(Math.toRadians(180 + pitch));
+        return new org.joml.Vector2d(gridX() + gridWidth() / 2.0 + rot.x * size,
+                gridY() + gridHeight() / 2.0 + rot.y * size);
+    }
+
+    private net.minecraft.world.phys.Vec3 unproject(double x, double y, double z) {
+        var rotated = new org.joml.Vector3d(x, y, z).rotateX(Math.toRadians(-180 - pitch)).rotateY(Math.toRadians(-yaw));
+        return new net.minecraft.world.phys.Vec3(rotated.x, rotated.y, rotated.z);
+    }
+
+    private BlockPos sceneCursor(int x, int y) {
+        double u = (x - gridX() - gridWidth() / 2.0) / size;
+        double v = (y - gridY() - gridHeight() / 2.0) / size;
+        var from = focus.add(unproject(u, v, 64));
+        var to = focus.add(unproject(u, v, -64));
+        var box = new net.minecraft.world.phys.AABB(0, 0, 0, 1, 1, 1);
+        net.minecraft.world.phys.BlockHitResult best = null;
+        double nearest = Double.POSITIVE_INFINITY;
+        for (var cell : scene) {
+            var result = net.minecraft.world.phys.AABB.clip(List.of(box), from, to, cell.position());
+            if (result == null) continue;
+            double distance = from.distanceToSqr(result.getLocation());
+            if (distance < nearest) {
+                best = result;
+                nearest = distance;
+            }
+        }
+        boolean positioning = placing != null || transfer != null;
+        BlockPos target;
+        if (best != null) target = positioning ? best.getBlockPos().relative(best.getDirection()) : best.getBlockPos();
+        else {
+            if (!positioning || Math.abs(to.y() - from.y()) < 1e-6) return null;
+            double t = (layer - from.y()) / (to.y() - from.y());
+            target = BlockPos.containing(from.x() + t * (to.x() - from.x()), layer, from.z() + t * (to.z() - from.z()));
+        }
+        return project().contains(target) ? target : null;
+    }
+
+    private int gridX() { return leftPos + LEFT; }
+    private int gridY() { return topPos + 67; }
+    private int gridWidth() { return Math.max(12, panelWidth - LEFT - RIGHT); }
+    private int gridHeight() { return Math.max(12, panelHeight - (menu.tierOne() ? 107 : 125)); }
+    private int cellX(int u) { return gridX() + 1 + (u - panU) * size; }
+    private int cellY(int v) { return gridY() + 1 + (v - panV) * size; }
+    private int catalogCapacity() { return 4 * Math.max(1, (panelHeight - 117) / 19); }
+
+    private int u(BlockPos p) { return view == 2 ? p.getZ() : p.getX(); }
+    private int v(BlockPos p) { return view == 0 ? p.getZ() : axisV(project()) - p.getY() - 1; }
+    private int slice(BlockPos p) { return view == 0 ? p.getY() : view == 1 ? p.getZ() : p.getX(); }
+    private int axisU(IndustrialProject p) { return view == 2 ? p.dimensions().getZ() : p.dimensions().getX(); }
+    private int axisV(IndustrialProject p) { return view == 0 ? p.dimensions().getZ() : p.dimensions().getY(); }
+    private int layers(IndustrialProject p) { return view == 0 ? p.dimensions().getY() : view == 1 ? p.dimensions().getZ() : p.dimensions().getX(); }
+
+    private BlockPos cursor(int x, int y) {
+        if (project() == null || !inside(x, y, gridX() + 1, gridY() + 1, gridWidth() - 1, gridHeight() - 1)) return null;
+        if (view == 3) return sceneCursor(x, y);
+        int u = panU + (x - gridX() - 1) / size, v = panV + (y - gridY() - 1) / size;
+        if (u >= axisU(project()) || v >= axisV(project())) return null;
+        return switch (view) {
+            case 1 -> new BlockPos(u, axisV(project()) - v - 1, layer);
+            case 2 -> new BlockPos(layer, axisV(project()) - v - 1, u);
+            default -> new BlockPos(u, layer, v);
+        };
+    }
+
+    private IndustrialProject.Element element(BlockPos pos) {
+        return project().elements().stream().filter(e -> e.position().equals(pos)).findFirst().orElse(null);
+    }
+
+    private static Component label(String suffix) { return Component.translatable(KEY + suffix); }
+    private static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) { g.fill(x, y, x + w, y + h, color); }
+    private static boolean inside(int mx, int my, int x, int y, int w, int h) {
+        return mx >= x && my >= y && mx < x + w && my < y + h;
+    }
+    private void button(GuiGraphicsExtractor g, int x, int y, int w, Component caption, boolean active) {
+        panel(g, x, y, w, 15, active ? 0xFF6C5840 : 0xFF423A31);
+        draw(g, caption, x + 3, y + 4, active ? 0xFFFFFFFF : 0xFFB7AD9D, w - 5);
+    }
+    private void draw(GuiGraphicsExtractor g, Component text, int x, int y, int color, int max) {
+        g.text(font, font.plainSubstrByWidth(text.getString(), Math.max(0, max)), x, y, color, false);
+    }
+
+    private record CatalogEntry(Identifier id, ItemStack stack) {
+        String searchKey() { return (stack.getHoverName().getString() + " " + id).toLowerCase(Locale.ROOT); }
+    }
+}

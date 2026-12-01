@@ -25,8 +25,8 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 /** Single chamber: one input is committed exactly once after forty paid ticks. */
 public final class ElectricSawmillBlockEntity extends BlockEntity
     implements EnergyInspectable, MachineStatusInspectable {
-  public static final int CAPACITY = 1200, WORK_TICKS = 40, FE_PER_TICK = 3;
-  private final SimpleEnergyHandler battery = new SimpleEnergyHandler(CAPACITY, 64, FE_PER_TICK);
+  public static final int CAPACITY = 1200, WORK_TICKS = 40, FE_PER_TICK = 3, RECEIVE_RATE = 64, YIELD = 8;
+  private final SimpleEnergyHandler battery = new SimpleEnergyHandler(CAPACITY, RECEIVE_RATE, FE_PER_TICK);
   private final SimpleContainer inventory =
       new SimpleContainer(8) {
         @Override
@@ -190,7 +190,7 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
   public ItemStack result(int slot) {
     if (!(level instanceof ServerLevel s) || slot < 0) return ItemStack.EMPTY;
     var r = MechanicalProcesses.find(s, inventory.getItem(slot));
-    return r == null ? ItemStack.EMPTY : r.value().result().copyWithCount(8);
+    return r == null ? ItemStack.EMPTY : r.value().result().copyWithCount(YIELD);
   }
 
   private boolean room(ItemStack r) {

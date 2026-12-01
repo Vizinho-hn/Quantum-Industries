@@ -18,7 +18,28 @@ Compartilhar ID JOGADOR concede leitura a um jogador online. Ele pode copiar o p
 
 O servidor armazena projetos no Overworld com SavedData. Cada documento tem UUID, autor e formato versionado. A planta armazena IDs e propriedades de bloco em coordenadas locais. O documento é independente do tier e das máquinas no mundo. Blocos de mods removidos permanecem como IDs e são indicados na lista de materiais. Somente o autor escreve no original. Limites iniciais de 32 por eixo, 256 blocos, 16 leitores, 8 projetos por autor e 128 por mundo.
 
-Os menus científicos existentes continuam ativos. O catálogo gráfico, os editores, a configuração de portas e recursos, a planta física, a simulação e a projeção assistida ficam nas etapas seguintes.
+Os comandos continuam disponíveis para administrar e compartilhar projetos. As telas científicas têm o botão **Engenharia**.
+
+## Editores e planta física
+
+- Abra **Engenharia** no cabeçalho do Analisador Científico de qualquer tier. Use **Novo** ou selecione um projeto existente. Use **+ Adicionar** para pesquisar itens posicionáveis pelo nome localizado ou pelo ID. Clique na grade para colocar o bloco virtual.
+- Use as vistas superior, frontal e lateral e ajuste a camada com **−** e **+**. Use a roda para zoom e arraste com o botão central para deslocar a planta. Clicar com o botão direito cancela a ferramenta atual.
+- A barra inferior traz remoção, giro, movimento, duplicação e histórico de até 32 operações na sessão. Limpar e excluir pedem um segundo clique. A lista de materiais compara estoque e quantidades necessárias. Clique em um item para abrir a receita no JEI quando disponível.
+- No Tier 2, a vista **3D** usa os modelos reais e mantém o mesmo documento. Arraste com o botão central para orbitar, segure Shift para deslocar e use a roda para zoom. A seleção usa um raio por célula. Para colocar um bloco, clique em uma face ou na camada selecionada.
+- **Planta** exporta um item usando 1 papel no inventário em survival. Dê a planta a outro jogador e use-a em um Analisador para importar uma cópia privada. O item referencia o projeto original no mesmo mundo. Excluir o original invalida as plantas que ainda não foram importadas.
+
+## Simulação inicial do Tier 2
+
+Na barra inferior, selecione estoque por máquina e alimentação finita ou contínua. **Prep.** usa toras de carvalho, ou o bloco selecionado no catálogo se ele tiver receita de serraria. **Rodar**, **Tick**, **Zerar**, **Água** e **Fim** controlam a execução. Alterar a estrutura encerra a execução atual. O parâmetro Água alterna uma condição sintética direta, seca e inversa. Cada execução é limitada a 36.000 ticks.
+
+- **Mecânica.** Roda-d’água primitiva, eixo, esteira reta, dínamo manual em modo mecânico e serraria mecânica. O adaptador usa as faces e orientações reais, as fases calculadas pelo QKS e a receita vigente do datapack.
+- **Itens.** Esteiras retas acionadas retiram o produto de uma serraria mecânica e o transportam para outra esteira alinhada ou para um baú simples. A máquina mantém os itens quando a saída fica cheia, e os contadores registram estoque, produção, carga em trânsito e reposições artificiais.
+- **Eletricidade.** Dínamo mecânico, cabos de cobre e isolados, acumulador de chumbo e serraria elétrica. O limite de cada trecho, as perdas FE e o consumo da serraria vêm das regras do jogo. O simulador usa a primeira rota compatível por destino, com portas padrão.
+- **Diagnóstico.** A planta sinaliza eixos incompatíveis e blocos não resolvidos. A vista 3D exibe motivo de parada da serraria e totais da execução. Os recursos e contadores simulados existem somente na sessão da bancada.
+
+Exemplo mecânico: alinhe a roda voltada para leste e o eixo no eixo X, com uma serraria voltada para o norte na extremidade do eixo. Atrás da serraria, coloque uma esteira voltada para sul e um baú depois dela. Acione a esteira pelo eixo lateral com uma segunda roda voltada para leste. Prepare e rode no Tier 2.
+
+Ainda estão pendentes a projeção assistida, edição de ajustes de portas e cenários ambientais persistentes, simulação de engrenagens, rampas, tubos pneumáticos, fluidos, gases, calor e equipamentos elétricos além do circuito descrito. Geometrias que dependem de uma Block Entity têm suporte conforme os adaptadores disponíveis. Os blocos restantes continuam no catálogo de planejamento com a operação indeterminada.
 
 ## Integração planejada
 
@@ -37,4 +58,4 @@ Os menus científicos existentes continuam ativos. O catálogo gráfico, os edit
 
 ## Validação
 
-Execute **bash tools/verify-engineering.sh** com Java 25 para testar criação via comando, autorização, estados, catálogo, cópia, serialização e reabertura entre tiers após reiniciar o servidor. O roteiro usa jogadores simulados e um mundo isolado.
+Execute **bash tools/verify-engineering.sh** com Java 25 para testar autorização, orientação, catálogo, cópia, serialização, reabertura entre tiers, conservação de itens e energia e paradas por desconexão. O roteiro usa jogadores simulados e um mundo isolado.

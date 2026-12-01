@@ -29,6 +29,7 @@ public class QuantumIndustries {
         container.registerConfig(ModConfig.Type.SERVER, PersonalProductionConfig.SPEC, "quantumindustries-personal-server.toml");
         modEventBus.addListener(br.com.quantumindustries.item.personal.PersonalEquipmentAction::register);
         modEventBus.addListener(this::commonSetup);
+        modEventBus.addListener(br.com.quantumindustries.engineering.EngineeringProtocol::register);
         br.com.quantumindustries.world.prospecting.ReserveFeature.FEATURES.register(modEventBus);
         br.com.quantumindustries.world.prospecting.ReserveFeature.ATTACHMENTS.register(modEventBus);
         ModItems.register(modEventBus);

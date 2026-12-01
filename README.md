@@ -26,7 +26,7 @@ Veja [operação de máquinas, orçamento de cabos e análise instrumental Tier 
 
 ## Visão do projeto
 
-Os dois Analisadores Científicos acessam a base compartilhada de projetos pela [interface inicial de comandos](docs/ENGINEERING_B1.md).
+Use **Engenharia** nos Analisadores para editar plantas por camadas, exportar uma planta física ou testar os circuitos suportados na vista 3D do Tier 2. Veja o [guia da Bancada de Engenharia](docs/ENGINEERING_B1.md).
 
 O códice, o caderno de pesquisas, os nomes e descrições dos itens e os relatórios acompanham o idioma do Minecraft: português em `pt_br` e inglês em `en_us`. As traduções ficam em `assets/quantumindustries/lang/`. A troca de idioma é verificada com `bash tools/verify-localization.sh`, em servidor isolado.
 
