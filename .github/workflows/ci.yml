@@ -1,0 +1,49 @@
+name: Quantum Industries CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check contracts and resources
+        run: python3 -m unittest discover -s tests -v
+      - name: Compile and package mod
+        run: bash ./gradlew --no-daemon build
+      - name: Verify legacy research migration mapping
+        run: bash ./gradlew --no-daemon verifyLegacyResearch
+      - name: Upload testable mod jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: quantum-industries-neoforge-jar
+          path: build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload failure reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-failure-reports
+          path: |
+            build/reports/
+            build/test-results/
+            build/hs_err_pid*.log
+          if-no-files-found: warn
+          retention-days: 7

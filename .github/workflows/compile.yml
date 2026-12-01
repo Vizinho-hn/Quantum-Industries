@@ -1,47 +1,132 @@
-name: Quantum Industries Java compile
+name: Quantum Industries Integration
 on:
   push:
-    branches:
-      - main
-      - feature/v0.1.1-conductivity-research
+    branches: [main]
   pull_request:
-    branches:
-      - main
   workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   compile:
+    name: integration
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Check contracts and resources
-        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+        with:
+          fetch-depth: 0
+      - name: Determine integration scope
+        id: scope
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          needed=true
+          if [[ "$EVENT" == pull_request ]] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null && git cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null; then
+            changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+            needed=false
+            # Skip only documentation and known non-runtime launcher/metadata changes.
+            # Unknown paths fail closed: they trigger the integration suite.
+            while IFS= read -r path; do
+              case "$path" in
+                ''|*.md|docs/*|.gitignore|.gitattributes|LICENSE|Jogar.sh|Jogar.bat) ;;
+                *) needed=true; break ;;
+              esac
+            done <<< "$changed"
+          fi
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
+          if [[ "$needed" == false ]]; then
+            echo 'Documentation-only PR: dedicated-server checks not required.'
+          fi
       - name: Set up Java 25
+        if: steps.scope.outputs.needed == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
-      - name: Verify legacy research migration mapping
-        run: bash ./gradlew --no-daemon verifyLegacyResearch
+      - name: Set portable Gradle cache
+        if: steps.scope.outputs.needed == 'true'
+        run: echo "GRADLE_USER_HOME=$HOME/.gradle" >> "$GITHUB_ENV"
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.scope.outputs.needed == 'true'
       - name: Verify mechanical survival chain and save reload
+        if: steps.scope.outputs.needed == 'true'
         run: bash tools/verify-mechanical.sh
       - name: Verify hydraulic dynamo and save reload
+        if: steps.scope.outputs.needed == 'true'
         run: bash tools/verify-hydraulic-dynamo.sh
       - name: Verify configured tubes and cables
+        if: steps.scope.outputs.needed == 'true'
         run: bash tools/verify-connections.sh
       - name: Verify kinetic network and industrial conversion
+        if: steps.scope.outputs.needed == 'true'
         run: bash tools/verify-qks.sh
       - name: Verify survival equipment and portable storage
+        if: steps.scope.outputs.needed == 'true'
         run: bash tools/verify-personal-engineering.sh
       - name: Verify mineral generation, prospecting and save reload
+        if: steps.scope.outputs.needed == 'true'
         run: bash tools/verify-prospecting.sh
-      - name: Compile and package mod
-        run: bash ./gradlew --no-daemon build
-      - name: Upload testable mod jar
+      - name: Upload integration failure evidence
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: quantum-industries-neoforge-jar
-          path: build/libs/*.jar
-          if-no-files-found: error
-          retention-days: 14
+          name: integration-failure-evidence
+          path: |
+            build/reports/
+            build/**/result.txt
+            build/**/complete.txt
+            build/**/server.log
+            build/**/write.log
+            build/**/read.log
+          if-no-files-found: warn
+          retention-days: 7
+
+  extended:
+    name: extended-server
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: echo "GRADLE_USER_HOME=$HOME/.gradle" >> "$GITHUB_ENV"
+      - uses: gradle/actions/setup-gradle@v4
+      # These existing harnesses target runServer, not the graphical client.
+      # First execution on the new workflow is pending; local headless execution
+      # was unavailable in the documentation-editing environment.
+      - name: Verify assay, dedicated cables and localization
+        shell: bash
+        run: |
+          set -uo pipefail
+          status=0
+          for script in verify-assay.sh verify-cables.sh verify-localization.sh; do
+            echo "::group::$script"
+            timeout --signal=TERM --kill-after=15s 600s bash "tools/$script" || status=1
+            echo "::endgroup::"
+          done
+          exit "$status"
+      - name: Upload extended failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: extended-failure-evidence
+          path: |
+            build/reports/
+            build/**/result.txt
+            build/**/server.log
+          if-no-files-found: warn
+          retention-days: 7

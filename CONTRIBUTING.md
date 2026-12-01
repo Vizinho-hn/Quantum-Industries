@@ -14,6 +14,7 @@ Quantum Industries é desenvolvido em colaboração. O objetivo deste documento 
 - `feat/nome-curto`: novas funcionalidades.
 - `fix/nome-curto`: correções.
 - `docs/nome-curto`: documentação.
+- `chore/nome-curto`: manutenção de infraestrutura, CI e higiene, sem gameplay.
 - Abra Pull Request para integrar mudanças em `main`.
 - Prefira commits pequenos, com mensagens objetivas.
 - Não faça force-push em branches compartilhadas.
@@ -35,3 +36,9 @@ Quantum Industries é desenvolvido em colaboração. O objetivo deste documento 
 - Nunca envie tokens, senhas, chaves privadas ou arquivos locais sensíveis.
 - Não compartilhe credenciais GitHub entre colaboradores; cada pessoa usa sua própria conta.
 - Revise `git diff` antes de cada commit.
+
+## Integração contínua e proteção de main
+
+A main só recebe PR com CI verde. Exija os checks estáveis `build` (Quantum Industries CI) e `integration` (Quantum Industries Integration) após a primeira execução dos workflows. O primeiro é obrigatório em todo PR; o segundo executa as suítes dedicadas quando há alterações relevantes e em pushes da main. PRs exclusivamente documentais registram explicitamente o skip das etapas pesadas. Alterações na CI também exigem integração. A verificação semanal/manual estendida é adicional, não um substituto para os checks obrigatórios. Não desabilite testes para aprovar uma alteração; uma regressão exige diagnóstico e correção.
+
+O administrador deve habilitar as regras no GitHub: Settings → Branches → Add branch protection rule (ou Rules → Rulesets), selecionar `main`, exigir PR e status checks, selecionar os dois checks após eles aparecerem, exigir branch atualizada quando apropriado, impedir force-push e exclusão e evitar bypass indiscriminado. O arquivo YAML não ativa essas proteções. Veja [testes](docs/TESTING.md).

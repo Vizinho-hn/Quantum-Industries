@@ -66,3 +66,19 @@ Na primeira execução, o Gradle pode baixar dependências. No Linux, o script u
 `/mnt/dados/cache/quantum-gradle` quando esse volume existe e evita abrir outra
 instância do cliente do projeto. `./Jogar.sh --check` verifica os pré-requisitos
 sem abrir o Minecraft. Feche e reabra o jogo para carregar alterações no código.
+
+## GitHub Actions
+
+- [.github/workflows/ci.yml](../.github/workflows/ci.yml): push na main e todo pull request; checkout, Temurin 25, cache do Gradle, Python, build, migração de estudos, JAR de teste e relatórios de falha.
+- [.github/workflows/compile.yml](../.github/workflows/compile.yml): reutiliza a definição de integração existente (sem remover o arquivo). Executa as seis suítes anteriormente obrigatórias: mecânica, dínamo hidráulico, conexões, QKS, engenharia pessoal e prospecção. Em PR apenas documental, o check `integration` permanece presente e relata que o escopo não requer servidor. Em push na main, execução manual e agendamento, a suíte roda integralmente.
+- O job `extended-server` é adicional, semanal (segunda-feira às 06:00 UTC) e manual, com ensaio, cabos e localização. QKS e conexões já rodam no job integration nesses mesmos eventos, sem duplicar execuções.
+- Os três harnesses adicionais usam `runServer` e mundos isolados; a inspeção estática não substitui teste headless. O ambiente de edição não permitiu execução local (Java 21 e clonagem indisponível). O job adicional está habilitado como validação experimental não obrigatória; se falhar, registre e corrija a causa antes de torná-lo um check obrigatório. Não há evidência de incompatibilidade gráfica que justifique comentar os scripts.
+- Os previews de cliente continuam separados e não fazem parte das suítes headless. Não envie saves, tokens nem logs sensíveis como artefatos.
+
+### Evidência histórica recente
+
+- [PR #78, execução 241](https://github.com/Vizinho-hn/Quantum-Industries/actions/runs/46560623552): falha QKS, bloqueio residual da serraria elétrica.
+- [PR #79, execução 245](https://github.com/Vizinho-hn/Quantum-Industries/actions/runs/46574758381): sucesso.
+- [PR #80, execução 251](https://github.com/Vizinho-hn/Quantum-Industries/actions/runs/46579415498): sucesso.
+
+Esses resultados pertencem aos heads dos PRs anteriores, não à nova configuração de CI. A nova configuração exige sua própria execução.
