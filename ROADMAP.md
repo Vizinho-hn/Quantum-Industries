@@ -50,7 +50,7 @@ Consulte a [arquitetura dos sistemas físicos](docs/PHYSICS_SYSTEMS_ARCHITECTURE
 
 - [ ] Integrar a Fornalha Elétrica da Era II, liberada por Efeito Joule, com transferência de FE para a reserva térmica, consumo de calor por receita e verificação de persistência.
 
-- [x] Oficina mecânica da Era I: serraria manual, eixos funcionais e roda-d'água (nesta branch; integração por PR).
+- [x] Oficina mecânica da Era I: serraria manual, eixos funcionais e roda-d'água (integrada; ver catálogo e dívida de validação).
 - [x] Receitas JSON de processamento, sincronização nativa e prévias automáticas no caderno.
 - [x] Testes automatizados da cadeia em survival com suprimentos preparados, reinício real, carga compartilhada, inventários e chunks.
 - [ ] Moinho de Pedra, Prensa Mecânica de Fuso, Guincho de Mineração e Bomba Mecânica.
@@ -64,7 +64,7 @@ Consulte a [arquitetura dos sistemas físicos](docs/PHYSICS_SYSTEMS_ARCHITECTURE
 - [x] **QKS PR 2 — Stage D:** `small_cogwheel` (Z=8), `large_cogwheel` (Z=16), `iron_flywheel`, `mechanical_pulley` + `drive_belt`, `medium_water_wheel` (3×3) and `large_water_wheel` (5×5).
 - [x] **QKS PR 3 — Stage E (implementação):** telemetria cinética nos Óculos de Inspeção, capítulos opcionais de física no Códice e suíte dedicada `tools/verify-qks.sh` com reinício write/read.
 - [x] **Aceitação QKS PR 3:** `bash tools/verify-qks.sh` e suíte dedicada aprovados nas fases write/read, com persistência após reinício e isolamento de classes nas duas JVMs; preview cliente do HUD normal, diagnósticos com Shift e paginação do Códice verificado.
-- [x] Serraria Elétrica da Era II: entradas/saídas 2×2, 8 tábuas por tora, FE, tubos, interface, inspeção, pesquisa, Códice e JEI (branch em revisão; ver `docs/ELECTRIC_SAWMILL.md`).
+- [x] Serraria Elétrica da Era II: entradas/saídas 2×2, 8 tábuas por tora, FE, tubos, interface, inspeção, estudo opcional, Códice e JEI (integrada; ver `docs/ELECTRIC_SAWMILL.md` e validação pendente).
 - [ ] Continuar as transmissões avançadas e a evolução elétrica das demais máquinas da Era II.
 
 - [x] Implementar as 13 pesquisas originais da Era I e acrescentar Aproveitamento Hidráulico e Metalurgia de Ligas, preservando os IDs e a migração.
@@ -160,3 +160,23 @@ Uma fase não deve avançar apenas porque os blocos existem. Os sistemas centrai
 - [x] Refinar equipamentos pessoais com prévias, controles ao vestir, recarga pelo Tambor de Mola e proteção adicional na derrubada e retração.
 
 - [x] Refinar os modelos da Serra Portátil e do Capacete de Mineração e sincronizar seus estados visuais.
+
+## Auditoria de integração e planejamento
+
+Base verificada: `8b9eccf` (main, PR #80). As branches `feat/electric-sawmill-era2`, `feat/era1-manual-grain-mill`, `feat/era1-mechanical-foundation` e `feat/era1-mechanical-infrastructure` não têm commits à frente da base consultada. Os registros de serrarias, moedor, esteira, caixa de transmissão, interruptor, fornalha, guincho e tambor estão na main. Os textos antigos de revisão não indicam funcionalidades exclusivas de PR. Integração não equivale a aceite completo: [catálogo](docs/MACHINES.md), [validação](docs/VALIDATION.md). A Fase A remove exigências científicas de crafting/operação/automação, preservando estudos individuais e requisitos físicos.
+
+### Fase A.1 — Saúde do repositório
+
+- [ ] Consolidar documentação, CI e dívida de validação.
+- [ ] Ativar proteção da main após confirmar os nomes dos checks.
+
+### Fase B — Engenharia e ciência opcional (planejado)
+
+- [ ] Era I: Bancada de Engenharia, planta em papel, catálogo pesquisável e validação estática.
+- [ ] Era II: editor 3D com modelos reais do Minecraft e do mod, botão + Adicionar, pesquisa, simulação isolada de QKS/FE/itens, diagnósticos e plantas compartilháveis.
+- [ ] Mapa tecnológico, Bancada de Ensaios e relatórios científicos; Fase C: propriedades materiais integradas a máquinas.
+- [ ] Era III (futuro): terminal digital, sensores e QWS, monitoramento e gêmeos digitais.
+- [ ] Era IV (futuro): maquetes holográficas e comparação de cenários, construção semiautomatizada.
+- [ ] Era V (futuro): engenharia autônoma, projetos e otimização por IA, robôs usando recursos reais.
+
+Não iniciar gameplay das Eras III–V nesta fase.
