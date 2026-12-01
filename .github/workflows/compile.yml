@@ -36,6 +36,8 @@ jobs:
         run: bash tools/verify-personal-engineering.sh
       - name: Verify mineral generation, prospecting and save reload
         run: bash tools/verify-prospecting.sh
+      - name: Verify engineering projects and restart
+        run: bash tools/verify-engineering.sh
       - name: Compile and package mod
         run: bash ./gradlew --no-daemon build
       - name: Upload testable mod jar
