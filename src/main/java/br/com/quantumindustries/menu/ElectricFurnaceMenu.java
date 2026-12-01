@@ -17,7 +17,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 public final class ElectricFurnaceMenu extends AbstractContainerMenu {
-    private static final int DATA_COUNT = 12;
+    private static final int DATA_COUNT = 11;
 
     private final ContainerLevelAccess access;
     private final ContainerData data;
@@ -44,8 +44,7 @@ public final class ElectricFurnaceMenu extends AbstractContainerMenu {
                     case 7 -> displayInt(thermal.lastHeatingRateTu());
                     case 8 -> displayInt(thermal.lastCoolingRateTu());
                     case 9 -> furnace.stateCode();
-                    case 10 -> furnace.permitted() ? 1 : 0;
-                    case 11 -> furnace.isHeating() ? 1 : 0;
+                    case 10 -> furnace.isHeating() ? 1 : 0;
                     default -> throw new IndexOutOfBoundsException(index);
                 };
             }
@@ -94,8 +93,7 @@ public final class ElectricFurnaceMenu extends AbstractContainerMenu {
     public int heatingRateTu() { return data.get(7); }
     public int coolingRateTu() { return data.get(8); }
     public int stateCode() { return data.get(9); }
-    public boolean permitted() { return data.get(10) != 0; }
-    public boolean isHeating() { return data.get(11) != 0; }
+    public boolean isHeating() { return data.get(10) != 0; }
     public OperatingState operatingState() { return OperatingState.fromCode(stateCode()); }
 
     @Override

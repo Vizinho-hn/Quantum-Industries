@@ -7,7 +7,6 @@ import br.com.quantumindustries.assay.AssayProfile;
 import br.com.quantumindustries.block.entity.ResearchTableBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.menu.ResearchTableMenu;
-import br.com.quantumindustries.recipe.ResearchCraftingAccess;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
@@ -56,19 +55,18 @@ public final class ResearchEvidenceVerification {
                 new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_NUGGET), new ItemStack(Items.IRON_INGOT),
                 new ItemStack(Items.OAK_PLANKS), new ItemStack(Items.OAK_PLANKS), new ItemStack(Items.OAK_PLANKS),
                 new ItemStack(Items.OAK_LOG), ItemStack.EMPTY, new ItemStack(Items.OAK_LOG)));
-        ResearchCraftingAccess.withCrafter(player, () -> check(
-                !((net.minecraft.world.item.crafting.CraftingRecipe) recipe.value()).matches(grid, level),
-                "analyzer crafting blocked before observation"));
-        check(!player.getRecipeBook().contains(analyzerKey), "analyzer absent from initial recipe book");
+        check(((net.minecraft.world.item.crafting.CraftingRecipe) recipe.value()).matches(grid, level), "assay bench matches independently of research");
+        br.com.quantumindustries.recipe.ModRecipeBook.sync(player);
+        br.com.quantumindustries.recipe.ModRecipeBook.sync(other);
+        check(player.getRecipeBook().contains(analyzerKey), "assay bench available before any study");
         for (var cost : ResearchCatalog.STUDIES.get(observation).costs()) {
             player.getInventory().add(new ItemStack(cost.item(), cost.amount()));
         }
         check(menu.clickMenuButton(player, observation), "starter research uses accessible vanilla costs");
-        check(player.getRecipeBook().contains(analyzerKey), "observation awards analyzer recipe");
-        ResearchCraftingAccess.withCrafter(player, () -> check(
-                ((net.minecraft.world.item.crafting.CraftingRecipe) recipe.value()).matches(grid, level),
-                "analyzer crafting allowed after observation"));
-        check(!other.getRecipeBook().contains(analyzerKey), "other player does not gain analyzer recipe");
+        check(player.getRecipeBook().contains(analyzerKey), "study completion leaves recipe available");
+        check(((net.minecraft.world.item.crafting.CraftingRecipe) recipe.value()).matches(grid, level), "assay bench matches independently of research");
+        check(other.getRecipeBook().contains(analyzerKey) && !research.knows(other, "material_observation"),
+                "second player can see the recipe and retains independent research");
 
         player.getInventory().add(new ItemStack(Items.COPPER_INGOT));
         player.getInventory().add(new ItemStack(Items.STONE));

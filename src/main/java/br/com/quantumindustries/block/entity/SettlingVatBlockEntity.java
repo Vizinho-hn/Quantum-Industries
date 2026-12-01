@@ -34,11 +34,11 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 public final class SettlingVatBlockEntity extends BlockEntity implements FluidInspectable, MachineStatusInspectable {
     private String automationOperator = "";
     public boolean automationAuthorized() {
-        return ProcessingAuthorization.permitted(level, automationOperator, "fluid_hydrostatics");
+        return level instanceof ServerLevel;
     }
     public boolean bindAutomation(net.minecraft.world.entity.player.Player player) {
-        if (!ProcessingAuthorization.canBind(level, worldPosition, player, "fluid_hydrostatics")) return false;
-        if (!automationAuthorized()) {
+        if (!ProcessingAuthorization.canBind(level, worldPosition, player)) return false;
+        if (automationOperator.isEmpty()) {
             automationOperator = player.getUUID().toString();
             changed();
         }

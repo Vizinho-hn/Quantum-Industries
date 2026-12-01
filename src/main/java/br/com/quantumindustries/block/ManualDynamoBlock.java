@@ -65,7 +65,7 @@ public final class ManualDynamoBlock extends BaseEntityBlock {
             Player player, InteractionHand hand, BlockHitResult hit) {
         if (!stack.is(ModItems.HAND_CRANK.get())) return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (player instanceof ServerPlayer operator && level.getBlockEntity(pos) instanceof ManualDynamoBlockEntity dynamo) {
-            dynamo.configureMechanicalDrive(player);
+            if (!dynamo.configureMechanicalDrive(player)) return InteractionResult.SUCCESS;
             boolean paid = !operator.getAbilities().instabuild;
             if (dynamo.install(paid)) {
                 if (paid) stack.shrink(1);
@@ -79,17 +79,14 @@ public final class ManualDynamoBlock extends BaseEntityBlock {
             Player player, BlockHitResult hit) {
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer operator)
                 || !(server.getBlockEntity(pos) instanceof ManualDynamoBlockEntity dynamo)) return InteractionResult.SUCCESS;
-        dynamo.configureMechanicalDrive(player);
+        if (!dynamo.configureMechanicalDrive(player)) return InteractionResult.SUCCESS;
         if (player.isShiftKeyDown() && player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty()) {
             if (dynamo.installed()) {
                 if (dynamo.detach()) operator.getInventory().placeItemBackInInventory(new ItemStack(ModItems.HAND_CRANK.get()));
                 message(operator, "removed");
             }
         } else if (!dynamo.installed()) {
-            if (!WorldResearchData.get(server).knows(player, "manual_dynamo_design")) message(operator, "research");
-            else message(operator, dynamo.hasMechanicalDrive() ? "mechanical_ready" : "missing_crank");
-        } else if (!WorldResearchData.get(server).knows(player, "manual_dynamo_design")) {
-            message(operator, "research");
+            message(operator, dynamo.hasMechanicalDrive() ? "mechanical_ready" : "missing_crank");
         } else if (dynamo.energy() == ManualDynamoBlockEntity.CAPACITY) {
             message(operator, "full");
         } else if (dynamo.turn()) {

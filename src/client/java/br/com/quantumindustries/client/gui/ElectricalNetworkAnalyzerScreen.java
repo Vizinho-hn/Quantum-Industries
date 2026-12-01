@@ -1,5 +1,6 @@
 package br.com.quantumindustries.client.gui;
 
+import br.com.quantumindustries.client.inspection.ClientInspectionCache;
 import br.com.quantumindustries.menu.ElectricalNetworkAnalyzerMenu;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -74,6 +75,7 @@ public final class ElectricalNetworkAnalyzerScreen extends AbstractContainerScre
         text(g,tr("map_endpoint"),207,204,BLUE);
         text(g,tr("map_hot"),207,216,RED);
         text(g,tr("bottlenecks"),14,157,FG);
+        Component lossTooltip=null;
         for(int i=0;i<Math.clamp(menu.value(12),0,ElectricalNetworkAnalyzerMenu.TOP);i++){
             int peak=menu.top(i,3),limit=menu.top(i,4);
             int util=limit>0?Math.clamp(100*peak/limit,0,100):0;
@@ -81,7 +83,13 @@ public final class ElectricalNetworkAnalyzerScreen extends AbstractContainerScre
             text(g,Component.literal(menu.top(i,0)+","+menu.top(i,1)+","+menu.top(i,2)),14,y,MUTED);
             text(g,Component.literal(peak+"/"+limit+" FE/t"),86,y,cableColor(util));
             box(g,158,y+1,36,6,DARK);box(g,158,y+1,36*util/100,6,cableColor(util));
+            if(mx>=leftPos+14&&mx<leftPos+194&&my>=topPos+y&&my<topPos+y+10){
+                var loss=menu.cableLoss(i);
+                lossTooltip=loss==null?Component.translatable("gui.quantumindustries.cable.loss_pending")
+                        :ClientInspectionCache.cableLossText(loss);
+            }
         }
         super.extractContents(g,mx,my,pt);extractTooltip(g,mx,my);
+        if(lossTooltip!=null)g.setTooltipForNextFrame(lossTooltip,mx,my);
     }
 }

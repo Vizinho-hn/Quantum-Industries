@@ -23,6 +23,11 @@ public final class CableTelemetryWindow {
                 current.throughput() + amount);
     }
 
+    /** Inclusive end tick of the previous bucket, or -1 before the first completion. */
+    public static long completedEndTick(long tick) {
+        return tick - Math.floorMod(tick, TICKS) - 1;
+    }
+
     public Sample completed(long tick) {
         long wanted = Math.floorDiv(tick, TICKS) - 1;
         if (wanted == second) return current;

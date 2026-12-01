@@ -4,7 +4,6 @@ import br.com.quantumindustries.block.entity.ElectricAlloySmelterBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.core.ModMenuTypes;
 import br.com.quantumindustries.material.AlloyCatalog;
-import br.com.quantumindustries.research.WorldResearchData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.SimpleContainer;
@@ -27,10 +26,8 @@ public final class MachineProcessingMenu extends AbstractContainerMenu {
         var smelter = !player.level().isClientSide() && entity instanceof ElectricAlloySmelterBlockEntity machine ? machine : null;
         var jaw = !player.level().isClientSide() && entity instanceof br.com.quantumindustries.block.entity.JawCrusherBlockEntity machine ? machine : null;
         var items = jaw != null ? jaw.menuInventory() : smelter == null ? new SimpleContainer(crusher ? 2 : 3) : smelter.menuInventory();
-        data = smelter == null && jaw == null ? new SimpleContainerData(5) : new ContainerData() {
+        data = smelter == null && jaw == null ? new SimpleContainerData(4) : new ContainerData() {
             @Override public int get(int index) {
-                if (index == 4) return WorldResearchData.get((ServerLevel)player.level()).knows(player,
-                        crusher ? "mineral_beneficiation" : "electric_alloy_smelting") ? 1 : 0;
                 if (jaw != null) return switch (index) {
                     case 1 -> jaw.progress();
                     case 2 -> jaw.input().isEmpty() ? 0 : jaw.WORK_TICKS;
@@ -47,7 +44,7 @@ public final class MachineProcessingMenu extends AbstractContainerMenu {
                 };
             }
             @Override public void set(int index, int value) {}
-            @Override public int getCount() { return 5; }
+            @Override public int getCount() { return 4; }
         };
         for (int index = 0; index < inputCount(); index++) {
             final int inputSlot = index;
@@ -58,9 +55,8 @@ public final class MachineProcessingMenu extends AbstractContainerMenu {
                         ItemStack other = getSlot(1 - inputSlot).getItem();
                         if (!other.isEmpty() && (other.is(stack.getItem()) || !AlloyCatalog.canPair(other, stack, 2))) return false;
                     }
-                    return (crusher ? br.com.quantumindustries.material.CrushingCatalog.isValidInput(stack) : AlloyCatalog.isValidIngredient(stack, 2))
-                            && (!(player.level() instanceof ServerLevel server)
-                            || WorldResearchData.get(server).knows(player, crusher ? "mineral_beneficiation" : "electric_alloy_smelting"));
+                    return crusher ? br.com.quantumindustries.material.CrushingCatalog.isValidInput(stack)
+                            : AlloyCatalog.isValidIngredient(stack, 2);
                 }
             });
         }
@@ -76,7 +72,6 @@ public final class MachineProcessingMenu extends AbstractContainerMenu {
     public int progress() { return data.get(1); }
     public int duration() { return data.get(2); }
     public boolean working() { return data.get(3) != 0; }
-    public boolean permitted() { return data.get(4) != 0; }
     public boolean crusher() { return crusher; }
     public int inputCount() { return crusher ? 1 : 2; }
     public int capacity() { return 1200; }
@@ -88,8 +83,7 @@ public final class MachineProcessingMenu extends AbstractContainerMenu {
     @Override public boolean stillValid(Player player) { return stillValid(access, player, crusher ? ModBlocks.JAW_CRUSHER.get() : ModBlocks.ELECTRIC_ALLOY_SMELTER.get()); }
     @Override public boolean clickMenuButton(Player player, int button) {
         if (!crusher || button != 0 || !player.isAlive() || player.containerMenu != this || !stillValid(player)
-                || !(player.level() instanceof ServerLevel server)
-                || !WorldResearchData.get(server).knows(player, "mineral_beneficiation")
+                || !(player.level() instanceof ServerLevel)
                 || player.getInventory().countItem(br.com.quantumindustries.ModItems.HAND_CRANK.get()) == 0) return false;
         return access.evaluate((level, pos) -> level.getBlockEntity(pos) instanceof br.com.quantumindustries.block.entity.JawCrusherBlockEntity jaw && jaw.manualStroke(), false);
     }

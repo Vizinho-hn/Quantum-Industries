@@ -71,8 +71,60 @@ public final class ElectricalSystemCheck {
 
         verifyFeAdapter();
         verifyConversionContract();
+        verifyLocalizedBottleneckDiagnostic();
+        verifyCompletedCableLoss();
+        verifyTemperatureResistancePilot();
         for (int nodes : new int[]{8, 32, 128}) benchmark(nodes);
         System.out.println("PASS ElectricalSystemCheck");
+    }
+
+    private static void verifyCompletedCableLoss() {
+        var window = new CableTelemetryWindow();
+        var pos = new net.minecraft.core.BlockPos(2, 64, -3);
+        window.record(19, 12, 12, 12, 9, 3);
+        window.record(20, 16, 16, 16, 11, 5);
+        check(CableLossReading.completed(pos, 19, window.completed(19)) == null,
+                "no completed window before tick twenty");
+        var reading = CableLossReading.completed(pos, 20, window.completed(20));
+        check(reading.equals(new CableLossReading(pos, 19, 3))
+                        && reading.equals(CableLossReading.completed(pos, 39, window.completed(39))),
+                "both viewers see the same completed sample until the window changes");
+        check(CableLossReading.completed(pos, 40, window.completed(40)).lossFe() == 5
+                        && CableLossReading.completed(pos, 60, window.completed(60)).lossFe() == 0,
+                "the next window publishes its loss and an idle window clears it");
+        var dimension = net.minecraft.resources.Identifier.withDefaultNamespace("overworld");
+        var payload = new br.com.quantumindustries.inspection.CableLossPayload(dimension, 7, List.of(reading));
+        var codec = br.com.quantumindustries.inspection.CableLossPayload.STREAM_CODEC;
+        var buf = new net.minecraft.network.RegistryFriendlyByteBuf(
+                io.netty.buffer.Unpooled.buffer(), net.minecraft.core.RegistryAccess.EMPTY);
+        try {
+            codec.encode(buf, payload);
+            check(payload.equals(codec.decode(buf)) && !buf.isReadable(), "completed cable loss payload round trip");
+        } finally {
+            buf.release();
+        }
+    }
+
+    private static void verifyLocalizedBottleneckDiagnostic() {
+        var sources = List.of(new Source(0, 120_000, 1_000, 10_000, 100),
+                new Source(1, 120_000, 1_000, 10_000, 100));
+        var loads = List.of(new Load(3, 120_000, 0), new Load(4, 120_000, 0));
+        var healthyEdges = List.of(edge(0, 2, 1_000), edge(1, 2, 1_000),
+                edge(2, 3, 1_000), edge(2, 4, 1_000));
+        var limitedEdges = new ArrayList<>(healthyEdges);
+        limitedEdges.set(2, new Edge(2, 3, 1_000, 10_000, 8, PortMode.AUTO, PortMode.AUTO));
+        var baseline = solve(5, sources, loads, healthyEdges);
+        var limited = solve(5, sources, loads, limitedEdges);
+        var reversed = solve(5, sources.reversed(), loads, limitedEdges);
+        check(limited.status() == NetworkStatus.CURRENT_LIMITED
+                && limited.edges().get(2).powerFePerTick() <= 8.000001, "branch capacity applies");
+        near(limited.edges().get(0).currentMa() + limited.edges().get(1).currentMa(),
+                limited.edges().get(2).currentMa() + limited.edges().get(3).currentMa(), "limited junction KCL");
+        near(limited.extractedFePerTick(), limited.deliveredFePerTick() + limited.lossFePerTick(), "limited energy balance");
+        near(reversed.loads().getLast().powerFePerTick(), limited.loads().getLast().powerFePerTick(),
+                "reversing source order preserves healthy branch power");
+        System.out.printf(java.util.Locale.ROOT, "QES diagnostic: healthy branch %.3f -> %.3f FE/t under adjacent branch limit%n",
+                baseline.loads().getLast().powerFePerTick(), limited.loads().getLast().powerFePerTick());
     }
 
     private static void verifyFeAdapter() {
@@ -87,6 +139,16 @@ public final class ElectricalSystemCheck {
         check(resistive.loss() > 0 && resistive.extracted() <= 64, "high resistance FE Joule debit");
         check(resistive.lossThrough(10_000) <= resistive.lossThrough(20_000)
                 && resistive.lossThrough(20_000) == resistive.loss(), "line losses allocated exactly once");
+        int sourceLoss = resistive.lossThrough(0);
+        int firstCableLoss = resistive.lossThrough(10_000) - sourceLoss;
+        int secondCableLoss = resistive.lossThrough(20_000) - resistive.lossThrough(10_000);
+        check(firstCableLoss > 0 && secondCableLoss > 0
+                        && resistive.extracted() - resistive.delivered()
+                        == sourceLoss + firstCableLoss + secondCableLoss,
+                "internal resistance and cable losses partition the confirmed debit");
+        var smallTransfer = ElectricalSolver.quoteFeTransfer(64, 64, 20_000).accepted(5);
+        check(smallTransfer.loss() == 0 && resistive.loss() > 10 * smallTransfer.loss(),
+                "small transfers round sub-FE losses down on the same line");
         for (int budget = 0; budget <= 64; budget++) {
             var longRoute = ElectricalSolver.quoteFeTransfer(budget, 64, 448_000);
             for (int amount = 0; amount <= longRoute.offered(); amount++) {
@@ -116,6 +178,67 @@ public final class ElectricalSystemCheck {
         check(!PhysicsEnergyContract.isClosedLoopNonAmplifying(24, 18, 18, 25), "amplifying loop rejected");
         expectInvalid(() -> new ConversionReceipt(EnergyDomain.ELECTRICAL_QES, EnergyDomain.THERMAL_QTS,
                 Integer.MAX_VALUE, Integer.MAX_VALUE, 1, 1));
+    }
+
+    private static void verifyTemperatureResistancePilot() {
+        near(br.com.quantumindustries.energy.qes.ElectricalMaterial.resistanceMultiplier(
+                br.com.quantumindustries.energy.qes.ElectricalMaterial.COPPER, 20.0).orElseThrow(), 1.0,
+                "reference 20C multiplier");
+        check(br.com.quantumindustries.energy.qes.ElectricalMaterial.resistanceMOhmAtTemperature(
+                br.com.quantumindustries.energy.qes.ElectricalMaterial.COPPER, 3_500, 20.0).orElseThrow() == 3_500,
+                "reference 20C preserves nominal busbar resistance");
+        var nominalQuote = ElectricalSolver.quoteFeTransfer(32, 32, 100);
+        var nominalTransfer = nominalQuote.accepted(nominalQuote.offered());
+
+        int coldCopper = br.com.quantumindustries.energy.qes.ElectricalMaterial.resistanceMOhmAtTemperature(
+                br.com.quantumindustries.energy.qes.ElectricalMaterial.COPPER, 1_000, -60.0).orElseThrow();
+        int clampedCold = br.com.quantumindustries.energy.qes.ElectricalMaterial.resistanceMOhmAtTemperature(
+                br.com.quantumindustries.energy.qes.ElectricalMaterial.COPPER, 1_000, -200.0).orElseThrow();
+        int hotCopper = br.com.quantumindustries.energy.qes.ElectricalMaterial.resistanceMOhmAtTemperature(
+                br.com.quantumindustries.energy.qes.ElectricalMaterial.COPPER, 1_000, 800.0).orElseThrow();
+        int clampedHot = br.com.quantumindustries.energy.qes.ElectricalMaterial.resistanceMOhmAtTemperature(
+                br.com.quantumindustries.energy.qes.ElectricalMaterial.COPPER, 1_000, 1_500.0).orElseThrow();
+        check(coldCopper < 1_000 && coldCopper == clampedCold && hotCopper > 1_000 && hotCopper == clampedHot,
+                "copper resistance monotonic and clamped to operating bounds");
+
+        int hotConstantan = br.com.quantumindustries.energy.qes.ElectricalMaterial.resistanceMOhmAtTemperature(
+                br.com.quantumindustries.energy.qes.ElectricalMaterial.CONSTANTAN, 1_000, 650.0).orElseThrow();
+        check(hotConstantan - 1_000 <= 10, "constantan TCR stays nearly flat");
+
+        for (var insulator : new br.com.quantumindustries.energy.qes.ElectricalMaterial[]{
+                br.com.quantumindustries.energy.qes.ElectricalMaterial.PORCELAIN,
+                br.com.quantumindustries.energy.qes.ElectricalMaterial.EBONITE,
+                br.com.quantumindustries.energy.qes.ElectricalMaterial.LEATHER}) {
+            check(br.com.quantumindustries.energy.qes.ElectricalMaterial.resistanceMultiplier(insulator, 20.0).isEmpty()
+                    && br.com.quantumindustries.energy.qes.ElectricalMaterial.resistanceMOhmAtTemperature(insulator, 100, 100.0).isEmpty(),
+                    "insulators return empty temperature resistance");
+        }
+        check(br.com.quantumindustries.energy.qes.ElectricalMaterial.resistanceMultiplier(null, 20.0).isEmpty()
+                && br.com.quantumindustries.energy.qes.ElectricalMaterial.resistanceMultiplier(
+                        br.com.quantumindustries.energy.qes.ElectricalMaterial.COPPER, Double.NaN).isEmpty()
+                && br.com.quantumindustries.energy.qes.ElectricalMaterial.resistanceMOhmAtTemperature(
+                        br.com.quantumindustries.energy.qes.ElectricalMaterial.COPPER, 0, 20.0).isEmpty(),
+                "missing material, non-finite temperature, and non-positive nominal resistance return empty");
+
+        // Cooling returns identically to nominal 20C resistance and transfer yield.
+        int cooledCopper = br.com.quantumindustries.energy.qes.ElectricalMaterial.resistanceMOhmAtTemperature(
+                br.com.quantumindustries.energy.qes.ElectricalMaterial.COPPER, 100, 20.0).orElseThrow();
+        var cooledQuote = ElectricalSolver.quoteFeTransfer(32, 32, cooledCopper);
+        check(cooledCopper == 100 && cooledQuote.accepted(cooledQuote.offered()).equals(nominalTransfer),
+                "cooling restores nominal resistance and prior transfer result");
+
+        // Thermoelectric pilot gate check: at mean junction temp 175C, copper lead shifts 100 -> 161 mOhm (0 FE loss delta)
+        // and Cu/Constantan couple shifts <= 3%, confirming no gameplay-visible cooling/sizing effect to activate.
+        int heatedLead = br.com.quantumindustries.energy.qes.ElectricalMaterial.resistanceMOhmAtTemperature(
+                br.com.quantumindustries.energy.qes.ElectricalMaterial.COPPER, 100, 175.0).orElseThrow();
+        var heatedQuote = ElectricalSolver.quoteFeTransfer(32, 32, heatedLead);
+        check(heatedLead == 161 && heatedQuote.accepted(heatedQuote.offered()).loss() == nominalTransfer.loss(),
+                "thermoelectric pilot lead change causes zero integer FE delta at 32 FE/t");
+        double copperShare = 0.0172 / (0.0172 + 0.490);
+        int coupleHot = br.com.quantumindustries.energy.qes.ElectricalMaterial.coupleResistanceMOhm(1000, copperShare, 175.0);
+        check(coupleHot >= 1000 && coupleHot <= 1030
+                && br.com.quantumindustries.energy.qes.ElectricalMaterial.coupleResistanceMOhm(1000, copperShare, 20.0) == 1000,
+                "thermocouple series pilot drift stays within 3% and returns to nominal at 20C");
     }
 
     private static ElectricalNetworkState solve(int nodes, List<Source> sources, List<Load> loads, List<Edge> edges) {

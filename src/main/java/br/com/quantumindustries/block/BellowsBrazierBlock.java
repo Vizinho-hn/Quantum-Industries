@@ -3,7 +3,6 @@ package br.com.quantumindustries.block;
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.block.entity.BellowsBrazierBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
-import br.com.quantumindustries.research.WorldResearchData;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -76,10 +75,6 @@ public final class BellowsBrazierBlock extends BaseEntityBlock {
             Player player, InteractionHand hand, BlockHitResult hit) {
         if (stack.isEmpty()) return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer op)) return InteractionResult.SUCCESS;
-        if (!WorldResearchData.get(server).knows(op, "thermal_annealing")) {
-            op.sendOverlayMessage(Component.translatable("message.quantumindustries.brazier.research"));
-            return InteractionResult.SUCCESS;
-        }
         if (!(server.getBlockEntity(pos) instanceof BellowsBrazierBlockEntity be)) return InteractionResult.SUCCESS;
 
         if (!be.bindAutomation(player)) return InteractionResult.SUCCESS;

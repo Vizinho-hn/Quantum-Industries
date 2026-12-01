@@ -4,7 +4,6 @@ import br.com.quantumindustries.block.entity.*;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.logistics.ItemRouting;
 import br.com.quantumindustries.recipe.MechanicalProcesses;
-import br.com.quantumindustries.research.WorldResearchData;
 import com.mojang.authlib.GameProfile;
 import java.nio.file.*;
 import java.util.*;
@@ -144,7 +143,6 @@ public final class ElectricSawmillVerification {
         remote = (ElectricSawmillBlockEntity) l.getBlockEntity(FAR);
         var op = new FakePlayer(l, new GameProfile(UUID.randomUUID(), "SawChunkQA"));
         op.setPos(2048, 110, 2049);
-        WorldResearchData.get(l).unlockAll(op);
         check(remote.bind(op), "chunk fixture binds");
         remote.inventory().setItem(0, new ItemStack(Items.OAK_LOG, 2));
         charge(remote, 20);
@@ -174,26 +172,10 @@ public final class ElectricSawmillVerification {
       var s = (ElectricSawmillBlockEntity) l.getBlockEntity(p);
       var user = new FakePlayer(l, new GameProfile(UUID.randomUUID(), "ElectricSawQA"));
       user.setPos(8, 110, 9);
-      var craft =
-          (br.com.quantumindustries.recipe.FoundationRecipe)
-              l.getServer().getRecipeManager().getRecipes().stream()
-                  .filter(
-                      h ->
-                          h.id()
-                              .identifier()
-                              .toString()
-                              .equals("quantumindustries:electric_sawmill"))
-                  .findFirst()
-                  .orElseThrow()
-                  .value();
       check(s.receiveEnergy(32) == 32, "first receive within tick");
       check(s.receiveEnergy(32) == 32, "second receive within tick");
       check(s.receiveEnergy(1) == 0, "combined receive bounded to 64 FE per tick");
-      check(!s.bind(user), "research required");
-      check(!craft.unlocked(user), "craft locked before research");
-      WorldResearchData.get(l).unlockAll(user);
-      check(s.bind(user), "authorized binding");
-      check(craft.unlocked(user), "craft unlocked after research");
+      check(s.canInsert(new ItemStack(Items.OAK_LOG)), "automation accepts wood without research or interaction");
       var preview =
           br.com.quantumindustries.recipe.FoundationRecipe.previews(
                   br.com.quantumindustries.research.ResearchCatalog.indexOf(
@@ -242,7 +224,6 @@ public final class ElectricSawmillVerification {
       }
       var other = new FakePlayer(l, new GameProfile(UUID.randomUUID(), "SecondSawQA"));
       other.setPos(8, 110, 9);
-      WorldResearchData.get(l).unlockAll(other);
       var firstMenu =
           new br.com.quantumindustries.menu.ElectricSawmillMenu(1, user.getInventory(), p);
       var secondMenu =

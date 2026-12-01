@@ -30,11 +30,11 @@ public final class BellowsAlloyKilnBlockEntity extends BlockEntity implements Ma
     private int fuel, heat, progress;
     private String automationOperator = "";
     public boolean automationAuthorized() {
-        return ProcessingAuthorization.permitted(level, automationOperator, "alloy_metallurgy");
+        return level instanceof ServerLevel;
     }
     public boolean bindAutomation(net.minecraft.world.entity.player.Player player) {
-        if (!ProcessingAuthorization.canBind(level, worldPosition, player, "alloy_metallurgy")) return false;
-        if (!automationAuthorized()) {
+        if (!ProcessingAuthorization.canBind(level, worldPosition, player)) return false;
+        if (automationOperator.isEmpty()) {
             automationOperator = player.getUUID().toString();
             changed();
         }

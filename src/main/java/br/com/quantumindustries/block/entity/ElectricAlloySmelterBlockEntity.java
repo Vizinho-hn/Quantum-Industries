@@ -46,11 +46,11 @@ public final class ElectricAlloySmelterBlockEntity extends BlockEntity implement
     private int progress;
     private String automationOperator = "";
     public boolean automationAuthorized() {
-        return ProcessingAuthorization.permitted(level, automationOperator, "electric_alloy_smelting");
+        return level instanceof ServerLevel;
     }
     public boolean bindAutomation(net.minecraft.world.entity.player.Player player) {
-        if (!ProcessingAuthorization.canBind(level, worldPosition, player, "electric_alloy_smelting")) return false;
-        if (!automationAuthorized()) {
+        if (!ProcessingAuthorization.canBind(level, worldPosition, player)) return false;
+        if (automationOperator.isEmpty()) {
             automationOperator = player.getUUID().toString();
             changed();
         }

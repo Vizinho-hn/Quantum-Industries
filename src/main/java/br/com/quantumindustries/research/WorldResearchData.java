@@ -1,7 +1,6 @@
 package br.com.quantumindustries.research;
 
 import br.com.quantumindustries.QuantumIndustries;
-import br.com.quantumindustries.recipe.ModRecipeBook;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.resources.Identifier;
@@ -142,7 +141,6 @@ public final class WorldResearchData extends SavedData {
             return false;
         }
         setDirty();
-        ModRecipeBook.sync(player);
         return true;
     }
 
@@ -151,13 +149,11 @@ public final class WorldResearchData extends SavedData {
         ResearchCatalog.STUDIES.forEach(study -> known.learn(ResearchCatalog.identifier(study.key())));
         completed.put(player.getUUID().toString(), known);
         setDirty();
-        ModRecipeBook.sync(player);
     }
 
     public void clearAll(Player player) {
         completed.put(player.getUUID().toString(), new ResearchProgress());
         setDirty();
-        ModRecipeBook.sync(player);
     }
 
     public boolean canLearn(Player player, Identifier id) {

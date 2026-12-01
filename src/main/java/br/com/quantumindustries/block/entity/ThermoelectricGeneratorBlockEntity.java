@@ -4,7 +4,6 @@ import br.com.quantumindustries.thermal.ThermalInspectable;
 import br.com.quantumindustries.thermal.ThermalSnapshot;
 import br.com.quantumindustries.thermal.ThermalSnapshot.ThermalFlowEdge;
 import java.util.List;
-import br.com.quantumindustries.block.IndustrialConversionBlock.Kind;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.energy.ConversionPower;
 import br.com.quantumindustries.energy.TransferBudget;
@@ -48,7 +47,7 @@ public final class ThermoelectricGeneratorBlockEntity extends BlockEntity implem
         @Override public void setChanged(){super.setChanged();if(!loadingModules)ThermoelectricGeneratorBlockEntity.this.setChanged();}
     };
     public SimpleContainer modules(){return modules;}
-    public boolean canConfigure(Player player){return ConversionAuthorization.canBind(level,worldPosition,player,Kind.THERMOELECTRIC);}
+    public boolean canConfigure(Player player){return ProcessingAuthorization.canBind(level, worldPosition, player);}
     public int ambientTemperature(){return ambient;}
     public int hotTemperature(){return hot;}
     public int coldTemperature(){return cold;}
@@ -76,9 +75,9 @@ public final class ThermoelectricGeneratorBlockEntity extends BlockEntity implem
 
     public ThermoelectricGeneratorBlockEntity(BlockPos pos,BlockState state){super(ModBlocks.THERMOELECTRIC_GENERATOR_ENTITY.get(),pos,state);java.util.Arrays.fill(faceCoolants,Coolant.NONE);}
     public boolean bind(Player player){
-        if(!ConversionAuthorization.canBind(level,worldPosition,player,Kind.THERMOELECTRIC))return false;
+        if(!ProcessingAuthorization.canBind(level, worldPosition, player))return false;
         if(operator.isEmpty()){operator=player.getUUID().toString();setChanged();}
-        return ConversionAuthorization.permitted(level,operator,Kind.THERMOELECTRIC);
+        return true;
     }
     @Override
     public ThermalSnapshot thermalSnapshot() {
@@ -176,9 +175,7 @@ public final class ThermoelectricGeneratorBlockEntity extends BlockEntity implem
         hot=bestHot;
         cold=coolant.temperature(coolantHeat);
         int potential=ThermoelectricModel.powerNumerator(hot,cold,coolant);
-        boolean authorized=ConversionAuthorization.permitted(level,operator,Kind.THERMOELECTRIC);
-        if(!authorized)condition=Condition.LOCKED;
-        else if(hot<=ThermoelectricModel.AMBIENT)condition=Condition.NO_HEAT;
+        if(hot<=ThermoelectricModel.AMBIENT)condition=Condition.NO_HEAT;
         else if(coolant==Coolant.NONE)condition=Condition.NO_COOLANT;
         else if(hot>ThermoelectricModel.MAX_HOT)condition=Condition.OVERHEAT;
         else if(potential==0)condition=Condition.NO_GRADIENT;
@@ -199,9 +196,9 @@ public final class ThermoelectricGeneratorBlockEntity extends BlockEntity implem
         }else powerRemainder=0;
 
         int sampledCold=cold;
-        heatInput=authorized&&bestScore>=0?ThermoelectricModel.heatFlow(hot,cold,coolant):0;
+        heatInput=bestScore>=0?ThermoelectricModel.heatFlow(hot,cold,coolant):0;
         int conductance=0;
-        if(authorized&&coolant.finite()){
+        if(coolant.finite()){
             for(int i=0;i<4;i++){
                 ItemStack module=modules.getItem(i);
                 conductance+=ThermalModules.conductance(module);
@@ -216,7 +213,7 @@ public final class ThermoelectricGeneratorBlockEntity extends BlockEntity implem
         }
         // Heat passes through an idle/full module too. World heat sources are
         // idealized hot reservoirs; still water and ice have finite heat capacity.
-        if(authorized&&bestScore>=0&&coolant.finite()){
+        if(bestScore>=0&&coolant.finite()){
             int absorbed=heatInput-generation-heatExchange;
             coolantHeat=Math.clamp(coolantHeat+absorbed,coolant.minHeat(),coolant.maxHeat());
             if(coolant.frozen(coolantHeat)){

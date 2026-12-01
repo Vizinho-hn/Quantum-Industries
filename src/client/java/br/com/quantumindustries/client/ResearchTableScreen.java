@@ -89,21 +89,19 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
     }
 
     private List<FoundationRecipe.Preview> crafts(int id) {
-        return recipePreviews.get(id).stream().filter(preview -> preview.requiredResearch().stream()
-                .allMatch(key -> complete(ResearchCatalog.indexOf(key)))).toList();
+        return recipePreviews.get(id);
     }
 
     private List<MechanicalProcessingRecipe> processes(int id) {
-        if (!complete(id)) return List.of();
         String key = ResearchCatalog.STUDIES.get(id).key();
         return MechanicalRecipeCache.all().stream().filter(recipe -> recipe.research().equals(key)).toList();
     }
 
     private int guideSize() { return crafts(selected).size() + processes(selected).size(); }
 
-    private List<Integer> unlockedRecipes() {
+    private List<Integer> availableRecipes() {
         return IntStream.range(0, ENTRIES.length)
-                .filter(id -> complete(id) && (isFormingProcess(id) || !crafts(id).isEmpty() || !processes(id).isEmpty()))
+                .filter(id -> isFormingProcess(id) || !crafts(id).isEmpty() || !processes(id).isEmpty())
                 .boxed().toList();
     }
 
@@ -152,7 +150,7 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
         int x = (int) Math.floor((mouseX - originX()) / scale());
         int y = (int) Math.floor((mouseY - originY()) / scale());
         int hover = tab == 0 && !canvasDragged ? tree.hit(x, y) : -1;
-        List<Integer> recipes = tab == 2 ? unlockedRecipes() : List.of();
+        List<Integer> recipes = tab == 2 ? availableRecipes() : List.of();
         List<Integer> rows = tab == 2 ? recipeRows(recipes) : List.of();
         if (!rows.isEmpty() && !rows.contains(selected)) selected = rows.getFirst();
         State[] states = new State[ENTRIES.length];
@@ -622,7 +620,7 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
                 int start = 9 + i * 140;
                 if (y >= 39 && y < 62 && x >= start && x < start + 136) {
                     if (i == 2 && tab != 2) {
-                        int index = unlockedRecipes().indexOf(selected);
+                        int index = availableRecipes().indexOf(selected);
                         if (index >= 0) recipePage = index / 2;
                     }
                     tab = i;
@@ -645,7 +643,7 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
 
                 int step = x < 448 ? -1 : 1;
                 if (tab == 2) {
-                    List<Integer> recipes = unlockedRecipes();
+                    List<Integer> recipes = availableRecipes();
                     recipePage = Math.max(0, Math.min(pageCount(recipes.size()) - 1, recipePage + step));
                 } else if (tab == 1) {
                     knowledgePage = Math.clamp(knowledgePage + step, 0, 1);
@@ -659,7 +657,7 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
                     guidePage = Math.clamp(guidePage + (x < 514 ? -1 : 1), 0, Math.max(0, pageCount(guideSize()) - 1));
                     return true;
                 }
-                List<Integer> rows = recipeRows(unlockedRecipes());
+                List<Integer> rows = recipeRows(availableRecipes());
                 for (int row = 0; row < rows.size(); row++) {
                     int top = recipeRowY(row);
                     if (y >= top && y < top + 48) {

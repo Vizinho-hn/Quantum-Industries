@@ -3,7 +3,6 @@ package br.com.quantumindustries.block;
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.block.entity.PeristalticPumpBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
-import br.com.quantumindustries.research.WorldResearchData;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -46,9 +45,7 @@ public final class PeristalticPumpBlock extends BaseEntityBlock {
         if(!stack.is(ModItems.HAND_CRANK.get()))return InteractionResult.TRY_WITH_EMPTY_HAND;
         if(level instanceof ServerLevel server&&player instanceof ServerPlayer op
                 &&server.getBlockEntity(pos) instanceof PeristalticPumpBlockEntity be){
-            if(!WorldResearchData.get(server).knows(op,"peristaltic_mechanics"))
-                op.sendOverlayMessage(Component.translatable("message.quantumindustries.pump.research"));
-            else if(!be.pump(false))op.sendOverlayMessage(be.inspectDetail());
+            if(!be.pump(false))op.sendOverlayMessage(be.inspectDetail());
         }
         return InteractionResult.SUCCESS;
     }

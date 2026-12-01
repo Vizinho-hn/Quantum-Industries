@@ -3,7 +3,6 @@ package br.com.quantumindustries.block;
 import br.com.quantumindustries.block.entity.ElectricalNetworkAnalyzerBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.menu.ElectricalNetworkAnalyzerMenu;
-import br.com.quantumindustries.research.WorldResearchData;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -22,7 +21,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 
 public final class ElectricalNetworkAnalyzerBlock extends BaseEntityBlock {
-    public static final String RESEARCH="load_protection";
     public ElectricalNetworkAnalyzerBlock(Properties properties){
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(BlockStateProperties.FACING,Direction.NORTH));
@@ -38,8 +36,7 @@ public final class ElectricalNetworkAnalyzerBlock extends BaseEntityBlock {
         return level.isClientSide()?null:createTickerHelper(type,ModBlocks.ELECTRICAL_NETWORK_ANALYZER_ENTITY.get(),(l,p,s,b)->b.tick());
     }
     public static boolean allowed(ServerLevel server,Player player,BlockPos pos){
-        return player.level()==server&&player.distanceToSqr(pos.getCenter())<=64&&server.mayInteract(player,pos)
-                &&WorldResearchData.get(server).knows(player,RESEARCH);
+        return player.level()==server&&player.distanceToSqr(pos.getCenter())<=64&&server.mayInteract(player,pos);
     }
     @Override protected InteractionResult useWithoutItem(BlockState state,Level level,BlockPos pos,Player player,BlockHitResult hit){
         if(level instanceof ServerLevel server&&player instanceof ServerPlayer op){

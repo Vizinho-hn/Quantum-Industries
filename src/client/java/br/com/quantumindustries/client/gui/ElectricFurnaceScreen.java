@@ -75,7 +75,7 @@ public final class ElectricFurnaceScreen extends AbstractContainerScreen<Electri
                 98, 94, PORCELAIN);
         center(graphics, translated("thermal_energy", menu.thermalEnergyTu()), 248, 99, PORCELAIN);
         center(graphics, translated("heat_flow", menu.heatingRateTu(), menu.coolingRateTu()), 248, 112, PORCELAIN);
-        OperatingState state = menu.permitted() ? menu.operatingState() : OperatingState.LOCKED;
+        OperatingState state = menu.operatingState();
         center(graphics, translated(menu.isHeating() ? "heater_on" : "heater_off"), 98, 111, PORCELAIN);
         box(graphics, 17, 123, 294, 12, DARK);
         center(graphics, state.label(), WIDTH / 2, 125, BRASS);

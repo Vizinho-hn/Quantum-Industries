@@ -4,12 +4,17 @@ import br.com.quantumindustries.client.codex.CodexJeiBridge;
 import br.com.quantumindustries.client.codex.CodexMachinePreviewRenderer;
 import br.com.quantumindustries.client.codex.CodexMachinePreviewState;
 import br.com.quantumindustries.client.codex.CodexTheme;
+import br.com.quantumindustries.client.codex.CodexTutorialRuntime;
 import br.com.quantumindustries.menu.QuantumGuidebookMenu;
+import br.com.quantumindustries.recipe.FoundationRecipe;
 import br.com.quantumindustries.research.GuidebookCatalog;
 import br.com.quantumindustries.research.GuidebookCatalog.Chapter;
 import br.com.quantumindustries.research.ResearchCatalog;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -51,6 +56,11 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
     private int readingPage = 0;
     private int centerTab = 0; // 0 = Overview, 1 = Construction, 2 = How to use, 3 = Experiments
 
+    private final Map<net.minecraft.world.item.Item, FoundationRecipe.Preview> constructionRecipes =
+            java.util.stream.IntStream.range(0, ResearchCatalog.STUDIES.size())
+                    .mapToObj(FoundationRecipe::previews).flatMap(List::stream)
+                    .collect(Collectors.toMap(recipe -> recipe.output().getItem(), Function.identity(),
+                            (first, alternative) -> first));
     private float previewYaw = -28.0f;
     private float previewPitch = 26.0f;
     private boolean draggingPreview = false;
@@ -61,6 +71,7 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
     private boolean searchFocused = false;
     private boolean showPonderNotice = false;
     private boolean showingIntroTutorial = false;
+    private final CodexTutorialRuntime mechanicalPilot = new CodexTutorialRuntime();
 
     public QuantumGuidebookScreen(QuantumGuidebookMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, W, H);
@@ -102,8 +113,6 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
             if (eraFilter >= 0 && c.era() != eraFilter) continue;
             if (eraFilter < 0 && "intro_vault".equals(c.id()) && !showingIntroTutorial && q.isEmpty()) continue;
             if (!q.isEmpty()) {
-                boolean available = menu.isPageAvailable(c);
-                if (!available) continue;
                 String title = tr(c.title()).toLowerCase(Locale.ROOT);
                 String sub = tr(c.subtitle()).toLowerCase(Locale.ROOT);
                 if (!title.contains(q) && !sub.contains(q) && !c.id().contains(q)) continue;
@@ -138,6 +147,7 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         double mx = toUiX(mouseX);
         double my = toUiY(mouseY);
+        mechanicalPilot.tickFrame();
 
         List<Chapter> chapters = filteredChapters();
         int pageCount = Math.max(1, (chapters.size() + ROWS_PER_PAGE - 1) / ROWS_PER_PAGE);
@@ -160,7 +170,7 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
         }
 
         // 2. Submit real clipped 3D machine viewport in screen-space coordinates when Overview is active
-        if (current != null && menu.isPageAvailable(current) && centerTab == 0) {
+        if (current != null && centerTab == 0) {
             submit3dPreview(g, current);
         }
     }
@@ -177,8 +187,12 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
         if (CodexMachinePreviewRenderer.supports3dPreview(stack.getItem())) {
             ScreenRectangle scissor = new ScreenRectangle(sx0, sy0, sx1 - sx0, sy1 - sy0);
             float pipScale = Math.min(sx1 - sx0, sy1 - sy0) * 0.74f;
+            boolean pilot = mechanicalPilot.active()
+                    && "mechanical_transmission".equals(chapter.id());
             g.submitPictureInPictureRenderState(new CodexMachinePreviewState(
-                    stack.getItem(), previewYaw, previewPitch,
+                    stack.getItem(), previewYaw, previewPitch, pilot,
+                    mechanicalPilot.step(), (float) Math.toDegrees(mechanicalPilot.angleRadians()),
+                    (float) mechanicalPilot.rpm(),
                     sx0, sy0, sx1, sy1, pipScale, scissor));
         } else {
             // Non-block items (e.g. copper wire, goggles, drive belt) rendered cleanly centered inside scissor
@@ -272,32 +286,21 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
             int rw = LEFT_W - 16;
             int rh = 40;
             Chapter ch = chapters.get(i);
-            boolean available = menu.isPageAvailable(ch);
             boolean selected = !showingIntroTutorial && i == selectedIndex;
             boolean hovered = inside(mx, my, rx, ry, rw, rh);
 
             if (selected) {
                 drawActiveCard(g, rx, ry, rw, rh);
-            } else if (available) {
-                drawDarkButton(g, rx, ry, rw, rh, hovered);
             } else {
-                drawLockedCard(g, rx, ry, rw, rh);
+                drawDarkButton(g, rx, ry, rw, rh, hovered);
             }
 
-            if (available) {
-                g.fakeItem(ch.icon().get(), rx + 7, ry + 12);
-                List<FormattedCharSequence> titleLines = font.split(Component.literal(tr(ch.title())), rw - 34);
-                int ty = titleLines.size() > 1 ? ry + 5 : ry + 8;
-                g.text(font, titleLines.get(0), rx + 28, ty, TEXT, false);
-                if (titleLines.size() > 1) {
-                    g.text(font, titleLines.get(1), rx + 28, ty + 9, TEXT, false);
-                }
-                int badgeY = titleLines.size() > 1 ? ry + 26 : ry + 22;
-                drawScaledText(g, font, tr("gui.quantumindustries.guidebook.available"), rx + 28, badgeY, 0.85f, EMERALD);
-            } else {
-                drawIcon(g, ICON_LOCK, rx + 9, ry + 13, 14);
-                g.text(font, "???", rx + 29, ry + 9, TEXT, false);
-                drawScaledText(g, font, tr("gui.quantumindustries.guidebook.undiscovered"), rx + 29, ry + 22, 0.82f, MUTED);
+            g.fakeItem(ch.icon().get(), rx + 7, ry + 12);
+            List<FormattedCharSequence> titleLines = font.split(Component.literal(tr(ch.title())), rw - 34);
+            int ty = titleLines.size() > 1 ? ry + 5 : ry + 8;
+            g.text(font, titleLines.get(0), rx + 28, ty, TEXT, false);
+            if (titleLines.size() > 1) {
+                g.text(font, titleLines.get(1), rx + 28, ty + 9, TEXT, false);
             }
         }
 
@@ -327,11 +330,6 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
                     MID_X + MID_W / 2, MID_Y + MID_H / 2 - 4, MID_W - 24, MUTED);
             return;
         }
-        if (!menu.isPageAvailable(current)) {
-            drawLockedCenter(g, current);
-            return;
-        }
-
         // Bold uppercase title with cyan vertical bar + auto-fit subtitle (no truncation)
         g.fill(MID_X + 6, MID_Y + 4, MID_X + 10, MID_Y + 29, CYAN);
         String upperTitle = tr(current.title()).toUpperCase(Locale.ROOT);
@@ -399,14 +397,35 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
         boolean playHover = inside(mx, my, playX, playY, playW, playH);
         drawCyanButton(g, playX, playY, playW, playH, playHover);
         drawIcon(g, ICON_PLAY, playX + 10, playY + 5, 10);
-        centeredClipped(g, tr("gui.quantumindustries.guidebook.see_operation"),
+        boolean pilot = "mechanical_transmission".equals(current.id()) && mechanicalPilot.active();
+        String playLabel = pilot
+                ? tr(mechanicalPilot.playing()
+                        ? "gui.quantumindustries.codex.tutorial.pause"
+                        : "gui.quantumindustries.codex.tutorial.play")
+                : tr("gui.quantumindustries.guidebook.see_operation");
+        centeredClipped(g, playLabel,
                 playX + playW / 2 + 6, playY + 6, playW - 24, TEXT);
+
+        if (pilot) {
+            int navW = 22;
+            int prevX = playX - navW - 4;
+            int nextX = playX + playW + 4;
+            int restartX = nextX + navW + 4;
+            drawDarkButton(g, prevX, playY, navW, playH, inside(mx, my, prevX, playY, navW, playH));
+            drawDarkButton(g, nextX, playY, navW, playH, inside(mx, my, nextX, playY, navW, playH));
+            drawDarkButton(g, restartX, playY, navW, playH, inside(mx, my, restartX, playY, navW, playH));
+            g.text(font, "<", prevX + 8, playY + 6, TEXT, false);
+            g.text(font, ">", nextX + 8, playY + 6, TEXT, false);
+            g.text(font, "R", restartX + 7, playY + 6, TEXT, false);
+        }
 
         // Contextual summary text or temporary Ponder unavailability banner
         int descY = STAGE_Y + STAGE_H + 8;
-        String summary = showPonderNotice
-                ? tr("gui.quantumindustries.codex.ponder_unavailable")
-                : firstSentence(tr(current.paragraphs().isEmpty() ? current.subtitle() : current.paragraphs().get(0)));
+        String summary = pilot
+                ? tr(mechanicalPilot.titleKey()) + " — " + tr(mechanicalPilot.bodyKey())
+                : showPonderNotice
+                        ? tr("gui.quantumindustries.codex.ponder_unavailable")
+                        : firstSentence(tr(current.paragraphs().isEmpty() ? current.subtitle() : current.paragraphs().get(0)));
         List<FormattedCharSequence> descLines = font.split(Component.literal(summary), STAGE_W - 12);
         int descColor = showPonderNotice ? AMBER : SUBTEXT;
         for (int i = 0; i < Math.min(2, descLines.size()); i++) {
@@ -434,24 +453,13 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
         drawPanel(g, STAGE_X, STAGE_Y, STAGE_W, MID_H - 70);
 
         int y = STAGE_Y + 10;
-        // For Material Analyzer, clearly explain Material Observation prerequisite if not yet studied
-        if ("material_observation".equals(current.id())) {
-            boolean unlocked = menu.isUnlocked(current);
-            String note = tr(unlocked
-                    ? "gui.quantumindustries.codex.study_ready_note"
-                    : "gui.quantumindustries.codex.research_prereq_note");
-            int boxH = 32;
-            if (unlocked) drawDoneCard(g, STAGE_X + 8, y, STAGE_W - 16, boxH);
-            else drawActiveCard(g, STAGE_X + 8, y, STAGE_W - 16, boxH);
-            List<FormattedCharSequence> noteLines = font.split(Component.literal(note), STAGE_W - 28);
-            for (int i = 0; i < Math.min(2, noteLines.size()); i++) {
-                g.text(font, noteLines.get(i), STAGE_X + 14, y + 6 + i * 10, unlocked ? EMERALD : AMBER, false);
-            }
-            y += boxH + 8;
+        var recipe = constructionRecipes.get(current.icon().get().getItem());
+        if (recipe != null) {
+            drawRecipePreview(g, recipe, y, mx, my);
+            y += 66;
         }
-
         List<FormattedCharSequence> lines = chapterLines(current);
-        int maxLines = "material_observation".equals(current.id()) ? 9 : READING_LINES_PER_PAGE;
+        int maxLines = constructionLinesPerPage(current);
         int pages = Math.max(1, (lines.size() + maxLines - 1) / maxLines);
         readingPage = Math.clamp(readingPage, 0, pages - 1);
         int start = readingPage * maxLines;
@@ -475,6 +483,41 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
             drawCyanButton(g, bx, botY, btnW, 22, inside(mx, my, bx, botY, btnW, 22));
             drawIcon(g, ICON_BOOK, bx + 12, botY + 5, 12);
             centeredClipped(g, tr("gui.quantumindustries.codex.see_recipe"), bx + btnW / 2 + 8, botY + 7, btnW - 28, TEXT);
+        }
+    }
+
+    private int constructionLinesPerPage(Chapter chapter) {
+        return constructionRecipes.containsKey(chapter.icon().get().getItem())
+                ? READING_LINES_PER_PAGE - 6 : READING_LINES_PER_PAGE;
+    }
+
+    private void drawRecipePreview(GuiGraphicsExtractor g, FoundationRecipe.Preview recipe, int y,
+            double mouseX, double mouseY) {
+        int left = STAGE_X + 16;
+        for (int row = 0; row < 3; row++) {
+            for (int column = 0; column < 3; column++) {
+                int x = left + column * 18;
+                int top = y + row * 18;
+                drawPanel(g, x, top, 18, 18);
+                int index = row * recipe.width() + column;
+                if (column < recipe.width() && index < recipe.ingredients().size()) {
+                    drawRecipeStack(g, recipe.ingredients().get(index), x, top, mouseX, mouseY);
+                }
+            }
+        }
+        g.text(font, ">", left + 66, y + 23, CYAN, false);
+        drawPanel(g, left + 84, y + 18, 18, 18);
+        drawRecipeStack(g, recipe.output(), left + 84, y + 18, mouseX, mouseY);
+        g.text(font, "×" + recipe.output().getCount(), left + 109, y + 23, TEXT, false);
+    }
+
+    private void drawRecipeStack(GuiGraphicsExtractor g, ItemStack stack, int x, int y,
+            double mouseX, double mouseY) {
+        if (stack.isEmpty()) return;
+        g.fakeItem(stack, x + 1, y + 1);
+        if (inside(mouseX, mouseY, x, y, 18, 18)) {
+            g.setTooltipForNextFrame(stack.getHoverName(),
+                    (int) (originX() + mouseX * uiScale()), (int) (originY() + mouseY * uiScale()));
         }
     }
 
@@ -519,49 +562,6 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
         }
     }
 
-    private void drawLockedCenter(GuiGraphicsExtractor g, Chapter chapter) {
-        drawPanel(g, MID_X, MID_Y, MID_W, MID_H);
-        drawLockedCard(g, MID_X + 10, MID_Y + 10, MID_W - 20, 44);
-        drawIcon(g, ICON_LOCK, MID_X + 20, MID_Y + 24, 16);
-        drawScaledBoldText(g, font, tr("gui.quantumindustries.text.encrypted_record"), MID_X + 44, MID_Y + 19, 1.0f, AMBER);
-        clipped(g, tr("gui.quantumindustries.text.data_locked_by_the_vault_security_protocol"),
-                MID_X + 44, MID_Y + 33, MID_W - 60, MUTED);
-
-        String[] scrambled = {
-                "???? ???????? ?????? ???? ???????????? ??????",
-                "?????? ???? ?????????? ???????? ???? ????????",
-                "?????????? ?????? ???? ???????? ?????????? ??",
-                "",
-                "???? ?????? ???????????? ???? ???????? ??????",
-                "???????? ???? ?????? ?????????? ???? ????????"
-        };
-        int y = MID_Y + 72;
-        for (String line : scrambled) {
-            if (!line.isEmpty()) clipped(g, line, MID_X + 16, y, MID_W - 32, MUTED);
-            y += 14;
-        }
-
-        String missingStudy = chapter.requiredStudies().stream()
-                .filter(key -> !menu.knows(ResearchCatalog.indexOf(key)))
-                .findFirst().orElse(chapter.studyKey());
-        var study = ResearchCatalog.find(missingStudy);
-        String studyHint = study != null ? tr(study.name()) : "????";
-
-        drawActiveCard(g, MID_X + 10, MID_Y + 178, MID_W - 20, 110);
-        drawScaledBoldText(g, font, tr("gui.quantumindustries.text.how_to_unlock_this_chapter"),
-                MID_X + 20, MID_Y + 188, 0.95f, AMBER);
-        String msg = tr("gui.quantumindustries.text.you_have_not_yet_learned_the_science_behind_this_machine_build_and_use_the_research_table_and_complete_the_corresponding_study_to_decode_its_full_operating_instructions");
-        List<FormattedCharSequence> lines = font.split(Component.literal(msg), MID_W - 40);
-        int hy = MID_Y + 204;
-        for (FormattedCharSequence line : lines) {
-            if (hy > MID_Y + 258) break;
-            g.text(font, line, MID_X + 20, hy, TEXT, false);
-            hy += 11;
-        }
-        clipped(g, tr("gui.quantumindustries.guidebook.required_study", studyHint,
-                (study != null ? study.era() : chapter.era()) == 1 ? "I" : "II"), MID_X + 20, MID_Y + 268, MID_W - 40, CYAN);
-    }
-
     private record ObjectiveStep(String label, boolean done) {}
 
     private void drawRightObjectives(GuiGraphicsExtractor g, Chapter current) {
@@ -587,7 +587,7 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
         String headline = (current == null || "material_observation".equals(current.id()) || "intro_vault".equals(current.id()))
                 ? tr("gui.quantumindustries.codex.goal_build_analyzer")
                 : tr("gui.quantumindustries.codex.goal_master_chapter",
-                menu.isPageAvailable(current) ? tr(current.title()) : "???");
+                tr(current.title()));
         List<FormattedCharSequence> headLines = font.split(Component.literal(headline), RIGHT_W - 22);
         int hy = RIGHT_Y + 44;
         for (int i = 0; i < Math.min(2, headLines.size()); i++) {
@@ -619,11 +619,11 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
         int advY = RIGHT_Y + objH + 8;
         int advH = RIGHT_H - objH - 8;
         drawPanel(g, RIGHT_X, advY, RIGHT_W, advH);
-        drawIcon(g, ICON_LOCK, RIGHT_X + 10, advY + 16, 16);
+        drawIcon(g, ICON_BOOK, RIGHT_X + 10, advY + 16, 16);
         g.fill(RIGHT_X + 32, advY + 12, RIGHT_X + 33, advY + advH - 12, CYAN_LINE);
         drawScaledBoldText(g, font, tr("gui.quantumindustries.guidebook.how_to_advance"), RIGHT_X + 40, advY + 13, 0.90f, TEXT);
 
-        String advanceText = buildAdvanceHint(current);
+        String advanceText = tr("gui.quantumindustries.guidebook.advance_hint");
         List<FormattedCharSequence> advLines = font.split(Component.literal(advanceText), RIGHT_W - 48);
         int ay = advY + 26;
         for (int i = 0; i < Math.min(5, advLines.size()); i++) {
@@ -656,19 +656,6 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
                             && minecraft.player.getInventory().countItem(current.icon().get().getItem()) > 0));
         }
         return list;
-    }
-
-    private String buildAdvanceHint(Chapter current) {
-        if (current != null && !menu.isUnlocked(current) && !current.requiredStudies().isEmpty()) {
-            String missing = current.requiredStudies().stream()
-                    .filter(k -> !menu.knows(ResearchCatalog.indexOf(k)))
-                    .findFirst().orElse(current.studyKey());
-            var study = ResearchCatalog.find(missing);
-            if (study != null) {
-                return tr("gui.quantumindustries.codex.locked_advance", tr(study.name()));
-            }
-        }
-        return tr("gui.quantumindustries.guidebook.advance_hint");
     }
 
     private void drawFooter(GuiGraphicsExtractor g, double mx, double my) {
@@ -740,6 +727,7 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
                 listPage = 0;
                 readingPage = 0;
                 showPonderNotice = false;
+                mechanicalPilot.close();
                 return true;
             }
 
@@ -749,6 +737,7 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
                 centerTab = 0;
                 readingPage = 0;
                 showPonderNotice = false;
+            mechanicalPilot.close();
                 return true;
             }
 
@@ -767,6 +756,7 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
                         showPonderNotice = false;
                     }
                     selectedIndex = i;
+                    mechanicalPilot.close();
                     return true;
                 }
             }
@@ -785,7 +775,7 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
             }
 
             Chapter current = currentChapter(chapters);
-            if (current != null && menu.isPageAvailable(current)) {
+            if (current != null) {
                 // 4 sub-tabs
                 int tabGap = 4;
                 int tabW = (MID_W - 12 - tabGap * 3) / 4;
@@ -796,6 +786,7 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
                         centerTab = i;
                         readingPage = 0;
                         showPonderNotice = false;
+                        if (i != 0) mechanicalPilot.close();
                         return true;
                     }
                 }
@@ -816,8 +807,31 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
                     int playX = STAGE_X + (STAGE_W - playW) / 2;
                     int playY = STAGE_Y + STAGE_H - 24;
                     if (inside(mx, my, playX, playY, playW, 20)) {
-                        showPonderNotice = !showPonderNotice;
+                        if ("mechanical_transmission".equals(current.id())) {
+                            mechanicalPilot.togglePlaying();
+                            showPonderNotice = false;
+                        } else {
+                            showPonderNotice = !showPonderNotice;
+                        }
                         return true;
+                    }
+                    if ("mechanical_transmission".equals(current.id()) && mechanicalPilot.active()) {
+                        int navW = 22;
+                        int prevX = playX - navW - 4;
+                        int nextX = playX + playW + 4;
+                        int restartX = nextX + navW + 4;
+                        if (inside(mx, my, prevX, playY, navW, 20)) {
+                            mechanicalPilot.previous();
+                            return true;
+                        }
+                        if (inside(mx, my, nextX, playY, navW, 20)) {
+                            mechanicalPilot.next();
+                            return true;
+                        }
+                        if (inside(mx, my, restartX, playY, navW, 20)) {
+                            mechanicalPilot.restart();
+                            return true;
+                        }
                     }
                     // Drag inside 3D preview viewport
                     if (inside(mx, my, STAGE_X + 6, STAGE_Y + 22, STAGE_W - 12, STAGE_H - 48)) {
@@ -837,13 +851,19 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
                         return true;
                     }
                     if (inside(mx, my, STAGE_X + btnW + 10, btnY, btnW, 24)) {
-                        centerTab = 2;
-                        showPonderNotice = false;
+                        if ("mechanical_transmission".equals(current.id())) {
+                            mechanicalPilot.start();
+                            centerTab = 0;
+                            showPonderNotice = false;
+                        } else {
+                            centerTab = 2;
+                            showPonderNotice = false;
+                        }
                         return true;
                     }
                 } else if (centerTab == 1) {
                     int botY = MID_Y + MID_H - 30;
-                    int maxLines = "material_observation".equals(current.id()) ? 9 : READING_LINES_PER_PAGE;
+                    int maxLines = constructionLinesPerPage(current);
                     int pages = Math.max(1, (chapterLines(current).size() + maxLines - 1) / maxLines);
                     if (pages > 1) {
                         if (inside(mx, my, STAGE_X + 8, botY, 28, 20) && readingPage > 0) {
@@ -878,6 +898,12 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
             return true;
         }
         return super.mouseDragged(event, dx, dy);
+    }
+
+    @Override
+    public void onClose() {
+        mechanicalPilot.close();
+        super.onClose();
     }
 
     @Override

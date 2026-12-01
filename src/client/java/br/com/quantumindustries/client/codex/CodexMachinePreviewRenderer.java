@@ -107,6 +107,12 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
         pose.mulPose(Axis.XP.rotationDegrees(180.0f + state.pitchDeg()));
         pose.mulPose(Axis.YP.rotationDegrees(state.yawDeg()));
 
+        if (state.mechanicalPilot()) {
+            renderMechanicalPilot(pose, state.tutorialStep(), state.tutorialAngleDegrees());
+            pose.popPose();
+            return;
+        }
+
         Identifier key = BuiltInRegistries.ITEM.getKey(state.item());
         QksSpec qks = QKS_MODELS.get(key.getPath());
         if (qks != null) {
@@ -150,6 +156,88 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
         if ("mainspring_drum".equals(spec.modelPath())) {
             br.com.quantumindustries.client.kinetic.MainspringSpiralMesh.submit(0.25f, pose.last(), consumer, FULL_BRIGHT);
         }
+    }
+
+    private void renderMechanicalPilot(PoseStack pose, int step, float angleDegrees) {
+        QksSpec wheel = QKS_MODELS.get("primitive_water_wheel");
+        QksSpec shaft = QKS_MODELS.get("mechanical_shaft_block");
+        QksSpec sawmill = QKS_MODELS.get("mechanical_sawmill");
+        if (wheel == null || shaft == null || sawmill == null) return;
+
+        float[] bounds = {Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY,
+                Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY};
+        collectPlacedQksBounds(wheel, -12.0f, 0.0f, 0.0f, bounds);
+        collectPlacedQksBounds(shaft, 0.0f, 0.0f, 0.0f, bounds);
+        collectPlacedQksBounds(sawmill, 12.0f, 0.0f, 0.0f, bounds);
+        applyAutoFrame(pose, bounds);
+
+        if (step >= 0) renderPilotModel(wheel, -12.0f, 0.0f, 0.0f,
+                angleDegrees, step >= 2, pose);
+        if (step >= 1) renderPilotModel(shaft, 0.0f, 0.0f, 0.0f,
+                angleDegrees, step >= 2, pose);
+        if (step >= 2) renderPilotModel(sawmill, 12.0f, 0.0f, 0.0f,
+                angleDegrees, true, pose);
+    }
+
+    private void collectPlacedQksBounds(QksSpec spec, float ox, float oy, float oz, float[] bounds) {
+        QksCompiledModel model = QksModelCache.get(spec.modelPath());
+        for (String root : model.rootBoneNames()) {
+            collectPlacedBoneBounds(model, root, ox, oy, oz, bounds);
+        }
+    }
+
+    private static void collectPlacedBoneBounds(QksCompiledModel model, String name,
+                                                float ox, float oy, float oz, float[] bounds) {
+        QksCompiledModel.CompiledBone bone = model.bone(name);
+        float[] q = bone.quads();
+        for (int i = 0; i < q.length; i += QksCompiledModel.FLOATS_PER_VERTEX) {
+            float x = q[i] + ox;
+            float y = q[i + 1] + oy;
+            float z = q[i + 2] + oz;
+            if (x < bounds[0]) bounds[0] = x;
+            if (y < bounds[1]) bounds[1] = y;
+            if (z < bounds[2]) bounds[2] = z;
+            if (x > bounds[3]) bounds[3] = x;
+            if (y > bounds[4]) bounds[4] = y;
+            if (z > bounds[5]) bounds[5] = z;
+        }
+        for (String child : model.childBoneNames(name)) {
+            collectPlacedBoneBounds(model, child, ox, oy, oz, bounds);
+        }
+    }
+
+    private void renderPilotModel(QksSpec spec, float ox, float oy, float oz,
+                                  float angleDegrees, boolean animated, PoseStack pose) {
+        QksCompiledModel model = QksModelCache.get(spec.modelPath());
+        VertexConsumer consumer = bufferSource.getBuffer(RenderTypes.entityCutout(spec.texture()));
+        pose.pushPose();
+        pose.translate(ox, oy, oz);
+        for (String root : model.rootBoneNames()) {
+            submitPilotBone(model, root, 0.0f, 0.0f, 0.0f, angleDegrees, animated, pose, consumer);
+        }
+        pose.popPose();
+    }
+
+    private static void submitPilotBone(QksCompiledModel model, String name,
+                                        float ox, float oy, float oz,
+                                        float angleDegrees, boolean animated,
+                                        PoseStack pose, VertexConsumer consumer) {
+        QksCompiledModel.CompiledBone bone = model.bone(name);
+        pose.pushPose();
+        pose.translate(ox, oy, oz);
+        pose.translate(bone.pivotX(), bone.pivotY(), bone.pivotZ());
+        if (bone.defaultRotZ() != 0) pose.mulPose(Axis.ZP.rotationDegrees(bone.defaultRotZ()));
+        if (bone.defaultRotY() != 0) pose.mulPose(Axis.YP.rotationDegrees(bone.defaultRotY()));
+        if (bone.defaultRotX() != 0) pose.mulPose(Axis.XP.rotationDegrees(bone.defaultRotX()));
+        if (animated && name.equals("rotor")) {
+            pose.mulPose(Axis.ZP.rotationDegrees(angleDegrees));
+        }
+        pose.translate(-bone.pivotX(), -bone.pivotY(), -bone.pivotZ());
+        QksCompiledModel.submitBone(bone, pose.last(), consumer, FULL_BRIGHT);
+        for (String child : model.childBoneNames(name)) {
+            submitPilotBone(model, child, ox, oy, oz, angleDegrees, animated, pose, consumer);
+        }
+        pose.popPose();
     }
 
     private static void collectBoneBounds(QksCompiledModel model, String name, float[] b) {

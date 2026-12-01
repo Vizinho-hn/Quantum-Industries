@@ -14,7 +14,7 @@ public final class ElectricalNetworkTelemetry {
     public static final int RADIUS=16, MAX_NODES=128, TOP=6;
     private ElectricalNetworkTelemetry(){}
     public record MapNode(BlockPos pos,int utilization,boolean endpoint) {}
-    public record CableReading(BlockPos pos,int peak,int limit,int throughput) {}
+    public record CableReading(BlockPos pos,int peak,int limit,int throughput,CableLossReading loss) {}
     public record Snapshot(boolean connected,boolean partial,int cables,int endpoints,
             long stored,long capacity,int injected,int delivered,int losses,
             int saturated,List<CableReading> busiest,List<MapNode> nodes) {
@@ -38,7 +38,8 @@ public final class ElectricalNetworkTelemetry {
             injected+=sample.injected();delivered+=sample.delivered();losses+=sample.loss();
             int limit=be.capacity();
             if(limit>0&&sample.peakFlow()>=limit)saturated++;
-            readings.add(new CableReading(pos,sample.peakFlow(),limit,sample.throughput()));
+            readings.add(new CableReading(pos,sample.peakFlow(),limit,sample.throughput(),
+                    CableLossReading.completed(pos,time,sample)));
             nodes.add(new MapNode(pos,limit<=0?0:Math.clamp(100*sample.peakFlow()/limit,0,100),false));
             for(Direction side:Direction.values()){
                 var own=ConfigurableConduit.modeAt(level,pos,side);

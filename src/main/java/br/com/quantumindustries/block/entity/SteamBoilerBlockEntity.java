@@ -6,7 +6,6 @@ import br.com.quantumindustries.energy.ThermoelectricModel;
 import br.com.quantumindustries.thermal.ThermalNetwork;
 import java.util.List;
 import br.com.quantumindustries.block.IndustrialConversionBlock;
-import br.com.quantumindustries.block.IndustrialConversionBlock.Kind;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.fluid.FluidInspectable;
 import net.minecraft.core.BlockPos;
@@ -46,16 +45,16 @@ public final class SteamBoilerBlockEntity extends BlockEntity implements FluidIn
     public Direction outlet(){return IndustrialConversionBlock.facing(getBlockState());}
     public FluidStacksResourceHandler tank(){return tank;}
     public boolean bind(Player player){
-        if(!ConversionAuthorization.canBind(level,worldPosition,player,Kind.BOILER))return false;
+        if(!ProcessingAuthorization.canBind(level, worldPosition, player))return false;
         if(operator.isEmpty()){operator=player.getUUID().toString();changed();}
-        return ConversionAuthorization.permitted(level,operator,Kind.BOILER);
+        return true;
     }
     public int fuelCount(){return fuel.getCount();}
     public boolean canInsertFuel(ItemStack stack, Direction side){
         return side!=outlet() && canAddFuel(stack);
     }
     private boolean canAddFuel(ItemStack stack){
-        return level instanceof ServerLevel && ConversionAuthorization.permitted(level,operator,Kind.BOILER)
+        return level instanceof ServerLevel
                 && !stack.isEmpty() && (stack.is(Items.COAL)||stack.is(Items.CHARCOAL))
                 && (fuel.isEmpty() || ItemStack.isSameItemSameComponents(fuel,stack)
                     && fuel.getCount()<fuel.getMaxStackSize());
@@ -73,15 +72,13 @@ public final class SteamBoilerBlockEntity extends BlockEntity implements FluidIn
         return Math.min(GasTransporterBlockEntity.MAX_KPA, reservoirPressure + 40);
     }
     public int takeSteam(int amount,Direction side){
-        if(!(level instanceof ServerLevel)||side!=outlet()||amount<=0||steam<amount
-                ||!ConversionAuthorization.permitted(level,operator,Kind.BOILER))return 0;
+        if(!(level instanceof ServerLevel)||side!=outlet()||amount<=0||steam<amount)return 0;
         steam-=amount;setChanged();return amount;
     }
     public void tick(){
         if(!(level instanceof ServerLevel server))return;
         working=false;
-        if(ConversionAuthorization.permitted(level,operator,Kind.BOILER)
-                && steam<=STEAM_CAPACITY-WATER_PER_TICK && storedFluid()>=WATER_PER_TICK
+        if(steam<=STEAM_CAPACITY-WATER_PER_TICK && storedFluid()>=WATER_PER_TICK
                 && tank.getResource(0).is(Fluids.WATER) && (burn>0||!fuel.isEmpty())){
             try(var tx=Transaction.openRoot()){
                 if(tank.extract(FluidResource.of(Fluids.WATER),WATER_PER_TICK,tx)==WATER_PER_TICK){

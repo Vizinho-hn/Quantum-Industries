@@ -75,7 +75,6 @@ public final class ElectricSawPreviewClient {
                 .filter(i -> chapters.get(i).id().equals("electric_sawmill"))
                 .findFirst()
                 .orElseThrow();
-        if (!m.isUnlocked(chapters.get(index))) throw new AssertionError("Codex chapter locked");
         var screen =
             new br.com.quantumindustries.client.QuantumGuidebookScreen(
                 m,

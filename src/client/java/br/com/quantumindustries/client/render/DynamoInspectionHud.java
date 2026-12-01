@@ -208,13 +208,15 @@ public final class DynamoInspectionHud {
             CopperCableBlockEntity cable, InspectionSnapshot snap) {
         boolean ready = snap != null && snap.kind() == InspectionSnapshot.Kind.ENERGY;
         int flow = ready ? snap.powerFePerTick() : cable.flow();
-        int loss = ready ? snap.lossFePerTick() : cable.loss();
+        var loss = ClientInspectionCache.cableLoss(cable.getBlockPos());
         int limit = ready ? snap.localLoad() : cable.capacity();
         NetworkStatus status = ready ? networkStatus(snap.electricalStateOrdinal()) : cable.qesStatus();
         List<Component> lines = new ArrayList<>();
         lines.add(cable.inspectTitle());
         lines.add(Component.translatable("gui.quantumindustries.cable.stored"));
-        lines.add(Component.translatable(QES + "flow_and_loss", flow, loss));
+        lines.add(Component.translatable(QES + "flow", flow));
+        lines.add(loss == null ? Component.translatable("gui.quantumindustries.cable.loss_pending")
+                : ClientInspectionCache.cableLossText(loss));
         lines.add(Component.translatable(QES + "nominal_limit", limit));
         if (ready && (snap.voltageMv() != 0 || snap.currentMa() != 0 || snap.resistanceMOhm() != 0)) {
             lines.add(Component.translatable(QES + "measured", qesDecimal(snap.voltageMv()),

@@ -58,10 +58,10 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
     public int field() { return field; }
     public int lastGenerated() { return lastGenerated; }
     public boolean needsExcitation() { return generator() && enabled && field==0 && excitation<GeneratorModel.FIELD_START && authorized(); }
-    private boolean authorized() { return ConversionAuthorization.permitted(level,operator,kind()); }
+    private boolean authorized() { return (level instanceof ServerLevel); }
     public boolean bind(Player player) {
-        if (!ConversionAuthorization.canBind(level,worldPosition,player,kind())) return false;
-        if (!authorized()) { operator=player.getUUID().toString(); changed(); }
+        if (!ProcessingAuthorization.canBind(level, worldPosition, player)) return false;
+        if (operator.isEmpty()) { operator=player.getUUID().toString(); changed(); }
         return authorized();
     }
     public void toggle(Player player) {

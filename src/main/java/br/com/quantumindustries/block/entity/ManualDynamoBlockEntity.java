@@ -8,7 +8,6 @@ import br.com.quantumindustries.mechanical.KineticSyncPayload;
 import br.com.quantumindustries.mechanical.StopReason;
 import br.com.quantumindustries.mechanical.MechanicalNetwork;
 import br.com.quantumindustries.mechanical.MechanicalParticipant;
-import br.com.quantumindustries.research.ResearchIds;
 import br.com.quantumindustries.research.WorldResearchData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -141,20 +140,19 @@ public final class ManualDynamoBlockEntity extends BlockEntity implements Energy
     public boolean configureMechanicalDrive(Player player) {
         if (!(level instanceof ServerLevel server) || player.level() != level || isRemoved()
                 || player.distanceToSqr(worldPosition.getCenter()) > 64
-                || !WorldResearchData.get(server).knows(player, "manual_dynamo_design")) return false;
+                || !player.mayBuild() || !server.mayInteract(player, worldPosition)) return false;
         String operator = player.getUUID().toString();
         if (!operator.equals(mechanicalOperator)) {
             mechanicalOperator = operator;
             mechanicalTicks = 0;
-        mechanicalRemainder = 0;
+            mechanicalRemainder = 0;
             changed();
         }
         return true;
     }
 
     @Override public int requestedLoad() {
-        return level instanceof ServerLevel server && !installed && energy() < CAPACITY
-                && WorldResearchData.get(server).knows(mechanicalOperator, ResearchIds.of("manual_dynamo_design"))
+        return level instanceof ServerLevel && !installed && energy() < CAPACITY
                 ? MECHANICAL_LOAD : 0;
     }
 
@@ -247,7 +245,7 @@ public final class ManualDynamoBlockEntity extends BlockEntity implements Energy
         if (!generating) {
             if (mechanicalTicks != 0 || mechanicalRemainder != 0) {
                 mechanicalTicks = 0;
-        mechanicalRemainder = 0;
+            mechanicalRemainder = 0;
                 setChanged();
             }
             return;
@@ -263,7 +261,9 @@ public final class ManualDynamoBlockEntity extends BlockEntity implements Energy
             try (var transaction = Transaction.openRoot()) {
                 if (battery.insert(produced, transaction) > 0) {
                     transaction.commit();
-                    WorldResearchData.get(server).recordDynamoGeneration(mechanicalOperator);
+                    if (!mechanicalOperator.isEmpty()) {
+                        WorldResearchData.get(server).recordDynamoGeneration(mechanicalOperator);
+                    }
                 }
             }
         }

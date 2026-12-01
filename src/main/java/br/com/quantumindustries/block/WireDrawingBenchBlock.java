@@ -3,7 +3,6 @@ package br.com.quantumindustries.block;
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.block.entity.WireDrawingBenchBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
-import br.com.quantumindustries.research.WorldResearchData;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -65,10 +64,6 @@ public final class WireDrawingBenchBlock extends BaseEntityBlock {
         if (!(WireDrawingBenchBlockEntity.isDrawableSheet(stack)
                 || stack.is(ModItems.HAND_CRANK.get()))) return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer op)) return InteractionResult.SUCCESS;
-        if (!WorldResearchData.get(server).knows(op, "wire_drawing")) {
-            op.sendOverlayMessage(Component.translatable("message.quantumindustries.wire.research"));
-            return InteractionResult.SUCCESS;
-        }
         if (!(server.getBlockEntity(pos) instanceof WireDrawingBenchBlockEntity be)) return InteractionResult.SUCCESS;
         if (!be.bindAutomation(player)) return InteractionResult.SUCCESS;
         if (stack.is(ModItems.HAND_CRANK.get())) {

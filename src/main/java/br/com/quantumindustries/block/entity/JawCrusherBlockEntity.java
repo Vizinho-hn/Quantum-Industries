@@ -41,11 +41,11 @@ public final class JawCrusherBlockEntity extends RotationalBlockEntity implement
     private boolean shaftWorking;
     private String automationOperator = "";
     public boolean automationAuthorized() {
-        return ProcessingAuthorization.permitted(level, automationOperator, "mineral_beneficiation");
+        return level instanceof ServerLevel;
     }
     public boolean bindAutomation(net.minecraft.world.entity.player.Player player) {
-        if (!ProcessingAuthorization.canBind(level, worldPosition, player, "mineral_beneficiation")) return false;
-        if (!automationAuthorized()) {
+        if (!ProcessingAuthorization.canBind(level, worldPosition, player)) return false;
+        if (automationOperator.isEmpty()) {
             automationOperator = player.getUUID().toString();
             changed();
         }

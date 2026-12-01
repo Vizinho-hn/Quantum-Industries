@@ -39,7 +39,7 @@ public final class SawmillLogisticsVerification {
         try{
             if(reading){
                 check(saw().automationBound(),"automation owner survives full restart");
-                check(saw().canInsertAutomated(new ItemStack(Items.OAK_LOG)),"offline owner's persisted research permits automation after restart");
+                check(saw().canInsertAutomated(new ItemStack(Items.OAK_LOG)),"automation works after restart without an online operator");
                 check(chest(SAW.south(2)).getItem(0).getCount()==12,"delivered planks persist");
                 check(chest(SAW.north(2)).getItem(0).is(Items.STONE),"rejected inventory slot persists");
             }else{setup();verifyCable(CABLE,ModBlocks.INSULATED_CONDUIT.get());verifyCable(CABLE.south(),ModBlocks.COPPER_BUSBAR.get());}
@@ -52,15 +52,15 @@ public final class SawmillLogisticsVerification {
         level.setBlock(SAW,ModBlocks.MECHANICAL_SAWMILL.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,Direction.NORTH),3);
         var packet=new ItemStack(Items.OAK_LOG);
         check(ItemRouting.isEndpoint(level,SAW),"sawmill is transport endpoint");
-        check(!ItemRouting.insert(level,SAW,packet,Direction.NORTH)&&packet.getCount()==1,"unbound machine rejects automation without consuming item");
+        check(saw().canInsertAutomated(packet),"automation is available before player interaction");
         var novice=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"NoviceQA"));novice.setPos(8.5,110,10.5);
-        check(!saw().bindAutomation(novice),"another player's knowledge cannot authorize novice");
+        check(saw().bindAutomation(novice),"novice can operate sawmill");
         ModBlocks.MECHANICAL_SAWMILL.get().setPlacedBy(level,SAW,level.getBlockState(SAW),player,new ItemStack(ModItems.MECHANICAL_SAWMILL.get()));
-        check(saw().automationBound(),"placement binds researched operator");
+        check(saw().automationBound(),"automation is available after placement");
         var dirt=new ItemStack(Items.DIRT);
         check(!saw().insertAutomated(dirt)&&dirt.getCount()==1,"invalid input is preserved");
         WorldResearchData.get(level).clearAll(player);
-        check(!saw().canInsertAutomated(packet),"clearing owner's research blocks automation immediately");
+        check(saw().canInsertAutomated(packet),"clearing research leaves automation running");
         WorldResearchData.get(level).unlockAll(player);
         put(SAW.north(2),Blocks.CHEST);put(SAW.south(2),Blocks.CHEST);
         for(var pos:java.util.List.of(SAW.north(),SAW.south())){

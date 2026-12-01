@@ -30,11 +30,11 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 public final class WireDrawingBenchBlockEntity extends BlockEntity implements EnergyInspectable, MachineStatusInspectable {
     private String automationOperator = "";
     public boolean automationAuthorized() {
-        return ProcessingAuthorization.permitted(level, automationOperator, "wire_drawing");
+        return level instanceof ServerLevel;
     }
     public boolean bindAutomation(net.minecraft.world.entity.player.Player player) {
-        if (!ProcessingAuthorization.canBind(level, worldPosition, player, "wire_drawing")) return false;
-        if (!automationAuthorized()) {
+        if (!ProcessingAuthorization.canBind(level, worldPosition, player)) return false;
+        if (automationOperator.isEmpty()) {
             automationOperator = player.getUUID().toString();
             changed();
         }

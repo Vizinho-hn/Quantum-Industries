@@ -93,9 +93,7 @@ Trocar a amostra muda o item exibido no mundo:
 
 ## Próxima etapa de design
 
-Definir com o Hian as aplicações tecnológicas destas observações e a integração
-com pesquisas e receitas. Esta entrega mantém a árvore de pesquisas, os relatórios
-existentes e os bloqueios de receitas.
+A Fase A torna os ensaios opcionais para a indústria. Observações continuam servindo de evidência para estudos e fichas individuais. A ciência dos materiais poderá usar essas observações para comparar componentes.
 
 ## Verificação reproduzível
 

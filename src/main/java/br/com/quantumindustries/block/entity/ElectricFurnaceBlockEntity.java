@@ -3,8 +3,6 @@ package br.com.quantumindustries.block.entity;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.energy.PhysicsEnergyContract;
 import br.com.quantumindustries.energy.TransferBudget;
-import br.com.quantumindustries.research.ResearchIds;
-import br.com.quantumindustries.research.WorldResearchData;
 import br.com.quantumindustries.thermal.ThermalBody;
 import br.com.quantumindustries.thermal.ThermalInspectable;
 import br.com.quantumindustries.thermal.ThermalNetwork;
@@ -51,7 +49,6 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
     public static final String TITLE_KEY = "block.quantumindustries.electric_furnace";
     public static final String GUI_KEY = "gui.quantumindustries.electric_furnace.";
 
-    private static final Identifier JOULE_HEATING = ResearchIds.of("joule_heating");
     private static final String THERMAL_PREFIX = "qts_";
     private static final int INITIAL_TEMP_C = 20;
     private static final int HEAT_CAPACITY = 16;
@@ -124,15 +121,14 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
 
     public boolean bind(Player player) {
         if (!(level instanceof ServerLevel server) || player.level() != server
-                || !operator.isEmpty() || !WorldResearchData.get(server).knows(player, JOULE_HEATING)) return false;
+                || !operator.isEmpty()) return false;
         operator = player.getUUID().toString();
         markChanged();
         return true;
     }
 
     public boolean permitted() {
-        return level instanceof ServerLevel server && !operator.isEmpty()
-                && WorldResearchData.get(server).knows(operator, JOULE_HEATING);
+        return level instanceof ServerLevel;
     }
 
     public boolean canInsert(ItemStack stack) {
@@ -146,7 +142,7 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
 
     public boolean canLoad(Player player, ItemStack stack) {
         return level instanceof ServerLevel server && player.level() == server
-                && !stack.isEmpty() && permitted() && WorldResearchData.get(server).knows(player, JOULE_HEATING)
+                && !stack.isEmpty()
                 && recipeFor(server, new SingleRecipeInput(stack)) != null;
     }
 

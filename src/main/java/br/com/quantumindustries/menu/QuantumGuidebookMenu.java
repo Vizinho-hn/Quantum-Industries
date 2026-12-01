@@ -4,7 +4,6 @@ import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.assay.AssayCatalog;
 import br.com.quantumindustries.assay.AssayProfile;
 import br.com.quantumindustries.core.ModMenuTypes;
-import br.com.quantumindustries.research.GuidebookCatalog;
 import br.com.quantumindustries.research.ResearchCatalog;
 import br.com.quantumindustries.research.WorldResearchData;
 import net.minecraft.server.level.ServerLevel;
@@ -85,22 +84,6 @@ public final class QuantumGuidebookMenu extends AbstractContainerMenu {
 
     public boolean knows(String studyKey) {
         return knows(ResearchCatalog.indexOf(studyKey));
-    }
-
-    /** Authoritative crafting/research unlock state for a chapter. */
-    public boolean isUnlocked(GuidebookCatalog.Chapter chapter) {
-        if (chapter == null) return false;
-        return chapter.requiredStudies().stream().allMatch(key -> knows(ResearchCatalog.indexOf(key)));
-    }
-
-    /**
-     * Manual visibility: in a new world, Material Analyzer instructions are readable immediately
-     * so the player knows how to research and build their first laboratory without lifting any
-     * real crafting/research gate.
-     */
-    public boolean isPageAvailable(GuidebookCatalog.Chapter chapter) {
-        if (chapter == null) return false;
-        return "material_observation".equals(chapter.id()) || isUnlocked(chapter);
     }
 
     public boolean hasAssayBench() { return synced[studyCount + FIELD_HAS_ASSAY_BENCH] != 0; }

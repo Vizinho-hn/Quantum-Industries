@@ -24,7 +24,6 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 import br.com.quantumindustries.recipe.FoundationRecipe;
-import br.com.quantumindustries.recipe.ResearchCraftingAccess;
 import br.com.quantumindustries.research.ResearchCatalog;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ContainerLevelAccess;
@@ -74,10 +73,15 @@ public final class QksRuntimeVerification {
             HYDRO_GENERATOR=pos(160,96), BOILER=pos(176,96), STEAM_ENGINE=BOILER.north(),
             THERMAL=pos(192,96);
     private static int motorInput, stoppedGeneratorEnergy, stoppedThermalEnergy;
+    private static final BlockPos FURNACE = pos(208,96);
+    private static long previousFurnaceHeat;
+    private static int previousFurnaceFe;
+    private static boolean furnaceUsedResidualHeat;
     private static final BlockPos MULTI = pos(144,144);
     private static final BlockPos[] MULTI_MOTORS = {MULTI.west(), MULTI.east()};
     private static final BlockPos[] MULTI_GENERATORS = {MULTI.north(2), MULTI.south()};
     private static int multiInput, multiProducedPeak;
+    private static boolean flywheelMovedAfterInputCut;
     private static final BlockPos SPLIT = pos(0, 112), JAM = pos(0, 128);
     private static ServerLevel level;
     private static FakePlayer player;
@@ -245,7 +249,7 @@ public final class QksRuntimeVerification {
         check(items != null && energy != null, "sawmill exposes NeoForge item and energy capabilities");
         var log = ItemResource.of(new ItemStack(Items.SPRUCE_LOG));
         try (var tx = Transaction.openRoot()) {
-            check(items.insert(log, 1, tx) == 0, "capability respects unbound sawmill");
+            check(items.insert(log, 1, tx) == 1, "capability accepts logs before player interaction");
         }
         check(saw.bind(player), "authorized operator binds capability sawmill");
         try (var tx = Transaction.openRoot()) {
@@ -273,12 +277,11 @@ public final class QksRuntimeVerification {
         var empty = ItemStack.EMPTY;
         var grid = CraftingInput.of(3, 3, List.of(empty, plank, empty,
                 iron, new ItemStack(ModItems.MECHANICAL_SHAFT_BLOCK.get()), iron, empty, plank, empty));
-        check(!cogwheel.matches(grid, level), "research craft has no anonymous Crafter path");
         var guest = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "QksGuest"));
-        check(!ResearchCraftingAccess.asCrafter(guest, () -> cogwheel.matches(grid, level)),
-                "ungated vanilla cogwheel recipe is gone");
-        check(ResearchCraftingAccess.asCrafter(player, () -> cogwheel.matches(grid, level)),
-                "authorized foundation craft accepts birch planks");
+        check(cogwheel.matches(grid, level),
+                "cogwheel can be crafted without player context");
+        check(!WorldResearchData.get(level).knows(guest, "mechanical_transmission"),
+                "crafting does not grant guest research");
         verifyBottleCraft(pos.east(), guest, "galvanic_storage", ModItems.SULFURIC_ACID.get(), 1);
         verifyBottleCraft(pos.east(), guest, "galvanic_storage", ModItems.LEAD_ACID_ACCUMULATOR.get(), 1);
         verifyBottleCraft(pos.east(), guest, "chemical_leaching", ModItems.PHOSPHATE_FERTILIZER.get(), 4);
@@ -292,7 +295,8 @@ public final class QksRuntimeVerification {
         guest.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
         player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
         var guestMenu = bottleCraftingMenu(pos, guest, preview);
-        check(guestMenu.getResultSlot().getItem().isEmpty(), "research still blocks " + result);
+        check(guestMenu.getResultSlot().getItem().is(result), "guest can craft " + result);
+        guestMenu.removed(guest);
         guest.containerMenu = guest.inventoryMenu;
 
         int bottlesBefore = player.getInventory().countItem(Items.GLASS_BOTTLE);
@@ -509,6 +513,13 @@ public final class QksRuntimeVerification {
         check(conversion(pos).bind(player),"authorized rotary conversion "+pos);
     }
     private static void buildConversion() {
+        put(FURNACE, ModBlocks.ELECTRIC_FURNACE.get().defaultBlockState());
+        var furnace = furnace();
+        furnace.thermalBody().addHeat(4800);
+        check(furnace.insert(new ItemStack(Items.RAW_IRON)), "furnace accepts smeltable input");
+        check(furnace.receiveEnergy(32) == 32, "furnace accepts initial FE");
+        previousFurnaceHeat = furnace.thermalBody().thermalEnergyTu();
+        previousFurnaceFe = furnace.energy();
         wheel(MOTOR,ModBlocks.ELECTRIC_MOTOR.get(),Direction.NORTH);
         axial(MOTOR.east(),ModBlocks.MECHANICAL_SHAFT_BLOCK.get());
         wheel(CONVERSION_GENERATOR,ModBlocks.ELECTROMAGNETIC_GENERATOR.get(),Direction.SOUTH);
@@ -560,16 +571,25 @@ public final class QksRuntimeVerification {
     private static void verifyMultiConversion() {
         if(ticks<=60) for(var pos:MULTI_MOTORS) multiInput+=conversion(pos).receiveEnergy(32);
         int stored=0, generated=0;
+        long generationRemainder = 0;
         for(var pos:MULTI_MOTORS) stored+=conversion(pos).energy();
         for(var pos:MULTI_GENERATORS) {
             var generator=conversion(pos);
             generated+=generator.energy();
             stored+=generator.energy()+generator.excitation();
+            generationRemainder += generator.saveWithoutMetadata(level.registryAccess())
+                    .getIntOr("generation_remainder", 0);
             check(KineticNetworkManager.claimLoadWork(level,pos)==0,"generator cannot claim solver work twice");
         }
-        check(stored<=multiInput,"two motors, two alternators, bevel gearbox and flywheel conserve injected FE");
+        int scale = br.com.quantumindustries.energy.GeneratorModel.SCALE;
+        check((long) stored * scale + generationRemainder <= (long) multiInput * scale,
+                "motor-generator reserves and fractional production stay below injected FE");
+        flywheelMovedAfterInputCut |= ticks > 60 && Math.abs(speed(MULTI.north())) > 0.01;
         multiProducedPeak=Math.max(multiProducedPeak,generated);
-        if(ticks==160) check(multiProducedPeak>0,"multi-source fixture actually generates, not a vacuous zero-output test");
+        if(ticks==160) {
+            check(multiProducedPeak>0,"multi-source fixture actually generates, not a vacuous zero-output test");
+            check(flywheelMovedAfterInputCut, "flywheel rotates after external FE injection ends");
+        }
     }
     private static void verifyThermalOrientations() {
         // Isolated, freshly placed modules test both the actual block-state scan
@@ -770,7 +790,42 @@ public final class QksRuntimeVerification {
         }
     }
 
+    private static br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity furnace() {
+        return (br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity) level.getBlockEntity(FURNACE);
+    }
+
+    private static void verifyFurnaceBalance() {
+        var furnace = furnace();
+        var body = furnace.thermalBody();
+        int spentFe = previousFurnaceFe - furnace.energy();
+        check(spentFe >= 0 && spentFe == body.lastHeatingRateTu(), "furnace credits exactly the FE debited");
+        long processHeat = furnace.isProcessing()
+                ? br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity.PROCESS_TU_PER_TICK : 0;
+        long ambientLoss = br.com.quantumindustries.thermal.ThermalMath.ambientFlow(
+                previousFurnaceHeat + spentFe - processHeat, body.heatCapacityTuPerC(),
+                furnace.thermalSnapshot().ambientC(), body.passiveConductanceMilli(), body.insulationPermil(), 0);
+        check(previousFurnaceHeat + spentFe == body.thermalEnergyTu() + processHeat + ambientLoss,
+                "furnace debits expected process heat and separately accounts for ambient exchange");
+        furnaceUsedResidualHeat |= previousFurnaceFe == 0 && furnace.isProcessing();
+        if (ticks == 8) {
+            check(furnaceUsedResidualHeat, "unbound furnace works after FE is exhausted");
+            furnace.menuInventory().setItem(1, new ItemStack(Items.IRON_INGOT, 64));
+        }
+        if (ticks >= 9 && ticks <= 12) {
+            check(!furnace.isProcessing() && furnace.output().getCount() == 64
+                    && furnace.input().getCount() == 1, "full furnace output pauses processing");
+        }
+        if (ticks == 12) furnace.extractOutput(64);
+        if (ticks == 13) {
+            check(furnace.isProcessing(), "furnace resumes after clearing the output");
+            furnace.menuInventory().setItem(1, new ItemStack(Items.IRON_INGOT, 64));
+        }
+        previousFurnaceFe = furnace.energy();
+        previousFurnaceHeat = body.thermalEnergyTu();
+    }
+
     private static void verifyConversion() {
+        verifyFurnaceBalance();
         var motor=conversion(MOTOR);var generator=conversion(CONVERSION_GENERATOR);
         var thermal=(ThermoelectricGeneratorBlockEntity)level.getBlockEntity(THERMAL);
         var boiler=(SteamBoilerBlockEntity)level.getBlockEntity(BOILER);
@@ -1110,6 +1165,14 @@ public final class QksRuntimeVerification {
     }
     private static String key(BlockPos p) { return Long.toString(p.asLong()); }
     private static void saveForRestart() throws Exception {
+        var furnace = furnace();
+        check(furnace.progress() > 0, "restart fixture has a partially processed item");
+        check(furnace.receiveEnergy(32) == 32, "restart fixture has a charged furnace buffer");
+        SAVED.setProperty("furnace.fe", Integer.toString(furnace.energy()));
+        SAVED.setProperty("furnace.progress", Integer.toString(furnace.progress()));
+        SAVED.setProperty("furnace.heat", Long.toString(furnace.thermalBody().thermalEnergyTu()));
+        SAVED.setProperty("furnace.input", Integer.toString(furnace.input().getCount()));
+        SAVED.setProperty("furnace.output", Integer.toString(furnace.output().getCount()));
         for (var p : persistentRotors()) {
             var r = rotor(p); check(speed(p) > 0, "saved rotor is moving " + p);
             r.setChanged(); var nbt = r.saveWithoutMetadata(level.registryAccess());
@@ -1126,6 +1189,14 @@ public final class QksRuntimeVerification {
     }
     private static void readSaved() throws Exception {
         try (var in = Files.newBufferedReader(ROOT.resolve("restart-ready.txt"))) { SAVED.load(in); }
+        level.getChunkAt(FURNACE);
+        var furnace = furnace();
+        check(furnace.energy() == Integer.parseInt(SAVED.getProperty("furnace.fe"))
+                && furnace.progress() == Integer.parseInt(SAVED.getProperty("furnace.progress"))
+                && furnace.thermalBody().thermalEnergyTu() == Long.parseLong(SAVED.getProperty("furnace.heat"))
+                && furnace.input().getCount() == Integer.parseInt(SAVED.getProperty("furnace.input"))
+                && furnace.output().getCount() == Integer.parseInt(SAVED.getProperty("furnace.output")),
+                "restart preserves the partial furnace recipe and thermal reserve");
         for (var p : persistentRotors()) {
             level.getChunkAt(p);
             near(rotor(p).angleRadians(), Double.parseDouble(SAVED.getProperty(key(p) + ".angle")), "restart qks_angle " + p);

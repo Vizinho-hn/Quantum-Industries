@@ -3,7 +3,6 @@ package br.com.quantumindustries.block;
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.block.entity.JawCrusherBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
-import br.com.quantumindustries.research.WorldResearchData;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -287,10 +286,6 @@ public final class JawCrusherBlock extends BaseEntityBlock {
             return InteractionResult.SUCCESS;
         }
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer op)) {
-            return InteractionResult.SUCCESS;
-        }
-        if (!WorldResearchData.get(server).knows(op, "mineral_beneficiation")) {
-            op.sendOverlayMessage(Component.translatable("message.quantumindustries.jaw_crusher.research"));
             return InteractionResult.SUCCESS;
         }
         JawCrusherBlockEntity be = machineAt(server, pos, state);

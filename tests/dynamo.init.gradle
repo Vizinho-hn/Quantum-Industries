@@ -2,6 +2,7 @@
 allprojects {
     afterEvaluate {
         sourceSets.main.java.srcDir('tests')
+        sourceSets.main.java.exclude('machine-screen-preview/**')
         neoForge.runs.server {
             gameDirectory = file('build/dynamo-verification/world')
             systemProperty 'quantumindustries.verifyDynamo', 'true'

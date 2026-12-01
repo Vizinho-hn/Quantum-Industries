@@ -10,8 +10,6 @@ import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.mechanical.RotationalBlockEntity;
 import br.com.quantumindustries.recipe.MechanicalProcesses;
 import br.com.quantumindustries.recipe.MechanicalProcessingRecipe;
-import br.com.quantumindustries.research.ResearchIds;
-import br.com.quantumindustries.research.WorldResearchData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ItemParticleOption;
@@ -71,17 +69,16 @@ public final class MechanicalSawmillBlockEntity extends RotationalBlockEntity {
                 / clientDuration, 0, 1);
     }
 
-    /** Legacy machines bind on the first authorized interaction; new placements bind immediately. */
-    public boolean automationBound() { return !automationOperator.isEmpty(); }
+    public boolean automationBound() { return level != null; }
     public boolean bindAutomation(Player player) {
         if (!authorized(player)) return false;
         if (automationOperator.isEmpty()) { automationOperator = player.getUUID().toString(); changed(); }
         return true;
     }
     public boolean canInsertAutomated(ItemStack stack) {
-        if (!(level instanceof ServerLevel server) || stack.isEmpty() || automationOperator.isEmpty()) return false;
+        if (!(level instanceof ServerLevel server) || stack.isEmpty()) return false;
         var holder = MechanicalProcesses.find(server, stack);
-        return holder != null && WorldResearchData.get(server).knows(automationOperator, ResearchIds.of(holder.value().research()))
+        return holder != null
                 && (input.isEmpty() || ItemStack.isSameItemSameComponents(input, stack) && input.getCount() < input.getMaxStackSize());
     }
     public boolean insertAutomated(ItemStack stack) {
@@ -112,7 +109,6 @@ public final class MechanicalSawmillBlockEntity extends RotationalBlockEntity {
     private ProcessingState processingState(ServerLevel server, MechanicalProcessingRecipe recipe) {
         if (input.isEmpty()) return ProcessingState.WAITING;
         if (recipe == null) return ProcessingState.INVALID;
-        if (!WorldResearchData.get(server).knows(operator, ResearchIds.of(recipe.research()))) return ProcessingState.RESEARCH;
         if (!hasOutputSpace(recipe.result())) return ProcessingState.OUTPUT_FULL;
         return rotating() && isSpinning() ? ProcessingState.CUTTING : ProcessingState.NO_POWER;
     }
@@ -149,7 +145,7 @@ public final class MechanicalSawmillBlockEntity extends RotationalBlockEntity {
     public boolean insert(Player player, ItemStack held) {
         if (!authorized(player) || held.isEmpty()) return false;
         var recipe = MechanicalProcesses.find((ServerLevel) level, held);
-        if (recipe == null || !WorldResearchData.get((ServerLevel) level).knows(player, recipe.value().research())) return false;
+        if (recipe == null) return false;
         if (!input.isEmpty() && (!ItemStack.isSameItemSameComponents(input, held) || input.getCount() >= input.getMaxStackSize())) return false;
         bindAutomation(player);
         if (input.isEmpty()) {
@@ -187,7 +183,6 @@ public final class MechanicalSawmillBlockEntity extends RotationalBlockEntity {
         var holder = MechanicalProcesses.find(server, input);
         if (holder == null) return null;
         var recipe = holder.value();
-        if (!WorldResearchData.get(server).knows(operator, ResearchIds.of(recipe.research()))) return null;
         return hasOutputSpace(recipe.result()) ? holder : null;
     }
 

@@ -5,7 +5,7 @@ com 0 FE: o antigo sinal de redstone não representa energia acumulada.
 
 - Instale uma `hand_crank` com o botão direito. Em sobrevivência o encaixe usa
   um item; um encaixe de criativo não gera um item de volta.
-- Com Projeto do Dínamo concluído, clique no dínamo para girar. Cada giro
+- Clique no dínamo para girar. Cada giro
   aceito gera 12 FE, com intervalo mínimo de 8 ticks e capacidade de 240 FE.
 - Agache e clique com as duas mãos vazias para retirar a manivela. A energia
   continua no bloco. Quebrar o bloco também devolve a manivela paga.
@@ -23,10 +23,9 @@ A energia acumulada pode alimentar cabos e máquinas pela porta elétrica latera
 O mesmo bloco, exibido como **Dínamo**, recebe movimento pelo encaixe lateral
 da manivela. Conecte uma roda-d'água a eixos alinhados e termine o eixo nesse
 encaixe. A saída elétrica está na face oposta. A manivela deve ser retirada
-antes da conexão. O conhecimento de Projeto do Dínamo autoriza a instalação
-ao colocar o bloco. Em um dínamo antigo, clique uma vez com esse conhecimento.
-O operador autorizado fica salvo e a máquina continua funcionando após sair.
-Se esse conhecimento for limpo, a geração automática fica suspensa.
+antes da conexão. O dínamo funciona assim que recebe movimento.
+O giro manual registra a evidência no perfil de quem girou. Com eixo, o dínamo
+credita a produção ao jogador que o colocou ou interagiu com ele, quando houver.
 
 A carga é **6 UM** e a geração é **12 FE por 8 ticks de movimento válido**,
 equivalente a 1,5 FE/t. O dínamo divide a capacidade da roda com as demais
@@ -40,7 +39,7 @@ Ela usa `tests/hydraulic-dynamo.init.gradle`, com
 `-PhydraulicRunDir=build/hydraulic-dynamo/runs/<execucao>`. Prepare `world/`
 com EULA aceita e servidor local de teste, `pause-when-empty-seconds=0`, e rode
 `runServer` duas vezes com esse init script. Confira `result.txt` em cada fase
-e `complete.txt` ao final. São verificados pesquisa, água/eixo, orientação,
+e `complete.txt` ao final. São verificados geração sem estudos, água/eixo, orientação,
 sobrecarga, operação manual, buffer cheio, saves antigos, reinício real e
 transferência ao acumulador. Os saves normais ficam fora desse roteiro.
 
@@ -55,26 +54,10 @@ e confira o resultado em `build/dynamo-verification/result.txt`. A captura local
 
 ## Roteiro de sobrevivência da Era I
 
-1. Em um mundo novo, fabrique o Analisador Científico Tier 1, conclua Observação
-   dos Materiais e fabrique o Analisador de Materiais liberado pela pesquisa. Sua receita usa ferro, pepita e ferro na primeira linha, três tábuas
-   na segunda e dois troncos nas pontas da terceira. Faça o ensaio mecânico do cobre para registrar a deformação.
-2. Após o ensaio mecânico do cobre, pesquise Maleabilidade e Conformação Manual.
-   Faça o ensaio mecânico do ferro para pesquisar Chapas Metálicas e Mecânica.
-   Fabrique o martelo e a bancada de conformação. Martele ferro para obter chapas.
-3. Conclua Mecânica Fundamental e Transmissão. Inspecione o ferro e pesquise Magnetismo. Fabrique engrenagens,
-   eixos e uma manivela à parte. Inspecione o cobre para pesquisar Condutividade e inspecione carvão ou quartzo
-   para pesquisar Isolamento. Conclua Fabricação de Fios, Isolamento e Bobinagem para produzir os fios e as bobinas.
-4. Realize o ensaio de aquecimento do ferro ou do cobre, pesquise Estrutura Eletromecânica e fabrique a estrutura. A mesma pesquisa
-   libera o núcleo: chapa / engrenagem / chapa; pepita / estrutura / pepita;
-   vazio / eixo / vazio.
-5. Conclua Projeto do Dínamo. Fabrique o dínamo com bobina / engrenagem / bobina;
-   chapa / núcleo / chapa; fio isolado / eixo / fio isolado. A Era II fica
-   disponível e Indução Eletromagnética permanece como pesquisa dessa era.
-6. Instale a manivela, gire o dínamo e confira a carga com os óculos. Salve e
-   reabra o mundo. Compare também com um jogador sem pesquisa na mesma bancada
-   de trabalho para conferir os bloqueios individuais.
+1. Monte a Bancada de Conformação e use um martelo para produzir chapas de ferro.
+2. Fabrique as engrenagens, o eixo, os fios isolados, as bobinas e a manivela.
+3. Monte a Estrutura Eletromecânica e o Núcleo Mecânico Primitivo. Para o núcleo, use chapa / engrenagem / chapa, pepita / estrutura / pepita, vazio / eixo / vazio.
+4. Fabrique o dínamo com bobina / ímã permanente / bobina, chapa / núcleo / chapa, fio isolado / eixo / fio isolado.
+5. Instale a manivela, gire e confira a carga com os óculos. Salve e reabra o mundo. Em multiplayer, confira se os dois jogadores podem fabricar e operar e se cada um mantém seu registro científico.
 
-O núcleo reúne suportes e transmissão mecânica. O conjunto magnético é interno
-ao dínamo e faz parte da montagem final, sem um ingrediente magnético separado
-na V1. O giro movimenta esse conjunto em relação às bobinas. Magnetismo segue
-como pré-requisito da Estrutura Eletromecânica.
+O conjunto magnético interno gira em relação às bobinas. A geração pode servir como evidência do estudo opcional de Indução Eletromagnética.

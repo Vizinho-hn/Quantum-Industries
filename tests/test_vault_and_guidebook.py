@@ -31,7 +31,7 @@ class VaultAndGuidebookTest(unittest.TestCase):
         self.assertIn("drawHologramBeam", renderer)
         self.assertIn("state.item.submit", renderer)
 
-    def test_guidebook_catalog_And_obfuscation_contract(self):
+    def test_guidebook_catalog_and_open_chapters(self):
         catalog = (ROOT / "src/main/java/br/com/quantumindustries/research/GuidebookCatalog.java").read_text(encoding="utf-8")
         screen = (ROOT / "src/client/java/br/com/quantumindustries/client/QuantumGuidebookScreen.java").read_text(encoding="utf-8")
         spawner = (ROOT / "src/main/java/br/com/quantumindustries/world/VaultImpactSpawner.java").read_text(encoding="utf-8")
@@ -39,13 +39,13 @@ class VaultAndGuidebookTest(unittest.TestCase):
         self.assertIn('"intro_vault"', catalog)
         self.assertIn('"material_observation"', catalog)
         self.assertIn('"electric_alloy_smelting"', catalog)
-        self.assertIn("????", screen)
-        self.assertIn("gui.quantumindustries.text.encrypted_record", screen)
+        self.assertNotIn("drawLockedCenter", screen)
+        self.assertIn("tr(ch.title())", screen)
         self.assertIn("gui.quantumindustries.text.how_to_operate", screen)
         self.assertIn("isVaultSpawned", spawner)
         self.assertIn("markVaultSpawned", spawner)
 
-    def test_industrial_chapters_match_research_gates_and_localization(self):
+    def test_industrial_chapters_match_related_studies_and_localization(self):
         catalog = (ROOT / "src/main/java/br/com/quantumindustries/research/GuidebookCatalog.java").read_text(encoding="utf-8")
         menu = (ROOT / "src/main/java/br/com/quantumindustries/menu/QuantumGuidebookMenu.java").read_text(encoding="utf-8")
         screen = (ROOT / "src/client/java/br/com/quantumindustries/client/QuantumGuidebookScreen.java").read_text(encoding="utf-8")
@@ -59,7 +59,7 @@ class VaultAndGuidebookTest(unittest.TestCase):
             ('steam_engine', 'fluid_hydrostatics', 2, 'STEAM_ENGINE', 'thermal_annealing'),
             ('thermoelectric_generator', 'electric_alloy_smelting', 2, 'THERMOELECTRIC_GENERATOR', None),
         ]
-        # Mechanical storage now uses research-gated recipes.
+        # Mechanical storage chapters retain their related study.
         expected.extend([
             ('gravity_winch', 'mechanical_energy_storage', 1, 'GRAVITY_WINCH', None),
             ('mainspring_drum', 'mechanical_energy_storage', 1, 'MAINSPRING_DRUM', None),
@@ -80,8 +80,8 @@ class VaultAndGuidebookTest(unittest.TestCase):
                 lang = json.loads((ASSETS / "lang" / locale).read_text(encoding="utf-8"))
                 for field in ("title", "subtitle", "paragraph_0", "paragraph_1", "operation"):
                     self.assertTrue(lang.get(f"guidebook.quantumindustries.{chapter}.{field}"), (locale, chapter, field))
-        self.assertIn("chapter.requiredStudies().stream().allMatch", menu)
-        self.assertIn("chapter.requiredStudies().stream()", screen)
+        self.assertNotIn("isPageAvailable", menu)
+        self.assertIn("current.requiredStudies()", screen)
         self.assertIn("additionalStudies.stream()", catalog)
 
     def test_vault_and_guidebook_assets_and_translations(self):

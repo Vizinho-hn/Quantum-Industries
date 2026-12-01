@@ -2,7 +2,6 @@ package br.com.quantumindustries.block;
 
 import br.com.quantumindustries.block.entity.SettlingVatBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
-import br.com.quantumindustries.research.WorldResearchData;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -42,10 +41,6 @@ public final class SettlingVatBlock extends BaseEntityBlock {
     @Override protected InteractionResult useItemOn(ItemStack stack,BlockState state,Level level,BlockPos pos,
             Player player,InteractionHand hand,BlockHitResult hit){
         if(!(level instanceof ServerLevel server)||!(player instanceof ServerPlayer op))return InteractionResult.SUCCESS;
-        if(!WorldResearchData.get(server).knows(op,"fluid_hydrostatics")){
-            op.sendOverlayMessage(Component.translatable("message.quantumindustries.vat.research"));
-            return InteractionResult.SUCCESS;
-        }
         if (!(server.getBlockEntity(pos) instanceof SettlingVatBlockEntity vat) || !vat.bindAutomation(player)) return InteractionResult.SUCCESS;
         if(SettlingVatBlockEntity.isReagentItem(stack)||stack.is(Items.GLASS_BOTTLE)){
             vat.addIngredient(stack);

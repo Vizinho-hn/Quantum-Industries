@@ -101,7 +101,6 @@ public final class QksPreviewClient {
                 var chapters = br.com.quantumindustries.research.GuidebookCatalog.chapters();
                 int index = java.util.stream.IntStream.range(0, chapters.size())
                         .filter(i -> chapters.get(i).id().equals("rotational_science")).findFirst().orElseThrow();
-                check(menu.isUnlocked(chapters.get(index)), "Optional physics chapter not unlocked by existing research");
                 var screen = new br.com.quantumindustries.client.QuantumGuidebookScreen(menu,
                         game.player.getInventory(), net.minecraft.network.chat.Component.literal("QKS Codex QA"));
                 var selected = screen.getClass().getDeclaredField("selectedIndex");
