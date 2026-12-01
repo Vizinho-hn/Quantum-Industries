@@ -1,0 +1,63 @@
+package br.com.quantumindustries.qa;
+
+import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.block.entity.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.core.*;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.item.*;
+import net.minecraft.world.phys.*;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+@EventBusSubscriber(modid="quantumindustries",value=Dist.CLIENT)
+public final class QuiCapture {
+    private static final BlockPos PRESS = new BlockPos(0,100,0), GEN = PRESS.east(2);
+    private static volatile int stage;
+    private static int serverTicks, clientTicks;
+    @SubscribeEvent public static void server(PlayerTickEvent.Post event) {
+        if (!Boolean.getBoolean("quantumindustries.quiPreview") || !(event.getEntity() instanceof ServerPlayer p)) return;
+        var level = p.level();
+        if (++serverTicks == 30) {
+            p.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
+            p.connection.teleport(1.5,100,3.5,180,16);
+            for(int x=-1;x<4;x++) for(int z=-1;z<5;z++) {
+                level.setBlock(new BlockPos(x,99,z),Blocks.STONE.defaultBlockState(),3);
+                for(int y=100;y<104;y++) level.setBlock(new BlockPos(x,y,z),Blocks.AIR.defaultBlockState(),3);
+            }
+            level.setBlock(PRESS,ModBlocks.ELECTROMECHANICAL_PRESS.get().defaultBlockState(),3);
+            level.setBlock(GEN.below(),Blocks.MAGMA_BLOCK.defaultBlockState(),3);
+            level.setBlock(GEN.east(),Blocks.ICE.defaultBlockState(),3);
+            level.setBlock(GEN,ModBlocks.THERMOELECTRIC_GENERATOR.get().defaultBlockState(),3);
+            var press=(ElectromechanicalPressBlockEntity)level.getBlockEntity(PRESS);
+            press.bindAutomation(p);
+            var stock=new ItemStack(Items.COPPER_INGOT,64);
+            for(int i=0;i<64;i++) press.insertIngot(stock);
+            level.getBlockState(PRESS).useWithoutItem(level,p,hit(PRESS));
+            stage=1;
+        }
+        if (serverTicks>=30 && stage==1)
+            ((ElectromechanicalPressBlockEntity)level.getBlockEntity(PRESS)).receiveEnergy(12);
+        if(stage==2) {
+            p.closeContainer();
+            level.getBlockState(GEN).useWithoutItem(level,p,hit(GEN));
+            stage=3;
+        }
+    }
+    private static BlockHitResult hit(BlockPos pos){return new BlockHitResult(Vec3.atCenterOf(pos),Direction.SOUTH,pos,false);}
+    @SubscribeEvent public static void client(ClientTickEvent.Post event) {
+        if(!Boolean.getBoolean("quantumindustries.quiPreview") || stage==0) return;
+        var game=Minecraft.getInstance();
+        if(++clientTicks==50 || clientTicks==155) {
+            Screenshot.grab(game.gameDirectory,clientTicks==50?"press.png":"generator.png",game.getMainRenderTarget(),1,message->{});
+            if(clientTicks==50) stage=2;
+        }
+        if(clientTicks==172) game.stop();
+    }
+}

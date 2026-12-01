@@ -1,0 +1,17 @@
+allprojects {
+    afterEvaluate {
+        sourceSets.main.java.srcDir('tests/qui-preview')
+        neoForge.runs.client {
+            gameDirectory = file('build/qui-preview')
+            systemProperty 'quantumindustries.quiPreview', 'true'
+            programArguments.addAll '--quickPlaySingleplayer', 'QuiQA', '--width', '1366', '--height', '768'
+        }
+        def options = file('build/qui-preview/options.txt')
+        tasks.named('runClient').configure {
+            doFirst {
+                options.parentFile.mkdirs()
+                options.setText('onboardAccessibility:false\npauseOnLostFocus:false\nlang:pt_br\nguiScale:2\ntutorialStep:none\n', 'UTF-8')
+            }
+        }
+    }
+}
