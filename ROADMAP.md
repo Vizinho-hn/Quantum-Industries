@@ -130,6 +130,7 @@ Consulte a [arquitetura dos sistemas físicos](docs/PHYSICS_SYSTEMS_ARCHITECTURE
 
 - [x] Projetos como tela inicial dos dois tiers. Mapa consultivo da cadeia hidráulica/elétrica, observações empíricas e documentos do inventário.
 - [x] Diagnósticos de geração no simulador para projetos sem serraria.
+- [x] Restaurar o ícone do Britador de Mandíbulas em interfaces de item e receitas do JEI.
 - [x] B2.1: corrigir bomba e armazenamento, incluir a rota de trefilagem, enquadrar cadeias e consultar receitas exibíveis do servidor.
 - [x] Grafo navegável com relações tipadas, filtros e cadeias de geração, vapor, redução e produção.
 - [ ] Completar o catálogo e ampliar a descoberta de receitas de datapacks, a inspeção por equipamento, as condições ambientais e os adaptadores de logística.

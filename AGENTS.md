@@ -52,6 +52,7 @@ Instruções para agentes de programação (incluindo Codex). Este arquivo compl
 - Preserve invariantes da Bancada de Ensaio: quatro métodos por material (inspeção, aquecimento, reação e prensa mecânica), totalizando 52 descobertas nos treze materiais, reserva/consumo de amostra, persistência ao fechar/reabrir, ferramentas reutilizáveis e devolução de itens ao quebrar, salvo mudança de design aprovada.
 - Novos requisitos científicos afetam pesquisas futuras. Preserve estudos já concluídos e use WorldResearchData.canLearn/learn em todos os caminhos normais.
 - Nomes de classes e métodos em inglês, seguindo convenções Java. Evite comentários redundantes e abstrações prematuras.
+- Para blocos desenhados por um renderer de Block Entity, confira se o JSON de item aponta para geometria própria. O modelo vazio do bloco pode deixar o ícone invisível no inventário e no JEI.
 - Ao mudar itens, blocos ou interfaces, confira registros, recursos, modelos, traduções PT-BR/EN-US e receitas pertinentes.
 - Não inclua credenciais, arquivos locais, caches Gradle, mundos de teste ou saídas de build no commit.
 - Não altere licença nem redistribua assets de terceiros sem autorização.

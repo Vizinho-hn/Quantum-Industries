@@ -5,7 +5,8 @@
   "automatic_culling": false,
   "flip_v": false,
   "textures": {
-    "particle": "quantumindustries:block/jaw_crusher_a"
+    "particle": "quantumindustries:block/jaw_crusher_a",
+    "crusher": "quantumindustries:block/jaw_crusher_a"
   },
   "display": {
     "gui": {
