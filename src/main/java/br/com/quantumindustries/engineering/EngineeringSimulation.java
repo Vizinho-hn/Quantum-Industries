@@ -38,6 +38,20 @@ public final class EngineeringSimulation {
     public record Telemetry(int tick, int stock, int processed, int produced, int injected, int capacity, int load,
             String status, Map<BlockPos, Float> angles, int stored, List<Cargo> cargo, net.minecraft.resources.Identifier result,
             int generatedFe, int consumedFe, int storedFe, int lostFe, BlockPos diagnosticCell) {}
+    public enum Support {
+        SUPPORTED, PARTIAL, VISUAL_ONLY, NONE;
+        public boolean isSimulated() { return this == SUPPORTED || this == PARTIAL; }
+    }
+
+    public static Support support(net.minecraft.world.level.block.state.BlockState state) {
+        if (EngineeringTopology.part(state) != null) return Support.SUPPORTED;
+        if (state.is(br.com.quantumindustries.core.ModBlocks.ELECTRIC_SAWMILL.get())
+                || state.is(br.com.quantumindustries.core.ModBlocks.LEAD_ACID_ACCUMULATOR.get())
+                || state.is(br.com.quantumindustries.core.ModBlocks.THERMOELECTRIC_GENERATOR.get())
+                || state.getBlock() instanceof br.com.quantumindustries.block.CopperCableBlock) return Support.PARTIAL;
+        return EngineeringCatalog.canPlace(state) ? Support.VISUAL_ONLY : Support.NONE;
+    }
+
     private final Map<BlockPos, net.minecraft.world.level.block.state.BlockState> blocks;
     private final Map<BlockPos, List<Route>> routes = new LinkedHashMap<>();
     private final Map<BlockPos, Integer> cableUsage = new java.util.HashMap<>();

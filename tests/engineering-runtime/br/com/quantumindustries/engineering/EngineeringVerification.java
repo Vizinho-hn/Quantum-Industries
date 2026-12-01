@@ -35,9 +35,35 @@ public final class EngineeringVerification {
             var level = event.getServer().overworld();
             var store = EngineeringProjects.get(level);
             TechnologyCatalog.validate();
+            System.out.println("Technology map coverage candidates: " + TechnologyCatalog.uncataloguedGuidebookEquipment());
+            var pump = net.minecraft.resources.Identifier.parse("quantumindustries:peristaltic_pump");
+            check(TechnologyCatalog.EDGES.stream().noneMatch(edge -> edge.to().equals(pump)
+                    && edge.relation() == TechnologyCatalog.Relation.MOTION), "pump has no QKS drive");
+            check(TechnologyCatalog.EDGES.stream().anyMatch(edge -> edge.to().equals(pump)
+                    && edge.relation() == TechnologyCatalog.Relation.POWER), "pump uses electrical drive");
+            check(!TechnologyCatalog.NODES.get(pump).support().isSimulated(), "pump has no simulation adapter");
+            var shaft = net.minecraft.resources.Identifier.parse("quantumindustries:mechanical_shaft_block");
+            for (String id : java.util.List.of("iron_flywheel", "gravity_winch", "mainspring_drum")) {
+                var storage = net.minecraft.resources.Identifier.parse("quantumindustries:" + id);
+                check(TechnologyCatalog.EDGES.contains(new TechnologyCatalog.Edge(shaft, storage, TechnologyCatalog.Relation.CHARGE))
+                        && TechnologyCatalog.EDGES.contains(new TechnologyCatalog.Edge(storage, shaft, TechnologyCatalog.Relation.DISCHARGE)),
+                        id + " can accept and return mechanical work");
+            }
+            check(TechnologyCatalog.CHAINS.stream().anyMatch(chain -> chain.id().equals("coil")
+                    && chain.steps().contains(net.minecraft.resources.Identifier.parse("quantumindustries:wire_drawing_bench"))),
+                    "coil chain includes the wire drawing alternative");
+
             check(TechnologyCatalog.CHAINS.stream().anyMatch(chain -> chain.id().equals("reduction")
                     && chain.steps().contains(net.minecraft.resources.Identifier.parse("quantumindustries:large_cogwheel"))),
                     "reduction chain includes its driven cog");
+            var wire = net.minecraft.resources.Identifier.parse("quantumindustries:copper_wire");
+            var displayContext = net.minecraft.world.item.crafting.display.SlotDisplayContext.fromLevel(level);
+            check(TechnologyRecipes.find(level, wire).stream()
+                    .anyMatch(display -> display.result().resolveForFirstStack(displayContext).getCount() == 6),
+                    "recipe lookup reads the real copper wire output");
+            check(TechnologyRecipes.find(level, net.minecraft.resources.Identifier.parse("minecraft:oak_planks")).stream()
+                    .anyMatch(display -> display.result().resolveForFirstStack(displayContext).getCount() == 4),
+                    "recipe lookup includes vanilla crafting output");
             verifySimulation(level, store);
             verifyElectrical(level, store);
             verifyProjection();

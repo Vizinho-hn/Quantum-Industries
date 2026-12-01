@@ -38,6 +38,8 @@ public final class EngineeringMenu extends AbstractContainerMenu {
     private long lastAction = Long.MIN_VALUE;
     private UUID active;
     private EngineeringProtocol.Reply reply;
+    private EngineeringProtocol.RecipePreview recipePreview;
+    private long lastRecipeQuery = -20;
     private EngineeringProtocol.Simulation simulationReply;
     private EngineeringSimulation simulation;
     private EngineeringSimulation.Settings settings;
@@ -92,6 +94,9 @@ public final class EngineeringMenu extends AbstractContainerMenu {
     }
 
     public boolean tierOne() { return tierOne; }
+    public EngineeringProtocol.RecipePreview recipePreview() { return recipePreview; }
+    void receive(EngineeringProtocol.RecipePreview value) { recipePreview = value; }
+
     public EngineeringProtocol.Reply reply() { return reply; }
     void receive(EngineeringProtocol.Reply value) { reply = value; }
     void receive(EngineeringProtocol.Simulation value) { simulationReply = value; }
@@ -117,6 +122,15 @@ public final class EngineeringMenu extends AbstractContainerMenu {
             if (request.action() == EngineeringProtocol.Action.OPEN_DOCUMENT_ARCHIVE) {
                 if (user.level().getBlockEntity(bench) instanceof br.com.quantumindustries.block.entity.ResearchTableBlockEntity table) {
                     user.openMenu(table, bench);
+                }
+                return;
+            }
+            if (request.action() == EngineeringProtocol.Action.QUERY_RECIPES) {
+                var product = Identifier.tryParse(request.value());
+                if (product != null && TechnologyCatalog.NODES.containsKey(product) && now - lastRecipeQuery >= 10) {
+                    lastRecipeQuery = now;
+                    PacketDistributor.sendToPlayer(user, new EngineeringProtocol.RecipePreview(containerId, product,
+                            TechnologyRecipes.find(user.level(), product)));
                 }
                 return;
             }

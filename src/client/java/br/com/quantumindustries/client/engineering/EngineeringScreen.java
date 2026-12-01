@@ -743,6 +743,11 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         workspaceTab = 0;
     }
 
+    void queryRecipes(Identifier item) {
+        ClientPacketDistributor.sendToServer(new Request(menu.containerId, Action.QUERY_RECIPES,
+                NONE, 0, BlockPos.ZERO, BlockPos.ZERO, item.toString()));
+    }
+
     void openCodex(String chapter) {
         send(Action.OPEN_CODEX, NONE, BlockPos.ZERO, BlockPos.ZERO, chapter);
     }

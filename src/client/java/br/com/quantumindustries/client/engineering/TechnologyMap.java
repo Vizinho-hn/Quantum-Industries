@@ -1,6 +1,5 @@
 package br.com.quantumindustries.client.engineering;
 
-import br.com.quantumindustries.client.codex.CodexJeiBridge;
 import br.com.quantumindustries.client.codex.CodexTheme;
 import br.com.quantumindustries.engineering.TechnologyCatalog;
 import br.com.quantumindustries.engineering.TechnologyCatalog.Chain;
@@ -19,6 +18,12 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.display.FurnaceRecipeDisplay;
+import net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay;
+import net.minecraft.world.item.crafting.display.ShapelessCraftingRecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import org.joml.Vector2d;
 
 final class TechnologyMap {
@@ -31,13 +36,15 @@ final class TechnologyMap {
     private final EditBox search;
     private final Map<Identifier, Node> nodes = TechnologyCatalog.NODES;
     private final Map<Identifier, String> searchIndex = new LinkedHashMap<>();
+    private final java.util.Set<Identifier> matches = new java.util.HashSet<>();
     private final Map<Integer, Identifier> relatedButtons = new LinkedHashMap<>();
     private final Map<Identifier, Vector2d> layout = new LinkedHashMap<>();
     private List<Edge> edges = List.of();
 
-    private static final double DEFAULT_ZOOM = .8;
+    private static final double DEFAULT_ZOOM = .8, MIN_ZOOM = .30;
     private Mode mode = Mode.OVERVIEW;
-    private int family = -1, era, chainIndex;
+    private int family = -1, era, chainIndex, chainOffset, inspectorScroll;
+    private boolean keepContext = true;
     private boolean simulationOnly, showChains = true, showInspector = true;
     private Identifier selected = Identifier.parse("quantumindustries:manual_dynamo");
     private double zoom = DEFAULT_ZOOM, panX, panY;
@@ -62,6 +69,16 @@ final class TechnologyMap {
                     + " " + family(node.family()).getString() + " " + (chapter == null ? "" :
                     Component.translatable(chapter.subtitle()).getString())));
         }
+        for (var edge : TechnologyCatalog.EDGES) {
+            String keywords = label("relation." + key(edge.relation())).getString();
+            if (edge.relation() == TechnologyCatalog.Relation.MOTION) keywords += " RPM";
+            if (edge.relation() == TechnologyCatalog.Relation.PROCESS || edge.relation() == TechnologyCatalog.Relation.CRAFT) {
+                searchIndex.merge(edge.from(), " " + normalize(nodes.get(edge.to()).stack().getHoverName().getString()), String::concat);
+                searchIndex.merge(edge.to(), " " + normalize(nodes.get(edge.from()).stack().getHoverName().getString()), String::concat);
+            }
+            searchIndex.merge(edge.from(), " " + normalize(keywords), String::concat);
+            searchIndex.merge(edge.to(), " " + normalize(keywords), String::concat);
+        }
         rebuild();
         center();
     }
@@ -75,12 +92,14 @@ final class TechnologyMap {
         screen.button(g, start, y + 3, step - 2, label("mode." + key(mode)), true, true);
         screen.button(g, start + step, y + 3, step - 2, label("center"), true);
         screen.button(g, start + 2 * step, y + 3, step - 2, label("map_zoom", (int) Math.round(zoom * 100)), true);
-        int width = (w - 6) / 5;
+        int width = (w - 6) / 7;
         screen.button(g, x + 3, y + 22, width - 2, family < 0 ? label("map_all") : family(Family.values()[family]), true);
         screen.button(g, x + 3 + width, y + 22, width - 2, era == 0 ? label("map_all_eras") : label("map_era", era), true);
         screen.button(g, x + 3 + width * 2, y + 22, width - 2, label("map_sim"), simulationOnly, true);
         screen.button(g, x + 3 + width * 3, y + 22, width - 2, label("map_chains"), showChains, true);
         screen.button(g, x + 3 + width * 4, y + 22, width - 2, label("map_inspect"), showInspector, true);
+        screen.button(g, x + 3 + width * 5, y + 22, width - 2, label("map_context"), keepContext, true);
+        screen.button(g, x + 3 + width * 6, y + 22, width - 2, label("map_clear"), true);
         if (showChains) drawChains(g);
         screen.referencePanel(g, mapX(), y + HEADER, mapWidth(), mapHeight());
         g.enableScissor(mapX() + 1, y + HEADER + 1, mapX() + mapWidth() - 1, y + HEADER + mapHeight() - 1);
@@ -92,9 +111,9 @@ final class TechnologyMap {
 
     private void drawChains(GuiGraphicsExtractor g) {
         screen.referencePanel(g, x + 2, y + HEADER, leftWidth() - 4, mapHeight());
-        for (int i = 0; i < Math.min(chainOptions().size(), chainRows()); i++) {
+        for (int i = chainOffset; i < Math.min(chainOptions().size(), chainOffset + chainRows()); i++) {
             var chain = chainOptions().get(i);
-            screen.button(g, x + 5, y + HEADER + 5 + 18 * i, leftWidth() - 10,
+            screen.button(g, x + 5, y + HEADER + 5 + 18 * (i - chainOffset), leftWidth() - 10,
                     label("chain." + chain.id()), mode != Mode.OVERVIEW && chainIndex == i, true);
         }
     }
@@ -120,11 +139,16 @@ final class TechnologyMap {
             }
             var node = nodes.get(entry.getKey());
             var stack = node.stack();
-            g.item(stack, px + 4, py + (nh - 16) / 2);
-            screen.draw(g, stack.getHoverName(), px + 22, py + (nh < 26 ? (nh - 8) / 2 : 6),
-                    screen.referenceText(), nw - 26);
-            if (nh >= 26) screen.draw(g, family(node.family()), px + 22, py + nh - 11,
-                    screen.referenceText(), nw - 26);
+            boolean compact = zoom < .65;
+            int iconX = compact ? px + (nw - 16) / 2 : px + 4;
+            g.item(stack, iconX, py + (nh - 16) / 2);
+            if (!compact) {
+                screen.draw(g, stack.getHoverName(), px + 22, py + (nh < 26 ? (nh - 8) / 2 : 6),
+                        screen.referenceText(), nw - 26);
+                if (nh >= 26) screen.draw(g, family(node.family()), px + 22, py + nh - 11,
+                        screen.referenceText(), nw - 26);
+            }
+            if (!matches.contains(entry.getKey()) && !active) g.fill(px + 3, py + 4, px + nw - 3, py + nh - 4, 0x5308151D);
             if (hover) g.setComponentTooltipForNextFrame(font, List.of(stack.getHoverName(), family(node.family())), mx, my);
         }
         if (inMap(mx, my) && nodeAt(mx, my) == null) {
@@ -189,35 +213,104 @@ final class TechnologyMap {
             g.setComponentTooltipForNextFrame(font, List.of(stack.getHoverName(), family(node.family())), mx, my);
         }
         var chapter = chapter(node);
-        int line = py + 31;
-        if (chapter != null) line = screen.wrapReference(g, Component.translatable(chapter.subtitle()), px + 6, line, iw - 12, py + 74);
+        int clipTop = Math.min(py + 27, toolY() - 3);
+        g.enableScissor(px + 2, clipTop, px + iw - 2, toolY() - 2);
+        int line = py + 31 - inspectorScroll;
+        if (chapter != null) line = screen.wrapReference(g, Component.translatable(chapter.subtitle()), px + 6, line, iw - 12, Integer.MAX_VALUE);
         Component process = mode == Mode.PRODUCTION ? production(node) : null;
         if (process == null && chapter != null && !chapter.paragraphs().isEmpty()) {
             process = Component.translatable(chapter.paragraphs().getFirst());
         }
         if (process != null) line = screen.wrapReference(g, process, px + 6, line + 3,
-                iw - 12, Math.min(toolY() - 20, py + 122));
-        line = screen.wrapReference(g, label(node.chamberSupported() ? "map_supported" : "map_reference"), px + 6,
-                line + 3, iw - 12, toolY() - 4);
+                iw - 12, Integer.MAX_VALUE);
+        if (node.item().getPath().equals("peristaltic_pump")) {
+            line = screen.wrapReference(g, label("pump_ports"), px + 6, line + 3, iw - 12, Integer.MAX_VALUE);
+        }
+        if (node.item().getPath().endsWith("cogwheel")) {
+            var cog = br.com.quantumindustries.block.entity.CogwheelBlockEntity.MESH_EFFICIENCY;
+            line = screen.wrapReference(g, label("gear_details", Math.round(cog * 100)), px + 6, line + 3, iw - 12, Integer.MAX_VALUE);
+        }
+        line = screen.wrapReference(g, label("support." + key(node.support())), px + 6,
+                line + 3, iw - 12, Integer.MAX_VALUE);
+        line = drawRecipeResults(g, node, px + 6, line + 5, iw - 12);
         for (var edge : related()) {
-            if (line + 16 >= toolY()) break;
+
             var other = nodes.get(edge.from().equals(selected) ? edge.to() : edge.from());
             boolean outgoing = edge.from().equals(selected);
             Component title = Component.literal((outgoing ? "→ " : "← ") + other.stack().getHoverName().getString());
             screen.button(g, px + 4, line, iw - 8, title, true);
-            relatedButtons.put(line, other.item());
-            if (inside(mx, my, px + 4, line, iw - 8, 15)) {
+            if (line >= py + 27 && line + 15 < toolY()) relatedButtons.put(line, other.item());
+            if (relatedButtons.containsKey(line) && inside(mx, my, px + 4, line, iw - 8, 15)) {
                 g.setComponentTooltipForNextFrame(font, List.of(title, label("relation." + key(edge.relation()))), mx, my);
             }
             line += 17;
         }
+        inspectorMax = Math.max(0, line + inspectorScroll - toolY());
+        g.disableScissor();
         screen.button(g, px + 4, toolY(), iw - 8, label("tech_recipe"), true);
+        if (inside(mx, my, px + 4, toolY(), iw - 8, 15))
+            g.setTooltipForNextFrame(label("recipe_jei_hint"), mx, my);
         screen.button(g, px + 4, toolY() + 17, iw - 8, label("tech_codex"), chapter != null);
         screen.button(g, px + 4, toolY() + 34, iw - 8, label("tech_place"), node.placeableBlock() != null);
     }
 
+    private int drawRecipeResults(GuiGraphicsExtractor g, Node node, int x, int y, int width) {
+        if (!node.item().equals(queriedProduct)) return y;
+        var response = screen.getMenu().recipePreview();
+        if (response == null || !response.product().equals(node.item())) {
+            return screen.wrapReference(g, label("recipe_loading"), x, y, width, Integer.MAX_VALUE);
+        }
+        if (response != formattedPreview) {
+            formattedRecipes = formatRecipes(response);
+            formattedPreview = response;
+        }
+        for (var line : formattedRecipes) {
+            y = screen.wrapReference(g, line, x, y, width, Integer.MAX_VALUE);
+        }
+        return y;
+    }
+
+    private br.com.quantumindustries.engineering.EngineeringProtocol.RecipePreview formattedPreview;
+    private List<Component> formattedRecipes = List.of();
+
+    private static List<Component> formatRecipes(br.com.quantumindustries.engineering.EngineeringProtocol.RecipePreview response) {
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level == null) return List.of();
+        if (response.displays().isEmpty()) return List.of(label("recipe_not_listed"));
+        var context = SlotDisplayContext.fromLevel(level);
+        var lines = new java.util.ArrayList<Component>();
+        int index = 0;
+        for (var display : response.displays()) {
+            var result = display.result().resolveForStacks(context).stream()
+                    .filter(stack -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(response.product()))
+                    .findFirst().orElse(ItemStack.EMPTY);
+            if (result.isEmpty()) continue;
+            lines.add(label("recipe_output", ++index, result.getCount(), result.getHoverName()));
+            List<SlotDisplay> inputs = switch (display) {
+                case ShapedCraftingRecipeDisplay shaped -> shaped.ingredients();
+                case ShapelessCraftingRecipeDisplay shapeless -> shapeless.ingredients();
+                case FurnaceRecipeDisplay furnace -> List.of(furnace.ingredient());
+                default -> List.of();
+            };
+            var groups = new LinkedHashMap<SlotDisplay, Integer>();
+            for (var slot : inputs) groups.merge(slot, 1, Integer::sum);
+            for (var group : groups.entrySet()) {
+                var stacks = group.getKey().resolveForStacks(context).stream().filter(stack -> !stack.isEmpty()).toList();
+                if (stacks.isEmpty()) continue;
+                String names = stacks.stream().limit(3)
+                        .map(stack -> (stack.getCount() > 1 ? stack.getCount() + "× " : "") + stack.getHoverName().getString())
+                        .distinct().collect(java.util.stream.Collectors.joining(" / "));
+                if (stacks.size() > 3) names += " …";
+                lines.add(Component.literal(group.getValue() + "× (" + names + ")"));
+            }
+            if (display instanceof FurnaceRecipeDisplay furnace) lines.add(label("recipe_furnace", furnace.duration()));
+        }
+        return lines.isEmpty() ? List.of(label("recipe_not_listed")) : List.copyOf(lines);
+    }
+
     private Component production(Node node) {
         return switch (node.item().getPath()) {
+            case "wire_drawing_bench" -> label("process.wire_drawing");
             case "mechanical_sawmill" -> screen.getMenu().sawPlanksCount() > 0
                     ? label("process.planks", screen.getMenu().sawPlanksCount(), screen.getMenu().sawPlanksTicks())
                     : label("process.recipe_missing");
@@ -237,6 +330,9 @@ final class TechnologyMap {
         };
     }
 
+    private int inspectorMax;
+    private Identifier queriedProduct;
+
     private int toolY() { return y + HEADER + mapHeight() - 53; }
     private List<Edge> related() {
         return edges.stream().filter(edge -> selected.equals(edge.from()) || selected.equals(edge.to())).toList();
@@ -245,19 +341,21 @@ final class TechnologyMap {
     boolean click(int mx, int my, int button) {
         if (button == 0 && inside(mx, my, x + w / 3, y + 3, w - w / 3 - 3, 16)) {
             int slot = (mx - x - w / 3) / ((w - w / 3 - 3) / 3);
-            if (slot == 0) { mode = Mode.values()[(mode.ordinal() + 1) % Mode.values().length]; chainIndex = 0; rebuild(); center(); }
+            if (slot == 0) { mode = Mode.values()[(mode.ordinal() + 1) % Mode.values().length]; chainIndex = chainOffset = 0; rebuild(); center(); }
             if (slot == 1) center();
             if (slot == 2) { zoom = DEFAULT_ZOOM; center(); }
             return true;
         }
         if (button == 0 && inside(mx, my, x + 3, y + 22, w - 6, 15)) {
-            int slot = (mx - x - 3) / ((w - 6) / 5);
+            int slot = (mx - x - 3) / ((w - 6) / 7);
             switch (slot) {
                 case 0 -> family = (family + 2) % (Family.values().length + 1) - 1;
                 case 1 -> era = (era + 1) % 3;
                 case 2 -> simulationOnly = !simulationOnly;
                 case 3 -> showChains = !showChains;
                 case 4 -> showInspector = !showInspector;
+                case 5 -> keepContext = !keepContext;
+                case 6 -> { family = -1; era = 0; simulationOnly = false; search.setValue(""); }
                 default -> { return false; }
             }
             rebuild();
@@ -265,12 +363,19 @@ final class TechnologyMap {
             return true;
         }
         if (button == 0 && showChains && inside(mx, my, x + 5, y + HEADER + 5, leftWidth() - 10, Math.min(chainOptions().size(), chainRows()) * 18)) {
-            int row = (my - y - HEADER - 5) / 18;
-            if (mode == Mode.OVERVIEW) mode = row < 3 ? Mode.FLOW : Mode.PRODUCTION;
-            chainIndex = Math.min(mode == Mode.PRODUCTION && row >= 3 ? row - 3 : row, chainOptions().size() - 1);
+            int row = chainOffset + (my - y - HEADER - 5) / 18;
+            if (row >= chainOptions().size()) return false;
+            var chain = chainOptions().get(row);
+            mode = chain.kind() == TechnologyCatalog.ChainKind.FLOW ? Mode.FLOW : Mode.PRODUCTION;
+            chainIndex = chainOptions().indexOf(chain);
+            chainOffset = Math.clamp(chainOffset, 0, Math.max(0, chainOptions().size() - chainRows()));
             rebuild();
             center();
             return true;
+        }
+        if (button == 1 && showInspector && inside(mx, my, x + w - rightWidth() + 4, toolY(), rightWidth() - 12, 15)
+                && layout.containsKey(selected)) {
+            return br.com.quantumindustries.client.codex.CodexJeiBridge.showRecipe(nodes.get(selected).stack());
         }
         if (button == 0 && showInspector && mx >= x + w - rightWidth() + 4 && mx < x + w - 8) {
             var node = nodes.get(selected);
@@ -278,13 +383,17 @@ final class TechnologyMap {
             for (var related : relatedButtons.entrySet()) {
                 if (my >= related.getKey() && my < related.getKey() + 15) {
                     selected = related.getValue();
+                    inspectorScroll = 0;
                     centerSelected();
                     return true;
                 }
             }
             int tool = my - toolY();
             if (tool >= 0 && tool < 51) {
-                if (tool < 15 && !CodexJeiBridge.showRecipe(node.stack()) && !node.chapter().isEmpty()) screen.openCodex(node.chapter());
+                if (tool < 15) {
+                    queriedProduct = node.item();
+                    screen.queryRecipes(node.item());
+                }
                 if (tool >= 17 && tool < 32 && !node.chapter().isEmpty()) screen.openCodex(node.chapter());
                 if (tool >= 34 && tool < 49 && node.placeableBlock() != null) screen.placeTechnology(node.placeableBlock());
                 return true;
@@ -293,7 +402,7 @@ final class TechnologyMap {
         if (!inMap(mx, my)) return false;
         if (button == 0) {
             var hit = nodeAt(mx, my);
-            if (hit != null) { selected = hit; return true; }
+            if (hit != null) { selected = hit; inspectorScroll = 0; return true; }
         }
         if (button == 0 || button == 2) { dragButton = button; return true; }
         return false;
@@ -301,7 +410,7 @@ final class TechnologyMap {
 
     boolean selectFirstSearchResult() {
         if (layout.isEmpty()) return false;
-        selected = layout.keySet().iterator().next();
+        selected = layout.keySet().stream().filter(matches::contains).findFirst().orElse(layout.keySet().iterator().next());
         centerSelected();
         return true;
     }
@@ -320,9 +429,18 @@ final class TechnologyMap {
     }
 
     boolean scroll(double mx, double my, double amount) {
-        if (!inMap(mx, my) || amount == 0) return false;
+        if (amount == 0) return false;
+        if (showChains && inside(mx, my, x, y + HEADER, leftWidth(), mapHeight())) {
+            chainOffset = Math.clamp(chainOffset + (amount < 0 ? 1 : -1), 0, Math.max(0, chainOptions().size() - chainRows()));
+            return true;
+        }
+        if (showInspector && inside(mx, my, x + w - rightWidth(), y + HEADER, rightWidth(), mapHeight())) {
+            inspectorScroll = Math.clamp(inspectorScroll + (amount < 0 ? 24 : -24), 0, inspectorMax);
+            return true;
+        }
+        if (!inMap(mx, my)) return false;
         double old = zoom;
-        zoom = Math.clamp(zoom * Math.pow(1.15, amount), .55, 1.6);
+        zoom = Math.clamp(zoom * Math.pow(1.15, amount), MIN_ZOOM, 1.6);
         double ax = mx - mapX(), ay = my - y - HEADER;
         panX = ax - (ax - panX) * zoom / old;
         panY = ay - (ay - panY) * zoom / old;
@@ -333,13 +451,15 @@ final class TechnologyMap {
         var chains = TechnologyCatalog.CHAINS;
         return switch (mode) {
             case OVERVIEW -> chains;
-            case FLOW -> chains.subList(0, 3);
-            case PRODUCTION -> chains.subList(3, chains.size());
+            case FLOW -> chains.stream().filter(chain -> chain.kind() == TechnologyCatalog.ChainKind.FLOW).toList();
+            case PRODUCTION -> chains.stream().filter(chain -> chain.kind() == TechnologyCatalog.ChainKind.PRODUCTION).toList();
         };
     }
 
     private void rebuild() {
         layout.clear();
+        matches.clear();
+        inspectorScroll = 0;
         String needle = normalize(search.getValue());
         var activeChain = mode == Mode.OVERVIEW ? null : chainOptions().get(chainIndex);
         var candidates = activeChain == null ? List.copyOf(nodes.keySet()) : activeChain.steps();
@@ -356,21 +476,38 @@ final class TechnologyMap {
         }
         for (var item : candidates) {
             var node = nodes.get(item);
-            if ((family >= 0 && Family.values()[family] != node.family()) || (era != 0 && node.era() != era)
-                    || (simulationOnly && !node.chamberSupported()) || !searchIndex.get(item).contains(needle)) continue;
+            if ((family < 0 || Family.values()[family] == node.family()) && (era == 0 || node.era() == era)
+                    && (!simulationOnly || node.support().isSimulated()) && searchIndex.get(item).contains(needle)) {
+                matches.add(item);
+            }
+        }
+        var context = new java.util.HashSet<Identifier>();
+        if (keepContext && !matches.isEmpty()) {
+            if (activeChain != null) context.addAll(candidates);
+            else TechnologyCatalog.EDGES.forEach(edge -> {
+                if (matches.contains(edge.from())) context.add(edge.to());
+                if (matches.contains(edge.to())) context.add(edge.from());
+            });
+        }
+        for (var item : candidates) {
+            var node = nodes.get(item);
+            if (!matches.contains(item) && !context.contains(item)) continue;
             int index = activeChain == null ? ranks.merge(node.family(), 1, Integer::sum) - 1 : stages.get(item);
             int lane = activeChain == null ? node.family().ordinal() : stageRows.merge(index, 1, Integer::sum) - 1;
             layout.put(item, new Vector2d(index * (NODE_WIDTH + 30), lane * (NODE_HEIGHT + 29)));
         }
         edges = TechnologyCatalog.EDGES.stream().filter(edge -> layout.containsKey(edge.from()) && layout.containsKey(edge.to())).toList();
-        if (!layout.isEmpty() && !layout.containsKey(selected)) selected = layout.keySet().iterator().next();
+        if (!layout.isEmpty() && !layout.containsKey(selected)) selected = layout.keySet().stream().filter(matches::contains).findFirst().orElse(layout.keySet().iterator().next());
     }
 
     private void center() {
         if (mode == Mode.OVERVIEW) centerSelected();
         else {
-            panX = 10;
-            panY = (mapHeight() - nodeHeight()) / 2.0;
+            double right = layout.values().stream().mapToDouble(point -> point.x + NODE_WIDTH).max().orElse(NODE_WIDTH);
+            double bottom = layout.values().stream().mapToDouble(point -> point.y + NODE_HEIGHT).max().orElse(NODE_HEIGHT);
+            zoom = Math.clamp(Math.min((mapWidth() - 12) / right, (mapHeight() - 12) / bottom), MIN_ZOOM, DEFAULT_ZOOM);
+            panX = Math.max(6, (mapWidth() - right * zoom) / 2.0);
+            panY = Math.max(6, (mapHeight() - bottom * zoom) / 2.0);
         }
     }
 

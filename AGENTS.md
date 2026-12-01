@@ -30,7 +30,7 @@ Instruções para agentes de programação (incluindo Codex). Este arquivo compl
 - Para interfaces artesanais inspiradas no caderno de pesquisas do Tier 1, reutilize a paleta, a moldura e a encadernação de `ResearchTheme`.
 - Para as telas com identidade do tablet do Códice, reutilize as texturas e os controles de `CodexTheme`.
 - Na Estação de Engenharia, diferencie a área de desenho na tela das dimensões persistentes do projeto. Teste o arraste no fundo visível fora da grade projetada e o redimensionamento com blocos na borda.
-- Cadastre nós e relações industriais em `TechnologyCatalog` e valide os IDs e capítulos no teste dedicado de engenharia. A visualização não deve deduzir compatibilidade física por nomes.
+- Cadastre nós e relações industriais em `TechnologyCatalog` e valide os IDs e capítulos no teste dedicado de engenharia. A visualização não deve deduzir compatibilidade física por nomes. Distinga carga e descarga e verifique as portas no código da máquina. Para exibir receitas do servidor, limite a resposta e consulte o RecipeManager atual sob demanda.
 - As estações de engenharia abrem em Projetos. Preserve o arquivo científico em Documentos, os IDs dos dois blocos e o caráter consultivo do mapa tecnológico. Use relações físicas, não pré-requisitos de pesquisa, ao adicionar tecnologias.
 - Projetos de engenharia usam coordenadas locais, IDs de registro e propriedades serializadas. Preserve os limites e a autorização de leitura e escrita do servidor. Veja [Fase B1](docs/ENGINEERING_B1.md).
 - Simulação da bancada: use o solver QKS, receitas e limites reais com células e estoques virtuais. Os renderizadores devem receber snapshots sem Block Entities do mundo. Mantenha tokens de plantas fora das respostas de edição.
@@ -52,6 +52,7 @@ Instruções para agentes de programação (incluindo Codex). Este arquivo compl
 - Preserve invariantes da Bancada de Ensaio: quatro métodos por material (inspeção, aquecimento, reação e prensa mecânica), totalizando 52 descobertas nos treze materiais, reserva/consumo de amostra, persistência ao fechar/reabrir, ferramentas reutilizáveis e devolução de itens ao quebrar, salvo mudança de design aprovada.
 - Novos requisitos científicos afetam pesquisas futuras. Preserve estudos já concluídos e use WorldResearchData.canLearn/learn em todos os caminhos normais.
 - Nomes de classes e métodos em inglês, seguindo convenções Java. Evite comentários redundantes e abstrações prematuras.
+- Para blocos desenhados por um renderer de Block Entity, confira se o JSON de item aponta para geometria própria. O modelo vazio do bloco pode deixar o ícone invisível no inventário e no JEI.
 - Ao mudar itens, blocos ou interfaces, confira registros, recursos, modelos, traduções PT-BR/EN-US e receitas pertinentes.
 - Não inclua credenciais, arquivos locais, caches Gradle, mundos de teste ou saídas de build no commit.
 - Não altere licença nem redistribua assets de terceiros sem autorização.

@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "quantumindustries:block/jaw_crusher"
+    "model": "quantumindustries:item/jaw_crusher"
   }
 }
