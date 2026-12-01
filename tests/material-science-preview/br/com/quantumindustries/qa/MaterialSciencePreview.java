@@ -52,6 +52,7 @@ public final class MaterialSciencePreview {
         var level = player.level();
         level.setBlock(pos, ModBlocks.RESEARCH_TABLE.get().defaultBlockState(), Block.UPDATE_ALL);
         player.setGameMode(GameType.SURVIVAL);
+        player.setInvulnerable(true);
         player.getPersistentData().remove(InstrumentalAnalysis.KEY);
         player.getInventory().add(new ItemStack(Items.COPPER_INGOT));
         player.getInventory().add(new ItemStack(ModItems.ALLOY_INGOTS.get("constantan").get()));
@@ -68,6 +69,7 @@ public final class MaterialSciencePreview {
     public static final class Client {
         private static int ticks;
         private static int furnaceTicks;
+        private static int elapsedTicks;
         private static void openFurnace(Minecraft game, boolean copper) {
             var server = game.getSingleplayerServer();
             var id = game.player.getUUID();
@@ -88,6 +90,9 @@ public final class MaterialSciencePreview {
             if (language == null) return;
             var game = Minecraft.getInstance();
             game.getToastManager().clear();
+            if (game.player != null && ++elapsedTicks > 450)
+                throw new IllegalStateException("Material science preview did not finish");
+
             if (game.screen instanceof br.com.quantumindustries.client.gui.ElectricFurnaceScreen heater) {
                 furnaceTicks++;
                 if (furnaceTicks == 18 || furnaceTicks == 48) {
