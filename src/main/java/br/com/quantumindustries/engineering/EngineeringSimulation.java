@@ -155,14 +155,19 @@ public final class EngineeringSimulation {
             dirty = false;
         }
         for (var circuit : circuits) {
-            double previousAngle = circuit.motion.unwrappedAngle();
-            circuit.motion = KineticNetworkManager.advance(circuit.topology, circuit.motion);
-            double travel = Math.abs(circuit.motion.unwrappedAngle() - previousAngle);
-            for (BlockPos pos : circuit.topology.members().keySet()) {
+            var previousMotion = circuit.motion;
+            circuit.motion = KineticNetworkManager.advance(circuit.topology, previousMotion);
+            for (var entry : circuit.topology.members().entrySet()) {
+                BlockPos pos = entry.getKey();
                 var unit = units.get(pos);
                 unit.omega = circuit.motion.omega();
                 unit.powered = circuit.motion.powered();
-                if (unit.part == EngineeringTopology.Part.DYNAMO) generate(unit, travel);
+                if (unit.part == EngineeringTopology.Part.DYNAMO) {
+                    double work = KineticNetworkManager.resistingWork(
+                            ManualDynamoBlockEntity.MECHANICAL_LOAD * .75, entry.getValue().ratio(),
+                            previousMotion, circuit.motion);
+                    generate(unit, work);
+                }
                 if (!unit.powered || Math.abs(unit.omega) <= .001 || unit.part != EngineeringTopology.Part.SAW || !ready(unit)) continue;
                 if (++unit.progress < recipe.ticks()) continue;
                 unit.progress = 0;
@@ -196,13 +201,17 @@ public final class EngineeringSimulation {
         return true;
     }
 
-    private void generate(Unit generator, double travel) {
+    private void generate(Unit generator, double resistingWork) {
         if (!generator.powered || Math.abs(generator.omega) <= .001 || generator.energy >= ManualDynamoBlockEntity.CAPACITY) {
             generator.remainder = 0;
             return;
         }
         int rate = GeneratorModel.workLimitedRate(GeneratorModel.dynamoRate(KineticDynamics.toRpm(generator.omega)),
-                ManualDynamoBlockEntity.MECHANICAL_LOAD * .75 * travel);
+                resistingWork);
+        if (rate <= 0) {
+            generator.remainder = 0;
+            return;
+        }
         int total = generator.remainder + rate;
         int produced = Math.min(total / GeneratorModel.SCALE, ManualDynamoBlockEntity.CAPACITY - generator.energy);
         generator.energy += produced;
@@ -278,7 +287,7 @@ public final class EngineeringSimulation {
 
     private void workElectric(ElectricUnit saw) {
         int cost = ElectricSawmillBlockEntity.FE_PER_TICK;
-        if (saw.output + ElectricSawmillBlockEntity.YIELD > outputLimit) return;
+        if (saw.output + ElectricSawmillBlockEntity.YIELD > outputLimit * ElectricSawmillBlockEntity.OUTPUT_SLOTS) return;
         if (saw.input == 0 && settings.continuous()) {
             saw.input++;
             injected++;
@@ -357,7 +366,7 @@ public final class EngineeringSimulation {
             if (device.battery) continue;
             stock += device.input;
             if ("unsupported".equals(status)) {
-                status = device.output + ElectricSawmillBlockEntity.YIELD > outputLimit ? "output_full"
+                status = device.output + ElectricSawmillBlockEntity.YIELD > outputLimit * ElectricSawmillBlockEntity.OUTPUT_SLOTS ? "output_full"
                         : device.input == 0 ? "no_input" : device.energy < ElectricSawmillBlockEntity.FE_PER_TICK
                         ? "no_energy" : "working";
                 diagnosticCell = entry.getKey();

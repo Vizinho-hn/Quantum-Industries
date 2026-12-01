@@ -64,6 +64,8 @@ public final class MachineFaces {
         var fixed=physical(machine,medium,side);
         if(fixed==ConnectionMode.NONE || fixed!=ConnectionMode.AUTO && desired!=fixed && desired!=ConnectionMode.NONE)return false;
         owner.faces().modes(medium).set(side,desired);
+        if(medium==Medium.ENERGY&&level instanceof net.minecraft.server.level.ServerLevel server)
+            br.com.quantumindustries.energy.CableNetwork.invalidate(server);
         machine.setChanged();
         level.invalidateCapabilities(pos);
         level.sendBlockUpdated(pos,machine.getBlockState(),machine.getBlockState(),Block.UPDATE_ALL);

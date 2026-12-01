@@ -557,19 +557,29 @@ public final class QksRuntimeVerification {
             multiInput += conversion(pos).receiveEnergy(24);
         }
     }
+    private static boolean flywheelMovedAfterInputCut;
     private static void verifyMultiConversion() {
         if(ticks<=60) for(var pos:MULTI_MOTORS) multiInput+=conversion(pos).receiveEnergy(32);
         int stored=0, generated=0;
+        long generationRemainder = 0;
         for(var pos:MULTI_MOTORS) stored+=conversion(pos).energy();
         for(var pos:MULTI_GENERATORS) {
             var generator=conversion(pos);
             generated+=generator.energy();
             stored+=generator.energy()+generator.excitation();
+            generationRemainder += generator.saveWithoutMetadata(level.registryAccess())
+                    .getIntOr("generation_remainder", 0);
             check(KineticNetworkManager.claimLoadWork(level,pos)==0,"generator cannot claim solver work twice");
         }
-        check(stored<=multiInput,"two motors, two alternators, bevel gearbox and flywheel conserve injected FE");
+        int scale = br.com.quantumindustries.energy.GeneratorModel.SCALE;
+        check((long) stored * scale + generationRemainder <= (long) multiInput * scale,
+                "motor-generator reserves and fractional production stay below injected FE");
+        flywheelMovedAfterInputCut |= ticks > 60 && Math.abs(speed(MULTI.north())) > 0.01;
         multiProducedPeak=Math.max(multiProducedPeak,generated);
-        if(ticks==160) check(multiProducedPeak>0,"multi-source fixture actually generates, not a vacuous zero-output test");
+        if(ticks==160) {
+            check(multiProducedPeak>0,"multi-source fixture actually generates, not a vacuous zero-output test");
+            check(flywheelMovedAfterInputCut, "flywheel rotates after external FE injection ends");
+        }
     }
     private static void verifyThermalOrientations() {
         // Isolated, freshly placed modules test both the actual block-state scan

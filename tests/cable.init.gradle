@@ -3,8 +3,12 @@ allprojects {
     afterEvaluate {
         sourceSets.main.java.srcDir('tests/cable-runtime')
         neoForge.runs.server {
-            gameDirectory = file('build/cable-verification/world')
+            gameDirectory = file(providers.gradleProperty('cableRunDir').getOrElse('build/cable-verification') + '/world')
             systemProperty 'quantumindustries.verifyCables', 'true'
+            def profile = providers.gradleProperty('cableJfrSettings').orNull
+            if (profile != null) {
+                jvmArgument "-XX:StartFlightRecording=settings=${file(profile).absolutePath},filename=../cable-routing.jfr,dumponexit=true"
+            }
         }
     }
 }

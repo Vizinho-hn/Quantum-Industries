@@ -4,7 +4,12 @@ import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.block.entity.EnergyInspectable;
 import br.com.quantumindustries.block.entity.PneumaticTubeBlockEntity;
 import br.com.quantumindustries.fluid.FluidInspectable;
+import br.com.quantumindustries.energy.CableLossReading;
+import br.com.quantumindustries.energy.CableTelemetryWindow;
+import br.com.quantumindustries.inspection.CableLossPayload;
 import br.com.quantumindustries.inspection.InspectionNetworking;
+import br.com.quantumindustries.menu.ElectricalNetworkAnalyzerMenu;
+import net.minecraft.network.chat.Component;
 import br.com.quantumindustries.inspection.InspectionSnapshot;
 import br.com.quantumindustries.inspection.RequestInspectionPayload;
 import br.com.quantumindustries.logistics.ConfigurableConduit;
@@ -38,8 +43,12 @@ public final class ClientInspectionCache {
     private static boolean lastRequestedTopology;
     private static int ticksSinceRequest;
 
+    private static CableLossReading cableLoss;
+    private static long cableLossReceivedAt;
+
     static {
         InspectionNetworking.setClientSink(ClientInspectionCache::accept);
+        InspectionNetworking.setCableLossSink(ClientInspectionCache::acceptCableLoss);
     }
 
     private ClientInspectionCache() {}
@@ -60,7 +69,37 @@ public final class ClientInspectionCache {
         receivedAtGameTime = minecraft.level.getGameTime();
     }
 
+    private static void acceptCableLoss(CableLossPayload payload) {
+        var game = Minecraft.getInstance();
+        if (game.level == null || game.player == null
+                || !game.level.dimension().identifier().equals(payload.dimension())) return;
+        if (payload.menuId() != CableLossPayload.GOGGLES) {
+            if (game.player.containerMenu instanceof ElectricalNetworkAnalyzerMenu analyzer) {
+                analyzer.acceptCableLoss(payload);
+            }
+            return;
+        }
+        var reading = payload.readings().getFirst();
+        if (!reading.pos().equals(lastRequestedPos)) return;
+        cableLoss = reading;
+        cableLossReceivedAt = game.level.getGameTime();
+    }
+
+    public static CableLossReading cableLoss(BlockPos pos) {
+        var level = Minecraft.getInstance().level;
+        return cableLoss != null && level != null && level.dimension() == lastDimension
+                && cableLoss.pos().equals(pos) && level.getGameTime() - cableLossReceivedAt <= STALE_AFTER_TICKS
+                ? cableLoss : null;
+    }
+
+    public static Component cableLossText(CableLossReading reading) {
+        var pos = reading.pos();
+        return Component.translatable("gui.quantumindustries.cable.completed_loss", reading.lossFe(),
+                CableTelemetryWindow.TICKS, pos.getX(), pos.getY(), pos.getZ(), reading.endTick());
+    }
+
     public static void clear() {
+        cableLoss = null;
         current = null;
         receivedAtGameTime = Long.MIN_VALUE;
         trend = 0;
@@ -128,6 +167,7 @@ public final class ClientInspectionCache {
             return;
         }
 
+        if (!pos.equals(lastRequestedPos)) cableLoss = null;
         boolean showTopology = player.isShiftKeyDown();
         boolean targetChanged = !pos.equals(lastRequestedPos) || showTopology != lastRequestedTopology;
         if (targetChanged || ++ticksSinceRequest >= REFRESH_INTERVAL_TICKS) {

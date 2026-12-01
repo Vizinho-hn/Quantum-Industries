@@ -1,5 +1,6 @@
 package br.com.quantumindustries.thermal;
 
+import br.com.quantumindustries.energy.PhysicsEnergyContract;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
@@ -35,11 +36,36 @@ public final class ThermalSystemCheck {
         activeDissipationIncreasesCooling();
         restoresEnergyFromSerializedNbt();
         conservesEnergyExactly();
+        accountsForElectricalHeatingAndResidualWork();
         rejectsInvalidParameters();
         snapshotsPreserveBothSidesOfATick();
         System.out.println("QTS: 10 thermal requirements passed");
         benchmark(100);
         benchmark(1000);
+    }
+
+    private static void accountsForElectricalHeatingAndResidualWork() {
+        ThermalBody furnace = new ThermalBody(320, 16, 120, 780, 0, 420);
+        long initialHeat = furnace.thermalEnergyTu();
+        long processHeat = 0;
+        long ambientLoss = 0;
+        int spentFe = 0;
+        for (int tick = 0; tick < 100; tick++) {
+            if (tick < 50) {
+                spentFe += 8;
+                furnace.addHeat(PhysicsEnergyContract.jouleHeating(8).usefulOutput());
+            }
+            if (furnace.temperatureC() >= 180) {
+                processHeat += furnace.consumeHeat(4);
+            }
+            ambientLoss += furnace.stepAmbient(ROOM, 0);
+            if (initialHeat + spentFe != furnace.thermalEnergyTu() + processHeat + ambientLoss) {
+                throw new AssertionError("Joule heating ledger out of balance at tick " + tick);
+            }
+        }
+        if (processHeat <= 50 * 4 || ambientLoss <= 0) {
+            throw new AssertionError("Expected residual processing and passive heat loss");
+        }
     }
 
     private static ThermalBody body(int temperature, int capacity, int insulation) {

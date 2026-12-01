@@ -25,7 +25,8 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 /** Single chamber: one input is committed exactly once after forty paid ticks. */
 public final class ElectricSawmillBlockEntity extends BlockEntity
     implements br.com.quantumindustries.logistics.MachineFaces.Owner, EnergyInspectable, MachineStatusInspectable {
-  public static final int CAPACITY = 1200, WORK_TICKS = 40, FE_PER_TICK = 3, RECEIVE_RATE = 64, YIELD = 8;
+  public static final int CAPACITY = 1200, WORK_TICKS = 40, FE_PER_TICK = 3, RECEIVE_RATE = 64, YIELD = 8,
+      OUTPUT_SLOTS = 4;
   private final SimpleEnergyHandler battery = new SimpleEnergyHandler(CAPACITY, RECEIVE_RATE, FE_PER_TICK);
   private final SimpleContainer inventory =
       new SimpleContainer(8) {

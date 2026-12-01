@@ -1,6 +1,7 @@
 package br.com.quantumindustries.block;
 
 import br.com.quantumindustries.ModItems;
+import br.com.quantumindustries.energy.CableNetwork;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -69,7 +70,10 @@ public final class IndustrialCircuitSwitchBlock extends CopperCableBlock {
         } else {
             next = state.setValue(CLOSED, server.hasNeighborSignal(pos));
         }
-        if (next != state) server.setBlock(pos, next, Block.UPDATE_ALL);
+        if (next != state) {
+            server.setBlock(pos, next, Block.UPDATE_ALL);
+            CableNetwork.invalidate(server);
+        }
         operator.sendOverlayMessage(Component.translatable("message.quantumindustries.industrial_circuit_switch.status",
                 Component.translatable(next.getValue(CLOSED) ? "message.quantumindustries.industrial_circuit_switch.closed"
                         : "message.quantumindustries.industrial_circuit_switch.open"),
@@ -81,7 +85,10 @@ public final class IndustrialCircuitSwitchBlock extends CopperCableBlock {
     public static void refreshRedstone(ServerLevel server, BlockPos pos, BlockState state) {
         if (state.getValue(REDSTONE_CONTROLLED)) {
             boolean signal = server.hasNeighborSignal(pos);
-            if (signal != state.getValue(CLOSED)) server.setBlock(pos, state.setValue(CLOSED, signal), Block.UPDATE_ALL);
+            if (signal != state.getValue(CLOSED)) {
+                server.setBlock(pos, state.setValue(CLOSED, signal), Block.UPDATE_ALL);
+                CableNetwork.invalidate(server);
+            }
         }
     }
 

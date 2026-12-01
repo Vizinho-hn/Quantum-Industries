@@ -45,6 +45,7 @@ Consulte a [arquitetura dos sistemas físicos](docs/PHYSICS_SYSTEMS_ARCHITECTURE
 - [x] Permitir compartilhar observações empíricas e relatórios de estudos concluídos (paginados em grade 2×3) no Analisador.
 - [x] Abrir capítulos do Códice ao agachar e clicar em máquinas documentadas com o tablet.
 - [x] Reconstruir a interface do **Códice Quantum Industries** com abas temáticas, busca, filtro por era, prévia 3D interativa das máquinas e integração direta de receitas com JEI.
+- [x] Adicionar ao Códice o piloto nativo de tutorial 3D da transmissão mecânica: canvas azul em tela cheia, roda-d'água, eixo e serraria em blocos adjacentes, etapas, câmera arrastável, pausa/reinício e cena isolada do mundo.
 
 - [ ] Validar em servidor dedicado a automação persistente do britador/forno/fundidora, o orçamento de cabos com perdas e a análise instrumental Tier 2 (ver `docs/ERA2_STABILIZATION.md`).
 
