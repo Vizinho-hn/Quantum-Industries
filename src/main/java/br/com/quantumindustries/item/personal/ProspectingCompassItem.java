@@ -40,7 +40,10 @@ public final class ProspectingCompassItem extends Item {
             var stack = player.getItemInHand(hand);
             if (explorer.getCooldowns().isOnCooldown(stack)) return InteractionResult.PASS;
             var data = reading(stack);
-            if (explorer.isShiftKeyDown()) data.putInt("mineral", (selected(data) + 1) % MINERALS.length);
+            if (explorer.isShiftKeyDown()) {
+                data.putInt("mineral", (selected(data) + 1) % MINERALS.length);
+                data.remove("bearing");
+            }
             int strength = refresh(server, explorer, stack, data);
             explorer.sendOverlayMessage(Component.translatable(LABEL + "signal", mineral(data),
                     Component.translatable(LABEL + "strength." + strength)));
@@ -58,8 +61,9 @@ public final class ProspectingCompassItem extends Item {
 
     private static int refresh(ServerLevel level, ServerPlayer player, ItemStack stack, CompoundTag data) {
         var signal = ReserveIndex.survey(level, player.getX(), player.getZ(), MINERALS[selected(data)],
-                br.com.quantumindustries.world.prospecting.ProspectingConfig.RANGE.get());
-        data.putInt("bearing", signal.bearing());
+                br.com.quantumindustries.world.prospecting.ProspectingConfig.RANGE.get(), data.getIntOr("bearing", -1));
+        if (signal.strength() == 0) data.remove("bearing");
+        else data.putInt("bearing", signal.bearing());
         data.putInt("strength", signal.strength());
         CustomData.set(DataComponents.CUSTOM_DATA, stack, data);
         return signal.strength();

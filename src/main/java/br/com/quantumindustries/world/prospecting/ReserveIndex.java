@@ -50,8 +50,13 @@ public record ReserveIndex(List<Deposit> deposits) {
     }
 
     public static Signal survey(ServerLevel level, double x, double z, String mineral, int range) {
+        return survey(level, x, z, mineral, range, -1);
+    }
+
+    public static Signal survey(ServerLevel level, double x, double z, String mineral, int range, int priorBearing) {
         double best = (double) range * range;
-        BlockPos nearest = null;
+        double preferred = Double.POSITIVE_INFINITY;
+        int nearestBearing = -1;
         int minX = Mth.floor(x - range) >> 4, maxX = Mth.floor(x + range) >> 4;
         int minZ = Mth.floor(z - range) >> 4, maxZ = Mth.floor(z + range) >> 4;
         for (int cx = minX; cx <= maxX; cx++) {
@@ -65,16 +70,29 @@ public record ReserveIndex(List<Deposit> deposits) {
                     var origin = deposit.origin();
                     double dx = origin.getX() + .5 - x, dz = origin.getZ() + .5 - z;
                     double distance = dx * dx + dz * dz;
-                    if (distance <= best && (nearest == null || distance < best)) {
-                        nearest = origin;
+                    if (distance > (double) range * range) continue;
+                    int bearing = bearing(dx, dz);
+                    if (bearing == priorBearing) preferred = Math.min(preferred, distance);
+                    if (distance <= best && (nearestBearing < 0 || distance < best)) {
+                        nearestBearing = bearing;
                         best = distance;
                     }
                 }
             }
         }
-        if (nearest == null) return Signal.NONE;
-        double yaw = Math.toDegrees(Math.atan2(x - nearest.getX() - .5, nearest.getZ() + .5 - z));
-        int bearing = Math.floorMod((int) Math.round(yaw / 22.5), 16);
-        return new Signal(bearing, Math.max(1, 4 - (int) (4 * Math.sqrt(best) / range)));
+        if (nearestBearing < 0) return Signal.NONE;
+        double distance = Math.sqrt(best);
+        // Stabilize ties between nearby targets with different bearings.
+        double preferredDistance = Math.sqrt(preferred);
+        if (preferredDistance <= distance + 8) {
+            nearestBearing = priorBearing;
+            distance = preferredDistance;
+        }
+        return new Signal(nearestBearing, Math.max(1, 4 - (int) (4 * distance / range)));
+    }
+
+    private static int bearing(double dx, double dz) {
+        double yaw = Math.toDegrees(Math.atan2(dx == 0 ? 0 : -dx, dz));
+        return Math.floorMod((int) Math.round(yaw / 22.5), 16);
     }
 }

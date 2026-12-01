@@ -13,14 +13,14 @@
     {
       "name": "Copper body",
       "from": [
-        2,
+        1.5,
         6,
-        2
+        4
       ],
       "to": [
-        14,
+        14.5,
         8,
-        14
+        12
       ],
       "faces": {
         "north": {
@@ -78,29 +78,333 @@
           "texture": 0
         }
       },
-      "type": "cube",
-      "uuid": "e1909d9a-4d32-5c5f-a342-0d3e473f84e5",
       "origin": [
         8,
         8,
         8
-      ]
+      ],
+      "type": "cube",
+      "uuid": "e1909d9a-4d32-5c5f-a342-0d3e473f84e5"
     },
     {
-      "name": "Inset dial",
+      "name": "Upper left bevel base",
       "from": [
-        3,
-        8,
+        2,
+        6,
         3
       ],
       "to": [
+        14,
+        8,
+        4
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "type": "cube",
+      "uuid": "74d4d088-8e9f-512d-8c18-9bb956c2d6f4"
+    },
+    {
+      "name": "Upper narrow bevel base",
+      "from": [
+        3,
+        6,
+        1.5
+      ],
+      "to": [
         13,
-        8.4,
+        8,
+        3
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "type": "cube",
+      "uuid": "d401ae65-88c6-5679-88e6-8e280fc32796"
+    },
+    {
+      "name": "Lower left bevel base",
+      "from": [
+        2,
+        6,
+        12
+      ],
+      "to": [
+        14,
+        8,
         13
       ],
       "faces": {
         "north": {
           "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "type": "cube",
+      "uuid": "96a1fab1-19ca-5893-8b98-7c38da1d885f"
+    },
+    {
+      "name": "Lower narrow bevel base",
+      "from": [
+        3,
+        6,
+        13
+      ],
+      "to": [
+        13,
+        8,
+        14.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "type": "cube",
+      "uuid": "be8f9bb6-a1c6-59b4-a541-b2fbf75d41d4"
+    },
+    {
+      "name": "Dial",
+      "from": [
+        2.8,
+        8,
+        4
+      ],
+      "to": [
+        13.2,
+        8.4,
+        12
+      ],
+      "faces": {
+        "north": {
+          "uv": [
             12,
             0,
             16,
@@ -154,25 +458,177 @@
           "texture": 0
         }
       },
-      "type": "cube",
-      "uuid": "74d4d088-8e9f-512d-8c18-9bb956c2d6f4",
       "origin": [
         8,
         8,
         8
-      ]
+      ],
+      "type": "cube",
+      "uuid": "14f2b2d8-6d32-5bd5-8956-5caff870d418"
+    },
+    {
+      "name": "Dial upper lip",
+      "from": [
+        3.5,
+        8,
+        2.8
+      ],
+      "to": [
+        12.5,
+        8.4,
+        4
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "type": "cube",
+      "uuid": "f637f7f2-d93a-5098-ba32-8c5e3950a055"
+    },
+    {
+      "name": "Dial lower lip",
+      "from": [
+        3.5,
+        8,
+        12
+      ],
+      "to": [
+        12.5,
+        8.4,
+        13.2
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "type": "cube",
+      "uuid": "720bf2d1-ff46-5c2b-8c38-ab86deb0d5ab"
     },
     {
       "name": "North bezel",
       "from": [
-        2,
+        3.6,
         8,
         1.5
       ],
       "to": [
-        14,
+        12.4,
         9,
-        3
+        2.7
       ],
       "faces": {
         "north": {
@@ -230,23 +686,23 @@
           "texture": 0
         }
       },
-      "type": "cube",
-      "uuid": "d401ae65-88c6-5679-88e6-8e280fc32796",
       "origin": [
         8,
         8,
         8
-      ]
+      ],
+      "type": "cube",
+      "uuid": "e4227a9d-bc5f-5f05-bcb5-7540440a0410"
     },
     {
       "name": "South bezel",
       "from": [
-        2,
+        3.6,
         8,
-        13
+        13.3
       ],
       "to": [
-        14,
+        12.4,
         9,
         14.5
       ],
@@ -306,25 +762,25 @@
           "texture": 0
         }
       },
-      "type": "cube",
-      "uuid": "96a1fab1-19ca-5893-8b98-7c38da1d885f",
       "origin": [
         8,
         8,
         8
-      ]
+      ],
+      "type": "cube",
+      "uuid": "c62c936b-a418-5991-8776-def087e3aa9e"
     },
     {
       "name": "West bezel",
       "from": [
         1.5,
         8,
-        3
+        3.6
       ],
       "to": [
-        3,
+        2.7,
         9,
-        13
+        12.4
       ],
       "faces": {
         "north": {
@@ -382,25 +838,25 @@
           "texture": 0
         }
       },
-      "type": "cube",
-      "uuid": "be8f9bb6-a1c6-59b4-a541-b2fbf75d41d4",
       "origin": [
         8,
         8,
         8
-      ]
+      ],
+      "type": "cube",
+      "uuid": "37315a04-1ff6-5db6-ba6b-50d19424f564"
     },
     {
       "name": "East bezel",
       "from": [
-        13,
+        13.3,
         8,
-        3
+        3.6
       ],
       "to": [
         14.5,
         9,
-        13
+        12.4
       ],
       "faces": {
         "north": {
@@ -458,13 +914,337 @@
           "texture": 0
         }
       },
-      "type": "cube",
-      "uuid": "14f2b2d8-6d32-5bd5-8956-5caff870d418",
       "origin": [
         8,
         8,
         8
-      ]
+      ],
+      "type": "cube",
+      "uuid": "d51a8312-900b-5211-b6e4-576043835d70"
+    },
+    {
+      "name": "Beveled brass corner",
+      "from": [
+        1.2000000000000002,
+        8,
+        2.1
+      ],
+      "to": [
+        4.2,
+        9.02,
+        3.3000000000000003
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "origin": [
+        2.7,
+        8,
+        2.7
+      ],
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "type": "cube",
+      "uuid": "85cb531d-b377-55d5-be4b-a795feb06f89"
+    },
+    {
+      "name": "Beveled brass corner",
+      "from": [
+        11.8,
+        8,
+        2.1
+      ],
+      "to": [
+        14.8,
+        9.02,
+        3.3000000000000003
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "origin": [
+        13.3,
+        8,
+        2.7
+      ],
+      "rotation": [
+        0,
+        -45,
+        0
+      ],
+      "type": "cube",
+      "uuid": "4f743541-92d5-546f-99a2-54b550d690bb"
+    },
+    {
+      "name": "Beveled brass corner",
+      "from": [
+        1.2000000000000002,
+        8,
+        12.700000000000001
+      ],
+      "to": [
+        4.2,
+        9.02,
+        13.9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "origin": [
+        2.7,
+        8,
+        13.3
+      ],
+      "rotation": [
+        0,
+        -45,
+        0
+      ],
+      "type": "cube",
+      "uuid": "1ed2c88b-b2dc-569d-8314-1242106f4691"
+    },
+    {
+      "name": "Beveled brass corner",
+      "from": [
+        11.8,
+        8,
+        12.700000000000001
+      ],
+      "to": [
+        14.8,
+        9.02,
+        13.9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "origin": [
+        13.3,
+        8,
+        13.3
+      ],
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "type": "cube",
+      "uuid": "a64c71c8-09e7-5e89-8707-691d301574a9"
     },
     {
       "name": "Mineral selector",
@@ -534,23 +1314,23 @@
           "texture": 0
         }
       },
-      "type": "cube",
-      "uuid": "f637f7f2-d93a-5098-ba32-8c5e3950a055",
       "origin": [
         8,
         8,
         8
-      ]
+      ],
+      "type": "cube",
+      "uuid": "e89896bf-177f-5092-b9b7-d7a7249696fa"
     },
     {
       "name": "Glass highlight",
       "from": [
-        3.4,
+        3.2,
         8.9,
-        3.4
+        4.2
       ],
       "to": [
-        4,
+        3.6,
         9,
         8.6
       ],
@@ -610,13 +1390,13 @@
           "texture": 0
         }
       },
-      "type": "cube",
-      "uuid": "720bf2d1-ff46-5c2b-8c38-ab86deb0d5ab",
       "origin": [
         8,
         8,
         8
-      ]
+      ],
+      "type": "cube",
+      "uuid": "06a83360-038b-53ac-9539-bf170d2361cb"
     },
     {
       "name": "Needle pivot",
@@ -686,13 +1466,13 @@
           "texture": 0
         }
       },
-      "type": "cube",
-      "uuid": "e4227a9d-bc5f-5f05-bcb5-7540440a0410",
       "origin": [
         8,
         8,
         8
-      ]
+      ],
+      "type": "cube",
+      "uuid": "c4e4bd4c-3de4-5e4e-9a8c-95438ef9e69e"
     },
     {
       "name": "Dial marker",
@@ -762,13 +1542,13 @@
           "texture": 0
         }
       },
-      "type": "cube",
-      "uuid": "c62c936b-a418-5991-8776-def087e3aa9e",
       "origin": [
         8,
         8,
         8
-      ]
+      ],
+      "type": "cube",
+      "uuid": "6f2bcc5a-a6e3-5870-b9c4-014882889131"
     },
     {
       "name": "Dial marker",
@@ -838,13 +1618,13 @@
           "texture": 0
         }
       },
-      "type": "cube",
-      "uuid": "37315a04-1ff6-5db6-ba6b-50d19424f564",
       "origin": [
         8,
         8,
         8
-      ]
+      ],
+      "type": "cube",
+      "uuid": "80ee91bd-6e20-5482-8d53-808a671ec2ab"
     },
     {
       "name": "Dial marker",
@@ -914,13 +1694,13 @@
           "texture": 0
         }
       },
-      "type": "cube",
-      "uuid": "d51a8312-900b-5211-b6e4-576043835d70",
       "origin": [
         8,
         8,
         8
-      ]
+      ],
+      "type": "cube",
+      "uuid": "5ebcd8a6-8d4d-5215-80ac-90302ff18e34"
     },
     {
       "name": "Dial marker",
@@ -990,13 +1770,13 @@
           "texture": 0
         }
       },
-      "type": "cube",
-      "uuid": "85cb531d-b377-55d5-be4b-a795feb06f89",
       "origin": [
         8,
         8,
         8
-      ]
+      ],
+      "type": "cube",
+      "uuid": "19deb405-7353-53b1-a639-25cd0fe398f6"
     },
     {
       "name": "Parked needle",
@@ -1066,13 +1846,13 @@
           "texture": 0
         }
       },
-      "type": "cube",
-      "uuid": "4f743541-92d5-546f-99a2-54b550d690bb",
       "origin": [
         8,
         8,
         8
-      ]
+      ],
+      "type": "cube",
+      "uuid": "a23ae60f-583d-5ec7-b25e-5d7bfef8f617"
     }
   ],
   "outliner": [
@@ -1089,7 +1869,17 @@
     "37315a04-1ff6-5db6-ba6b-50d19424f564",
     "d51a8312-900b-5211-b6e4-576043835d70",
     "85cb531d-b377-55d5-be4b-a795feb06f89",
-    "4f743541-92d5-546f-99a2-54b550d690bb"
+    "4f743541-92d5-546f-99a2-54b550d690bb",
+    "1ed2c88b-b2dc-569d-8314-1242106f4691",
+    "a64c71c8-09e7-5e89-8707-691d301574a9",
+    "e89896bf-177f-5092-b9b7-d7a7249696fa",
+    "06a83360-038b-53ac-9539-bf170d2361cb",
+    "c4e4bd4c-3de4-5e4e-9a8c-95438ef9e69e",
+    "6f2bcc5a-a6e3-5870-b9c4-014882889131",
+    "80ee91bd-6e20-5482-8d53-808a671ec2ab",
+    "5ebcd8a6-8d4d-5215-80ac-90302ff18e34",
+    "19deb405-7353-53b1-a639-25cd0fe398f6",
+    "a23ae60f-583d-5ec7-b25e-5d7bfef8f617"
   ],
   "display": {
     "gui": {
