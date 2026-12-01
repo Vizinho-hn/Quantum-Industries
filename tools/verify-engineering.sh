@@ -15,6 +15,7 @@ max-tick-time=0
 view-distance=2
 simulation-distance=2
 level-type=minecraft:flat
+generator-settings={"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}],"biome":"minecraft:plains"}
 pause-when-empty-seconds=0
 EOF
 for phase in write read; do

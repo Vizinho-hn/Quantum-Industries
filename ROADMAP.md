@@ -128,7 +128,8 @@ Consulte a [arquitetura dos sistemas físicos](docs/PHYSICS_SYSTEMS_ARCHITECTURE
 ## Bancada de Engenharia — Fase B1
 
 - [x] Formato versionado, catálogo de registros e projetos persistentes compartilhados entre os dois tiers.
-- [ ] Editores visuais, simulação industrial e plantas físicas. Veja a [arquitetura e o plano por etapas](docs/ENGINEERING_B1.md).
+- [x] Editor por camadas, viewport 3D, planta física e primeiros circuitos mecânicos, elétricos e de transporte.
+- [ ] Projeção assistida, instrumentos de diagnóstico por máquina e ampliação da simulação. Veja a [arquitetura e os limites atuais](docs/ENGINEERING_B1.md).
 
 ## Critérios para avançar de fase
 
