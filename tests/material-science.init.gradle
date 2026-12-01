@@ -1,0 +1,16 @@
+// Opt-in dedicated-server integration checks for reference-material effects.
+allprojects {
+    layout.buildDirectory.set(file('build/material-science-classes'))
+    afterEvaluate {
+        sourceSets.main.java.srcDir('tests/material-science-runtime')
+        def classesDirectory = layout.buildDirectory.dir('classes/java/main')
+        sourceSets.main.output.classesDirs.setFrom(classesDirectory)
+        tasks.named('compileJava') {
+            destinationDirectory.set(classesDirectory)
+        }
+        neoForge.runs.server {
+            gameDirectory = file('build/material-science-verification/world')
+            systemProperty 'quantumindustries.verifyMaterialScience', 'true'
+        }
+    }
+}

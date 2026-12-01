@@ -1,5 +1,7 @@
 package br.com.quantumindustries.item.personal;
 
+import br.com.quantumindustries.research.MaterialPropertyCatalog;
+import br.com.quantumindustries.research.MaterialPropertyEffects;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -63,14 +65,19 @@ public final class ImpactPickaxeItem extends Item {
     @Override
     public float getDestroySpeed(ItemStack stack, BlockState state) {
         float speed = super.getDestroySpeed(stack, state);
-        return assist(stack, state) ? speed * 1.75f : speed;
+        return assist(stack, state)
+                ? speed * MaterialPropertyEffects.impactSpeedMultiplier(charge(stack), CAPACITY)
+                : speed;
     }
 
     @Override
     public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity miner) {
         if (level instanceof ServerLevel && assist(stack, state) && state.getDestroySpeed(level, pos) > 0) {
-            // One prewound spring step pays for assisting one completed mining operation.
-            MiningSettings.setCharge(stack, charge(stack) - 1);
+            var steel = MaterialPropertyCatalog.properties("steel");
+            int steelHardness = steel != null && steel.hasHardness() ? steel.hardnessIndex() : 85;
+            int springCost = MaterialPropertyEffects.impactChargeCost(
+                    state.getDestroySpeed(level, pos), steelHardness);
+            MiningSettings.setCharge(stack, Math.max(0, charge(stack) - springCost));
             CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putLong(STROKE_UNTIL, level.getGameTime() + 3));
             setStrokeFrame(stack, true);
             level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, .22f, 1.6f);

@@ -1,6 +1,8 @@
 package br.com.quantumindustries.material;
 
 import br.com.quantumindustries.ModItems;
+import br.com.quantumindustries.research.MaterialPropertyCatalog;
+import br.com.quantumindustries.research.MaterialPropertyEffects;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -34,9 +36,15 @@ public final class HeatTreatment {
         else return ItemStack.EMPTY;
 
         CompoundTag tag = new CompoundTag();
-        tag.putLong("hot_until", server.getServer().overworld().getGameTime() + HOT_TICKS);
+        tag.putLong("hot_until", server.getServer().overworld().getGameTime() + hotWorkTicks(original));
         result.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         return result;
+    }
+
+    public static long hotWorkTicks(ItemStack material) {
+        var properties = MaterialPropertyCatalog.forStack(material);
+        if (properties == null || !properties.hasThermalStability()) return HOT_TICKS;
+        return MaterialPropertyEffects.hotWorkTicks(properties.thermalStabilityIndex());
     }
 
     public static boolean isHeated(ItemStack stack) {
