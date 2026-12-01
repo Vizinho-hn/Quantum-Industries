@@ -16,7 +16,9 @@ if ! "$JAVA_HOME/bin/java" -version 2>&1 | head -1 | grep -Eq 'version "25([.\"]
     exit 1
 fi
 if [[ -z "${GRADLE_USER_HOME:-}" ]]; then
-    if [[ -d /mnt/dados ]]; then
+    if [[ -n "${QI_GRADLE_CACHE:-}" ]]; then
+        export GRADLE_USER_HOME="$QI_GRADLE_CACHE"
+    elif [[ -d /mnt/dados ]]; then
         export GRADLE_USER_HOME=/mnt/dados/cache/quantum-gradle
     else
         export GRADLE_USER_HOME="$PWD/.local/gradle"

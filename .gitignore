@@ -66,3 +66,10 @@ dist/
 .env
 
 
+
+### Local caches and test output ###
+/.local/
+*.log
+/saves/
+/test-saves/
+/crash-reports/

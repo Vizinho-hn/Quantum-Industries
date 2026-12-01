@@ -82,3 +82,13 @@ sem abrir o Minecraft. Feche e reabra o jogo para carregar alterações no códi
 - [PR #80, execução 251](https://github.com/Vizinho-hn/Quantum-Industries/actions/runs/46579415498): sucesso.
 
 Esses resultados pertencem aos heads dos PRs anteriores, não à nova configuração de CI. A nova configuração exige sua própria execução.
+
+## Cache dos lançadores
+
+Prioridade: `GRADLE_USER_HOME` já definido, depois `QI_GRADLE_CACHE`, depois o fallback anterior (`/mnt/dados/cache/quantum-gradle` no Linux se o volume existir, caso contrário `.local/gradle`; Windows usa `.local\\gradle`). `./Jogar.sh --check` continua verificando Java 25 e wrapper sem abrir o cliente.
+
+## Higiene proposta (não executada)
+
+- `Jogar.exe`: manter versionado até aprovação; distribuir binário de lançamento pelo GitHub Releases, com origem e checksum documentados. Os scripts continuam disponíveis.
+- `graphify-out/graph.json` e `graphify-out/GRAPH_REPORT.md`: manter até aprovação; hoje são referências compartilhadas em AGENTS.md. Antes de retirar, documentar geração local reproduzível e revisar links. Após aprovação, `git rm --cached Jogar.exe` e `git rm -r --cached graphify-out/` retiram os arquivos do índice, não do disco. Ajustar .gitignore para ignorar os caminhos removidos (retirar exceções atuais). O histórico permanece intacto.
+- Limpeza retroativa é operação separada e destrutiva: em clone dedicado e com backup, `git filter-repo --path Jogar.exe --path graphify-out/ --invert-paths` reescreve commits. Exige alinhamento da equipe, revisão de tags/branches, publicação forçada explicitamente autorizada e novos clones. Não executar nesta tarefa.
