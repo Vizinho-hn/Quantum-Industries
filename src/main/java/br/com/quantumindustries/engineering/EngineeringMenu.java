@@ -26,6 +26,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class EngineeringMenu extends AbstractContainerMenu {
     private final Player player;
     private static final List<AssayCatalog.Material> ASSAY_MATERIALS = List.of(AssayCatalog.Material.values());
+    private static final int SAW_PLANKS_COUNT = 0, SAW_PLANKS_TICKS = 1;
+    private final int[] productionPreview = new int[2];
     private final int[] observations = new int[ASSAY_MATERIALS.size()];
     private final BlockPos bench;
     private final net.minecraft.world.level.Level playerLevel;
@@ -58,6 +60,19 @@ public final class EngineeringMenu extends AbstractContainerMenu {
             @Override public void set(int index, int value) { observations[index] = value; }
             @Override public int getCount() { return observations.length; }
         });
+        if (player.level() instanceof net.minecraft.server.level.ServerLevel level) {
+            var oakLog = net.minecraft.world.item.Items.OAK_LOG.getDefaultInstance();
+            var recipe = br.com.quantumindustries.recipe.MechanicalProcesses.find(level, oakLog);
+            if (recipe != null && recipe.value().result().is(net.minecraft.world.item.Items.OAK_PLANKS)) {
+                productionPreview[SAW_PLANKS_COUNT] = recipe.value().result().getCount();
+                productionPreview[SAW_PLANKS_TICKS] = recipe.value().ticks();
+            }
+        }
+        addDataSlots(new ContainerData() {
+            @Override public int get(int index) { return productionPreview[index]; }
+            @Override public void set(int index, int value) { productionPreview[index] = value; }
+            @Override public int getCount() { return productionPreview.length; }
+        });
     }
 
     public static void open(ServerPlayer player, BlockPos bench, boolean tierOne) {
@@ -68,6 +83,9 @@ public final class EngineeringMenu extends AbstractContainerMenu {
                     buffer.writeBoolean(tierOne);
                 });
     }
+
+    public int sawPlanksCount() { return productionPreview[SAW_PLANKS_COUNT]; }
+    public int sawPlanksTicks() { return productionPreview[SAW_PLANKS_TICKS]; }
 
     public boolean hasObservation(AssayCatalog.Material material, AssayCatalog.Method method) {
         return (observations[material.ordinal()] & (1 << method.ordinal())) != 0;

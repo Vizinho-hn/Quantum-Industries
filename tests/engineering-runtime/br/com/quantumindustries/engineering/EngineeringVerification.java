@@ -34,6 +34,10 @@ public final class EngineeringVerification {
                     .anyMatch(EngineeringCatalog.Entry::placeable), "mod equipment is available in the same catalog");
             var level = event.getServer().overworld();
             var store = EngineeringProjects.get(level);
+            TechnologyCatalog.validate();
+            check(TechnologyCatalog.CHAINS.stream().anyMatch(chain -> chain.id().equals("reduction")
+                    && chain.steps().contains(net.minecraft.resources.Identifier.parse("quantumindustries:large_cogwheel"))),
+                    "reduction chain includes its driven cog");
             verifySimulation(level, store);
             verifyElectrical(level, store);
             verifyProjection();
