@@ -37,7 +37,7 @@ As eras agrupam tecnologias por tema. Receitas e máquinas estão acessíveis de
 - **Ramos opcionais de utilidade:** podem oferecer mais produção, menos desperdício, transporte de itens/fluidos ou conforto (ex.: roda-d'água, recozimento, trefilação e, futuramente, moagem de trigo e panificação).
 - **Ramos de eletricidade:** preservam a cadeia própria de geração → indução → acumulação → proteção; continuam exigindo seus conhecimentos e evidências.
 - **Pesquisa não concluída:** um estudo de outra era pode ficar visível e bloqueado por dependência específica, sem que a era inteira esteja inacessível.
-- **Compatibilidade:** nada foi apagado do progresso dos jogadores e nenhuma receita bypassa o desbloqueio validado no servidor.
+- **Compatibilidade:** os registros científicos existentes permanecem nos saves.
 
 
 Nesta branch, a oficina mecânica traz serraria manual, transmissão por eixos
@@ -124,22 +124,21 @@ cabe em um bloco e acompanha a orientação da mesa no mundo e no inventário.
 
 ### Pesquisa e fabricação
 
-- **Oficina mecânica:** Mecânica Fundamental e Transmissão Mecânica levam à
-  Serraria Mecânica. Estude também Chapas Metálicas para fabricá-la. Uma tora
+- **Oficina mecânica:** Fabrique a Serraria Mecânica com os componentes
+  indicados no livro de receitas. Uma tora
   rende seis tábuas da espécie correta em cinco segundos de movimento.
-  Instale a manivela existente para começar sem eletricidade. Aproveitamento
-  Hidráulico libera a roda-d'água, que transmite movimento por eixos alinhados.
+  Instale a manivela existente para começar sem eletricidade. A roda-d’água transmite movimento por eixos alinhados.
   A serraria compacta recebe toras pela frente e entrega tábuas pela traseira
   em uma linha de esteiras. A lâmina segue a rotação do QKS, e o avanço da
   madeira acompanha o progresso real do corte.
-  Crafts e processos aparecem na mesma aba Receitas Desbloqueadas.
+  Crafts e processos aparecem na mesma aba Receitas e Processos.
   [Montagem, controles, limite de carga e testes](docs/ERA1_MECHANICAL.md).
 
 - Os Analisadores Científicos Tier 1 e Tier 2 dão acesso à árvore de pesquisa,
-  à Base de Conhecimento, às Receitas Desbloqueadas e aos Relatórios. Os
-  ícones na árvore identificam os itens que cada pesquisa libera.
+  à Base de Conhecimento, às Receitas e Processos e aos Relatórios. Os
+  ícones na árvore identificam os itens relacionados a cada estudo.
 - As receitas aparecem no caderno e no livro da bancada de trabalho do
-  Minecraft conforme o progresso individual. No livro do Minecraft, clicar
+  Minecraft desde o início. No livro do Minecraft, clicar
   na receita posiciona os ingredientes disponíveis. Desligue o filtro de
   fabricação para ver também as receitas para as quais faltam materiais.
 - Produza as chapas na Bancada de Conformação com o martelo. Estrutura
@@ -325,15 +324,16 @@ Os insumos guardados permanecem no bloco. Outro jogador pode usar o relatório
 com o botão direito para aprender a pesquisa se já tiver os conhecimentos
 anteriores e as evidências científicas exigidas.
 
-Para compartilhar as quatro observações de um material, conclua os ensaios 4/4, segure uma pena na mão principal e uma amostra do material na mão secundária, leve um papel no inventário e clique com o botão direito no Analisador Científico. Isso gera uma Ficha de Observação, que outro jogador pode consumir para adquirir somente aquelas quatro descobertas, sem desbloquear pesquisas automaticamente.\n\nEm multiplayer, o servidor valida pesquisas, operações e receitas para cada
-jogador, inclusive quando a bancada é compartilhada.
+Para compartilhar as quatro observações de um material, conclua os ensaios 4/4, segure uma pena na mão principal e uma amostra do material na mão secundária, leve um papel no inventário e clique com o botão direito no Analisador Científico. Isso gera uma Ficha de Observação, que outro jogador pode consumir para adquirir somente aquelas quatro descobertas, sem desbloquear pesquisas automaticamente.
+
+Em multiplayer, os estudos são individuais, inclusive em bancadas compartilhadas.
 
 ### Comandos administrativos
 
 Com permissão de operador, o jogador pode usar
 `/quantum:desbloquear_pesquisas` para liberar as pesquisas e
 `/quantum:clear_conhecimento` para limpar o próprio progresso de pesquisa.
-O livro de receitas acompanha o novo estado. O desbloqueio administrativo
+O desbloqueio administrativo
 concede as pesquisas diretamente. A limpeza de pesquisas mantém as descobertas
 experimentais registradas no perfil do jogador.
 

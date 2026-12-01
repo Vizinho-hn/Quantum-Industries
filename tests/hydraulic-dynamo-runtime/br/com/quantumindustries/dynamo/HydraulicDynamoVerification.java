@@ -88,8 +88,7 @@ public final class HydraulicDynamoVerification {
                         .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST), 3);
                 shaft(Direction.Axis.X);
                 water(true);
-                check(!dynamo.configureMechanicalDrive(player), "unknown operator cannot authorize generation");
-                check(dynamo.requestedLoad() == 0, "unknown operator adds no load");
+                check(dynamo.requestedLoad() == 6, "old dynamo presents a mechanical load before interaction");
             }
             active = true;
         } catch (Throwable error) { finish(error); }
@@ -167,15 +166,14 @@ public final class HydraulicDynamoVerification {
                 return;
             }
             if (ticks == 16) {
-                check(dynamo.energy() == 0, "water cannot bypass research authorization");
-                WorldResearchData.get(level).unlockAll(player);
+                check(dynamo.energy() > 0, "water generates before operator interaction");
                 var hit = new BlockHitResult(Vec3.atCenterOf(DYNAMO), Direction.UP, DYNAMO, false);
                 dynamo.getBlockState().useWithoutItem(level, player, hit);
                 check(dynamo.requestedLoad() == 6, "normal right-click configures an old dynamo");
                 check(dynamo.connectsMechanical(Direction.WEST) && !dynamo.connectsMechanical(Direction.EAST), "only the crank socket accepts the shaft");
             }
             if (ticks == 48) {
-                check(dynamo.energy() > 0 && dynamo.energy() <= 48 && dynamo.isTurning(), "authorized hydraulic drive produces bounded speed-dependent FE");
+                check(dynamo.energy() > 0 && dynamo.energy() <= 72 && dynamo.isTurning(), "authorized hydraulic drive produces bounded speed-dependent FE");
                 check(WorldResearchData.get(level).hasGeneratedPower(player), "shaft operator receives generation evidence");
                 previousEnergy = dynamo.energy();
             }
@@ -223,8 +221,8 @@ public final class HydraulicDynamoVerification {
                 previousEnergy = dynamo.energy();
             }
             if (ticks == 160) {
-                check(dynamo.energy() == previousEnergy, "revoking the operator's knowledge suspends generation");
-                WorldResearchData.get(level).unlockAll(player);
+                check(dynamo.energy() > previousEnergy, "generation continues after clearing science");
+                previousEnergy = dynamo.energy();
                 check(dynamo.install(true), "manual crank can replace shaft operation");
                 check(!dynamo.connectsMechanical(Direction.WEST), "installed crank occupies the mechanical socket");
             }
@@ -236,9 +234,7 @@ public final class HydraulicDynamoVerification {
                 var induction = ResearchCatalog.STUDIES.get(ResearchCatalog.indexOf("electromagnetic_induction"));
                 AssayProfile.of(guest).complete(AssayCatalog.Material.REDSTONE, AssayCatalog.Method.REACTION);
                 AssayProfile.of(guest).complete(AssayCatalog.Material.COPPER, AssayCatalog.Method.REACTION);
-                dynamo.getBlockState().useWithoutItem(level, guest, machineHit());
-                check(!research.evidenceSatisfied(guest, induction), "failed generation and assays alone cannot satisfy induction");
-                research.unlockAll(guest);
+                check(!research.evidenceSatisfied(guest, induction), "assays alone cannot satisfy induction");
                 dynamo.getBlockState().useWithoutItem(level, guest, machineHit());
                 check(research.evidenceSatisfied(guest, induction) && !dynamo.turn(), "manual generation satisfies induction evidence");
                 dynamo.configureMechanicalDrive(player);

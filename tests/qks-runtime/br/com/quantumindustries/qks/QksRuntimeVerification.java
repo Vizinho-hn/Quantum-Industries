@@ -274,6 +274,11 @@ public final class QksRuntimeVerification {
                 iron, new ItemStack(ModItems.MECHANICAL_SHAFT_BLOCK.get()), iron, empty, plank, empty));
         check(cogwheel.matches(grid, level), "industrial recipe matches valid materials without a player");
         var guest = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "QksGuest"));
+        br.com.quantumindustries.recipe.ModRecipeBook.sync(guest);
+        check(guest.getRecipeBook().contains(key), "fresh player sees industrial recipe in vanilla book");
+        var guidebook = new br.com.quantumindustries.menu.QuantumGuidebookMenu(903, guest.getInventory());
+        check(br.com.quantumindustries.research.GuidebookCatalog.chapters().stream().allMatch(guidebook::isPageAvailable),
+                "fresh player can read every Codex chapter");
         verifyBottleCraft(pos.east(), guest, "galvanic_storage", ModItems.SULFURIC_ACID.get(), 1);
         verifyBottleCraft(pos.east(), guest, "galvanic_storage", ModItems.LEAD_ACID_ACCUMULATOR.get(), 1);
         verifyBottleCraft(pos.east(), guest, "chemical_leaching", ModItems.PHOSPHATE_FERTILIZER.get(), 4);
