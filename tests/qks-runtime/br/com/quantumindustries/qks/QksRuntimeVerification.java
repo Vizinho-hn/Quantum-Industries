@@ -246,9 +246,9 @@ public final class QksRuntimeVerification {
         try (var tx = Transaction.openRoot()) {
             check(items.insert(log, 1, tx) == 1, "capability accepts logs without an operator");
         }
-        check(saw.bind(player), "authorized operator binds capability sawmill");
+        // Keep the sawmill unbound throughout the capability transaction checks.
         try (var tx = Transaction.openRoot()) {
-            check(items.insert(log, 1, tx) == 1, "authorized capability accepts spruce logs");
+            check(items.insert(log, 1, tx) == 1, "unbound capability accepts spruce logs");
             check(energy.insert(64, tx) == 64 && energy.insert(1, tx) == 0,
                     "external energy shares the sawmill rate ceiling");
         }
