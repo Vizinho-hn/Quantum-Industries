@@ -1,0 +1,11 @@
+allprojects {
+    afterEvaluate {
+        sourceSets.main.java.srcDir('tests/material-science-preview')
+        def language = findProperty('scienceLanguage') ?: 'en_us'
+        neoForge.runs.client {
+            gameDirectory = file("build/material-science-preview/${language}")
+            systemProperty 'quantumindustries.sciencePreview', language.toString()
+            programArguments.addAll '--quickPlaySingleplayer', 'ScienceQA', '--width', '1280', '--height', '900'
+        }
+    }
+}

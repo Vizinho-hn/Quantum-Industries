@@ -16,11 +16,13 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 public final class QuantumGuidebookMenu extends AbstractContainerMenu {
-    private static final int EXTRA_FIELDS = 4;
+    private static final int EXTRA_FIELDS = 6;
     private static final int FIELD_HAS_ASSAY_BENCH = 0;
     private static final int FIELD_HAS_RESERVED_SAMPLE = 1;
     private static final int FIELD_DISCOVERY_COUNT = 2;
     private static final int FIELD_HAS_ANALYZER = 3;
+    private static final int FIELD_MATERIAL_CHARACTERIZATION = 4;
+    private static final int FIELD_MATERIAL_BLUEPRINT = 5;
 
     private String initialChapter = "";
 
@@ -54,6 +56,8 @@ public final class QuantumGuidebookMenu extends AbstractContainerMenu {
                         case FIELD_DISCOVERY_COUNT -> countDiscoveries(owner);
                         case FIELD_HAS_ANALYZER -> (hasItem(owner, ModItems.SCIENTIFIC_ANALYZER_TIER_1.get())
                                 || hasItem(owner, ModItems.SCIENTIFIC_ANALYZER.get())) ? 1 : 0;
+                        case FIELD_MATERIAL_CHARACTERIZATION -> br.com.quantumindustries.research.MaterialCharacterization.level(owner);
+                        case FIELD_MATERIAL_BLUEPRINT -> br.com.quantumindustries.research.MaterialCharacterization.hasBlueprint(owner) ? 1 : 0;
                         default -> 0;
                     };
                 }
@@ -118,6 +122,8 @@ public final class QuantumGuidebookMenu extends AbstractContainerMenu {
     public boolean hasReservedSample() { return synced[studyCount + FIELD_HAS_RESERVED_SAMPLE] != 0; }
     public int discoveryCount() { return synced[studyCount + FIELD_DISCOVERY_COUNT]; }
     public boolean hasResearchAnalyzer() { return synced[studyCount + FIELD_HAS_ANALYZER] != 0; }
+    public int materialCharacterizationLevel() { return synced[studyCount + FIELD_MATERIAL_CHARACTERIZATION]; }
+    public boolean hasMaterialBlueprint() { return synced[studyCount + FIELD_MATERIAL_BLUEPRINT] != 0; }
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {

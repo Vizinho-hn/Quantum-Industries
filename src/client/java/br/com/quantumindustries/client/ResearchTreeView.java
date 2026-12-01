@@ -33,6 +33,7 @@ final class ResearchTreeView {
             Map.entry("alloy_metallurgy", new Grid(4, 20)),
             Map.entry("mineral_beneficiation", new Grid(6, 56)),
             Map.entry("scientific_analyzer_tier_2", new Grid(7, 86)),
+            Map.entry("atomic_characterization", new Grid(0, 20)),
             Map.entry("mechanical_energy_storage", new Grid(7, 20))
     );
 
