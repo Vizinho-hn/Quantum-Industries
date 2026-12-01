@@ -188,6 +188,17 @@ public final class GuidebookCatalog {
             ),
             "guidebook.quantumindustries.scientific_analyzer_tier_2.operation"
         ),
+        new Chapter("atomic_characterization", "atomic_characterization", 4,
+            "guidebook.quantumindustries.atomic_characterization.title",
+            "guidebook.quantumindustries.atomic_characterization.subtitle",
+            () -> new ItemStack(ModItems.MATERIAL_BLUEPRINT.get()),
+            List.of(
+                "guidebook.quantumindustries.atomic_characterization.paragraph_0",
+                "guidebook.quantumindustries.atomic_characterization.paragraph_1",
+                "guidebook.quantumindustries.atomic_characterization.paragraph_2"
+            ),
+            "guidebook.quantumindustries.atomic_characterization.operation"
+        ),
         machine("compact_gearbox", "mechanical_transmission", 1, () -> new ItemStack(ModItems.COMPACT_GEARBOX.get()), "metal_sheets"),
         machine("mechanical_conveyor", "mechanical_transmission", 1, () -> new ItemStack(ModItems.MECHANICAL_CONVEYOR.get()), "metal_sheets"),
         machine("gravity_winch", "mechanical_energy_storage", 1, () -> new ItemStack(ModItems.GRAVITY_WINCH.get())),

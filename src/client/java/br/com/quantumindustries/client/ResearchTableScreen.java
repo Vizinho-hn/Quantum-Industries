@@ -20,8 +20,8 @@ import static br.com.quantumindustries.client.ResearchTreeView.State;
 
 public final class ResearchTableScreen extends AbstractContainerScreen<ResearchTableMenu> {
     private static String tr(String key) { return Component.translatable(key).getString(); }
-
     private static String tr(String key, Object... arguments) { return Component.translatable(key, arguments).getString(); }
+
     private static final int W = 576, H = 432;
     private static final int ACTION_X = 16, ACTION_Y = 295, ACTION_W = 118, ACTION_H = 24;
     private final String[] TABS = {tr("gui.quantumindustries.text.research_tree"), tr("gui.quantumindustries.text.knowledge_base"), tr("gui.quantumindustries.text.unlocked_recipes"), tr("gui.quantumindustries.text.research_report")};
@@ -47,6 +47,7 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
     private final Inventory inventory;
     private int tab;
     private boolean instrumentalPage;
+    private boolean materialCharacterizationPage;
     private int selected = ResearchCatalog.indexOf("material_observation");
     private int selectedReport = -1;
 
@@ -184,8 +185,13 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
                 recipeJournal(g, rows);
                 pagination(g, recipePage, pageCount(recipes.size()));
             } else if (tab == 3) {
-                report(g);
-                pagination(g, reportPage, reportPageCount(completedStudies().size()));
+                reportButton(g, 294, 71, 117, tr(materialCharacterizationPage
+                        ? "gui.quantumindustries.text.research_report" : "gui.quantumindustries.material_analysis.title"), true);
+                if (materialCharacterizationPage) materialCharacterization(g);
+                else {
+                    report(g);
+                    pagination(g, reportPage, reportPageCount(completedStudies().size()));
+                }
             } else {
                 text(g, tr("gui.quantumindustries.text.knowledge_base"), 155, 77, CYAN);
                 if (!notebook) reportButton(g, 265, 71, 145, tr(instrumentalPage ? "gui.quantumindustries.text.knowledge_base" : "gui.quantumindustries.instrumental.title"), true);
@@ -385,6 +391,49 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
         }
         text(g, tr("gui.quantumindustries.text.give_the_report_to_another_player"), 155, 294, TEXT);
         text(g, tr("gui.quantumindustries.text.right_click_to_learn_copper_wire_requires_conductivity"), 155, 308, MUTED);
+    }
+
+    private void materialCharacterization(GuiGraphicsExtractor g) {
+        int level = menu.characterizationLevel();
+        text(g, tr("gui.quantumindustries.material_analysis.title"), 155, 77, CYAN);
+        text(g, tr("gui.quantumindustries.material_analysis.instructions"), 155, 95, MUTED);
+        drawCharacterizationStage(g, 155, 111, "mk1", level >= 1, "inconclusive",
+                "gui.quantumindustries.material_analysis.mk1_evidence");
+        drawCharacterizationStage(g, 155, 160, "mk2", level >= 2, "identified",
+                "gui.quantumindustries.material_analysis.mk2_evidence");
+        drawCharacterizationStage(g, 155, 209, "mk3", level >= 3, "characterized",
+                "gui.quantumindustries.material_analysis.mk3_evidence");
+        int advancedStudy = ResearchCatalog.indexOf("atomic_characterization");
+        boolean unlocked = advancedStudy >= 0 && menu.complete(advancedStudy);
+        boolean creative = minecraft != null && minecraft.player != null && minecraft.player.getAbilities().instabuild;
+        boolean hasQuartz = inventory.countItem(Items.QUARTZ) > 0;
+        boolean hasPaper = creative || inventory.countItem(Items.PAPER) > 0;
+        boolean hasMk3Supplies = creative || inventory.countItem(Items.DIAMOND) > 0
+                && inventory.countItem(Items.AMETHYST_SHARD) > 0;
+        boolean canCharacterize = level < 3 && (level == 0 || !menu.isTierOne())
+                && (level < 2 || unlocked) && hasQuartz && hasPaper && (level < 2 || hasMk3Supplies);
+        reportButton(g, 155, 271, 192, tr("gui.quantumindustries.material_analysis.action"), canCharacterize);
+        boolean canExport = level >= 3 && !menu.isTierOne() && !menu.materialBlueprintIssued()
+                && inventory.getFreeSlot() >= 0;
+        reportButton(g, 359, 271, 197, tr("gui.quantumindustries.material_analysis.blueprint"), canExport);
+        String exportState = menu.materialBlueprintIssued()
+                ? tr("gui.quantumindustries.material_analysis.blueprint_exported")
+                : level >= 3 ? tr("gui.quantumindustries.material_analysis.blueprint_ready")
+                : tr("gui.quantumindustries.material_analysis.blueprint_locked");
+        clipped(g, exportState, 155, 302, 401, MUTED);
+        if (level == 2 && !unlocked) {
+            clipped(g, tr("message.quantumindustries.material_analysis.mk3_research"), 155, 315, 401, GOLD);
+        }
+    }
+
+    private void drawCharacterizationStage(GuiGraphicsExtractor g, int x, int y, String stage,
+            boolean completed, String result, String evidenceKey) {
+        theme.frame(g, x, y, 401, 43, completed ? GREEN : LINE, PANEL, DARK);
+        String status = tr(completed ? "gui.quantumindustries.material_analysis." + result
+                : "gui.quantumindustries.material_analysis.unknown");
+        clipped(g, tr("gui.quantumindustries.material_analysis." + stage, status), x + 9, y + 8, 383,
+                completed ? TEXT : MUTED);
+        clipped(g, tr(evidenceKey), x + 9, y + 24, 383, MUTED);
     }
 
     private boolean canWrite(int id) {
@@ -658,6 +707,10 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
                 instrumentalPage = !instrumentalPage;
                 return true;
             }
+            if (tab == 3 && x >= 294 && x < 411 && y >= 71 && y < 90) {
+                materialCharacterizationPage = !materialCharacterizationPage;
+                return true;
+            }
             if (tab == 1 && !notebook && instrumentalPage && x >= 158 && x < 553 && y >= 108 && y < 290) {
                 int row = (int)((y - 108) / 13);
                 if (row < br.com.quantumindustries.assay.InstrumentalAnalysis.profiles().size() && !menu.instrumentalKnown(row)) {
@@ -693,7 +746,16 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
                     }
                 }
             }
-            if (tab == 3 && clickReport(x, y)) return true;
+            if (tab == 3 && materialCharacterizationPage && y >= 271 && y < 290) {
+                int action = x >= 155 && x < 347 ? ResearchTableMenu.CHARACTERIZE_MATERIAL
+                        : x >= 359 && x < 556 ? ResearchTableMenu.EXPORT_MATERIAL_BLUEPRINT : -1;
+                if (action >= 0) {
+                    var mode = Minecraft.getInstance().gameMode;
+                    if (mode != null) mode.handleInventoryButtonClick(menu.containerId, action);
+                }
+                return true;
+            }
+            if (tab == 3 && !materialCharacterizationPage && clickReport(x, y)) return true;
             if (tab == 0) {
                 if (x >= 475 && x < 552 && y >= 71 && y < 90) {
                     tree.reset();

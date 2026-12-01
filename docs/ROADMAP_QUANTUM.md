@@ -183,9 +183,9 @@ flowchart LR
 ## 5. Era IV — Engenharia Quântica e Ciência Avançada dos Materiais
 
 - [ ] **Material Analyser MK2**: métodos como espectroscopia Raman/óptica, magnetismo, propriedades físicas; conhecimento depende do método.
-- [ ] Caso didático **quartzo**: ausência de efervescência com HCl no MK1 = inconclusivo; assinatura instrumental no MK2 permite identificação adequada.
+- [x] Piloto de **quartzo** com triagem inconclusiva no MK1 e identificação por padrão de difração no MK2. O MK3 determina composição e estrutura, com pureza desconhecida. Veja [caracterização e blueprints](MATERIAL_BLUEPRINTS.md).
 - [ ] **Material Analyser MK3**: composição elementar, proporções, estrutura molecular ou cristalina, quando mensurável.
-- [ ] **Blueprint material** distinto de receita de item; dois materiais podem ter mesma composição e estruturas diferentes (grafite/diamante).
+- [x] Blueprint material versionado para o quartzo, com grafite e diamante como casos de referência para a validação da estrutura.
 - [ ] Descobertas persistidas por jogador; não alterar IDs de descobertas anteriores nem misturar com a nomenclatura das Mesas de Pesquisa Tier 1/Tier 2.
 - [ ] Modelar limites de detecção, pureza da amostra e dados insuficientes, sem entregar conhecimento automaticamente.
 

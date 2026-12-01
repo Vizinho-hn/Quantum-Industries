@@ -38,11 +38,15 @@ public final class ResearchTableMenu extends AbstractContainerMenu implements IC
     public static final int REPORT_WITHDRAW = REPORT_DEPOSIT + 3;
     public static final int REPORT_WRITE = REPORT_WITHDRAW + 3;
     public static final int INSTRUMENTAL_ANALYZE = REPORT_WRITE + ResearchCatalog.STUDIES.size();
+    public static final int CHARACTERIZE_MATERIAL = INSTRUMENTAL_ANALYZE + br.com.quantumindustries.assay.InstrumentalAnalysis.profiles().size();
+    public static final int EXPORT_MATERIAL_BLUEPRINT = CHARACTERIZE_MATERIAL + 1;
     private static final Item[] SUPPLIES = {Items.BLACK_DYE, Items.FEATHER, Items.PAPER};
 
     private static final int EVIDENCE_OFFSET = 3 + 2 * ResearchCatalog.STUDIES.size();
     private static final int INSTRUMENTAL_OFFSET = EVIDENCE_OFFSET + ResearchCatalog.STUDIES.size();
-    public static final int DATA_SIZE = INSTRUMENTAL_OFFSET + br.com.quantumindustries.assay.InstrumentalAnalysis.profiles().size();
+    private static final int CHARACTERIZATION_OFFSET = INSTRUMENTAL_OFFSET + br.com.quantumindustries.assay.InstrumentalAnalysis.profiles().size();
+    private static final int BLUEPRINT_OFFSET = CHARACTERIZATION_OFFSET + 1;
+    public static final int DATA_SIZE = BLUEPRINT_OFFSET + 1;
     private final ResearchTableBlockEntity entity;
     private final ContainerData data;
     private final ContainerLevelAccess levelAccess;
@@ -61,9 +65,16 @@ public final class ResearchTableMenu extends AbstractContainerMenu implements IC
                 if (index < 0 || index >= DATA_SIZE) return 0;
                 if (!(inventory.player.level() instanceof ServerLevel server)) return data.get(index);
                 if (index < 3) return entity == null ? 0 : entity.reportSupplies().getItem(index).getCount();
+                if (index == CHARACTERIZATION_OFFSET) {
+                    return entity == null ? 0 : br.com.quantumindustries.research.MaterialCharacterization.level(inventory.player);
+                }
+                if (index == BLUEPRINT_OFFSET) {
+                    return entity == null ? 0 : br.com.quantumindustries.research.MaterialCharacterization.hasBlueprint(inventory.player) ? 1 : 0;
+                }
                 WorldResearchData research = WorldResearchData.get(server);
                 if (index >= INSTRUMENTAL_OFFSET) {
                     if (entity == null || !entity.getBlockState().is(ModBlocks.RESEARCH_TABLE.get())) return 0;
+                    if (index >= CHARACTERIZATION_OFFSET) return 0;
                     var profile = br.com.quantumindustries.assay.InstrumentalAnalysis.profiles().get(index - INSTRUMENTAL_OFFSET);
                     return br.com.quantumindustries.assay.InstrumentalAnalysis.known(inventory.player, profile) ? 1 : 0;
                 }
@@ -139,6 +150,8 @@ public final class ResearchTableMenu extends AbstractContainerMenu implements IC
         }
         if (id >= INSTRUMENTAL_ANALYZE && id < INSTRUMENTAL_ANALYZE + br.com.quantumindustries.assay.InstrumentalAnalysis.profiles().size())
             return analyzeInstrumental(player, id - INSTRUMENTAL_ANALYZE);
+        if (id == CHARACTERIZE_MATERIAL) return characterizeQuartz(player, serverLevel);
+        if (id == EXPORT_MATERIAL_BLUEPRINT) return exportQuartzBlueprint(player);
         if (!ResearchCatalog.valid(id)) return false;
         var study = ResearchCatalog.STUDIES.get(id);
         if (isTierOne() && study.era() > 1) return false;
@@ -187,6 +200,66 @@ public final class ResearchTableMenu extends AbstractContainerMenu implements IC
     public boolean instrumentalKnown(int index) {
         return !isTierOne() && index >= 0 && index < br.com.quantumindustries.assay.InstrumentalAnalysis.profiles().size()
                 && data.get(INSTRUMENTAL_OFFSET + index) != 0;
+    }
+
+    public int characterizationLevel() {
+        return data.get(CHARACTERIZATION_OFFSET);
+    }
+
+    public boolean materialBlueprintIssued() {
+        return data.get(BLUEPRINT_OFFSET) != 0;
+    }
+
+    private boolean characterizeQuartz(Player player, ServerLevel serverLevel) {
+        if (entity == null || !(player instanceof net.minecraft.server.level.ServerPlayer operator)
+                || !player.mayBuild() || !serverLevel.mayInteract(player, entity.getBlockPos())) return false;
+        int currentLevel = br.com.quantumindustries.research.MaterialCharacterization.level(player);
+        if (currentLevel >= 3 || currentLevel >= 1 && isTierOne()) return false;
+        if (currentLevel == 2 && !WorldResearchData.get(serverLevel).knows(player, "atomic_characterization")) {
+            operator.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.quantumindustries.material_analysis.mk3_research"));
+            return false;
+        }
+        Inventory inventory = player.getInventory();
+        if (count(inventory, Items.QUARTZ) < 1) {
+            operator.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.quantumindustries.material_analysis.quartz"));
+            return false;
+        }
+        Cost[] costs = currentLevel == 2
+                ? new Cost[]{new Cost(Items.PAPER, 1), new Cost(Items.QUARTZ, 1),
+                        new Cost(Items.DIAMOND, 1), new Cost(Items.AMETHYST_SHARD, 1)}
+                : new Cost[]{new Cost(Items.PAPER, 1)};
+        SpendPlan payment = prepareSpend(inventory, costs);
+        if (!player.getAbilities().instabuild && (payment == null || !payment.commit())) {
+            operator.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.quantumindustries.material_analysis.supplies"));
+            return false;
+        }
+        if (!br.com.quantumindustries.research.MaterialCharacterization.advance(operator, currentLevel)) {
+            if (payment != null) payment.rollback();
+            return false;
+        }
+        broadcastChanges();
+        return true;
+    }
+
+    private boolean exportQuartzBlueprint(Player player) {
+        if (entity == null || isTierOne() || !(player instanceof net.minecraft.server.level.ServerPlayer operator)
+                || !player.mayBuild() || !(player.level() instanceof ServerLevel serverLevel)
+                || !serverLevel.mayInteract(player, entity.getBlockPos())
+                || !WorldResearchData.get(serverLevel).knows(player, "atomic_characterization")
+                || br.com.quantumindustries.research.MaterialCharacterization.level(player) < 3
+                || br.com.quantumindustries.research.MaterialCharacterization.hasBlueprint(player)) return false;
+        var blueprint = br.com.quantumindustries.research.MaterialCharacterization.blueprint(
+                br.com.quantumindustries.research.MaterialCharacterization.QUARTZ_ID);
+        ItemStack stack = br.com.quantumindustries.research.MaterialBlueprintItem.create(blueprint);
+        if (stack.isEmpty() || player.getInventory().getFreeSlot() < 0) {
+            operator.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.quantumindustries.material_analysis.inventory"));
+            return false;
+        }
+        if (!br.com.quantumindustries.research.MaterialCharacterization.markBlueprintIssued(operator)) return false;
+        player.getInventory().placeItemBackInInventory(stack);
+        broadcastChanges();
+        operator.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.quantumindustries.material_analysis.blueprint_exported"));
+        return true;
     }
 
     public int supply(int index) { return data.get(index); }

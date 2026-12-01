@@ -106,6 +106,9 @@ Consulte a [arquitetura dos sistemas físicos](docs/PHYSICS_SYSTEMS_ARCHITECTURE
 - [ ] Síntese e materiais industriais avançados.
 
 ## Fase 4 — Engenharia atômica e nuclear
+
+- [x] Caracterização piloto de quartzo em três níveis com histórico individual e blueprint material versionado. O contrato do Banco Atômico cobre o balanço de elementos para matérias-primas. A máquina e sua integração com o Quantum Computer continuam pendentes. Veja [caracterização e blueprints](docs/MATERIAL_BLUEPRINTS.md).
+
 - [ ] Análise de composição dos materiais.
 - [ ] Extração e processamento de elementos.
 - [ ] Isótopos e separação isotópica.

@@ -147,7 +147,15 @@ public final class ResearchCatalog {
                 "research.quantumindustries.industrial_gas_transport.reward", Items.COPPER_INGOT, 2,
                 List.of("fluid_hydrostatics", "heat_transfer"),
                 List.of(new Cost(Items.COPPER_INGOT, 2, "lingotes de cobre"), new Cost(Items.PAPER, 1, "papel")),
-                List.of(new ResearchEvidence.Assay(Material.COPPER, Method.MECHANICAL)))
+                List.of(new ResearchEvidence.Assay(Material.COPPER, Method.MECHANICAL))),
+        new Study("atomic_characterization", "research.quantumindustries.atomic_characterization.name",
+                "research.quantumindustries.atomic_characterization.description",
+                "research.quantumindustries.atomic_characterization.reward", Items.AMETHYST_SHARD, 4,
+                List.of("piezoelectricity", "load_protection", "thermal_annealing", "alloy_metallurgy"),
+                List.of(new Cost(Items.QUARTZ, 3, "quartzos"), new Cost(Items.DIAMOND, 1, "diamante"),
+                        new Cost(Items.AMETHYST_SHARD, 2, "fragmentos de ametista"), new Cost(Items.PAPER, 1, "papel")),
+                List.of(new ResearchEvidence.Assay(Material.QUARTZ, Method.MECHANICAL),
+                        new ResearchEvidence.Assay(Material.DIAMOND, Method.INSPECTION)))
     );
 
     public record Branch(String title, List<String> studies, String knowledge, String application) {}

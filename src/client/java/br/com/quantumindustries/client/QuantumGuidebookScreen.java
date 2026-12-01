@@ -227,6 +227,8 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
             case 0 -> "gui.quantumindustries.guidebook.era_banner.0";
             case 1 -> "gui.quantumindustries.guidebook.era_banner.1";
             case 2 -> "gui.quantumindustries.guidebook.era_banner.2";
+            case 3 -> "gui.quantumindustries.guidebook.era_banner.3";
+            case 4 -> "gui.quantumindustries.guidebook.era_banner.4";
             default -> "gui.quantumindustries.guidebook.era_banner.all";
         });
         centeredClipped(g, eraBanner, pillX + pillW / 2, pillY + 8, pillW - 18, TEXT);
@@ -549,8 +551,20 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
             g.text(font, line, MID_X + 20, hy, TEXT, false);
             hy += 11;
         }
-        clipped(g, tr("gui.quantumindustries.guidebook.required_study", studyHint,
-                (study != null ? study.era() : chapter.era()) == 1 ? "I" : "II"), MID_X + 20, MID_Y + 268, MID_W - 40, CYAN);
+        int requiredEra = study != null ? study.era() : chapter.era();
+        clipped(g, tr("gui.quantumindustries.guidebook.required_study", studyHint, eraRoman(requiredEra)),
+                MID_X + 20, MID_Y + 268, MID_W - 40, CYAN);
+    }
+
+    private static String eraRoman(int era) {
+        return switch (era) {
+            case 1 -> "I";
+            case 2 -> "II";
+            case 3 -> "III";
+            case 4 -> "IV";
+            case 5 -> "V";
+            default -> "0";
+        };
     }
 
     private record ObjectiveStep(String label, boolean done) {}
@@ -624,6 +638,17 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
 
     private List<ObjectiveStep> buildObjectiveSteps(Chapter current) {
         if (current == null) return List.of();
+        if ("atomic_characterization".equals(current.id())) {
+            int level = menu.materialCharacterizationLevel();
+            return List.of(
+                    new ObjectiveStep(tr("gui.quantumindustries.codex.material.mk1", tr(level >= 1
+                            ? "gui.quantumindustries.material_analysis.inconclusive" : "gui.quantumindustries.material_analysis.unknown")), level >= 1),
+                    new ObjectiveStep(tr("gui.quantumindustries.codex.material.mk2", tr(level >= 2
+                            ? "gui.quantumindustries.material_analysis.identified" : "gui.quantumindustries.material_analysis.unknown")), level >= 2),
+                    new ObjectiveStep(tr("gui.quantumindustries.codex.material.mk3", tr(level >= 3
+                            ? "gui.quantumindustries.material_analysis.characterized" : "gui.quantumindustries.material_analysis.unknown")), level >= 3),
+                    new ObjectiveStep(tr("gui.quantumindustries.codex.material.blueprint"), menu.hasMaterialBlueprint()));
+        }
         return List.of(new ObjectiveStep(tr("gui.quantumindustries.codex.step_build_machine"),
                 minecraft != null && minecraft.player != null
                         && minecraft.player.getInventory().countItem(current.icon().get().getItem()) > 0));
@@ -688,12 +713,12 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
                 return true;
             }
 
-            // Era pill cycle (-1 -> 0 -> 1 -> 2 -> -1)
+            // Era pill cycle (-1 -> 0 -> I -> II -> III -> IV -> -1)
             boolean previousEra = inside(mx, my, ERA_X - ERA_ARROW_W - 3, ERA_Y, ERA_ARROW_W, ERA_H);
             boolean nextEra = inside(mx, my, ERA_X + ERA_W + 3, ERA_Y, ERA_ARROW_W, ERA_H);
             if (previousEra || nextEra || inside(mx, my, ERA_X, ERA_Y, ERA_W, ERA_H)) {
                 showingIntroTutorial = false;
-                eraFilter = Math.floorMod(eraFilter + (previousEra ? 0 : 2), 4) - 1;
+                eraFilter = Math.floorMod(eraFilter + (previousEra ? 0 : 2), 6) - 1;
                 selectedIndex = 0;
                 listPage = 0;
                 readingPage = 0;

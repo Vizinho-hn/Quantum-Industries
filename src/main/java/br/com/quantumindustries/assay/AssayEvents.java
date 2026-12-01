@@ -20,6 +20,8 @@ public final class AssayEvents {
             event.getEntity().getPersistentData().put(AssayProfile.KEY,profile.copy()));
         event.getOriginal().getPersistentData().getCompound(InstrumentalAnalysis.KEY).ifPresent(profile ->
             event.getEntity().getPersistentData().put(InstrumentalAnalysis.KEY, profile.copy()));
+        event.getOriginal().getPersistentData().getCompound(br.com.quantumindustries.research.MaterialCharacterization.KEY).ifPresent(records ->
+            event.getEntity().getPersistentData().put(br.com.quantumindustries.research.MaterialCharacterization.KEY, records.copy()));
         // A player who has not yet opened a new bench still needs their legacy count.
         event.getOriginal().getPersistentData().getInt("quantum_empirical_copper").ifPresent(count->
             event.getEntity().getPersistentData().putInt("quantum_empirical_copper",count));
