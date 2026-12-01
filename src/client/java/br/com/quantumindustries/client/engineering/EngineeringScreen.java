@@ -7,6 +7,7 @@ import br.com.quantumindustries.engineering.EngineeringProtocol.Action;
 import br.com.quantumindustries.engineering.EngineeringProtocol.Reply;
 import br.com.quantumindustries.engineering.EngineeringProtocol.Request;
 import br.com.quantumindustries.engineering.IndustrialProject;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -14,6 +15,7 @@ import java.util.UUID;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -326,6 +328,15 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         }
     }
 
+    @Override public boolean keyPressed(KeyEvent event) {
+        if (getFocused() instanceof EditBox field && field.visible
+                && minecraft.options.keyInventory.isActiveAndMatches(InputConstants.getKey(event))) {
+            field.keyPressed(event);
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         int mx = (int) event.x(), my = (int) event.y();
         if (event.button() == 2 && inside(mx, my, gridX(), gridY(), gridWidth(), gridHeight())) {
@@ -371,7 +382,11 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         }
         if (y >= 48 && y < 64) {
             if (x >= panelWidth - RIGHT) overlay = (overlay + 1) % 4;
-            else if (x < LEFT) adding = !adding;
+            else if (x < LEFT) {
+                adding = !adding;
+                query.visible = adding;
+                setFocused(adding ? query : null);
+            }
             else {
                 int dx = x - LEFT;
                 int buttons = viewButtons();
