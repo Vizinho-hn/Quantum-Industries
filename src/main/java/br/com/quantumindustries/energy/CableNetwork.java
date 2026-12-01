@@ -36,8 +36,8 @@ import java.util.function.Predicate;
 public final class CableNetwork {
     private static final int MAX_NODES = 128;
     private static final int MAX_CACHED_SOURCES_PER_LEVEL = 256;
-    private static final int BARE_RESISTANCE_MOHM = 3_500;
-    private static final int INSULATED_RESISTANCE_MOHM = 200;
+    public static final int BARE_RESISTANCE_MOHM = 3_500;
+    public static final int INSULATED_RESISTANCE_MOHM = 200;
 
     private static volatile boolean discoveryCacheEnabled = Boolean.parseBoolean(
             System.getProperty("quantumindustries.cableDiscoveryCache", "true"));
