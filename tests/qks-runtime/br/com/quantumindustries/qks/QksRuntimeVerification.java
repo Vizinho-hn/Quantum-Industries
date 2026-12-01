@@ -274,6 +274,11 @@ public final class QksRuntimeVerification {
                 iron, new ItemStack(ModItems.MECHANICAL_SHAFT_BLOCK.get()), iron, empty, plank, empty));
         check(cogwheel.matches(grid, level), "industrial recipe matches valid materials without a player");
         var guest = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "QksGuest"));
+        put(pos, ModBlocks.ELECTRIC_FURNACE.get().defaultBlockState());
+        var furnace = (ElectricFurnaceBlockEntity) level.getBlockEntity(pos);
+        check(furnace.permitted(), "fresh furnace operates without an operator");
+        check(furnace.bind(player), "first player can interact with furnace");
+        check(furnace.bind(guest), "second player can interact with the same furnace");
         br.com.quantumindustries.recipe.ModRecipeBook.sync(guest);
         check(guest.getRecipeBook().contains(key), "fresh player sees industrial recipe in vanilla book");
         var guidebook = new br.com.quantumindustries.menu.QuantumGuidebookMenu(903, guest.getInventory());
