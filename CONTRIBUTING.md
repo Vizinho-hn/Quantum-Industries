@@ -42,3 +42,7 @@ Quantum Industries é desenvolvido em colaboração. O objetivo deste documento 
 A main só recebe PR com CI verde. Exija os checks estáveis `build` (Quantum Industries CI) e `integration` (Quantum Industries Integration) após a primeira execução dos workflows. O primeiro é obrigatório em todo PR; o segundo executa as suítes dedicadas quando há alterações relevantes e em pushes da main. PRs exclusivamente documentais registram explicitamente o skip das etapas pesadas. Alterações na CI também exigem integração. A verificação semanal/manual estendida é adicional, não um substituto para os checks obrigatórios. Não desabilite testes para aprovar uma alteração; uma regressão exige diagnóstico e correção.
 
 O administrador deve habilitar as regras no GitHub: Settings → Branches → Add branch protection rule (ou Rules → Rulesets), selecionar `main`, exigir PR e status checks, selecionar os dois checks após eles aparecerem, exigir branch atualizada quando apropriado, impedir force-push e exclusão e evitar bypass indiscriminado. O arquivo YAML não ativa essas proteções. Veja [testes](docs/TESTING.md).
+
+## Dívida de validação
+
+Nenhuma nova máquina entra na main sem linha em [docs/VALIDATION.md](docs/VALIDATION.md). Cada item pendente deve ter uma issue vinculada; para a dívida histórica, as propostas aguardam autorização de criação. Registre responsável, escopo, SHA, data e evidência de testes. CI verde não substitui QA visual ou playtest humano quando pertinentes.
