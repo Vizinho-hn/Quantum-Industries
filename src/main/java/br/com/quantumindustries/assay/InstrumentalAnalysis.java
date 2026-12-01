@@ -1,6 +1,6 @@
 package br.com.quantumindustries.assay;
 
-import br.com.quantumindustries.ModItems;
+import br.com.quantumindustries.research.MaterialPropertyCatalog;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,26 +13,20 @@ public final class InstrumentalAnalysis {
     private InstrumentalAnalysis() {}
 
     public record Profile(String id, int conductivity, int hardness, int thermalStability) {}
-    private static final Profile[] PROFILES = {
-        new Profile("copper", 100, 25, 40), new Profile("iron", 17, 60, 60),
-        new Profile("gold", 75, 15, 45), new Profile("tin", 15, 12, 25),
-        new Profile("zinc", 28, 25, 30), new Profile("lead", 8, 8, 20),
-        new Profile("nickel", 24, 55, 65), new Profile("silver", 100, 20, 40),
-        new Profile("bronze", 15, 65, 65), new Profile("brass", 28, 45, 50),
-        new Profile("steel", 10, 85, 70), new Profile("invar", 3, 55, 100),
-        new Profile("electrum", 55, 25, 45), new Profile("constantan", 4, 50, 85)
-    };
+    private static final Profile[] PROFILES = MaterialPropertyCatalog.all().stream()
+            .filter(MaterialPropertyCatalog.Properties::hasGameConductivity)
+            .map(properties -> new Profile(properties.id(), properties.gameConductivityIndex(),
+                    properties.hardnessIndex(), properties.thermalStabilityIndex()))
+            .toArray(Profile[]::new);
 
     public static Profile profile(ItemStack stack) {
-        if (stack.isEmpty()) return null;
-        if (stack.is(Items.COPPER_INGOT)) return PROFILES[0];
-        if (stack.is(Items.IRON_INGOT)) return PROFILES[1];
-        if (stack.is(Items.GOLD_INGOT)) return PROFILES[2];
-        for (Profile p : PROFILES) {
-            var metal = ModItems.INGOTS.get(p.id());
-            var alloy = ModItems.ALLOY_INGOTS.get(p.id());
-            if ((metal != null && stack.is(metal.get())) || (alloy != null && stack.is(alloy.get()))) return p;
-        }
+        var properties = MaterialPropertyCatalog.forStack(stack);
+        return properties == null || !properties.hasGameConductivity() ? null : profile(properties.id());
+    }
+
+    public static Profile profile(String id) {
+        if (id == null) return null;
+        for (Profile profile : PROFILES) if (profile.id().equals(id)) return profile;
         return null;
     }
 

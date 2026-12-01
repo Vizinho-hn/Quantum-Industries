@@ -24,6 +24,8 @@ Implementação em revisão na branch `feat/electric-sawmill-era2`, sem merge au
 
 Veja [operação de máquinas, orçamento de cabos e análise instrumental Tier 2](docs/ERA2_STABILIZATION.md), incluindo uso e testes pendentes.
 
+Na Fornalha Elétrica, instale uma bobina de cobre ou constantan e alimente a máquina para comparar resistência, tensão nos terminais, corrente e potência. A bancada industrial mostra as propriedades dos materiais analisados no arquivo científico. A operação da fornalha está disponível desde a fabricação. Veja [propriedades, unidades e montagem do circuito](docs/MATERIAL_PROPERTIES_C1_C2.md).
+
 ## Visão do projeto
 
 A Bancada de Engenharia Mecânica usa o tema artesanal do caderno de pesquisas. A Estação de Engenharia Industrial usa o tema visual do tablet do Códice. Interaja com a Bancada de Engenharia Mecânica ou com a Estação de Engenharia Industrial para abrir **Projetos**, explorar o grafo do **Mapa Tecnológico** com busca, filtros, cadeias e consulta de receitas de bancada e forno, ler observações em **Materiais** e acessar registros em **Documentos**. O Tier 2 testa os circuitos suportados com água e lava posicionáveis na vista 3D. Veja o [guia da Bancada de Engenharia](docs/ENGINEERING_B1.md).

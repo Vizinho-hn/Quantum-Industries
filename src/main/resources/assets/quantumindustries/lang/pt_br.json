@@ -1799,11 +1799,11 @@
   "message.quantumindustries.instrumental.result": "%s | Índices de jogo (0–100): condutividade %s, dureza %s, estabilidade térmica %s",
   "gui.quantumindustries.instrumental.title": "Análise instrumental",
   "gui.quantumindustries.instrumental.material": "Material",
-  "gui.quantumindustries.instrumental.conductivity": "Condutividade",
-  "gui.quantumindustries.instrumental.hardness": "Dureza",
-  "gui.quantumindustries.instrumental.stability": "Estab. térmica",
-  "gui.quantumindustries.instrumental.hint": "Clique no material; tenha o lingote e um papel no inventário.",
-  "gui.quantumindustries.instrumental.scale": "Índices relativos de gameplay (0–100); ? = não registrado.",
+  "gui.quantumindustries.instrumental.conductivity": "σ idx",
+  "gui.quantumindustries.instrumental.hardness": "Dureza idx",
+  "gui.quantumindustries.instrumental.stability": "Térm. idx",
+  "gui.quantumindustries.instrumental.hint": "Clique no material com uma amostra compatível e papel no inventário.",
+  "gui.quantumindustries.instrumental.scale": "ρ a 20 °C, µΩ·m · outras colunas são índices relativos 0–100 · ? = desconhecido",
   "gui.quantumindustries.instrumental.evidence": "Análise instrumental: %s",
   "gui.quantumindustries.instrumental.material.copper": "Cobre",
   "gui.quantumindustries.instrumental.material.iron": "Ferro",
@@ -2073,5 +2073,10 @@
   "message.quantumindustries.personal.filter.ores": "Filtro: minérios e minerais brutos",
   "message.quantumindustries.personal.filter.gems": "Filtro: gemas",
   "message.quantumindustries.personal.filter.processed": "Filtro: pós e pepitas",
-  "item.quantumindustries.mining_helmet.tooltip": "A lanterna clareia a sua visão. O efeito restante some alguns segundos após desligar."
+  "item.quantumindustries.mining_helmet.tooltip": "A lanterna clareia a sua visão. O efeito restante some alguns segundos após desligar.",
+  "gui.quantumindustries.electric_furnace.heater_module": "Bobina",
+  "gui.quantumindustries.instrumental.resistivity": "ρ µΩ·m",
+  "gui.quantumindustries.instrumental.circuit_setup": "Fonte 9 V · máx. 3 A · 8 FE/t · bobinas de 100 m × 1 mm²",
+  "gui.quantumindustries.instrumental.circuit_pilot": "Cu %s V · %s A · %s W  |  CuNi %s V · %s A · %s W",
+  "gui.quantumindustries.instrumental.circuit_unknown": "Analise cobre e constantan para revelar esta comparação de circuito."
 }

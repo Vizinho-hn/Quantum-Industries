@@ -21,6 +21,7 @@ import static br.com.quantumindustries.client.ResearchTreeView.State;
 public final class ResearchTableScreen extends AbstractContainerScreen<ResearchTableMenu> {
     private static String tr(String key) { return Component.translatable(key).getString(); }
 
+    private static String tr(String key, Object... arguments) { return Component.translatable(key, arguments).getString(); }
     private static final int W = 576, H = 432;
     private static final int ACTION_X = 16, ACTION_Y = 295, ACTION_W = 118, ACTION_H = 24;
     private final String[] TABS = {tr("gui.quantumindustries.text.research_tree"), tr("gui.quantumindustries.text.knowledge_base"), tr("gui.quantumindustries.text.unlocked_recipes"), tr("gui.quantumindustries.text.research_report")};
@@ -493,21 +494,41 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
     private void instrumentalTable(GuiGraphicsExtractor g) {
         var profiles = br.com.quantumindustries.assay.InstrumentalAnalysis.profiles();
         text(g, tr("gui.quantumindustries.instrumental.material"), 163, 94, MUTED);
-        text(g, tr("gui.quantumindustries.instrumental.conductivity"), 315, 94, MUTED);
-        text(g, tr("gui.quantumindustries.instrumental.hardness"), 398, 94, MUTED);
-        text(g, tr("gui.quantumindustries.instrumental.stability"), 466, 94, MUTED);
+        text(g, tr("gui.quantumindustries.instrumental.resistivity"), 276, 94, MUTED);
+        text(g, tr("gui.quantumindustries.instrumental.conductivity"), 344, 94, MUTED);
+        text(g, tr("gui.quantumindustries.instrumental.hardness"), 396, 94, MUTED);
+        text(g, tr("gui.quantumindustries.instrumental.stability"), 450, 94, MUTED);
         for (int i = 0; i < profiles.size(); i++) {
             var p = profiles.get(i);
+            var properties = br.com.quantumindustries.research.MaterialPropertyCatalog.properties(p.id());
             int y = 108 + i * 13;
             theme.fill(g, 158, y, 553, y + 12, i % 2 == 0 ? PANEL : DARK);
             boolean known = menu.instrumentalKnown(i);
-            clipped(g, tr("gui.quantumindustries.instrumental.material." + p.id()), 163, y + 2, 145, known ? TEXT : MUTED);
-            text(g, known ? Integer.toString(p.conductivity()) : "?", 335, y + 2, known ? CYAN : MUTED);
-            text(g, known ? Integer.toString(p.hardness()) : "?", 418, y + 2, known ? CYAN : MUTED);
-            text(g, known ? Integer.toString(p.thermalStability()) : "?", 490, y + 2, known ? CYAN : MUTED);
+            clipped(g, tr("gui.quantumindustries.instrumental.material." + p.id()), 163, y + 2, 108, known ? TEXT : MUTED);
+            String resistivity = known && properties != null && properties.hasPhysicalResistivity()
+                    ? String.format(java.util.Locale.ROOT, "%.4f", properties.physicalResistivityMicroOhmMeter()) : "?";
+            text(g, resistivity, 276, y + 2, known && !resistivity.equals("?") ? CYAN : MUTED);
+            text(g, known ? Integer.toString(p.conductivity()) : "?", 349, y + 2, known ? CYAN : MUTED);
+            text(g, known ? Integer.toString(p.hardness()) : "?", 401, y + 2, known ? CYAN : MUTED);
+            text(g, known ? Integer.toString(p.thermalStability()) : "?", 455, y + 2, known ? CYAN : MUTED);
         }
-        clipped(g, tr("gui.quantumindustries.instrumental.hint"), 163, 298, 386, MUTED);
-        clipped(g, tr("gui.quantumindustries.instrumental.scale"), 163, 310, 386, MUTED);
+        clipped(g, tr("gui.quantumindustries.instrumental.circuit_setup"), 163, 298, 386, MUTED);
+        int constantanIndex = profiles.stream().map(br.com.quantumindustries.assay.InstrumentalAnalysis.Profile::id)
+                .toList().indexOf("constantan");
+        if (menu.instrumentalKnown(0) && constantanIndex >= 0 && menu.instrumentalKnown(constantanIndex)) {
+            var copper = br.com.quantumindustries.energy.qes.MaterialCircuitModel.referencePilot("copper");
+            var constantan = br.com.quantumindustries.energy.qes.MaterialCircuitModel.referencePilot("constantan");
+            var locale = java.util.Locale.forLanguageTag(minecraft.getLanguageManager().getSelected().replace('_', '-'));
+            clipped(g, tr("gui.quantumindustries.instrumental.circuit_pilot",
+                    String.format(locale, "%.2f", copper.voltageMv() / 1000),
+                    String.format(locale, "%.2f", copper.currentMa() / 1000),
+                    String.format(locale, "%.2f", copper.dissipatedFePerTick()),
+                    String.format(locale, "%.2f", constantan.voltageMv() / 1000),
+                    String.format(locale, "%.2f", constantan.currentMa() / 1000),
+                    String.format(locale, "%.2f", constantan.dissipatedFePerTick())), 163, 310, 386, MUTED);
+        } else {
+            clipped(g, tr("gui.quantumindustries.instrumental.circuit_unknown"), 163, 310, 386, MUTED);
+        }
     }
 
     private void knowledgeBase(GuiGraphicsExtractor g) {

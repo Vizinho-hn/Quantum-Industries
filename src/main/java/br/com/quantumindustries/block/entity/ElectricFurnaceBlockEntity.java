@@ -1,8 +1,11 @@
 package br.com.quantumindustries.block.entity;
 
+import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.energy.PhysicsEnergyContract;
 import br.com.quantumindustries.energy.TransferBudget;
+import br.com.quantumindustries.energy.qes.MaterialCircuitModel;
+import br.com.quantumindustries.research.MaterialPropertyCatalog;
 import br.com.quantumindustries.research.ResearchIds;
 import br.com.quantumindustries.thermal.ThermalBody;
 import br.com.quantumindustries.thermal.ThermalInspectable;
@@ -46,7 +49,8 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
     public static final int PROCESS_TU_PER_TICK = 4;
     public static final int INPUT_SLOT = 0;
     public static final int OUTPUT_SLOT = 1;
-    public static final int SLOT_COUNT = 2;
+    public static final int HEATER_SLOT = 2;
+    public static final int SLOT_COUNT = 3;
     public static final String TITLE_KEY = "block.quantumindustries.electric_furnace";
     public static final String GUI_KEY = "gui.quantumindustries.electric_furnace.";
 
@@ -94,6 +98,14 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
     private boolean inspectionDirty;
     private boolean clientHasOutput;
     private OperatingState operatingState = OperatingState.IDLE;
+    private String circuitMaterial = "";
+    private MaterialCircuitModel.Result circuitReading;
+    private double heaterFeRemainder;
+    private double heaterHeatRemainder;
+    private double pendingSourcePower;
+    private double pendingHeatPower;
+    private int heaterLastDebitFe;
+    private int heaterLastHeatFe;
     private final SimpleContainer inventory = new SimpleContainer(SLOT_COUNT) {
         @Override
         public ItemStack removeItem(int slot, int amount) {
@@ -108,6 +120,11 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
                 resetProgress();
             }
             super.setItem(slot, stack);
+            if (slot == HEATER_SLOT && !loading) {
+                circuitMaterial = "";
+                circuitReading = null;
+                markChanged();
+            }
         }
 
         @Override
@@ -150,6 +167,12 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
                 && recipeFor(server, new SingleRecipeInput(stack)) != null;
     }
 
+    public boolean canInstallHeater(Player player, ItemStack stack) {
+        return level instanceof ServerLevel server && player.level() == server
+                && !stack.isEmpty() && (stack.is(ModItems.COPPER_COIL.get())
+                || stack.is(ModItems.CONSTANTAN_COIL.get()));
+    }
+
     // ItemRouting.insertLoop expects the packet to retain only the unaccepted remainder.
     public boolean insert(ItemStack stack) {
         if (!canInsert(stack)) return false;
@@ -183,6 +206,11 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
         int previousProgress = progress;
         int previousEnergy = energy();
         OperatingState previousState = operatingState;
+        circuitReading = null;
+        heaterLastDebitFe = 0;
+        heaterLastHeatFe = 0;
+        pendingSourcePower = 0;
+        pendingHeatPower = 0;
 
         SingleRecipeInput recipeInput = new SingleRecipeInput(input());
         RecipeHolder<SmeltingRecipe> recipe = recipeFor(server, recipeInput);
@@ -196,9 +224,9 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
         boolean processing = false;
         if (allowed && room) {
             if (energy() > 0 && thermal.temperatureC() < HEATER_CUTOFF_C) {
-                int spentFe = extractHeatingEnergy();
-                thermal.addHeat(PhysicsEnergyContract.jouleHeating(spentFe).usefulOutput());
-                heating = spentFe > 0;
+                extractHeatingEnergy();
+                thermal.addHeat(PhysicsEnergyContract.jouleHeating(heaterLastHeatFe).usefulOutput());
+                heating = heaterLastHeatFe > 0;
             }
             if (thermal.temperatureC() >= REQUIRED_TEMP_C && thermal.thermalEnergyTu() >= PROCESS_TU_PER_TICK) {
                 thermal.consumeHeat(PROCESS_TU_PER_TICK);
@@ -238,11 +266,67 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
     }
 
     private int extractHeatingEnergy() {
+        int requested = heatingFePerTick();
+        if (requested <= 0) {
+            heaterLastDebitFe = 0;
+            heaterLastHeatFe = 0;
+            heaterFeRemainder = Math.max(0, pendingSourcePower);
+            heaterHeatRemainder = Math.max(0, pendingHeatPower);
+            return 0;
+        }
         try (var transaction = Transaction.openRoot()) {
-            int spent = battery.extract(HEATING_FE_PER_TICK, transaction);
+            int spent = battery.extract(requested, transaction);
             transaction.commit();
+            heaterLastDebitFe = spent;
+            heaterLastHeatFe = Math.min(spent, Math.max(0, (int) Math.floor(pendingHeatPower)));
+            heaterFeRemainder = Math.max(0, pendingSourcePower - spent);
+            heaterHeatRemainder = Math.max(0, pendingHeatPower - heaterLastHeatFe);
             return spent;
         }
+    }
+
+    private int heatingFePerTick() {
+        String material = heaterMaterialId();
+        if (material == null) {
+            circuitReading = null;
+            heaterFeRemainder = 0;
+            heaterHeatRemainder = 0;
+            pendingSourcePower = HEATING_FE_PER_TICK;
+            pendingHeatPower = HEATING_FE_PER_TICK;
+            return HEATING_FE_PER_TICK;
+        }
+        circuitMaterial = material;
+        circuitReading = MaterialCircuitModel.operatingPoint(material,
+                Math.min(HEATING_FE_PER_TICK, energy()));
+        pendingSourcePower = circuitReading.network().extractedFePerTick() + heaterFeRemainder;
+        pendingHeatPower = circuitReading.network().deliveredFePerTick() + heaterHeatRemainder;
+        return Math.clamp((int) Math.floor(pendingSourcePower), 0, HEATING_FE_PER_TICK);
+    }
+
+    public String heaterMaterialId() {
+        var properties = MaterialPropertyCatalog.forStack(inventory.getItem(HEATER_SLOT));
+        return properties != null && properties.hasPhysicalResistivity() ? properties.id() : null;
+    }
+
+    public int heaterResistanceMilliOhms() {
+        String material = heaterMaterialId();
+        return material == null ? 0 : MaterialPropertyCatalog.resistanceMilliOhms(material,
+                MaterialCircuitModel.HEATER_LENGTH_MM, MaterialCircuitModel.HEATER_AREA_MM2);
+    }
+
+    public MaterialCircuitModel.Result heaterCircuitReading() {
+        return circuitReading;
+    }
+
+    public int heaterLastDebitFe() { return heaterLastDebitFe; }
+    public int heaterLastHeatFe() { return heaterLastHeatFe; }
+
+    private int heaterTransferDemand() {
+        String material = heaterMaterialId();
+        if (material == null) return MAX_RECEIVE;
+        double power = MaterialCircuitModel.operatingPoint(material, HEATING_FE_PER_TICK)
+                .network().extractedFePerTick();
+        return Math.clamp((int) Math.floor(power + heaterFeRemainder), 0, HEATING_FE_PER_TICK);
     }
 
     @Override
@@ -250,6 +334,7 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
         if (!(level instanceof ServerLevel server) || maximum <= 0) return 0;
         long tick = server.getGameTime();
         int limit = Math.min(maximum, transferBudget.receiveRemaining(tick));
+        limit = Math.min(limit, Math.max(0, heaterTransferDemand() - energy()));
         if (limit == 0) return 0;
         try (var transaction = Transaction.openRoot()) {
             int received = battery.insert(limit, transaction);
@@ -323,6 +408,11 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
         out.putString("recipe", activeRecipe);
         if (!input().isEmpty()) out.store("input", ItemStack.CODEC, input());
         if (!output().isEmpty()) out.store("output", ItemStack.CODEC, output());
+        if (!inventory.getItem(HEATER_SLOT).isEmpty()) out.store("heater", ItemStack.CODEC, inventory.getItem(HEATER_SLOT));
+        out.putDouble("heater_fe_remainder", heaterFeRemainder);
+        out.putDouble("heater_heat_remainder", heaterHeatRemainder);
+        out.putInt("heater_last_debit", heaterLastDebitFe);
+        out.putInt("heater_last_heat", heaterLastHeatFe);
         thermal.save(out, THERMAL_PREFIX);
     }
 
@@ -333,6 +423,7 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
         try {
             inventory.setItem(INPUT_SLOT, in.read("input", ItemStack.CODEC).orElse(ItemStack.EMPTY));
             inventory.setItem(OUTPUT_SLOT, in.read("output", ItemStack.CODEC).orElse(ItemStack.EMPTY));
+            inventory.setItem(HEATER_SLOT, in.read("heater", ItemStack.CODEC).orElse(ItemStack.EMPTY));
         } finally {
             loading = false;
         }
@@ -342,6 +433,12 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
         activeRecipe = in.getStringOr("recipe", "");
         int ambient = level instanceof ServerLevel server ? ThermalNetwork.ambientAt(server, worldPosition) : INITIAL_TEMP_C;
         thermal.load(in, THERMAL_PREFIX, ambient);
+        circuitMaterial = "";
+        circuitReading = null;
+        heaterFeRemainder = Math.clamp(in.getDoubleOr("heater_fe_remainder", 0.0), 0.0, 1.0);
+        heaterHeatRemainder = Math.clamp(in.getDoubleOr("heater_heat_remainder", 0.0), 0.0, 1.0);
+        heaterLastDebitFe = Math.clamp(in.getIntOr("heater_last_debit", 0), 0, HEATING_FE_PER_TICK);
+        heaterLastHeatFe = Math.clamp(in.getIntOr("heater_last_heat", 0), 0, heaterLastDebitFe);
     }
 
     @Override

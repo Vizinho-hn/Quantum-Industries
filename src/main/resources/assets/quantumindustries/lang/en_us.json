@@ -1799,11 +1799,11 @@
   "message.quantumindustries.instrumental.result": "%s | Gameplay indices (0–100): conductivity %s, hardness %s, thermal stability %s",
   "gui.quantumindustries.instrumental.title": "Instrumental analysis",
   "gui.quantumindustries.instrumental.material": "Material",
-  "gui.quantumindustries.instrumental.conductivity": "Conductivity",
-  "gui.quantumindustries.instrumental.hardness": "Hardness",
-  "gui.quantumindustries.instrumental.stability": "Thermal stability",
-  "gui.quantumindustries.instrumental.hint": "Click a material with its ingot and paper in your inventory.",
-  "gui.quantumindustries.instrumental.scale": "Relative gameplay indices (0–100); ? = not recorded.",
+  "gui.quantumindustries.instrumental.conductivity": "σ idx",
+  "gui.quantumindustries.instrumental.hardness": "Hard idx",
+  "gui.quantumindustries.instrumental.stability": "Therm idx",
+  "gui.quantumindustries.instrumental.hint": "Click a material with a matching sample form and paper in your inventory.",
+  "gui.quantumindustries.instrumental.scale": "ρ at 20 °C, µΩ·m · other columns are relative 0–100 indices · ? = unknown",
   "gui.quantumindustries.instrumental.evidence": "Instrumental analysis: %s",
   "gui.quantumindustries.instrumental.material.copper": "Copper",
   "gui.quantumindustries.instrumental.material.iron": "Iron",
@@ -2073,5 +2073,10 @@
   "message.quantumindustries.personal.filter.ores": "Filter: ores and raw minerals",
   "message.quantumindustries.personal.filter.gems": "Filter: gems",
   "message.quantumindustries.personal.filter.processed": "Filter: dusts and nuggets",
-  "item.quantumindustries.mining_helmet.tooltip": "The lamp brightens your vision. Any remaining effect expires a few seconds after switching it off."
+  "item.quantumindustries.mining_helmet.tooltip": "The lamp brightens your vision. Any remaining effect expires a few seconds after switching it off.",
+  "gui.quantumindustries.electric_furnace.heater_module": "Coil",
+  "gui.quantumindustries.instrumental.resistivity": "ρ µΩ·m",
+  "gui.quantumindustries.instrumental.circuit_setup": "Source 9 V · 3 A max · 8 FE/t · both coils 100 m × 1 mm²",
+  "gui.quantumindustries.instrumental.circuit_pilot": "Cu %s V · %s A · %s W  |  CuNi %s V · %s A · %s W",
+  "gui.quantumindustries.instrumental.circuit_unknown": "Analyze copper and constantan to reveal this circuit comparison."
 }

@@ -4,6 +4,7 @@ import br.com.quantumindustries.block.CopperCableBlock;
 import br.com.quantumindustries.block.entity.CopperCableBlockEntity;
 import br.com.quantumindustries.block.entity.LeadAcidAccumulatorBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.ModItems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import net.minecraft.core.BlockPos;
@@ -12,6 +13,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import com.mojang.authlib.GameProfile;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -106,6 +114,183 @@ public final class CableRuntimeVerification {
         int before = target.energy();
         CableNetwork.transfer(level, POS, source::energy, source::extractEnergy, 100);
         check(target.energy() == before, "broken vertical network cannot transfer");
+    }
+
+    private static void verifyMaterialHeater(ServerLevel level) {
+        clear(level);
+        BlockPos cablePos = POS.east();
+        BlockPos heaterPos = POS.east(2);
+        place(level, POS, ModBlocks.LEAD_ACID_ACCUMULATOR.get().defaultBlockState());
+        place(level, cablePos, ModBlocks.INSULATED_CONDUIT.get().defaultBlockState());
+        place(level, heaterPos, ModBlocks.ELECTRIC_FURNACE.get().defaultBlockState());
+        var source = (LeadAcidAccumulatorBlockEntity) level.getBlockEntity(POS);
+        var heater = (br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity)
+                level.getBlockEntity(heaterPos);
+        source.setStoredEnergy(500);
+        heater.menuInventory().setItem(br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity.INPUT_SLOT,
+                new ItemStack(Items.RAW_COPPER));
+        heater.menuInventory().setItem(br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity.HEATER_SLOT,
+                new ItemStack(ModItems.COPPER_COIL.get()));
+        int copperSourceBefore = source.energy();
+        CableNetwork.transfer(level, POS, source::energy, source::extractEnergy, 100);
+        heater.tick();
+        int copperDebit = copperSourceBefore - source.energy();
+        var copperReading = heater.heaterCircuitReading();
+        check(copperDebit > 0 && heater.heaterLastDebitFe() > 0,
+                "copper heater receives and consumes FE over the real cable network");
+        check(copperReading != null && copperReading.status()
+                        == br.com.quantumindustries.energy.qes.ElectricalNetworkState.NetworkStatus.CURRENT_LIMITED,
+                "copper heater circuit reports source current limiting");
+        check(copperReading.currentMa() <= br.com.quantumindustries.energy.qes.MaterialCircuitModel.SOURCE_MAX_CURRENT_MA,
+                "overload remains inside the configured current ceiling");
+        check(Math.abs(copperReading.network().extractedFePerTick()
+                        - copperReading.network().deliveredFePerTick()
+                        - copperReading.network().lossFePerTick()) < 0.01,
+                "copper source draw balances resistor output and internal source losses");
+        check(heater.heaterLastHeatFe() <= heater.heaterLastDebitFe(),
+                "copper coil heat never exceeds the source FE debit");
+
+        var savedCopper = heater.saveWithoutMetadata(level.registryAccess());
+        var restoredCopper = new br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity(
+                heaterPos, heater.getBlockState());
+        restoredCopper.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), savedCopper));
+        check("copper".equals(restoredCopper.heaterMaterialId())
+                        && restoredCopper.heaterLastDebitFe() == heater.heaterLastDebitFe(),
+                "installed copper heater and last FE debit survive save and reload");
+
+        heater.menuInventory().setItem(br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity.HEATER_SLOT,
+                new ItemStack(ModItems.CONSTANTAN_COIL.get()));
+        source.setStoredEnergy(500);
+        int constantanSourceBefore = source.energy();
+        CableNetwork.transfer(level, POS, source::energy, source::extractEnergy, 100);
+        heater.tick();
+        int constantanDebit = constantanSourceBefore - source.energy();
+        var constantanReading = heater.heaterCircuitReading();
+        check(constantanDebit > 0 && constantanDebit < copperDebit,
+                "constantan resistive load draws less source FE than the overloaded copper coil");
+        check(constantanReading != null && constantanReading.currentMa() < copperReading.currentMa()
+                        && constantanReading.dissipatedFePerTick() < copperReading.dissipatedFePerTick(),
+                "constantan resistance lowers the solved current and power at fixed voltage");
+        check(Math.abs(constantanReading.network().extractedFePerTick()
+                        - constantanReading.network().deliveredFePerTick()
+                        - constantanReading.network().lossFePerTick()) < 0.01
+                        && heater.heaterLastHeatFe() <= heater.heaterLastDebitFe(),
+                "constantan source draw includes solver losses and heat remains conservative");
+        var savedConstantan = heater.saveWithoutMetadata(level.registryAccess());
+        var restoredConstantan = new br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity(
+                heaterPos, heater.getBlockState());
+        restoredConstantan.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), savedConstantan));
+        check("constantan".equals(restoredConstantan.heaterMaterialId()),
+                "constantan heater selection survives a second save and reload");
+        heater.menuInventory().setItem(br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity.INPUT_SLOT,
+                ItemStack.EMPTY);
+        heater.tick();
+        check(heater.heaterCircuitReading() == null && heater.heaterLastDebitFe() == 0
+                        && heater.heaterLastHeatFe() == 0,
+                "inactive heater clears the previous circuit point and debit");
+        clear(level);
+    }
+
+    private static void verifySurvivalCoilCrafting(ServerLevel level) {
+        clear(level);
+        place(level, POS, Blocks.CRAFTING_TABLE.defaultBlockState());
+        BlockPos furnacePos = POS.east();
+        place(level, furnacePos, ModBlocks.ELECTRIC_FURNACE.get().defaultBlockState());
+        var furnace = (br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity)
+                level.getBlockEntity(furnacePos);
+        FakePlayer unstudied = new FakePlayer(level, new GameProfile(java.util.UUID.randomUUID(), "UnstudiedHeater"));
+        FakePlayer analyzed = new FakePlayer(level, new GameProfile(java.util.UUID.randomUUID(), "AnalyzedHeater"));
+        unstudied.setPos(furnacePos.getX() + 0.5, furnacePos.getY(), furnacePos.getZ() + 0.5);
+        analyzed.setPos(furnacePos.getX() + 0.5, furnacePos.getY(), furnacePos.getZ() + 0.5);
+        check(!unstudied.getAbilities().instabuild && !analyzed.getAbilities().instabuild,
+                "both material-circuit operators use survival inventories");
+        var research = br.com.quantumindustries.research.WorldResearchData.get(level);
+        check(br.com.quantumindustries.research.ResearchCatalog.STUDIES.stream()
+                        .noneMatch(study -> research.knows(unstudied, study.id())),
+                "first survival operator has no studies before coil crafting");
+        var copperProfile = br.com.quantumindustries.assay.InstrumentalAnalysis.profile("copper");
+        var constantanProfile = br.com.quantumindustries.assay.InstrumentalAnalysis.profile("constantan");
+        check(br.com.quantumindustries.assay.InstrumentalAnalysis.record(analyzed, copperProfile)
+                        && br.com.quantumindustries.assay.InstrumentalAnalysis.record(analyzed, constantanProfile),
+                "second survival operator has individual instrumental results");
+
+        int copperResistance = -1;
+        int constantanResistance = -1;
+        for (FakePlayer operator : new FakePlayer[]{unstudied, analyzed}) {
+            int currentCopper = craftAndInstallHeater(level, operator, furnacePos, "copper_coil");
+            if (copperResistance < 0) copperResistance = currentCopper;
+            else check(copperResistance == currentCopper,
+                    "analyzed history does not change the copper reference resistance");
+            removeInstalledHeater(operator, furnacePos);
+
+            int currentConstantan = craftAndInstallHeater(level, operator, furnacePos, "constantan_coil");
+            if (constantanResistance < 0) constantanResistance = currentConstantan;
+            else check(constantanResistance == currentConstantan,
+                    "analyzed history does not change the constantan reference resistance");
+            removeInstalledHeater(operator, furnacePos);
+        }
+        check(copperResistance == 1_720 && constantanResistance == 49_000,
+                "both survival players craft both real coils with the same physical references");
+        check(br.com.quantumindustries.research.ResearchCatalog.STUDIES.stream()
+                        .noneMatch(study -> research.knows(unstudied, study.id())),
+                "crafting and installing coils does not require scientific studies");
+        clear(level);
+    }
+
+    private static int craftAndInstallHeater(ServerLevel level, FakePlayer player, BlockPos furnacePos,
+                                             String recipeId) {
+        boolean copper = recipeId.equals("copper_coil");
+        String study = copper ? "copper_winding" : "electric_alloy_smelting";
+        var recipe = br.com.quantumindustries.recipe.FoundationRecipe.previews(
+                        br.com.quantumindustries.research.ResearchCatalog.indexOf(study)).stream()
+                .filter(preview -> preview.output().is(copper ? ModItems.COPPER_COIL.get()
+                        : ModItems.CONSTANTAN_COIL.get())).findFirst().orElseThrow();
+        var crafting = new CraftingMenu(1, player.getInventory(), ContainerLevelAccess.create(level, POS));
+        player.containerMenu = crafting;
+        var cells = crafting.getInputGridSlots();
+        for (int index = 0; index < recipe.ingredients().size(); index++) {
+            cells.get(index).set(recipe.ingredients().get(index).copy());
+        }
+        crafting.slotsChanged(cells.getFirst().container);
+        ItemStack result = crafting.getResultSlot().getItem();
+        check(result.is(copper ? ModItems.COPPER_COIL.get() : ModItems.CONSTANTAN_COIL.get()),
+                "survival crafting menu assembles " + recipeId);
+        crafting.clicked(0, 0, ContainerInput.PICKUP, player);
+        check(crafting.getCarried().is(copper ? ModItems.COPPER_COIL.get() : ModItems.CONSTANTAN_COIL.get()),
+                "survival operator takes the crafted " + recipeId);
+        player.getInventory().setItem(0, crafting.getCarried().copy());
+        crafting.setCarried(ItemStack.EMPTY);
+        crafting.removed(player);
+        player.containerMenu = player.inventoryMenu;
+
+        var menu = new br.com.quantumindustries.menu.ElectricFurnaceMenu(2, player.getInventory(), furnacePos);
+        player.containerMenu = menu;
+        check(menu.getSlot(br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity.HEATER_SLOT)
+                        .mayPlace(player.getInventory().getItem(0)),
+                "normal furnace slot accepts crafted " + recipeId);
+        menu.clicked(br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity.SLOT_COUNT + 27,
+                0, ContainerInput.PICKUP, player);
+        menu.clicked(br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity.HEATER_SLOT,
+                0, ContainerInput.PICKUP, player);
+        check(menu.getCarried().isEmpty(), "normal furnace slot installs " + recipeId);
+        var furnace = (br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity)
+                level.getBlockEntity(furnacePos);
+        String expectedMaterial = copper ? "copper" : "constantan";
+        check(expectedMaterial.equals(furnace.heaterMaterialId()), "installed coil resolves to " + expectedMaterial);
+        return furnace.heaterResistanceMilliOhms();
+    }
+
+    private static void removeInstalledHeater(FakePlayer player, BlockPos furnacePos) {
+        var menu = player.containerMenu;
+        menu.clicked(br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity.HEATER_SLOT,
+                0, ContainerInput.PICKUP, player);
+        menu.clicked(br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity.SLOT_COUNT + 27,
+                0, ContainerInput.PICKUP, player);
+        check(menu.getCarried().isEmpty(), "survival operator removes the installed coil through its menu");
+        menu.removed(player);
+        player.containerMenu = player.inventoryMenu;
     }
 
     private static void verifyDynamoFaces(ServerLevel level) {
@@ -240,7 +425,9 @@ public final class CableRuntimeVerification {
             verifyIndustrialSwitch(level);
             verifyBatteryBudget(level);
             verifyAnalyzerTopology(level);
-            result = "PASS: both cables, 128 masks, shapes, neighbor updates, diagonals, reload, vertical FE, switch, battery budgets and analyzer topology\n";
+            verifySurvivalCoilCrafting(level);
+            verifyMaterialHeater(level);
+            result = "PASS: both cables, 128 masks, shapes, neighbor updates, diagonals, reload, vertical FE, switch, battery budgets, analyzer topology and copper/constantan heater circuit\n";
         } catch (Throwable error) {
             error.printStackTrace();
             result = "FAIL: " + error + "\n";

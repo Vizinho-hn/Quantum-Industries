@@ -17,7 +17,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 public final class ElectricFurnaceMenu extends AbstractContainerMenu {
-    private static final int DATA_COUNT = 12;
+    private static final int DATA_COUNT = 17;
 
     private final ContainerLevelAccess access;
     private final ContainerData data;
@@ -46,6 +46,17 @@ public final class ElectricFurnaceMenu extends AbstractContainerMenu {
                     case 9 -> furnace.stateCode();
                     case 10 -> furnace.permitted() ? 1 : 0;
                     case 11 -> furnace.isHeating() ? 1 : 0;
+                    case 12 -> furnace.heaterResistanceMilliOhms();
+                    case 16 -> furnace.heaterLastDebitFe();
+                    case 13, 14, 15 -> {
+                        var reading = furnace.heaterCircuitReading();
+                        if (reading == null) yield 0;
+                        yield switch (index) {
+                            case 13 -> (int) Math.round(reading.voltageMv());
+                            case 14 -> (int) Math.round(reading.currentMa());
+                            default -> (int) Math.round(reading.dissipatedFePerTick() * 1000);
+                        };
+                    }
                     default -> throw new IndexOutOfBoundsException(index);
                 };
             }
@@ -68,6 +79,16 @@ public final class ElectricFurnaceMenu extends AbstractContainerMenu {
         });
         addSlot(new Slot(items, ElectricFurnaceBlockEntity.OUTPUT_SLOT, 214, 56) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }
+        });
+        addSlot(new Slot(items, ElectricFurnaceBlockEntity.HEATER_SLOT, 250, 56) {
+            @Override public int getMaxStackSize() { return 1; }
+
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                if (furnace != null) return furnace.canInstallHeater(player, stack);
+                return stack.is(br.com.quantumindustries.ModItems.COPPER_COIL.get())
+                        || stack.is(br.com.quantumindustries.ModItems.CONSTANTAN_COIL.get());
+            }
         });
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
@@ -96,6 +117,11 @@ public final class ElectricFurnaceMenu extends AbstractContainerMenu {
     public int stateCode() { return data.get(9); }
     public boolean permitted() { return data.get(10) != 0; }
     public boolean isHeating() { return data.get(11) != 0; }
+    public int resistanceMilliOhms() { return data.get(12) & 0xffff; }
+    public int terminalMilliVolts() { return data.get(13); }
+    public int currentMilliAmps() { return data.get(14); }
+    public int powerMilliWatts() { return data.get(15); }
+    public int debitedFe() { return data.get(16); }
     public OperatingState operatingState() { return OperatingState.fromCode(stateCode()); }
 
     @Override
@@ -114,8 +140,15 @@ public final class ElectricFurnaceMenu extends AbstractContainerMenu {
         int inputSlot = ElectricFurnaceBlockEntity.INPUT_SLOT;
         if (index < machineSlots) {
             if (!moveItemStackTo(stack, machineSlots, slots.size(), true)) return ItemStack.EMPTY;
-        } else if (!getSlot(inputSlot).mayPlace(stack) || !moveItemStackTo(stack, inputSlot, inputSlot + 1, false)) {
-            return ItemStack.EMPTY;
+        } else {
+            Slot heaterSlot = getSlot(ElectricFurnaceBlockEntity.HEATER_SLOT);
+            if (heaterSlot.mayPlace(stack)) {
+                if (!moveItemStackTo(stack, ElectricFurnaceBlockEntity.HEATER_SLOT,
+                        ElectricFurnaceBlockEntity.HEATER_SLOT + 1, false)) return ItemStack.EMPTY;
+            } else if (!getSlot(inputSlot).mayPlace(stack)
+                    || !moveItemStackTo(stack, inputSlot, inputSlot + 1, false)) {
+                return ItemStack.EMPTY;
+            }
         }
 
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
