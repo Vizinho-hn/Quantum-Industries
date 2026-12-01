@@ -1,0 +1,1210 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "Prospecting Compass",
+  "resolution": {
+    "width": 32,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "Copper body",
+      "from": [
+        2,
+        6,
+        2
+      ],
+      "to": [
+        14,
+        8,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "e1909d9a-4d32-5c5f-a342-0d3e473f84e5",
+      "origin": [
+        8,
+        8,
+        8
+      ]
+    },
+    {
+      "name": "Inset dial",
+      "from": [
+        3,
+        8,
+        3
+      ],
+      "to": [
+        13,
+        8.4,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "74d4d088-8e9f-512d-8c18-9bb956c2d6f4",
+      "origin": [
+        8,
+        8,
+        8
+      ]
+    },
+    {
+      "name": "North bezel",
+      "from": [
+        2,
+        8,
+        1.5
+      ],
+      "to": [
+        14,
+        9,
+        3
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "d401ae65-88c6-5679-88e6-8e280fc32796",
+      "origin": [
+        8,
+        8,
+        8
+      ]
+    },
+    {
+      "name": "South bezel",
+      "from": [
+        2,
+        8,
+        13
+      ],
+      "to": [
+        14,
+        9,
+        14.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "96a1fab1-19ca-5893-8b98-7c38da1d885f",
+      "origin": [
+        8,
+        8,
+        8
+      ]
+    },
+    {
+      "name": "West bezel",
+      "from": [
+        1.5,
+        8,
+        3
+      ],
+      "to": [
+        3,
+        9,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "be8f9bb6-a1c6-59b4-a541-b2fbf75d41d4",
+      "origin": [
+        8,
+        8,
+        8
+      ]
+    },
+    {
+      "name": "East bezel",
+      "from": [
+        13,
+        8,
+        3
+      ],
+      "to": [
+        14.5,
+        9,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "14f2b2d8-6d32-5bd5-8956-5caff870d418",
+      "origin": [
+        8,
+        8,
+        8
+      ]
+    },
+    {
+      "name": "Mineral selector",
+      "from": [
+        14,
+        6.6,
+        6
+      ],
+      "to": [
+        15.5,
+        8.6,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            0,
+            8,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            4,
+            0,
+            8,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            4,
+            0,
+            8,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            4,
+            0,
+            8,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            4,
+            0,
+            8,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            4,
+            0,
+            8,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "f637f7f2-d93a-5098-ba32-8c5e3950a055",
+      "origin": [
+        8,
+        8,
+        8
+      ]
+    },
+    {
+      "name": "Glass highlight",
+      "from": [
+        3.4,
+        8.9,
+        3.4
+      ],
+      "to": [
+        4,
+        9,
+        8.6
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            16,
+            0,
+            20,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            16,
+            0,
+            20,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            16,
+            0,
+            20,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            16,
+            0,
+            20,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            16,
+            0,
+            20,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            16,
+            0,
+            20,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "720bf2d1-ff46-5c2b-8c38-ab86deb0d5ab",
+      "origin": [
+        8,
+        8,
+        8
+      ]
+    },
+    {
+      "name": "Needle pivot",
+      "from": [
+        7.55,
+        8.5,
+        7.55
+      ],
+      "to": [
+        8.45,
+        9.1,
+        8.45
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            12,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "e4227a9d-bc5f-5f05-bcb5-7540440a0410",
+      "origin": [
+        8,
+        8,
+        8
+      ]
+    },
+    {
+      "name": "Dial marker",
+      "from": [
+        7.8,
+        8.4,
+        3.7
+      ],
+      "to": [
+        8.3,
+        8.5,
+        4.2
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "c62c936b-a418-5991-8776-def087e3aa9e",
+      "origin": [
+        8,
+        8,
+        8
+      ]
+    },
+    {
+      "name": "Dial marker",
+      "from": [
+        7.8,
+        8.4,
+        11.7
+      ],
+      "to": [
+        8.3,
+        8.5,
+        12.2
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "37315a04-1ff6-5db6-ba6b-50d19424f564",
+      "origin": [
+        8,
+        8,
+        8
+      ]
+    },
+    {
+      "name": "Dial marker",
+      "from": [
+        3.7,
+        8.4,
+        7.8
+      ],
+      "to": [
+        4.2,
+        8.5,
+        8.3
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "d51a8312-900b-5211-b6e4-576043835d70",
+      "origin": [
+        8,
+        8,
+        8
+      ]
+    },
+    {
+      "name": "Dial marker",
+      "from": [
+        11.7,
+        8.4,
+        7.8
+      ],
+      "to": [
+        12.2,
+        8.5,
+        8.3
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            20,
+            0,
+            24,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "85cb531d-b377-55d5-be4b-a795feb06f89",
+      "origin": [
+        8,
+        8,
+        8
+      ]
+    },
+    {
+      "name": "Parked needle",
+      "from": [
+        7.78,
+        8.52,
+        5
+      ],
+      "to": [
+        8.22,
+        8.8,
+        11
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            16,
+            0,
+            20,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            16,
+            0,
+            20,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            16,
+            0,
+            20,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            16,
+            0,
+            20,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            16,
+            0,
+            20,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            16,
+            0,
+            20,
+            16
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "4f743541-92d5-546f-99a2-54b550d690bb",
+      "origin": [
+        8,
+        8,
+        8
+      ]
+    }
+  ],
+  "outliner": [
+    "e1909d9a-4d32-5c5f-a342-0d3e473f84e5",
+    "74d4d088-8e9f-512d-8c18-9bb956c2d6f4",
+    "d401ae65-88c6-5679-88e6-8e280fc32796",
+    "96a1fab1-19ca-5893-8b98-7c38da1d885f",
+    "be8f9bb6-a1c6-59b4-a541-b2fbf75d41d4",
+    "14f2b2d8-6d32-5bd5-8956-5caff870d418",
+    "f637f7f2-d93a-5098-ba32-8c5e3950a055",
+    "720bf2d1-ff46-5c2b-8c38-ab86deb0d5ab",
+    "e4227a9d-bc5f-5f05-bcb5-7540440a0410",
+    "c62c936b-a418-5991-8776-def087e3aa9e",
+    "37315a04-1ff6-5db6-ba6b-50d19424f564",
+    "d51a8312-900b-5211-b6e4-576043835d70",
+    "85cb531d-b377-55d5-be4b-a795feb06f89",
+    "4f743541-92d5-546f-99a2-54b550d690bb"
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        62,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        55,
+        4,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.72,
+        0.72,
+        0.72
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        55,
+        -4,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.72,
+        0.72,
+        0.72
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        28,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.72,
+        0.72,
+        0.72
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        28,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.72,
+        0.72,
+        0.72
+      ]
+    }
+  },
+  "textures": [
+    {
+      "name": "prospecting_compass.png",
+      "id": "0",
+      "uuid": "79411f3b-0451-55e8-b391-0e0a2a58867a",
+      "width": 32,
+      "height": 16,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAAyElEQVR4nGOoslf8X2gm8b/JXfN/uY3c/y0phv9XR2v835Nj+X9jot7/y/N9/p+a5vz/9vKQ/xfmeP5X09FGwVFF2f8DM5P+J1UV/w/Pz/h/99ZiFLzfWRsF/9jlhYIZQJaCHACjQZaCHACjQZaCHACj0R0AshTkABhNsgNAPgdZDAoJkCNAPgdZDAoJkCNAPgdZDAoJbCEA8jnIYlBIkBUCIMuRMchyZAyyHBmjOwBkOTIm2QGjaWA0DYymgdE0MJoGmkZ6GgAATK+3fZ77n0MAAAAASUVORK5CYII="
+    }
+  ]
+}

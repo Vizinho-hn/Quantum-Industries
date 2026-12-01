@@ -1,5 +1,7 @@
 # Roadmap — Quantum Industries
 
+- [x] Prospecção mineral inicial. Reservas finitas de carvão, cobre, ferro, estanho e zinco e bússola analógica sem pré-requisito científico. Detalhes em [prospecção mineral](docs/MINERAL_PROSPECTING.md).
+
 - [x] Issue #72, Fase A. Fabricação, operação, automação, receitas e Códice independentes da ciência. Estudos e relatórios continuam disponíveis.
 
 Este roadmap registra a direção do projeto. Itens são planejados, não promessas de entrega. As fases podem ser ajustadas após protótipos e testes.

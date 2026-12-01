@@ -1,0 +1,14 @@
+{
+  "type": "quantumindustries:mineral_reserve",
+  "config": {
+    "mineral": "iron",
+    "min_size": 24,
+    "max_size": 48,
+    "stone_ore": {
+      "Name": "minecraft:iron_ore"
+    },
+    "deep_ore": {
+      "Name": "minecraft:deepslate_iron_ore"
+    }
+  }
+}

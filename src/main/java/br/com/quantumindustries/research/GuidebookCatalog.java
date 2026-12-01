@@ -42,6 +42,7 @@ public final class GuidebookCatalog {
         chapter("mining_hammer", null, 0, () -> new ItemStack(ModItems.MINING_HAMMER.get())),
         chapter("mechanical_excavator", null, 0, () -> new ItemStack(ModItems.MECHANICAL_EXCAVATOR.get())),
         chapter("impact_pickaxe", null, 0, () -> new ItemStack(ModItems.IMPACT_PICKAXE.get())),
+        chapter("prospecting_compass", null, 0, () -> new ItemStack(ModItems.PROSPECTING_COMPASS.get())),
         chapter("geological_hammer", null, 0, () -> new ItemStack(ModItems.GEOLOGICAL_HAMMER.get())),
         chapter("ore_pouch", null, 0, () -> new ItemStack(ModItems.ORE_POUCH.get())),
         chapter("modular_backpack", null, 0, () -> new ItemStack(ModItems.MODULAR_BACKPACK.get())),
