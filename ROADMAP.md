@@ -154,3 +154,5 @@ Uma fase não deve avançar apenas porque os blocos existem. Os sistemas centrai
 - [ ] Migrar os bloqueios das máquinas antigas conforme a [Epic 72](https://github.com/Vizinho-hn/Quantum-Industries/issues/72).
 
 - [x] Refinar equipamentos pessoais com prévias, controles ao vestir, recarga pelo Tambor de Mola e proteção adicional na derrubada e retração.
+
+- [x] Refinar os modelos da Serra Portátil e do Capacete de Mineração e sincronizar seus estados visuais.

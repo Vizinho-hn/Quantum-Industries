@@ -505,3 +505,5 @@ Comece pela Bancada Portátil, pela Bolsa de Minérios e pelas ferramentas de fe
 Veja o [manual de Engenharia Pessoal](docs/PERSONAL_ENGINEERING.md) para controles e limites.
 
 O refinamento acrescenta prévias de área, prospecção por famílias, controles configuráveis para mochila e capacete, remoção segura da expansão e recarga da picareta pelo Tambor de Mola.
+
+A Serra Portátil agora tem corrente e transmissão animadas durante o corte. O Capacete de Mineração tem casco amarelo e lente que indica o estado da lâmpada.

@@ -1750,7 +1750,7 @@
   "item.quantumindustries.mining_helmet": "Mining Helmet",
   "guidebook.quantumindustries.mining_helmet.title": "Mining Helmet",
   "guidebook.quantumindustries.mining_helmet.subtitle": "Personal engineering",
-  "guidebook.quantumindustries.mining_helmet.paragraph_0": "Iron protection with a visor that brightens dark spaces.",
+  "guidebook.quantumindustries.mining_helmet.paragraph_0": "The yellow hard hat protects the head. A bright lens means the lamp is on and a dark lens means it is off.",
   "guidebook.quantumindustries.mining_helmet.paragraph_1": "Bind the lamp key to toggle it while wearing the helmet. The visor brightens your view without lighting the area for others.",
   "guidebook.quantumindustries.mining_helmet.operation": "Wear in the head slot. Sneak and right-click while holding the helmet to toggle the lamp.",
   "item.quantumindustries.modular_backpack": "Modular Backpack",
@@ -1774,7 +1774,7 @@
   "item.quantumindustries.portable_saw": "Portable Saw",
   "guidebook.quantumindustries.portable_saw.title": "Portable Saw",
   "guidebook.quantumindustries.portable_saw.subtitle": "Personal engineering",
-  "guidebook.quantumindustries.portable_saw.paragraph_0": "Cut single logs or trees with a recognized canopy.",
+  "guidebook.quantumindustries.portable_saw.paragraph_0": "The chain and sprocket respond to confirmed cuts. Use it as an axe in single mode or start felling at the trunk base.",
   "guidebook.quantumindustries.portable_saw.paragraph_1": "Start at the trunk base. Felling refuses trees connected to common construction blocks.",
   "guidebook.quantumindustries.portable_saw.operation": "Right-click a log. Sneak and right-click to toggle felling mode.",
   "item.quantumindustries.retractable_grappling_hook": "Retractable Grappling Hook",
@@ -1828,5 +1828,6 @@
   "message.quantumindustries.personal.filter.all": "Filter: all minerals",
   "message.quantumindustries.personal.filter.ores": "Filter: ores and raw minerals",
   "message.quantumindustries.personal.filter.gems": "Filter: gems",
-  "message.quantumindustries.personal.filter.processed": "Filter: dusts and nuggets"
+  "message.quantumindustries.personal.filter.processed": "Filter: dusts and nuggets",
+  "item.quantumindustries.mining_helmet.tooltip": "The lamp brightens your vision. Any remaining effect expires a few seconds after switching it off."
 }

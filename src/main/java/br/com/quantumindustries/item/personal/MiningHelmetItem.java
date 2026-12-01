@@ -1,6 +1,14 @@
 package br.com.quantumindustries.item.personal;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -29,6 +37,7 @@ public final class MiningHelmetItem extends Item {
     public static void toggle(net.minecraft.server.level.ServerPlayer player, ItemStack stack) {
         boolean enabled = !enabled(stack);
         CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> data.putBoolean("lamp", enabled));
+        updateAppearance(stack);
         player.sendOverlayMessage(Component.translatable("message.quantumindustries.personal.lamp_" + (enabled ? "on" : "off")));
         player.level().playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.LEVER_CLICK,
                 net.minecraft.sounds.SoundSource.PLAYERS, .25f, enabled ? 1.2f : .8f);
@@ -38,8 +47,32 @@ public final class MiningHelmetItem extends Item {
         return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getBooleanOr("lamp", true);
     }
 
+    @Override public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
+                                          Consumer<Component> output, TooltipFlag flag) {
+        output.accept(Component.translatable("message.quantumindustries.personal.lamp_" + (enabled(stack) ? "on" : "off")));
+        output.accept(Component.translatable("item.quantumindustries.mining_helmet.tooltip"));
+    }
+
+    private static void updateAppearance(ItemStack stack) {
+        var equipment = stack.get(DataComponents.EQUIPPABLE);
+        if (equipment != null && equipment.assetId().filter(key ->
+                key.identifier().equals(Identifier.fromNamespaceAndPath("quantumindustries", "mining_helmet"))).isPresent()) {
+            stack.set(DataComponents.EQUIPPABLE, Equippable.builder(EquipmentSlot.HEAD).build());
+        }
+        var model = stack.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
+        boolean off = !enabled(stack);
+        if (Boolean.TRUE.equals(model.getBoolean(0)) == off) return;
+        var flags = new ArrayList<>(model.flags());
+        if (flags.isEmpty()) flags.add(off);
+        else flags.set(0, off);
+        stack.set(DataComponents.CUSTOM_MODEL_DATA,
+                new CustomModelData(model.floats(), List.copyOf(flags), model.strings(), model.colors()));
+    }
+
     @Override public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, EquipmentSlot slot) {
-        if (slot != EquipmentSlot.HEAD || !(entity instanceof Player player) || player.tickCount % 20 != 0 || !enabled(stack)) return;
+        if (!(entity instanceof Player player) || player.tickCount % 20 != 0) return;
+        updateAppearance(stack);
+        if (slot != EquipmentSlot.HEAD || !enabled(stack)) return;
         var effect = player.getEffect(MobEffects.NIGHT_VISION);
         if (effect == null || effect.getDuration() < 220 && effect.getAmplifier() == 0) {
             player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 260, 0, true, false, false));
