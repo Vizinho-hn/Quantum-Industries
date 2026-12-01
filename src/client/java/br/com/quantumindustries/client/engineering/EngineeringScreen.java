@@ -1,6 +1,7 @@
 package br.com.quantumindustries.client.engineering;
 
 import br.com.quantumindustries.ModItems;
+import br.com.quantumindustries.client.ResearchTheme;
 import br.com.quantumindustries.assay.AssayCatalog;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.engineering.EngineeringCatalog;
@@ -36,6 +37,8 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
     private static final int LEFT = 88;
     private static final int RIGHT = 104;
     private static final int TAB_HEIGHT = 18;
+    private static final ResearchTheme NOTEBOOK = new ResearchTheme(true);
+    private static final int WOOD = 0xFF65452F;
     private static final String[] WORKSPACE_TABS = {"tab_projects", "tab_map", "tab_materials", "tab_documents"};
     private static final List<AssayCatalog.Material> ASSAY_MATERIALS = List.of(AssayCatalog.Material.values());
     private static final List<Technology> TECHNOLOGIES = List.of(
@@ -126,7 +129,15 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         name = new EditBox(font, leftPos + 4, topPos + 24, Math.min(130, panelWidth - 202), 16, label("name"));
         name.setHint(label("name"));
         name.setMaxLength(IndustrialProject.MAX_NAME);
-        if (!menu.tierOne()) {
+        if (menu.tierOne()) {
+            for (var field : List.of(name, query)) {
+                field.setBordered(false);
+                field.setX(field.getX() + 4);
+                field.setY(field.getY() + 4);
+                field.setWidth(field.getWidth() - 8);
+                field.setTextColor(NOTEBOOK.ink(ResearchTheme.TEXT));
+            }
+        } else {
             name.setTextColor(CodexTheme.TEXT);
             query.setTextColor(CodexTheme.TEXT);
         }
@@ -194,9 +205,13 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
             return;
         }
         if (menu.tierOne()) {
-            panel(g, x, y, w, h, 0xFF55432D);
-            panel(g, x + 2, y + 2, w - 4, 43, 0xFF846744);
-            draw(g, label("tier1"), x + 6, y + 8, 0xFFFFFFFF, w - 12);
+            panel(g, x, y, w, h, WOOD);
+            NOTEBOOK.frame(g, x + 2, y + 1, w - 4, 43, ResearchTheme.LINE, ResearchTheme.PANEL, ResearchTheme.DARK);
+            panel(g, x + 11, y + 7, 4, 4, NOTEBOOK.ink(ResearchTheme.GOLD));
+            panel(g, x + 6, y + 11, 4, 4, NOTEBOOK.ink(ResearchTheme.CYAN));
+            panel(g, x + 11, y + 15, 4, 4, NOTEBOOK.ink(ResearchTheme.CYAN));
+            draw(g, label("tier1").copy().withStyle(net.minecraft.ChatFormatting.BOLD), x + 21, y + 9,
+                    referenceText(), Math.max(0, w - (project() == null ? 27 : 151)));
         } else {
             g.fillGradient(x, y, x + w, y + h, CodexTheme.BG_TOP, CodexTheme.BG_BOTTOM);
             panel(g, x, y, w, 45, CodexTheme.HEADER_BG);
@@ -210,7 +225,7 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         if (project() != null) {
             var dimensions = project().dimensions();
             button(g, x + w - 128, y + 4, 42, Component.literal("−"), editable());
-            draw(g, Component.literal(dimensions.getX() + "×" + dimensions.getZ()), x + w - 82, y + 8, 0xFFFFFFFF, 32);
+            draw(g, Component.literal(dimensions.getX() + "×" + dimensions.getZ()), x + w - 82, y + 8, referenceText(), 32);
             button(g, x + w - 46, y + 4, 42, Component.literal("+"), editable());
             if (inside(mx, my, x + w - 128, y + 4, 42, 15)) {
                 g.setComponentTooltipForNextFrame(font, List.of(label("grid_less")), mx, my);
@@ -220,8 +235,10 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         }
         query.visible = adding;
         if (menu.tierOne()) {
-            panel(g, x + 3, y + 66, LEFT - 6, h - 86, 0xFF312B23);
-            panel(g, x + w - RIGHT + 3, y + 66, RIGHT - 6, h - 86, 0xFF312B23);
+            referencePanel(g, x + 3, y + 66, LEFT - 6, h - 86);
+            referencePanel(g, x + w - RIGHT + 3, y + 66, RIGHT - 6, h - 86);
+            NOTEBOOK.binding(g, x, y + 84, y + h - 24);
+            referencePanel(g, x + 2, y + h - 18, w - 4, 16);
         } else {
             CodexTheme.drawPanel(g, x + 2, y + 66, LEFT - 5, h - 86);
             CodexTheme.drawPanel(g, x + w - RIGHT + 2, y + 66, RIGHT - 5, h - 86);
@@ -233,20 +250,20 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         drawMaterials(g);
         drawGrid(g, mx, my);
         if (!menu.tierOne() && project() != null) drawSimulation(g, mx, my);
-        name.extractRenderState(g, mx, my, partial);
-        if (query.visible) query.extractRenderState(g, mx, my, partial);
+        drawField(g, name, mx, my, partial);
+        if (query.visible) drawField(g, query, mx, my, partial);
         String status = seen != null && !seen.error().isEmpty() ? "error." + seen.error()
                 : !confirm.isEmpty() ? "confirm" : waiting ? "loading" : transfer != null ? "target" : "controls";
         Component message = status.startsWith("error.")
                 ? Component.translatable("commands.quantumindustries.engineering." + status) : label(status);
-        int statusColor = menu.tierOne() ? 0xFFFFFFFF : status.startsWith("error.") ? CodexTheme.AMBER : CodexTheme.SUBTEXT;
+        int statusColor = menu.tierOne() ? NOTEBOOK.ink(status.startsWith("error.") ? ResearchTheme.GOLD : ResearchTheme.MUTED) : status.startsWith("error.") ? CodexTheme.AMBER : CodexTheme.SUBTEXT;
         draw(g, message, x + 5, y + h - 14, statusColor, w - 10);
     }
 
     private void drawWorkspaceTabs(GuiGraphicsExtractor g) {
         int step = panelWidth / WORKSPACE_TABS.length;
         int y = topPos - TAB_HEIGHT;
-        panel(g, leftPos, y, panelWidth, TAB_HEIGHT, menu.tierOne() ? 0xFF55432D : CodexTheme.HEADER_BG);
+        panel(g, leftPos, y, panelWidth, TAB_HEIGHT, menu.tierOne() ? WOOD : CodexTheme.HEADER_BG);
         for (int i = 0; i < WORKSPACE_TABS.length; i++) {
             button(g, leftPos + i * step + 1, y + 1, step - 2, label(WORKSPACE_TABS[i]), workspaceTab == i, true);
         }
@@ -258,7 +275,7 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
 
     private void drawReference(GuiGraphicsExtractor g) {
         int x = leftPos, y = topPos, w = panelWidth, h = panelHeight;
-        panel(g, x, y, w, h, menu.tierOne() ? 0xFF55432D : CodexTheme.BG_BOTTOM);
+        panel(g, x, y, w, h, menu.tierOne() ? WOOD : CodexTheme.BG_BOTTOM);
         if (workspaceTab == 3) {
             drawDocuments(g);
             return;
@@ -342,11 +359,17 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
     }
 
     private void referencePanel(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-        if (menu.tierOne()) panel(g, x, y, w, h, 0xFFE7D5A9);
+        if (menu.tierOne()) NOTEBOOK.frame(g, x, y, w, h, ResearchTheme.LINE, ResearchTheme.PANEL, ResearchTheme.DARK);
         else CodexTheme.drawPanel(g, x, y, w, h);
     }
 
-    private int referenceText() { return menu.tierOne() ? 0xFF443725 : CodexTheme.TEXT; }
+    private void drawField(GuiGraphicsExtractor g, EditBox field, int mx, int my, float partial) {
+        if (menu.tierOne()) NOTEBOOK.frame(g, field.getX() - 4, field.getY() - 4, field.getWidth() + 8, 16,
+                field.isFocused() ? ResearchTheme.CYAN : ResearchTheme.LINE, 0xFF145368, ResearchTheme.PANEL);
+        field.extractRenderState(g, mx, my, partial);
+    }
+
+    private int referenceText() { return menu.tierOne() ? NOTEBOOK.ink(ResearchTheme.TEXT) : CodexTheme.TEXT; }
 
     private int wrapReference(GuiGraphicsExtractor g, Component message, int x, int y, int w, int bottom) {
         for (var line : font.split(message, Math.max(1, w))) {
@@ -372,7 +395,7 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         int start = viewButtons();
         button(g, x + start, y, 16, Component.literal("-"), true);
         button(g, x + start + 18, y, 16, Component.literal("+"), true);
-        draw(g, Component.literal(Integer.toString(layer + 1)), x + start + 39, y + 4, 0xFFFFFFFF, 15);
+        draw(g, Component.literal(Integer.toString(layer + 1)), x + start + 39, y + 4, referenceText(), 15);
         if (!menu.tierOne()) button(g, x + start + 57, y, 34, label("center"), view == 3);
     }
 
@@ -393,7 +416,8 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
             var item = filtered.get(offset + i);
             int x = leftPos + 5 + (i % 4) * 19, y = topPos + 97 + (i / 4) * 19;
             boolean selected = item.id().equals(placing);
-            if (menu.tierOne()) panel(g, x, y, 18, 18, selected ? 0xFF8F6736 : 0xFF544736);
+            if (menu.tierOne()) NOTEBOOK.frame(g, x, y, 18, 18,
+                    selected ? ResearchTheme.CYAN : ResearchTheme.LINE, ResearchTheme.PANEL, ResearchTheme.DARK);
             else CodexTheme.drawTab(g, x, y, 18, 18, selected, inside(mx, my, x, y, 18, 18));
             g.item(item.stack(), x + 1, y + 1);
             if (inside(mx, my, x, y, 18, 18)) {
@@ -405,8 +429,7 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
 
     private void drawGrid(GuiGraphicsExtractor g, int mx, int my) {
         int x = gridX(), y = gridY(), w = gridWidth(), h = gridHeight();
-        if (menu.tierOne()) panel(g, x, y, w, h, 0xFFE7D5A9);
-        else CodexTheme.drawPanel(g, x, y, w, h);
+        referencePanel(g, x, y, w, h);
         var p = project();
         if (p == null) {
             draw(g, label("pick_project"), x + 8, y + 8, menu.tierOne() ? 0xFF443725 : CodexTheme.SUBTEXT, w - 16);
@@ -421,7 +444,7 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         for (int u = panU; u < axisU(p) && cellX(u) < x + w; u++) {
             for (int v = panV; v < axisV(p) && cellY(v) < y + h; v++) {
                 int a = cellX(u), b = cellY(v);
-                panel(g, a, b, size - 1, size - 1, menu.tierOne() ? 0x28FFFFFF : CodexTheme.CYAN_TRACE);
+                panel(g, a, b, size - 1, size - 1, menu.tierOne() ? 0x27957C5A : CodexTheme.CYAN_TRACE);
             }
         }
         for (var e : p.elements()) {
@@ -429,7 +452,7 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
             if (slice(cell) != layer || u(cell) < panU || v(cell) < panV) continue;
             int a = cellX(u(cell)), b = cellY(v(cell));
             if (a >= x + w || b >= y + h) continue;
-            int color = menu.tierOne() ? (cell.equals(selected) ? 0xFFA97237 : 0xFF798479)
+            int color = menu.tierOne() ? (cell.equals(selected) ? 0xFFBC9268 : 0xFFCBB68D)
                     : (cell.equals(selected) ? CodexTheme.CYAN_LINE : 0xFF183748);
             panel(g, a, b, size - 1, size - 1, color);
             var state = EngineeringCatalog.resolve(e);
@@ -478,7 +501,7 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
             drawProperties(g, x, y, cable);
             return;
         }
-        draw(g, label("materials"), x, y, (menu.tierOne() ? 0xFFEBD7AE : CodexTheme.CYAN), RIGHT - 12);
+        draw(g, label("materials"), x, y, (menu.tierOne() ? NOTEBOOK.ink(ResearchTheme.CYAN) : CodexTheme.CYAN), RIGHT - 12);
         var p = project();
         if (p == null) return;
         int i = 0, shown = 0;
@@ -488,14 +511,15 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
             y += 22;
             var stack = entry.getKey().getDefaultInstance();
             g.item(stack, x, y - 3);
-            draw(g, stack.getHoverName(), x + 18, y - 2, 0xFFFFFFFF, RIGHT - 31);
+            draw(g, stack.getHoverName(), x + 18, y - 2, referenceText(), RIGHT - 31);
             int need = entry.getValue(), have = inventory.countItem(entry.getKey());
-            draw(g, Component.literal(have + " / " + need), x + 18, y + 8, have >= need ? 0xFF91D69C : 0xFFF2B37F,
+            draw(g, Component.literal(have + " / " + need), x + 18, y + 8, menu.tierOne() ? NOTEBOOK.ink(have >= need ? ResearchTheme.GREEN : ResearchTheme.GOLD)
+                    : (have >= need ? 0xFF91D69C : 0xFFF2B37F),
                     RIGHT - 31);
         }
         Component result = unavailable > 0 ? Component.translatable(KEY + "missing", unavailable)
                 : shaftWarnings > 0 ? Component.translatable(KEY + "misaligned", shaftWarnings) : label("physical_unknown");
-        draw(g, result, x, topPos + panelHeight - 36, 0xFFE6B573, RIGHT - 12);
+        draw(g, result, x, topPos + panelHeight - 36, menu.tierOne() ? NOTEBOOK.ink(ResearchTheme.GOLD) : 0xFFE6B573, RIGHT - 12);
     }
 
     private net.minecraft.world.level.block.state.BlockState selectedCable() {
@@ -506,8 +530,8 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
     }
 
     private void drawProperties(GuiGraphicsExtractor g, int x, int y, net.minecraft.world.level.block.state.BlockState cable) {
-        draw(g, label("ports"), x, y, (menu.tierOne() ? 0xFFEBD7AE : CodexTheme.CYAN), RIGHT - 12);
-        draw(g, Component.literal(selected.toShortString()), x, y + 12, 0xFFFFFFFF, RIGHT - 12);
+        draw(g, label("ports"), x, y, (menu.tierOne() ? NOTEBOOK.ink(ResearchTheme.CYAN) : CodexTheme.CYAN), RIGHT - 12);
+        draw(g, Component.literal(selected.toShortString()), x, y + 12, referenceText(), RIGHT - 12);
         if (cable.is(br.com.quantumindustries.core.ModBlocks.INDUSTRIAL_CIRCUIT_SWITCH.get())) {
             button(g, x, topPos + 97, RIGHT - 12, label(cable.getValue(
                     br.com.quantumindustries.block.IndustrialCircuitSwitchBlock.CLOSED) ? "switch_closed" : "switch_open"), editable());
@@ -517,7 +541,7 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
             int row = direction.ordinal();
             int px = x + (row % 2) * 45;
             int py = topPos + 97 + (row / 2) * 30;
-            draw(g, Component.translatable(KEY + "direction." + direction.getSerializedName()), px, py, 0xFFFFFFFF, 44);
+            draw(g, Component.translatable(KEY + "direction." + direction.getSerializedName()), px, py, referenceText(), 44);
             var mode = EngineeringTopology.mode(cable, element(selected).ports(), direction);
             button(g, px, py + 10, 43, label("port." + mode.name().toLowerCase(Locale.ROOT)), editable());
         }
@@ -1080,8 +1104,10 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
 
     private void button(GuiGraphicsExtractor g, int x, int y, int w, Component caption, boolean active, boolean tab) {
         if (menu.tierOne()) {
-            panel(g, x, y, w, 15, active ? 0xFF6C5840 : 0xFF423A31);
-            draw(g, caption, x + 3, y + 4, active ? 0xFFFFFFFF : 0xFFB7AD9D, w - 5);
+            boolean highlight = active && (tab || inside(pointerX, pointerY, x, y, w, 15));
+            NOTEBOOK.frame(g, x, y, w, 15, highlight ? ResearchTheme.CYAN : ResearchTheme.LINE,
+                    active ? 0xFF145368 : ResearchTheme.PANEL, ResearchTheme.DARK);
+            draw(g, caption, x + 4, y + 4, NOTEBOOK.ink(active ? ResearchTheme.TEXT : ResearchTheme.MUTED), w - 8);
         } else {
             boolean hovered = inside(pointerX, pointerY, x, y, w, 15);
             if (tab) CodexTheme.drawTab(g, x, y, w, 15, active, hovered);

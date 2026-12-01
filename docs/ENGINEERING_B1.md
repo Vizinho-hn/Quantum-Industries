@@ -30,6 +30,7 @@ Os comandos continuam disponíveis para administrar e compartilhar projetos. Os 
 
 ## Editores e planta física
 
+- A Bancada de Engenharia Mecânica usa a moldura de madeira, o pergaminho e a encadernação do caderno de pesquisas.
 - A Estação de Engenharia Industrial usa os painéis chanfrados, a paleta escura e os destaques ciano do tablet do Códice.
 - Interaja com a Bancada de Engenharia Mecânica ou com a Estação de Engenharia Industrial. A aba **Projetos** abre primeiro. Use **Novo** ou selecione um projeto existente. Use **+ Adicionar** para pesquisar itens posicionáveis pelo nome localizado ou pelo ID. Clique na grade para colocar o bloco virtual.
 - Use as vistas superior, frontal e lateral e ajuste a camada com **−** e **+**. Use a roda para zoom e arraste com o botão central para deslocar a planta. Clicar com o botão direito cancela a ferramenta atual.

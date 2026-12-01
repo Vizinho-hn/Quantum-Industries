@@ -2,16 +2,16 @@ package br.com.quantumindustries.client;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
-final class ResearchTheme {
-    static final int DARK = 0xFF07131F, PANEL = 0xFF102331, LINE = 0xFF547C99;
-    static final int CYAN = 0xFF30ECFF, GREEN = 0xFF58EB77, GOLD = 0xFFFFD762;
-    static final int TEXT = 0xFFF1F8FF, MUTED = 0xFFADC9DF;
+public final class ResearchTheme {
+    public static final int DARK = 0xFF07131F, PANEL = 0xFF102331, LINE = 0xFF547C99;
+    public static final int CYAN = 0xFF30ECFF, GREEN = 0xFF58EB77, GOLD = 0xFFFFD762;
+    public static final int TEXT = 0xFFF1F8FF, MUTED = 0xFFADC9DF;
 
     private final boolean notebook;
 
-    ResearchTheme(boolean notebook) { this.notebook = notebook; }
+    public ResearchTheme(boolean notebook) { this.notebook = notebook; }
 
-    int ink(int color) {
+    public int ink(int color) {
         if (!notebook) return color;
         return switch (color) {
             case DARK -> 0xFFD9C49A;
@@ -41,10 +41,14 @@ final class ResearchTheme {
     }
 
     void binding(GuiGraphicsExtractor g) {
-        for (int y = 80; y < 385; y += 38) {
-            g.fill(4, y + 2, 13, y + 7, 0xFF604A36);
-            g.fill(2, y, 12, y + 4, 0xFF746D60);
-            g.fill(3, y, 11, y + 1, 0xFFD1C6AD);
+        binding(g, 2, 80, 385);
+    }
+
+    public void binding(GuiGraphicsExtractor g, int x, int top, int bottom) {
+        for (int y = top; y < bottom; y += 38) {
+            g.fill(x + 2, y + 2, x + 11, y + 7, 0xFF604A36);
+            g.fill(x, y, x + 10, y + 4, 0xFF746D60);
+            g.fill(x + 1, y, x + 9, y + 1, 0xFFD1C6AD);
         }
     }
 
@@ -64,7 +68,7 @@ final class ResearchTheme {
         g.fill(177, 275, 207, 276, ink);
     }
 
-    void frame(GuiGraphicsExtractor g, int x, int y, int w, int h, int edge, int top, int bottom) {
+    public void frame(GuiGraphicsExtractor g, int x, int y, int w, int h, int edge, int top, int bottom) {
         edge = ink(edge);
         top = ink(top);
         bottom = ink(bottom);

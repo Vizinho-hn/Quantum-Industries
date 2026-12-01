@@ -136,6 +136,7 @@ Consulte a [arquitetura dos sistemas físicos](docs/PHYSICS_SYSTEMS_ARCHITECTURE
 
 - [x] Formato versionado, catálogo de registros e projetos persistentes compartilhados entre os dois tiers.
 - [x] Editor por camadas, viewport 3D, planta física e primeiros circuitos mecânicos, elétricos e de transporte.
+- [x] Tema de caderno artesanal na Bancada de Engenharia Mecânica.
 - [x] Tema visual do tablet do Códice na Estação de Engenharia Industrial.
 - [x] Redimensionamento da área horizontal de projetos, pan pelo fundo da tela e projeção visível com a planta correspondente na mão.
 - [x] Água e lava posicionáveis, acionamento hidráulico por células de água e contato termoelétrico virtual.
