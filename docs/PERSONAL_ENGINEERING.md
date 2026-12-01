@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | Martelo de Mineração | Clique direito alterna bloco único e 3×3. Comece pela face desejada. | Pedra e minérios compatíveis com a ferramenta. |
 | Escavadeira Mecânica | Clique direito alterna bloco único e 3×3. | Blocos mineráveis com pá. |
-| Picareta de Impacto | Clique direito arma a mola. Agache para alternar a assistência. | 12 operações por carga completa. Continua funcionando descarregada. |
+| Picareta de Impacto | Clique direito arma a mola. Agache para alternar a assistência. | 12 unidades de carga. A aceleração escala com a carga restante; blocos mais resistentes consomem mais unidades. Continua funcionando descarregada. |
 | Martelo Geológico | Clique direito em rocha para comparar indícios. | Amostra somente blocos carregados, com alcance e orçamento limitados. |
 | Bolsa de Minérios | Clique direito abre. Agachado alterna coleta automática. | Nove espaços. Aceita minérios e recursos minerais das tags comuns. |
 | Mochila Modular | Clique direito abre. Agache com um módulo na mão secundária para instalar. | De 18 a 27 espaços. Recipientes portáteis não podem ser aninhados. |

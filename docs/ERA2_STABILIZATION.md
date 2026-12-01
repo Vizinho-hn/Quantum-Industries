@@ -13,7 +13,7 @@
 
 ## Analisador científico Tier 2
 Abra a GUI do Tier 2, selecione Base de Conhecimento > Análise instrumental. Clique na linha de um material com lingote correspondente e papel no inventário. O servidor verifica tier, menu ativo, distância/permissão, sample e pagamento; consome somente um papel e registra o conhecimento. Consultas e cliques repetidos não consomem novamente. O atalho de agachar e usar um lingote com papel na outra mão também existe, sujeito à interação vanilla.
-- 14 metais e ligas, índices relativos de condutividade, dureza e estabilidade térmica (0–100). Valores de gameplay, não medições SI nem propriedades simuladas. A tabela mostra ? para registros ainda não obtidos, sincronizados pelo menu.
+- 14 metais e ligas, índices relativos de condutividade, dureza e estabilidade térmica (0–100). Valores de gameplay, não medições SI. A estabilidade térmica define a janela de trabalho a quente entre 300 e 700 ticks (`300 + 4 × índice`); a dureza do aço reduz o custo de carga da picareta de impacto em alvos mais resistentes (`ceil(dureza do bloco × 100 / (índice do aço × 8))`, limitado a 1–12). Esses efeitos são propriedades de referência e não dependem do histórico de análise do jogador. A tabela mostra ? para registros ainda não obtidos, sincronizados pelo menu.
 - As análises de cobre e ferro são evidências reutilizáveis da pesquisa Geração Industrial. Não há dependência da pesquisa para obter os dois lingotes ou construir o Tier 2. Estudos já concluídos permanecem concluídos.
 - Registros instrumentais por IDs estáveis, separados das 52 descobertas empíricas; preservação no evento de clone. Traduções PT-BR/EN-US e orientação no Códice.
 

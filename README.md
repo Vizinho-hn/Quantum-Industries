@@ -26,6 +26,7 @@ Veja [operação de máquinas, orçamento de cabos e análise instrumental Tier 
 
 Na Fornalha Elétrica, instale uma bobina de cobre ou constantan e alimente a máquina para comparar resistência, tensão nos terminais, corrente e potência. A bancada industrial mostra as propriedades dos materiais analisados no arquivo científico. A operação da fornalha está disponível desde a fabricação. Veja [propriedades, unidades e montagem do circuito](docs/MATERIAL_PROPERTIES_C1_C2.md).
 
+
 ## Visão do projeto
 
 A Bancada de Engenharia Mecânica usa o tema artesanal do caderno de pesquisas. A Estação de Engenharia Industrial usa o tema visual do tablet do Códice. Interaja com a Bancada de Engenharia Mecânica ou com a Estação de Engenharia Industrial para abrir **Projetos**, explorar o grafo do **Mapa Tecnológico** com busca, filtros, cadeias e consulta de receitas de bancada e forno, ler observações em **Materiais** e acessar registros em **Documentos**. O Tier 2 testa os circuitos suportados com água e lava posicionáveis na vista 3D. Veja o [guia da Bancada de Engenharia](docs/ENGINEERING_B1.md).
@@ -210,7 +211,7 @@ Após pesquisar **Trefilação de Fios** (com observações mecânicas de cobre 
 
 ### Recozimento térmico
 
-A Forja de Recozimento utiliza uma fonte térmica válida abaixo do bloco e recebe um lingote de **ferro, cobre, bronze, latão ou aço**, e utiliza o Fole Manual para sustentar o calor. Após 60 ticks quentes, o material fica trabalhável por até 600 ticks do mundo (`heated_*_ingot`). Se ainda quente, a Bancada de Conformação produz chapa com um golpe e a Prensa completa o ciclo em 10 ticks (30 FE), mantendo o rendimento de 1 chapa/lingote. O calor não cria itens nem energia elétrica.
+A Forja de Recozimento utiliza uma fonte térmica válida abaixo do bloco e recebe um lingote de **ferro, cobre, bronze, latão ou aço**, e utiliza o Fole Manual para sustentar o calor. Após 60 ticks quentes, o material fica trabalhável por um prazo definido pela estabilidade térmica do material (`heated_*_ingot`). Cobre permanece quente por 460 ticks, ferro por 540 e aço por 580. Se ainda quente, a Bancada de Conformação produz chapa com um golpe e a Prensa completa o ciclo em 10 ticks (30 FE), mantendo o rendimento de 1 chapa/lingote. O calor não cria itens nem energia elétrica.
 
 ### Instrumentação da Era II
 
