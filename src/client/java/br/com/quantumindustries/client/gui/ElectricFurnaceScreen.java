@@ -38,8 +38,10 @@ public final class ElectricFurnaceScreen extends AbstractContainerScreen<Electri
         panel(graphics, 99, 51, 130, 27, FIREBRICK);
         slotFrame(graphics, 111, 55);
         slotFrame(graphics, 213, 55);
+        slotFrame(graphics, 249, 55);
         center(graphics, translated("input"), 120, 40, PORCELAIN);
         center(graphics, translated("output"), 222, 40, PORCELAIN);
+        center(graphics, translated("heater_module"), 260, 40, PORCELAIN);
 
         int percent = menu.duration() > 0 ? Math.clamp(menu.progress() * 100 / menu.duration(), 0, 100) : 0;
         meter(graphics, 136, 60, 69, 9, percent, 100, BRASS);
@@ -55,6 +57,14 @@ public final class ElectricFurnaceScreen extends AbstractContainerScreen<Electri
 
         meter(graphics, 22, 53, 70, 9, menu.energy(), CAPACITY, COPPER);
         labels(graphics);
+        if (menu.resistanceMilliOhms() > 0) {
+            panel(graphics, 10, 143, 61, 88, SLATE);
+            panel(graphics, 257, 143, 61, 88, SLATE);
+            measurement(graphics, 40, 153, "R", menu.resistanceMilliOhms(), "Ω");
+            measurement(graphics, 40, 191, "U", menu.terminalMilliVolts(), "V");
+            measurement(graphics, 287, 153, "I", menu.currentMilliAmps(), "A");
+            measurement(graphics, 287, 191, "P", menu.powerMilliWatts(), "W");
+        }
 
         panel(graphics, 72, 142, 184, 90, SLATE);
         center(graphics, Component.translatable("container.inventory"), WIDTH / 2, 146, PORCELAIN);
@@ -69,6 +79,12 @@ public final class ElectricFurnaceScreen extends AbstractContainerScreen<Electri
         extractTooltip(graphics, mouseX, mouseY);
     }
 
+    private void measurement(GuiGraphicsExtractor graphics, int x, int y, String symbol, int milli, String unit) {
+        center(graphics, Component.literal(symbol), x, y, BRASS);
+        var locale = java.util.Locale.forLanguageTag(minecraft.getLanguageManager().getSelected().replace('_', '-'));
+        center(graphics, Component.literal(String.format(locale, "%.2f %s", milli / 1000.0, unit)), x, y + 13, PORCELAIN);
+    }
+
     private void labels(GuiGraphicsExtractor graphics) {
         center(graphics, Component.literal(menu.energy() + " / " + CAPACITY + " FE"), 57, 67, PORCELAIN);
         center(graphics, translated("temperature", menu.temperatureC(), menu.requiredTempC(), menu.maxTempC()),
@@ -78,7 +94,10 @@ public final class ElectricFurnaceScreen extends AbstractContainerScreen<Electri
         OperatingState state = menu.permitted() ? menu.operatingState() : OperatingState.LOCKED;
         center(graphics, translated(menu.isHeating() ? "heater_on" : "heater_off"), 98, 111, PORCELAIN);
         box(graphics, 17, 123, 294, 12, DARK);
-        center(graphics, state.label(), WIDTH / 2, 125, BRASS);
+        Component status = menu.resistanceMilliOhms() > 0
+                ? Component.empty().append(state.label()).append(" · " + menu.debitedFe() + " FE/t")
+                : state.label();
+        center(graphics, status, WIDTH / 2, 125, BRASS);
     }
 
     private static Component translated(String key, Object... arguments) {
