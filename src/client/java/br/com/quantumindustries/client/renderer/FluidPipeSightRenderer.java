@@ -79,6 +79,15 @@ public final class FluidPipeSightRenderer implements BlockEntityRenderer<FluidPi
         });
     }
 
+    public static void previewLiquid(PoseStack.Pose pose, net.minecraft.client.renderer.MultiBufferSource buffers,
+            net.minecraft.world.level.block.state.BlockState state) {
+        boolean lava = state.is(net.minecraft.world.level.block.Blocks.LAVA);
+        var consumer = buffers.getBuffer(lava ? RenderTypes.entityCutout(FLUID) : RenderTypes.entityTranslucent(FLUID));
+        float height = state.getFluidState().getOwnHeight();
+        box(pose, consumer, lava ? 0xFFFF812B : 0xB0439CF0, 0xF000F0, .002f, .002f, .002f,
+                .998f, height, .998f);
+    }
+
     private static void box(PoseStack.Pose pose, VertexConsumer out, int color, int light,
                             float x0, float y0, float z0, float x1, float y1, float z1) {
         for (int face = 0; face < FACES.length; face++) {

@@ -111,7 +111,7 @@ public final class ThermoelectricGeneratorBlockEntity extends BlockEntity implem
         }
         if(n>0){budget.recordExtract(server.getGameTime(),n);setChanged();}return n;
     }
-    private static Coolant coolantAt(BlockState state) {
+    public static Coolant coolantAt(BlockState state) {
         if(state.is(Blocks.SNOW_BLOCK))return Coolant.SNOW;
         if(state.is(Blocks.ICE))return Coolant.ICE;
         if(state.is(Blocks.PACKED_ICE))return Coolant.PACKED_ICE;
@@ -122,7 +122,7 @@ public final class ThermoelectricGeneratorBlockEntity extends BlockEntity implem
         return Coolant.NONE;
     }
 
-    private static int contactTemperature(BlockState below) {
+    public static int contactTemperature(BlockState below) {
         if(below.getFluidState().is(FluidTags.LAVA))return ThermoelectricModel.LAVA;
         if(below.is(Blocks.FIRE)||below.is(Blocks.SOUL_FIRE))return ThermoelectricModel.FIRE;
         if(below.is(Blocks.MAGMA_BLOCK))return ThermoelectricModel.MAGMA;

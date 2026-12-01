@@ -25,7 +25,23 @@ public final class EngineeringCatalog {
     }
 
     public static boolean canPlace(BlockState state) {
-        return !state.isAir() && state.getBlock().asItem() != Items.AIR;
+        return !state.isAir() && (liquid(state) || state.getBlock().asItem() != Items.AIR);
+    }
+
+    public static boolean liquid(BlockState state) {
+        return state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock
+                && (state.is(net.minecraft.world.level.block.Blocks.WATER) || state.is(net.minecraft.world.level.block.Blocks.LAVA));
+    }
+
+    public static net.minecraft.world.item.Item icon(BlockState state) {
+        if (state.is(net.minecraft.world.level.block.Blocks.WATER)) return Items.WATER_BUCKET;
+        if (state.is(net.minecraft.world.level.block.Blocks.LAVA)) return Items.LAVA_BUCKET;
+        return state.getBlock().asItem();
+    }
+
+    public static BlockState cycleLiquid(BlockState state) {
+        var level = net.minecraft.world.level.block.LiquidBlock.LEVEL;
+        return state.setValue(level, switch (state.getValue(level)) { case 0 -> 1; case 1 -> 8; default -> 0; });
     }
 
     public static IndustrialProject.Element capture(BlockPos position, BlockState state) {

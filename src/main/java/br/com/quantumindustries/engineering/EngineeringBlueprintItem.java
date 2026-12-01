@@ -75,7 +75,7 @@ public final class EngineeringBlueprintItem extends Item {
                     if (!player.mayInteract(player.level(), origin)) return net.minecraft.world.InteractionResult.PASS;
                     net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new EngineeringProjection(
                             player.level().dimension().identifier(), origin, EngineeringProjection.orientation(player.getDirection()),
-                            project.elements()));
+                            project.id(), project.elements()));
                     player.sendOverlayMessage(Component.translatable(KEY + "projecting", project.name()));
                 } catch (IllegalArgumentException unavailable) {
                     player.sendOverlayMessage(Component.translatable("commands.quantumindustries.engineering.error.unavailable"));
@@ -96,7 +96,12 @@ public final class EngineeringBlueprintItem extends Item {
     private static void clearProjection(ServerPlayer player) {
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new EngineeringProjection(
                 player.level().dimension().identifier(), net.minecraft.core.BlockPos.ZERO,
-                net.minecraft.world.level.block.Rotation.NONE, java.util.List.of()));
+                net.minecraft.world.level.block.Rotation.NONE, new UUID(0, 0), java.util.List.of()));
+    }
+
+    public static boolean represents(ItemStack stack, UUID project) {
+        return stack.is(ModItems.ENGINEERING_BLUEPRINT.get())
+                && data(stack).getStringOr("project", "").equals(project.toString());
     }
 
     private static CompoundTag data(ItemStack stack) {

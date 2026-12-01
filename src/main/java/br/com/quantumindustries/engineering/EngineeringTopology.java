@@ -21,7 +21,8 @@ public final class EngineeringTopology {
 
     public static Part part(BlockState state) {
         if (state == null) return null;
-        if (state.is(ModBlocks.PRIMITIVE_WATER_WHEEL.get())) return Part.WHEEL;
+        if (state.is(ModBlocks.PRIMITIVE_WATER_WHEEL.get()) || state.is(ModBlocks.MEDIUM_WATER_WHEEL.get())
+                || state.is(ModBlocks.LARGE_WATER_WHEEL.get())) return Part.WHEEL;
         if (state.is(ModBlocks.MECHANICAL_SHAFT_BLOCK.get())) return Part.SHAFT;
         if (state.is(ModBlocks.MANUAL_DYNAMO.get())) return Part.DYNAMO;
         if (state.is(ModBlocks.MECHANICAL_SAWMILL.get())) return Part.SAW;
