@@ -1,5 +1,6 @@
 # Roadmap — Quantum Industries
 
+- [x] Bússola com uma única ponta vermelha calibrada para indicar o lado para onde virar.
 - [x] Prospecção mineral inicial. Reservas finitas de carvão, cobre, ferro, estanho e zinco e bússola analógica sem pré-requisito científico. Detalhes em [prospecção mineral](docs/MINERAL_PROSPECTING.md).
 
 - [x] Issue #72, Fase A. Fabricação, operação, automação, receitas e Códice independentes da ciência. Estudos e relatórios continuam disponíveis.

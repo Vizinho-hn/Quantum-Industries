@@ -25,7 +25,8 @@ public record ProspectingNeedle() implements RangeSelectItemModelProperty {
     public float get(ItemStack stack, ClientLevel level, ItemOwner owner, int seed) {
         var reading = ProspectingCompassItem.reading(stack);
         if (reading.getIntOr("strength", 0) == 0 || owner == null) return 0;
-        float relative = reading.getIntOr("bearing", 0) - owner.getVisualRotationYInDegrees() / 22.5f;
+        float relative = owner.getVisualRotationYInDegrees() / 22.5f - reading.getIntOr("bearing", 0);
+        // The baked needle frames rotate counterclockwise on the dial, opposite to increasing player yaw.
         return 1 + Math.floorMod(Math.round(relative), 16);
     }
 

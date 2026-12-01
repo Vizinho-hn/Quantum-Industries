@@ -1,6 +1,6 @@
 # Prospecção mineral
 
-A receita usa uma bússola, quatro lingotes de cobre e um ferro bruto, usado como amostra ferrosa do seletor. Clique direito para atualizar. Agache e clique direito para escolher carvão, cobre, ferro, estanho ou zinco. A agulha mostra um rumo horizontal aproximado e a intensidade cresce conforme a distância diminui. Confirme indícios no terreno com o Martelo Geológico. O Martelo de Mineração e a Bolsa de Minérios continuam opcionais para extração e armazenamento.
+A receita usa uma bússola, quatro lingotes de cobre e um ferro bruto, usado como amostra ferrosa do seletor. Clique direito para atualizar. Agache e clique direito para escolher carvão, cobre, ferro, estanho ou zinco. A ponta vermelha mostra para que lado virar. Quando ela aponta para cima no mostrador, você está olhando na direção horizontal aproximada da reserva. A intensidade cresce conforme a distância diminui. Confirme indícios no terreno com o Martelo Geológico. O Martelo de Mineração e a Bolsa de Minérios continuam opcionais para extração e armazenamento.
 
 ## Ajustes iniciais
 
