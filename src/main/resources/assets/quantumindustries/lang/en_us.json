@@ -2174,5 +2174,6 @@
   "gui.quantumindustries.qui.exchange": "Exchange: %s u/t",
   "gui.quantumindustries.qui.inspect_model": "Operation details",
   "gui.quantumindustries.qui.next_metric": "Next metric",
-  "gui.quantumindustries.qui.kinetic_energy": "Kinetic energy: %s J"
+  "gui.quantumindustries.qui.kinetic_energy": "Kinetic energy: %s J",
+  "gui.quantumindustries.qui.cable": "Flow: %s FE/t · Network storage: %s/%s FE"
 }

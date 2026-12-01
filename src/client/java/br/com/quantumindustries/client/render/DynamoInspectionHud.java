@@ -64,6 +64,35 @@ public final class DynamoInspectionHud {
         var blockEntity = minecraft.level.getBlockEntity(hit.getBlockPos());
         boolean hasGoggles = player.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.ENERGY_INSPECTION_GOGGLES.get());
 
+        if (hasGoggles && blockEntity!=null && !player.isShiftKeyDown()) {
+            var snap=ClientInspectionCache.forPos(hit.getBlockPos());
+            List<Component> summary=new ArrayList<>();
+            if(blockEntity instanceof MachineStatusInspectable machine) summary.add(machine.statusDetail());
+            if(blockEntity instanceof CopperCableBlockEntity cable && snap!=null)
+                summary.add(Component.translatable("gui.quantumindustries.qui.cable",snap.powerFePerTick(),snap.load(),snap.capacity()));
+            else if(blockEntity instanceof EnergyInspectable energy && !(blockEntity instanceof CopperCableBlockEntity))
+                summary.add(Component.literal(energy.energy()+" / "+energy.capacity()+" FE"));
+            if(snap!=null && snap.kind()==InspectionSnapshot.Kind.MECHANICAL) {
+                summary.add(Component.translatable("gui.quantumindustries.mechanical.rpm",decimal(snap.rpm())));
+                summary.add(Component.translatable("gui.quantumindustries.mechanical.stop_reason."+snap.stopReason().name().toLowerCase(Locale.ROOT)));
+            }
+            if(blockEntity instanceof FluidInspectable fluid)
+                summary.add(Component.translatable("gui.quantumindustries.fluid.amount",fluid.storedFluid(),fluid.fluidCapacity()));
+            if(blockEntity instanceof GasTransporterBlockEntity gas)
+                summary.add(Component.translatable("gui.quantumindustries.gas.pressure",gas.pressureKpa(),GasTransporterBlockEntity.MAX_KPA));
+            if(blockEntity instanceof PneumaticTubeBlockEntity tube)
+                summary.add(tube.packet().isEmpty()?Component.translatable("gui.quantumindustries.pneumatic.empty"):
+                        Component.translatable("gui.quantumindustries.pneumatic.packet",tube.packet().getCount(),tube.packet().getHoverName()));
+            if(blockEntity instanceof ConfigurableConduit conduit){
+                var face=br.com.quantumindustries.logistics.ConnectionTarget.face(hit.getBlockPos(),hit.getLocation(),hit.getDirection());
+                summary.add(Component.translatable("gui.quantumindustries.connection.changed",faceName(face),conduit.connectionMode(face).label()));
+            }
+            if(!summary.isEmpty()){
+                summary.add(Component.translatable("gui.quantumindustries.mechanical.diagnostics.hint"));
+                br.com.quantumindustries.client.inspection.InspectionCard.draw(g,minecraft,blockEntity,summary);
+                return;
+            }
+        }
         if (blockEntity instanceof br.com.quantumindustries.block.entity.RotaryConversionBlockEntity rotor && rotor.isGenerator()) {
             int bottom = AlternatorInspectionHud.draw(g, minecraft, rotor);
             if (hasGoggles && player.isShiftKeyDown()) {
@@ -139,8 +168,7 @@ public final class DynamoInspectionHud {
         var label = Component.translatable("gui.quantumindustries.connection.changed",
                 Component.translatable("gui.quantumindustries.connection.face." + side.getName()), mode.label());
         int width = Math.max(168, minecraft.font.width(label) + 16);
-        g.fill(7, top, 7 + width, top + 21, 0xFFB37B55);
-        g.fill(8, top + 1, 6 + width, top + 20, 0xED201C19);
+        br.com.quantumindustries.client.gui.QuiTheme.panel(g,7,top,width,21);
         g.text(minecraft.font, label, 14, top + 7, color, false);
     }
 
@@ -181,8 +209,7 @@ public final class DynamoInspectionHud {
         if (netLine != null) width = Math.max(width, minecraft.font.width(netLine) + 16);
         int boxBottom = (detail == null ? 61 : 73) + (netLine == null ? 0 : 12)
                 + qesLines.size() * TELEMETRY_LINE_HEIGHT;
-        g.fill(7, 7, 7 + width, boxBottom, 0xFFB37B55);
-        g.fill(8, 8, 6 + width, boxBottom - 1, 0xE8201C19);
+        br.com.quantumindustries.client.gui.QuiTheme.panel(g,7,7,width,boxBottom-7);
         g.text(minecraft.font, target.inspectTitle(), 14, 13, 0xFFF4DCB9, false);
         g.text(minecraft.font, Component.translatable("gui.quantumindustries.dynamo.energy", energy, max), 14, 25, 0xFFF4EEE6, false);
         g.text(minecraft.font, Component.translatable("gui.quantumindustries.dynamo.charge", percent), 14, 36, 0xFFF4EEE6, false);
@@ -229,8 +256,7 @@ public final class DynamoInspectionHud {
         int width = panelWidth(game, lines, 220);
         int barTop = PANEL_TOP + 6 + lines.size() * TELEMETRY_LINE_HEIGHT;
         int bottom = barTop + 14;
-        g.fill(7, PANEL_TOP, 7 + width, bottom, 0xFFB37B55);
-        g.fill(8, PANEL_TOP + 1, 6 + width, bottom - 1, 0xE8201C19);
+        br.com.quantumindustries.client.gui.QuiTheme.panel(g,7,PANEL_TOP,width,bottom-PANEL_TOP);
         drawTelemetryLines(g, game, lines, 14, PANEL_TOP + 6, 0xFFF4DCB9);
         int barWidth = width - 14;
         g.fill(14, barTop, 14 + barWidth, barTop + 6, 0xFF45382F);
@@ -270,8 +296,7 @@ public final class DynamoInspectionHud {
         g.pose().pushMatrix();
         try {
             g.pose().translate(7f, (float) top).scale(scale);
-            g.fill(0, 0, width, height, 0xFFF09654);
-            g.fill(1, 1, width - 1, height - 1, 0xE8201C19);
+            br.com.quantumindustries.client.gui.QuiTheme.panel(g,0,0,width,height);
             drawTelemetryLines(g, game, lines, 7, 6, 0xFFFFCB9C);
         } finally {
             g.pose().popMatrix();
@@ -479,8 +504,7 @@ public final class DynamoInspectionHud {
         g.pose().pushMatrix();
         g.pose().translate(7, PANEL_TOP);
         g.pose().scale(scale, scale);
-        g.fill(0, 0, width, height, 0xFFB37B55);
-        g.fill(1, 1, width - 1, height - 1, 0xE8201C19);
+        br.com.quantumindustries.client.gui.QuiTheme.panel(g,0,0,width,height);
         drawTelemetryLines(g, minecraft, lines, 7, 6, 0xFFF4DCB9);
         g.pose().popMatrix();
         return PANEL_TOP + Math.round(height * scale);
@@ -513,8 +537,7 @@ public final class DynamoInspectionHud {
             case IDLE    -> 0xFFC7BFB6;
         };
 
-        g.fill(left - 1, top - 1, right + 1, bottom + 1, borderColor);
-        g.fill(left, top, right, bottom, 0xDC1B1815);
+        br.com.quantumindustries.client.gui.QuiTheme.panel(g,left-1,top-1,right-left+2,bottom-top+2);
         g.text(minecraft.font, title, left + 6, top + 4, 0xFFF4DCB9, false);
         g.text(minecraft.font, detail, left + 6, top + 14, detailColor, false);
 
