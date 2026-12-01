@@ -1,65 +1,78 @@
 package br.com.quantumindustries.client.gui;
 
+import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.menu.ThermoelectricMenu;
 import br.com.quantumindustries.energy.ThermalHistory;
+import br.com.quantumindustries.block.entity.ThermoelectricGeneratorBlockEntity;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import java.util.Locale;
+import static br.com.quantumindustries.client.gui.QuiTheme.*;
 
-public final class ThermoelectricScreen extends AbstractContainerScreen<ThermoelectricMenu> {
-    private static final int HOT=0xFFF09654,COLD=0xFF7BBED8,EFF=0xFFE0BA67,POWER=0xFF9BCB9A,FG=0xFFE0D5C8;
-    public ThermoelectricScreen(ThermoelectricMenu m,Inventory i,Component t){
-        super(m,i,t,328,238);titleLabelY=inventoryLabelY=-10000;
+public final class ThermoelectricScreen extends QuiMachineScreen<ThermoelectricMenu> {
+    private static final String[] CONDITIONS={"no_heat","no_coolant","overheat","locked","no_gradient","full","generating"};
+    private int channel=3,window=ThermalHistory.SIZE;
+    public ThermoelectricScreen(ThermoelectricMenu menu,Inventory inventory,Component title){
+        super(menu,inventory,title,ModBlocks.THERMOELECTRIC_GENERATOR.get().asItem().getDefaultInstance());
     }
-    private void box(GuiGraphicsExtractor g,int x,int y,int w,int h,int color){
-        if(w>0&&h>0)g.fill(leftPos+x,topPos+y,leftPos+x+w,topPos+y+h,color);
+    @Override protected void init(){
+        super.init();
+        tab("next_metric","›",390,50,20,18,()->false,()->channel=(channel+1)%4);
+        tab("generation",null,8,33,84,15,()->channel==3,()->channel=3);
+        tab("hot",null,8,50,84,15,()->channel==0,()->channel=0);
+        tab("cold",null,8,67,84,15,()->channel==1,()->channel=1);
+        tab("efficiency",null,8,84,84,15,()->channel==2,()->channel=2);
+        tab("window",null,8,164,84,17,()->window==30,()->window=window==30?ThermalHistory.SIZE:30);
     }
-    private void text(GuiGraphicsExtractor g,Component t,int x,int y,int color){g.text(font,t,leftPos+x,topPos+y,color,false);}
-    private Component tr(String key,Object... args){return Component.translatable("gui.quantumindustries.thermal."+key,args);}
-    private void plot(GuiGraphicsExtractor g,int channel,int x,int y,int w,int h,int min,int max,int color){
-        int prevX=0,prevY=0;
-        for(int i=0;i<menu.count();i++){
-            int px=x+(ThermalHistory.SIZE-menu.count()+i)*(w-1)/(ThermalHistory.SIZE-1);
-            int py=y+h-1-Math.clamp((menu.sample(channel,i)-min)*(h-1)/(max-min),0,h-1);
-            if(i>0){
-                for(int k=prevX;k<=px;k++){
-                    int yy=prevY+(py-prevY)*(k-prevX)/Math.max(1,px-prevX);
-                    box(g,k,yy,1,1,color);
-                }
-                box(g,px,Math.min(py,prevY),1,Math.abs(py-prevY)+1,color);
-            }else box(g,px,py,1,1,color);
-            prevX=px;prevY=py;
-        }
-    }
-    private void graph(GuiGraphicsExtractor g,int x,int y,int w,int h){
-        box(g,x,y,w,h,0xFF10151C);
-        for(int i=1;i<4;i++)box(g,x,y+i*h/4,w,1,0xFF353B47);
-    }
-    private String decimal(int v){return String.format(Locale.ROOT,"%.2f",v/100.0);}
     @Override public void extractContents(GuiGraphicsExtractor g,int mx,int my,float pt){
-        box(g,0,0,328,238,0xFF14161A);box(g,1,1,326,236,0xFF9D6945);box(g,3,3,322,232,0xFF292E37);
-        box(g,8,8,312,17,0xFF15191F);text(g,title,14,12,0xFFF4DCB9);
-        text(g,Component.literal("ΔT: "+Math.max(0,menu.value(1)-menu.value(2))+" K"),240,12,FG);
-        text(g,tr("hot",menu.value(1)),14,29,HOT);
-        text(g,tr("cold",menu.value(2)),117,29,COLD);
-        text(g,tr("ambient",menu.value(3)),218,29,FG);
-        text(g,tr("efficiency",decimal(menu.value(4))),14,40,EFF);
-        text(g,tr("net",decimal(menu.value(5))),171,40,POWER);
-        text(g,tr("temperature_graph"),14,52,FG);
-        text(g,tr("performance_graph"),171,52,FG);
-        graph(g,14,64,143,43);graph(g,171,64,143,43);
-        plot(g,0,14,64,143,43,-60,300,HOT);plot(g,1,14,64,143,43,-60,300,COLD);
-        plot(g,2,171,64,143,43,0,10000,EFF);plot(g,3,171,64,143,43,-400,600,POWER);
-        text(g,Component.literal("-60 / 300 C"),14,108,FG);
-        text(g,Component.literal("0-100% | -4/+6 FE/t"),171,108,FG);
-        for(var slot:menu.slots){box(g,slot.x-1,slot.y-1,18,18,0xFF8C98A7);box(g,slot.x,slot.y,16,16,0xFF171C23);}
-        text(g,tr("modules"),14,115,FG);
-        text(g,tr("buffer",menu.value(0)),101,123,FG);
-        text(g,tr("coolant",menu.value(6)),218,123,COLD);
-        text(g,tr("exchange",menu.value(8),menu.value(9)),101,135,FG);
-        text(g,Component.translatable("container.inventory"),83,146,FG);
-        super.extractContents(g,mx,my,pt);extractTooltip(g,mx,my);
+        int state=Math.clamp(menu.value(7),0,CONDITIONS.length-1);
+        Component condition=Component.translatable("message.quantumindustries.thermoelectric_generator."+CONDITIONS[state]);
+        int tint=state==6?GOOD:state==2?HOT:state==5?IDLE:POWER;
+        frame(g,state==6?tr("active"):tr("standby"),tint);
+        panelAt(g,4,28,92,161);
+        text(g,tr("transfer"),11,110,MUTED);
+        value(g,ThermoelectricGeneratorBlockEntity.TRANSFER+" FE/t",11,123,POWER);
+        text(g,tr("ambient"),11,140,MUTED);
+        value(g,menu.value(3)+" °C",11,151,TEXT);
+        modelAt(g,99,30,94,59);
+        panelAt(g,197,30,91,28);panelAt(g,197,60,91,28);
+        text(g,tr("hot"),204,34,HOT);value(g,menu.value(1)+" °C",204,46,TEXT);
+        text(g,tr("cold"),204,64,COLD);value(g,menu.value(2)+" °C",204,76,TEXT);
+        g.fill(leftPos+288,topPos+44,leftPos+296,topPos+45,HOT);
+        g.fill(leftPos+288,topPos+74,leftPos+296,topPos+75,COLD);
+        g.fill(leftPos+295,topPos+44,leftPos+296,topPos+75,CYAN);
+        g.fill(leftPos+296,topPos+59,leftPos+302,topPos+60,CYAN);
+        panelAt(g,301,44,85,31);
+        value(g,"ΔT",308,49,MUTED);value(g,(menu.value(1)-menu.value(2))+" K",308,62,TEXT);
+        panelAt(g,99,92,130,26);panelAt(g,231,92,76,26);panelAt(g,309,92,77,26);
+        text(g,tr("net"),106,96,MUTED);value(g,menu.count()==0?"—":decimal(menu.value(5)/100.0)+" FE/t",106,108,POWER);
+        text(g,tr("efficiency"),236,96,MUTED);value(g,menu.count()==0?"—":decimal(menu.value(4)/100.0)+"%",236,108,GOOD);
+        text(g,tr("cooling"),315,96,MUTED);value(g,menu.value(6)+"%",315,108,COLD);
+        panelAt(g,99,120,287,19);
+        text(g,tr("buffer"),106,126,MUTED);
+        bar(g,166,126,114,8,menu.value(0),ThermoelectricGeneratorBlockEntity.CAPACITY,POWER);
+        value(g,menu.value(0)+" / "+ThermoelectricGeneratorBlockEntity.CAPACITY+" FE",286,126,TEXT);
+        panelAt(g,99,141,190,48); panelAt(g,291,141,95,48);
+        int count=menu.count(),n=Math.min(count,window);
+        String unit=channel==3?"FE/t":channel==2?"%":"°C";
+        int lo=channel==3?-400:channel==2?0:-60,hi=channel==3?600:channel==2?10000:300;
+        text(g,tr("history",window,unit),104,145,MUTED);
+        QuiGraph.draw(g,leftPos+105,topPos+157,111,25,count,window,i->menu.sample(channel,i),lo,hi,channel==3?GOOD:channel==0?HOT:channel==1?COLD:POWER);
+        int sum=0,peak=Integer.MIN_VALUE;
+        for(int i=count-n;i<count;i++){int sample=menu.sample(channel,i);sum+=sample;peak=Math.max(peak,sample);}
+        double scale=channel>=2?100:1;
+        text(g,tr("mean",n==0?"—":decimal(sum/(scale*n))),219,158,MUTED);
+        text(g,tr("peak",n==0?"—":decimal(peak/scale)),219,171,TEXT);
+        if(mx>=leftPos+105&&mx<leftPos+216&&my>=topPos+157&&my<topPos+182) {
+            int idx=count-window+Math.round((mx-leftPos-105)*(window-1)/110f);
+            g.setTooltipForNextFrame(idx>=0&&idx<count?Component.literal(decimal(menu.sample(channel,idx)/scale)+" "+unit):tr("no_sample"),mx,my);
+        }
+        text(g,tr("diagnostics"),296,147,MUTED);
+        int y=161;
+        for(var line:font.split(condition,84)){g.text(font,line,leftPos+296,topPos+y,tint,false);y+=9;}
+        text(g,tr("modules"),305,201,MUTED);
+        text(g,tr("heat_in",menu.value(8)),11,222,HOT);
+        text(g,tr("exchange",menu.value(9)),11,237,COLD);
+        finish(g,mx,my,pt);
     }
 }

@@ -33,7 +33,7 @@ public final class QuiCapture {
             }
             level.setBlock(PRESS,ModBlocks.ELECTROMECHANICAL_PRESS.get().defaultBlockState(),3);
             level.setBlock(GEN.below(),Blocks.MAGMA_BLOCK.defaultBlockState(),3);
-            level.setBlock(GEN.east(),Blocks.ICE.defaultBlockState(),3);
+            level.setBlock(GEN.above(),Blocks.PACKED_ICE.defaultBlockState(),3);
             level.setBlock(GEN,ModBlocks.THERMOELECTRIC_GENERATOR.get().defaultBlockState(),3);
             var press=(ElectromechanicalPressBlockEntity)level.getBlockEntity(PRESS);
             press.bindAutomation(p);
@@ -44,6 +44,13 @@ public final class QuiCapture {
         }
         if (serverTicks>=30 && stage==1)
             ((ElectromechanicalPressBlockEntity)level.getBlockEntity(PRESS)).receiveEnergy(12);
+        if(stage==4) {
+            p.closeContainer();
+            level.setBlock(PRESS,ModBlocks.IRON_FLYWHEEL.get().defaultBlockState(),3);
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,br.com.quantumindustries.ModItems.ENERGY_INSPECTION_GOGGLES.get().getDefaultInstance());
+            p.connection.teleport(.5,100,3.5,180,21);
+            stage=5;
+        }
         if(stage==2) {
             p.closeContainer();
             level.getBlockState(GEN).useWithoutItem(level,p,hit(GEN));
@@ -58,6 +65,11 @@ public final class QuiCapture {
             Screenshot.grab(game.gameDirectory,clientTicks==50?"press.png":"generator.png",game.getMainRenderTarget(),1,message->{});
             if(clientTicks==50) stage=2;
         }
-        if(clientTicks==172) game.stop();
+        if(clientTicks==164)stage=4;
+        if(clientTicks==214 || clientTicks==254) {
+            Screenshot.grab(game.gameDirectory,clientTicks==214?"flywheel.png":"flywheel-detail.png",game.getMainRenderTarget(),1,message->{});
+            game.options.keyShift.setDown(clientTicks==214);
+        }
+        if(clientTicks==268) game.stop();
     }
 }

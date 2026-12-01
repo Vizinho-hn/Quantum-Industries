@@ -34,10 +34,8 @@ public final class QuiTheme {
 
     public static void model(GuiGraphicsExtractor g,ItemStack item,int x,int y,int w,int h) {
         CodexTheme.drawPreviewStage(g,x,y,w,h);
-        float size=Math.min(w-6,h-6);
-        g.pose().pushMatrix();
-        g.pose().translate(x+(w-size)/2,y+(h-size)/2).scale(size/16f);
-        g.item(item,0,0);
-        g.pose().popMatrix();
+        var clip=new net.minecraft.client.gui.navigation.ScreenRectangle(x+2,y+2,w-4,h-4);
+        g.submitPictureInPictureRenderState(new br.com.quantumindustries.client.codex.CodexMachinePreviewState(
+                item.getItem(),155f,22f,x+2,y+2,x+w-2,y+h-2,Math.min(w,h)*.67f,clip));
     }
 }

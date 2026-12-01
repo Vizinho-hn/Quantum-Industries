@@ -313,7 +313,7 @@ public final class DynamoInspectionHud {
                 ? "gui.quantumindustries.mechanical.spin.ccw"
                 : "gui.quantumindustries.mechanical.spin.cw");
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.translatable("gui.quantumindustries.mechanical.title"));
+        lines.add(minecraft.level.getBlockState(snap.target()).getBlock().getName());
         lines.add(Component.translatable("gui.quantumindustries.mechanical.state_reason", state, reason));
         lines.add(Component.translatable("gui.quantumindustries.mechanical.capacity_load", snap.capacity(), snap.load()));
         if (minecraft.level != null && minecraft.level.getBlockEntity(snap.target())
@@ -344,6 +344,10 @@ public final class DynamoInspectionHud {
                     String.format(Locale.ROOT, "%.0f", drum.tension() * 100.0),
                     String.format(Locale.ROOT, "%.0f", drum.elasticEnergyJoules()),
                     String.format(Locale.ROOT, "%.0f", MainspringDrumBlockEntity.MAX_ENERGY_JOULES)));
+        }
+        if (minecraft.level.getBlockEntity(snap.target()) instanceof br.com.quantumindustries.block.entity.IronFlywheelBlockEntity) {
+            double omega=snap.angularVelocity();
+            lines.add(Component.translatable("gui.quantumindustries.qui.kinetic_energy",decimal(0.5*snap.localInertia()*omega*omega)));
         }
         if (shift) {
             lines.add(Component.translatable("gui.quantumindustries.mechanical.angular_velocity", decimal(snap.angularVelocity())));
@@ -377,8 +381,7 @@ public final class DynamoInspectionHud {
         g.pose().pushMatrix();
         try {
             g.pose().translate(7f, (float) top).scale(scale);
-            g.fill(0, 0, width, height, 0xFFB37B55);
-            g.fill(1, 1, width - 1, height - 1, 0xE8201C19);
+            br.com.quantumindustries.client.gui.QuiTheme.panel(g,0,0,width,height);
             for (int i = 0; i < lines.size(); i++) {
                 int color = i == 0 ? 0xFFF4DCB9 : i == 1
                         ? (snap.powered() ? 0xFF83A276 : moving ? 0xFFE4AE62 : 0xFFC16A4B)

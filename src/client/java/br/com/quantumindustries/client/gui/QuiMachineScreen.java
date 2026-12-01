@@ -46,7 +46,7 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
         panelAt(g,0,0,W,H);
         panelAt(g,2,2,W-4,24);
         CodexTheme.drawLogoQ(g,leftPos+8,topPos+7,14);
-        value(g,"QUANTUM INDUSTRIES",25,10,MUTED);
+        CodexTheme.drawScaledText(g,font,"QUANTUM INDUSTRIES",leftPos+25,topPos+10,.85f,MUTED);
         CodexTheme.drawEraPill(g,leftPos+120,topPos+4,184,20);
         g.item(icon,leftPos+124,topPos+6);
         text(g,title,146,10,TEXT);

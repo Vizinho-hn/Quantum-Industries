@@ -84,7 +84,13 @@ public final class ElectromechanicalPressBlock extends BaseEntityBlock {
                 || !(server.getBlockEntity(pos) instanceof ElectromechanicalPressBlockEntity press)) {
             return InteractionResult.SUCCESS;
         }
-        press.bindAutomation(player);
+        if (!press.bindAutomation(player)) return InteractionResult.SUCCESS;
+        if (!player.isShiftKeyDown()) {
+            operator.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                    (id, inventory, viewer) -> new br.com.quantumindustries.menu.PressMenu(id, inventory, pos),
+                    press.inspectTitle()), pos);
+            return InteractionResult.SUCCESS;
+        }
         ItemStack extracted = press.extractResult(player.isShiftKeyDown());
         if (!extracted.isEmpty()) {
             operator.getInventory().placeItemBackInInventory(extracted);
