@@ -1,5 +1,8 @@
 package br.com.quantumindustries.client.engineering;
 
+import br.com.quantumindustries.ModItems;
+import br.com.quantumindustries.assay.AssayCatalog;
+import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.engineering.EngineeringCatalog;
 import br.com.quantumindustries.engineering.EngineeringMenu;
 import br.com.quantumindustries.engineering.EngineeringTopology;
@@ -32,6 +35,21 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
     private static final UUID NONE = new UUID(0, 0);
     private static final int LEFT = 88;
     private static final int RIGHT = 104;
+    private static final int TAB_HEIGHT = 18;
+    private static final String[] WORKSPACE_TABS = {"tab_projects", "tab_map", "tab_materials", "tab_documents"};
+    private static final List<AssayCatalog.Material> ASSAY_MATERIALS = List.of(AssayCatalog.Material.values());
+    private static final List<Technology> TECHNOLOGIES = List.of(
+            new Technology("wheel", ModBlocks.PRIMITIVE_WATER_WHEEL, "hydraulic_power", List.of(1, 2)),
+            new Technology("shaft", ModBlocks.MECHANICAL_SHAFT_BLOCK, "mechanical_transmission", List.of(0, 2)),
+            new Technology("dynamo", ModBlocks.MANUAL_DYNAMO, "manual_dynamo_design", List.of(1, 3)),
+            new Technology("cable", ModBlocks.COPPER_BUSBAR, "energy_transport", List.of(2, 4, 5)),
+            new Technology("storage", ModBlocks.LEAD_ACID_ACCUMULATOR, "electrical_power", List.of(3, 5)),
+            new Technology("saw", ModBlocks.ELECTRIC_SAWMILL, "electric_sawmill", List.of(3, 4)));
+
+    private record Technology(String id, java.util.function.Supplier<? extends net.minecraft.world.level.block.Block> block,
+            String chapter, List<Integer> links) {
+        ItemStack icon() { return block.get().asItem().getDefaultInstance(); }
+    }
     private final Inventory inventory;
     private Reply seen;
     private EditBox query;
@@ -52,6 +70,11 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
     private boolean adding;
     private boolean cameraDrag;
     private int pointerX, pointerY;
+    private int workspaceTab;
+    private int technologyIndex;
+    private int technologyLinksY;
+    private int materialIndex;
+    private int materialOffset;
     private boolean waiting;
     private int waitingTicks;
     private String confirm = "";
@@ -84,7 +107,8 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         panelHeight = Math.min(height - 10, 440);
         super.init();
         leftPos = (width - panelWidth) / 2;
-        topPos = (height - panelHeight) / 2;
+        topPos = (height - panelHeight) / 2 + TAB_HEIGHT;
+        panelHeight -= TAB_HEIGHT;
         catalog = BuiltInRegistries.BLOCK.keySet().stream().map(id -> {
             var block = BuiltInRegistries.BLOCK.getValue(id);
             return EngineeringCatalog.canPlace(block.defaultBlockState())
@@ -164,6 +188,11 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         int x = leftPos, y = topPos, w = panelWidth, h = panelHeight;
         pointerX = mx;
         pointerY = my;
+        drawWorkspaceTabs(g);
+        if (workspaceTab != 0) {
+            drawReference(g);
+            return;
+        }
         if (menu.tierOne()) {
             panel(g, x, y, w, h, 0xFF55432D);
             panel(g, x + 2, y + 2, w - 4, 43, 0xFF846744);
@@ -212,6 +241,120 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
                 ? Component.translatable("commands.quantumindustries.engineering." + status) : label(status);
         int statusColor = menu.tierOne() ? 0xFFFFFFFF : status.startsWith("error.") ? CodexTheme.AMBER : CodexTheme.SUBTEXT;
         draw(g, message, x + 5, y + h - 14, statusColor, w - 10);
+    }
+
+    private void drawWorkspaceTabs(GuiGraphicsExtractor g) {
+        int step = panelWidth / WORKSPACE_TABS.length;
+        int y = topPos - TAB_HEIGHT;
+        panel(g, leftPos, y, panelWidth, TAB_HEIGHT, menu.tierOne() ? 0xFF55432D : CodexTheme.HEADER_BG);
+        for (int i = 0; i < WORKSPACE_TABS.length; i++) {
+            button(g, leftPos + i * step + 1, y + 1, step - 2, label(WORKSPACE_TABS[i]), workspaceTab == i, true);
+        }
+    }
+
+    private int referenceListWidth() { return Math.min(142, panelWidth / 3); }
+    private int referenceRows() { return Math.max(1, (panelHeight - 30) / 19); }
+    private int detailX() { return leftPos + referenceListWidth() + 10; }
+
+    private void drawReference(GuiGraphicsExtractor g) {
+        int x = leftPos, y = topPos, w = panelWidth, h = panelHeight;
+        panel(g, x, y, w, h, menu.tierOne() ? 0xFF55432D : CodexTheme.BG_BOTTOM);
+        if (workspaceTab == 3) {
+            drawDocuments(g);
+            return;
+        }
+        referencePanel(g, x + 2, y + 3, referenceListWidth(), h - 6);
+        referencePanel(g, detailX() - 4, y + 3, w - referenceListWidth() - 8, h - 6);
+        int first = workspaceTab == 1 ? 0 : materialOffset;
+        int count = workspaceTab == 1 ? TECHNOLOGIES.size() : ASSAY_MATERIALS.size();
+        for (int index = first; index < Math.min(first + referenceRows(), count); index++) {
+            ItemStack icon = workspaceTab == 1 ? TECHNOLOGIES.get(index).icon() : ASSAY_MATERIALS.get(index).sample();
+            int rowY = y + 9 + (index - first) * 19;
+            boolean active = index == (workspaceTab == 1 ? technologyIndex : materialIndex);
+            Component caption = workspaceTab == 1 ? label("tech_short." + TECHNOLOGIES.get(index).id())
+                    : icon.getHoverName();
+            button(g, x + 23, rowY, referenceListWidth() - 25, caption, active, true);
+            g.item(icon, x + 5, rowY);
+            if (inside(pointerX, pointerY, x + 4, rowY, referenceListWidth() - 3, 17)) {
+                g.setComponentTooltipForNextFrame(font, List.of(icon.getHoverName()), pointerX, pointerY);
+            }
+        }
+        if (workspaceTab == 1) drawTechnology(g); else drawObservations(g);
+    }
+
+    private void drawTechnology(GuiGraphicsExtractor g) {
+        var technology = TECHNOLOGIES.get(technologyIndex);
+        int x = detailX(), y = topPos + 10, width = leftPos + panelWidth - x - 10;
+        g.item(technology.icon(), x, y - 3);
+        draw(g, technology.icon().getHoverName(), x + 20, y, referenceText(), width - 20);
+        y = wrapReference(g, label("tech." + technology.id()), x, y + 20, width, topPos + panelHeight - 127);
+        draw(g, label("tech_links"), x, y + 8, referenceText(), width);
+        technologyLinksY = y + 20;
+        for (int i = 0; i < technology.links().size(); i++) {
+            var related = TECHNOLOGIES.get(technology.links().get(i));
+            button(g, x, technologyLinksY + 17 * i, width, related.icon().getHoverName(), true);
+        }
+        int tools = topPos + panelHeight - 55;
+        button(g, x, tools, width, label("tech_recipe"), true);
+        button(g, x, tools + 17, width, label("tech_codex"), true);
+        button(g, x, tools + 34, width, label("tech_place"), editable()
+                && EngineeringCatalog.canPlace(technology.block().get().defaultBlockState()));
+    }
+
+    private void drawObservations(GuiGraphicsExtractor g) {
+        var material = ASSAY_MATERIALS.get(materialIndex);
+        int x = detailX(), y = topPos + 10, width = leftPos + panelWidth - x - 10;
+        draw(g, Component.translatable(material.translationKey()), x, y, referenceText(), width);
+        for (var method : AssayCatalog.Method.values()) {
+            y += 8;
+            if (y + 16 >= topPos + panelHeight - 28) break;
+            draw(g, Component.translatable(method.translationKey()), x, y + 4, referenceText(), width);
+            var observation = menu.hasObservation(material, method)
+                    ? Component.translatable(material.observationKey(method)) : label("material_pending");
+            y = wrapReference(g, observation, x, y + 16, width, topPos + panelHeight - 36);
+        }
+        button(g, x, topPos + panelHeight - 23, width, label("material_assay"), true);
+    }
+
+    private List<ItemStack> documents() {
+        return java.util.stream.IntStream.range(0, inventory.getContainerSize()).mapToObj(inventory::getItem)
+                .filter(stack -> stack.is(ModItems.ENGINEERING_BLUEPRINT.get()) || stack.is(ModItems.RESEARCH_DATA.get())
+                        || stack.is(ModItems.EMPIRICAL_FIELD_NOTES.get())).toList();
+    }
+
+    private void drawDocuments(GuiGraphicsExtractor g) {
+        int x = leftPos + 8, y = topPos + 11, width = panelWidth - 16;
+        referencePanel(g, leftPos + 2, topPos + 3, panelWidth - 4, panelHeight - 6);
+        draw(g, label("documents_inventory"), x, y, referenceText(), width);
+        var stacks = documents();
+        int cols = Math.max(1, (width - 4) / 20);
+        for (int i = 0; i < stacks.size(); i++) {
+            int cx = x + i % cols * 20, cy = y + 16 + i / cols * 20;
+            var stack = stacks.get(i);
+            g.item(stack, cx, cy);
+            if (inside(pointerX, pointerY, cx, cy, 18, 18)) {
+                g.setComponentTooltipForNextFrame(font, getTooltipFromItem(minecraft, stack), pointerX, pointerY);
+            }
+        }
+        int helpY = y + 20 + ((stacks.size() + cols - 1) / cols) * 20;
+        wrapReference(g, label("documents_help"), x, helpY, width, topPos + panelHeight - 28);
+        button(g, x, topPos + panelHeight - 23, Math.min(190, width), label("documents_archive"), true);
+    }
+
+    private void referencePanel(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+        if (menu.tierOne()) panel(g, x, y, w, h, 0xFFE7D5A9);
+        else CodexTheme.drawPanel(g, x, y, w, h);
+    }
+
+    private int referenceText() { return menu.tierOne() ? 0xFF443725 : CodexTheme.TEXT; }
+
+    private int wrapReference(GuiGraphicsExtractor g, Component message, int x, int y, int w, int bottom) {
+        for (var line : font.split(message, Math.max(1, w))) {
+            if (y + 9 > bottom) break;
+            g.text(font, line, x, y, referenceText(), false);
+            y += 11;
+        }
+        return y;
     }
 
     @Override protected void extractLabels(GuiGraphicsExtractor g, int x, int y) {}
@@ -381,6 +524,10 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
+        if (workspaceTab != 0 && event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+            workspaceTab = 0;
+            return true;
+        }
         if (getFocused() instanceof EditBox field && field.visible
                 && minecraft.options.keyInventory.isActiveAndMatches(InputConstants.getKey(event))) {
             field.keyPressed(event);
@@ -391,6 +538,15 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         int mx = (int) event.x(), my = (int) event.y();
+        if (event.button() == 0 && inside(mx, my, leftPos, topPos - TAB_HEIGHT, panelWidth, TAB_HEIGHT)) {
+            workspaceTab = Math.min(WORKSPACE_TABS.length - 1, (mx - leftPos) / (panelWidth / WORKSPACE_TABS.length));
+            setFocused(null);
+            return true;
+        }
+        if (workspaceTab != 0) {
+            if (event.button() == 0) clickReference(mx, my);
+            return true;
+        }
         if (event.button() == 2 && inside(mx, my, gridX(), gridY(), gridWidth(), gridHeight())) {
             dragX = dragY = 0;
             return true;
@@ -550,6 +706,48 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         return false;
     }
 
+    private void clickReference(int x, int y) {
+        if (workspaceTab == 3) {
+            if (inside(x, y, leftPos + 8, topPos + panelHeight - 23, Math.min(190, panelWidth - 16), 15))
+                send(Action.OPEN_DOCUMENT_ARCHIVE, NONE, BlockPos.ZERO, BlockPos.ZERO, "");
+            return;
+        }
+        if (inside(x, y, leftPos + 4, topPos + 9, referenceListWidth() - 3, referenceRows() * 19)) {
+            int row = (y - topPos - 9) / 19;
+            if (workspaceTab == 1 && row < TECHNOLOGIES.size()) technologyIndex = row;
+            if (workspaceTab == 2 && row + materialOffset < ASSAY_MATERIALS.size()) materialIndex = row + materialOffset;
+            return;
+        }
+        if (x < detailX() || x >= leftPos + panelWidth - 10) return;
+        if (workspaceTab == 2) {
+            if (y >= topPos + panelHeight - 23 && y < topPos + panelHeight - 8)
+                openCodex("material_observation");
+            return;
+        }
+        var technology = TECHNOLOGIES.get(technologyIndex);
+        int linkY = y - technologyLinksY;
+        if (linkY >= 0 && linkY / 17 < technology.links().size() && linkY % 17 < 15) {
+            technologyIndex = technology.links().get(linkY / 17);
+            return;
+        }
+        int toolY = y - (topPos + panelHeight - 55);
+        if (toolY >= 0 && toolY < 15) {
+            if (!br.com.quantumindustries.client.codex.CodexJeiBridge.showRecipe(technology.icon()))
+                openCodex(technology.chapter());
+        } else if (toolY >= 17 && toolY < 32) {
+            openCodex(technology.chapter());
+        } else if (toolY >= 34 && toolY < 49 && editable()
+                && EngineeringCatalog.canPlace(technology.block().get().defaultBlockState())) {
+            placing = BuiltInRegistries.BLOCK.getKey(technology.block().get());
+            transfer = null;
+            workspaceTab = 0;
+        }
+    }
+
+    private void openCodex(String chapter) {
+        send(Action.OPEN_CODEX, NONE, BlockPos.ZERO, BlockPos.ZERO, chapter);
+    }
+
     @Override public boolean mouseReleased(MouseButtonEvent event) {
         if (event.button() == 0 && cameraDrag) {
             cameraDrag = false;
@@ -587,6 +785,14 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
 
     @Override public boolean mouseScrolled(double x, double y, double dx, double dy) {
         if (dy == 0 && dx == 0) return false;
+        if (workspaceTab != 0) {
+            if (workspaceTab == 2 && x >= leftPos && x < leftPos + referenceListWidth()
+                    && y >= topPos && y < topPos + panelHeight) {
+                materialOffset = Math.clamp(materialOffset + (dy > 0 ? -1 : 1), 0,
+                        Math.max(0, ASSAY_MATERIALS.size() - referenceRows()));
+            }
+            return true;
+        }
         int step = dy > 0 ? -1 : 1;
         if (x < gridX()) {
             if (adding) offset = Math.clamp(offset + step * 4, 0, Math.max(0, filtered.size() - catalogCapacity()));

@@ -7,7 +7,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.MenuProvider;
+import br.com.quantumindustries.engineering.EngineeringMenu;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -70,7 +71,7 @@ public class ResearchTableBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        return openResearchMenu(level, pos, player);
+        return openEngineering(state, level, pos, player);
     }
 
     @Nullable
@@ -134,16 +135,13 @@ public class ResearchTableBlock extends BaseEntityBlock {
             }
             return InteractionResult.SUCCESS;
         }
-        return openResearchMenu(level, pos, player);
+        return openEngineering(state, level, pos, player);
     }
 
-    private InteractionResult openResearchMenu(Level level, BlockPos pos, Player player) {
-        BlockEntity entity = level.getBlockEntity(pos);
-        if (!(entity instanceof MenuProvider menuProvider)) {
-            return InteractionResult.PASS;
-        }
-        if (!level.isClientSide()) {
-            player.openMenu(menuProvider, pos);
+    private static InteractionResult openEngineering(BlockState state, Level level, BlockPos pos, Player player) {
+        if (!(level.getBlockEntity(pos) instanceof ResearchTableBlockEntity)) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer server) {
+            EngineeringMenu.open(server, pos, state.is(ModBlocks.RESEARCH_TABLE_TIER_1.get()));
         }
         return InteractionResult.SUCCESS;
     }

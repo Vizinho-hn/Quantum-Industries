@@ -31,6 +31,13 @@ final class ThermalCell {
         absorbed = best.initialHeat();
     }
 
+    String diagnostic() {
+        if (coolant == Coolant.NONE) return "thermal_no_gradient";
+        if (coolant.exhausted(absorbed)) return "thermal_exhausted";
+        if (energy >= ThermoelectricGeneratorBlockEntity.CAPACITY) return "generator_full";
+        return "thermal_ready";
+    }
+
     int tick() {
         if (coolant == Coolant.NONE || coolant.exhausted(absorbed) || energy >= ThermoelectricGeneratorBlockEntity.CAPACITY) return 0;
         int cold = coolant.temperature(absorbed);

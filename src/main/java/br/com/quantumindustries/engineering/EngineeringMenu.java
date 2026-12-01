@@ -1,6 +1,11 @@
 package br.com.quantumindustries.engineering;
 
+import br.com.quantumindustries.assay.AssayCatalog;
+import br.com.quantumindustries.assay.AssayProfile;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.research.GuidebookCatalog;
+import br.com.quantumindustries.menu.QuantumGuidebookMenu;
+import net.minecraft.world.inventory.ContainerData;
 import br.com.quantumindustries.core.ModMenuTypes;
 import java.util.ArrayDeque;
 import java.util.List;
@@ -20,6 +25,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class EngineeringMenu extends AbstractContainerMenu {
     private final Player player;
+    private static final List<AssayCatalog.Material> ASSAY_MATERIALS = List.of(AssayCatalog.Material.values());
+    private final int[] observations = new int[ASSAY_MATERIALS.size()];
     private final BlockPos bench;
     private final net.minecraft.world.level.Level playerLevel;
     private final boolean tierOne;
@@ -43,15 +50,27 @@ public final class EngineeringMenu extends AbstractContainerMenu {
         this.playerLevel = player.level();
         this.tierOne = tierOne;
         access = ContainerLevelAccess.create(player.level(), bench);
+        addDataSlots(new ContainerData() {
+            @Override public int get(int index) {
+                return player instanceof ServerPlayer ? AssayProfile.of(player).mask(ASSAY_MATERIALS.get(index))
+                        : observations[index];
+            }
+            @Override public void set(int index, int value) { observations[index] = value; }
+            @Override public int getCount() { return observations.length; }
+        });
     }
 
     public static void open(ServerPlayer player, BlockPos bench, boolean tierOne) {
-        if (!player.mayInteract(player.level(), bench)) return;
+        if (player.isSpectator() || !player.mayInteract(player.level(), bench)) return;
         player.openMenu(new SimpleMenuProvider((id, inventory, owner) -> new EngineeringMenu(id, inventory, bench, tierOne),
                 Component.translatable("gui.quantumindustries.engineering.title")), buffer -> {
                     buffer.writeBlockPos(bench);
                     buffer.writeBoolean(tierOne);
                 });
+    }
+
+    public boolean hasObservation(AssayCatalog.Material material, AssayCatalog.Method method) {
+        return (observations[material.ordinal()] & (1 << method.ordinal())) != 0;
     }
 
     public boolean tierOne() { return tierOne; }
@@ -77,6 +96,18 @@ public final class EngineeringMenu extends AbstractContainerMenu {
         var actor = user.getUUID();
         String error = "";
         try {
+            if (request.action() == EngineeringProtocol.Action.OPEN_DOCUMENT_ARCHIVE) {
+                if (user.level().getBlockEntity(bench) instanceof br.com.quantumindustries.block.entity.ResearchTableBlockEntity table) {
+                    user.openMenu(table, bench);
+                }
+                return;
+            }
+            if (request.action() == EngineeringProtocol.Action.OPEN_CODEX) {
+                String chapter = request.value();
+                if (GuidebookCatalog.chapters().stream().noneMatch(entry -> entry.id().equals(chapter))) throw bad("unavailable");
+                QuantumGuidebookMenu.open(user, chapter);
+                return;
+            }
             perform(store, actor, request);
             if (request.action().name().startsWith("SIM_") || simulation != null) syncSimulation(user);
         } catch (IllegalArgumentException failure) {

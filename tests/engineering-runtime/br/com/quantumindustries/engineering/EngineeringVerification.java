@@ -271,6 +271,8 @@ public final class EngineeringVerification {
         p = store.place(owner, p.id(), thermal.above(), falling);
         var cooled = new EngineeringSimulation(p, recipe, setup);
         for (int n = 0; n < 40; n++) cooled.tick();
+        check(cooled.snapshot().diagnosticCell() != null && !"unsupported".equals(cooled.snapshot().status()),
+                "thermoelectric-only project reports the generator instead of a sawmill diagnostic");
         check(cooled.snapshot().generatedFe() > 0 && cooled.snapshot().generatedFe() == cooled.snapshot().storedFe(),
                 "placed water and magma generate conserved virtual FE");
         check(EngineeringCatalog.canPlace(Blocks.LAVA.defaultBlockState()), "lava can be placed");

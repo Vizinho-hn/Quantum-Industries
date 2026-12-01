@@ -349,6 +349,24 @@ public final class EngineeringSimulation {
                 diagnosticCell = entry.getKey();
             }
         }
+        if ("unsupported".equals(status)) {
+            for (var circuit : circuits) {
+                var generator = circuit.topology.members().keySet().stream()
+                        .filter(position -> units.get(position).part == EngineeringTopology.Part.DYNAMO).findFirst();
+                if (generator.isEmpty()) continue;
+                diagnosticCell = generator.get();
+                status = circuit.motion.reason() == StopReason.OVERLOADED ? "overload"
+                        : !circuit.motion.powered() || Math.abs(circuit.motion.omega()) <= .001 ? "generator_no_motion"
+                        : routes.getOrDefault(diagnosticCell, List.of()).isEmpty() ? "generator_no_route"
+                        : "generator_connected";
+                break;
+            }
+        }
+        if ("unsupported".equals(status) && !thermal.isEmpty()) {
+            var entry = thermal.entrySet().iterator().next();
+            diagnosticCell = entry.getKey();
+            status = entry.getValue().diagnostic();
+        }
         return new Telemetry(tick, stock, processed, produced, injected, capacity, load, status, Map.copyOf(angles),
                 chests.values().stream().mapToInt(Integer::intValue).sum(), List.copyOf(cargo),
                 net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(recipe.result().getItem()), generatedFe, consumedFe,
