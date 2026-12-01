@@ -1,0 +1,9 @@
+allprojects {
+    afterEvaluate {
+        sourceSets.main.java.srcDir('tests/engineering-runtime')
+        neoForge.runs.server {
+            gameDirectory = file(providers.gradleProperty('engineeringRunDir').get() + '/world')
+            systemProperty 'quantumindustries.verifyEngineering', 'true'
+        }
+    }
+}

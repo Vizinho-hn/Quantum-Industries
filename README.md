@@ -26,6 +26,8 @@ Veja [operação de máquinas, orçamento de cabos e análise instrumental Tier 
 
 ## Visão do projeto
 
+Os dois Analisadores Científicos acessam a base compartilhada de projetos pela [interface inicial de comandos](docs/ENGINEERING_B1.md).
+
 O códice, o caderno de pesquisas, os nomes e descrições dos itens e os relatórios acompanham o idioma do Minecraft: português em `pt_br` e inglês em `en_us`. As traduções ficam em `assets/quantumindustries/lang/`. A troca de idioma é verificada com `bash tools/verify-localization.sh`, em servidor isolado.
 
 As cinco eras seguem a progressão: **Engenharia Mecânica e Ciência Empírica**,

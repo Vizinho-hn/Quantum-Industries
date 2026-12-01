@@ -125,6 +125,11 @@ Consulte a [arquitetura dos sistemas físicos](docs/PHYSICS_SYSTEMS_ARCHITECTURE
 - [ ] Investigar fenômenos do Nether, End e futuras dimensões.
 - [ ] Tecnologias de alto nível e riscos dimensionais.
 
+## Bancada de Engenharia — Fase B1
+
+- [x] Formato versionado, catálogo de registros e projetos persistentes compartilhados entre os dois tiers.
+- [ ] Editores visuais, simulação industrial e plantas físicas. Veja a [arquitetura e o plano por etapas](docs/ENGINEERING_B1.md).
+
 ## Critérios para avançar de fase
 
 Uma fase não deve avançar apenas porque os blocos existem. Os sistemas centrais precisam:

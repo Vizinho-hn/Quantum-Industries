@@ -39,6 +39,7 @@ public class QuantumIndustries {
         modEventBus.addListener(br.com.quantumindustries.fluid.ModFluidCapabilities::register);
         modEventBus.addListener(br.com.quantumindustries.inspection.InspectionNetworking::register);
         NeoForge.EVENT_BUS.addListener(ResearchCommands::register);
+        NeoForge.EVENT_BUS.addListener(br.com.quantumindustries.engineering.EngineeringCommands::register);
         NeoForge.EVENT_BUS.register(this);
         NeoForge.EVENT_BUS.register(br.com.quantumindustries.mechanical.KineticNetworkManager.class);
         modEventBus.addListener(br.com.quantumindustries.mechanical.KineticNetworking::register);
