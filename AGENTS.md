@@ -25,6 +25,7 @@ Instruções para agentes de programação (incluindo Codex). Este arquivo compl
 5. Para trabalho compartilhado, confirme a tarefa com a equipe e use uma branch `feat/*`, `fix/*` ou `docs/*`. Abra PR; não faça push direto na `main` sem autorização explícita.
 
 ## Regras de implementação
+- Em telas de contêiner com campos de texto, respeite o foco antes de tratar o atalho configurável de inventário. Valide que a tecla digita no campo e continua fechando a tela fora dele.
 
 - Projetos de engenharia usam coordenadas locais, IDs de registro e propriedades serializadas. Preserve os limites e a autorização de leitura e escrita do servidor. Veja [Fase B1](docs/ENGINEERING_B1.md).
 - Simulação da bancada: use o solver QKS, receitas e limites reais com células e estoques virtuais. Os renderizadores devem receber snapshots sem Block Entities do mundo. Mantenha tokens de plantas fora das respostas de edição.
