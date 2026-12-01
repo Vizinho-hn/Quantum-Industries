@@ -49,7 +49,7 @@ public final class MachineProcessingMenu extends AbstractContainerMenu {
         };
         for (int index = 0; index < inputCount(); index++) {
             final int inputSlot = index;
-            addSlot(new Slot(items, index, crusher ? 139 : 112 + index * 54, 48) {
+            addSlot(new Slot(items, index, crusher ? 64 : 47 + index * 28, 73) {
                 @Override public int getMaxStackSize() { return crusher ? 64 : 16; }
                 @Override public boolean mayPlace(ItemStack stack) {
                     if (!crusher) {
@@ -60,11 +60,11 @@ public final class MachineProcessingMenu extends AbstractContainerMenu {
                 }
             });
         }
-        addSlot(new Slot(items, inputCount(), 263, 92) { @Override public boolean mayPlace(ItemStack stack) { return false; } });
+        addSlot(new Slot(items, inputCount(), 322, 73) { @Override public boolean mayPlace(ItemStack stack) { return false; } });
         for (int row = 0; row < 3; row++) for (int column = 0; column < 9; column++) {
-            addSlot(new Slot(inventory, 9 + row * 9 + column, 83 + column * 18, 156 + row * 18));
+            addSlot(new Slot(inventory, 9 + row * 9 + column, 128 + column * 18, 200 + row * 18));
         }
-        for (int column = 0; column < 9; column++) addSlot(new Slot(inventory, column, 83 + column * 18, 214));
+        for (int column = 0; column < 9; column++) addSlot(new Slot(inventory, column, 128 + column * 18, 258));
         addDataSlots(data);
     }
 

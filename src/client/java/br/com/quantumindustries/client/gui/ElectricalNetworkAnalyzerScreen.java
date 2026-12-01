@@ -8,8 +8,8 @@ import net.minecraft.world.entity.player.Inventory;
 import java.util.Locale;
 
 public final class ElectricalNetworkAnalyzerScreen extends AbstractContainerScreen<ElectricalNetworkAnalyzerMenu>{
-    private static final int FG=0xFFE0D5C8, MUTED=0xFFA7ADB5, COPPER=0xFFD4673B, GREEN=0xFF9BCB9A,
-            GOLD=0xFFE0BA67, RED=0xFFE16B52, BLUE=0xFF7BBED8, DARK=0xFF10151C;
+    private static final int FG=QuiTheme.TEXT, MUTED=QuiTheme.MUTED, COPPER=0xFFD4673B, GREEN=QuiTheme.GOOD,
+            GOLD=0xFFE0BA67, RED=0xFFE16B52, BLUE=0xFF7BBED8, DARK=0xff071822;
     public ElectricalNetworkAnalyzerScreen(ElectricalNetworkAnalyzerMenu menu,Inventory inv,Component title){
         super(menu,inv,title,328,238);titleLabelY=inventoryLabelY=-10000;
     }
@@ -52,8 +52,12 @@ public final class ElectricalNetworkAnalyzerScreen extends AbstractContainerScre
         box(g,207+16*3,78+16*3,3,3,0xFFF5F0E6);
     }
     @Override public void extractContents(GuiGraphicsExtractor g,int mx,int my,float pt){
-        box(g,0,0,328,238,0xFF14161A);box(g,1,1,326,236,0xFF9D6945);box(g,3,3,322,232,0xFF292E37);
-        box(g,8,8,312,17,0xFF15191F);text(g,title,14,12,0xFFF4DCB9);
+        QuiTheme.panel(g,leftPos,topPos,328,238);
+        QuiTheme.panel(g,leftPos+7,topPos+4,314,22);
+        g.item(br.com.quantumindustries.core.ModBlocks.ELECTRICAL_NETWORK_ANALYZER.get().asItem().getDefaultInstance(),leftPos+12,topPos+7);
+        text(g,title,34,12,QuiTheme.TEXT);
+        QuiTheme.panel(g,leftPos+7,topPos+73,188,151);
+        QuiTheme.panel(g,leftPos+200,topPos+63,118,166);
         text(g,tr("injected",rate(menu.value(6))),14,29,GREEN);
         text(g,tr("delivered",rate(menu.value(7))),171,29,BLUE);
         text(g,tr("loss",rate(menu.value(8))),14,41,RED);
@@ -68,7 +72,7 @@ public final class ElectricalNetworkAnalyzerScreen extends AbstractContainerScre
         for(int j=1;j<4;j++)box(g,14,84+58*j/4,150,1,0xFF353B47);
         plot(g,0,max,GREEN);plot(g,1,max,BLUE);plot(g,2,max,RED);
         text(g,Component.literal("0 - "+rate(max)+" FE/t"),14,144,MUTED);
-        text(g,tr("map"),207,65,FG);map(g);
+        text(g,tr("map"),207,68,QuiTheme.CYAN);map(g);
         text(g,tr("map_legend"),207,180,MUTED);
         text(g,tr("map_cable"),207,192,COPPER);
         text(g,tr("map_endpoint"),207,204,BLUE);

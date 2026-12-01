@@ -2189,5 +2189,11 @@
   "gui.quantumindustries.qui.right": "Right",
   "gui.quantumindustries.qui.top": "Top",
   "gui.quantumindustries.qui.bottom": "Bottom",
-  "gui.quantumindustries.qui.fixed": "No port"
+  "gui.quantumindustries.qui.fixed": "No port",
+  "gui.quantumindustries.qui.crank": "Turn crank",
+  "gui.quantumindustries.qui.work": "Work per cycle: %s",
+  "gui.quantumindustries.qui.strokes": "Strokes left: %s",
+  "gui.quantumindustries.qui.work_label": "Mechanical work",
+  "gui.quantumindustries.qui.temperature": "Temperature",
+  "gui.quantumindustries.qui.thermal_flow": "Heat flow"
 }

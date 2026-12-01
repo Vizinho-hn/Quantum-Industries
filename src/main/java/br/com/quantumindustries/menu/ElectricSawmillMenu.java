@@ -46,7 +46,7 @@ public final class ElectricSawmillMenu extends AbstractContainerMenu {
     for (int i = 0; i < 8; i++) {
       final int slot = i;
       addSlot(
-          new Slot(items, i, (i < 4 ? 54 : 226) + (i % 2) * 20, 48 + (i % 4 / 2) * 20) {
+          new Slot(items, i, (i < 4 ? 48 : 301) + (i % 2) * 20, 59 + (i % 4 / 2) * 20) {
             public boolean mayPlace(ItemStack stack) {
               if (slot >= 4) return false;
               if (!(inv.player.level() instanceof ServerLevel l)) return true;
@@ -59,8 +59,8 @@ public final class ElectricSawmillMenu extends AbstractContainerMenu {
           });
     }
     for (int r = 0; r < 3; r++)
-      for (int c = 0; c < 9; c++) addSlot(new Slot(inv, 9 + r * 9 + c, 83 + c * 18, 156 + r * 18));
-    for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c, 83 + c * 18, 214));
+      for (int c = 0; c < 9; c++) addSlot(new Slot(inv, 9 + r * 9 + c, 128 + c * 18, 200 + r * 18));
+    for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c, 128 + c * 18, 258));
     addDataSlots(data);
   }
 

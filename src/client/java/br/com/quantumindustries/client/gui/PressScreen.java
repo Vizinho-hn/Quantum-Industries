@@ -8,10 +8,10 @@ import net.minecraft.world.entity.player.Inventory;
 import static br.com.quantumindustries.block.entity.ElectromechanicalPressBlockEntity.*;
 import static br.com.quantumindustries.client.gui.QuiTheme.*;
 
-public final class PressScreen extends QuiMachineScreen<PressMenu> {
+public final class PressScreen extends QuiProcessScreen<PressMenu> {
     private boolean details;
     public PressScreen(PressMenu menu,Inventory inv,Component title){
-        super(menu,inv,title,ModBlocks.ELECTROMECHANICAL_PRESS.get().asItem().getDefaultInstance());
+        super(menu,inv,title,ModBlocks.ELECTROMECHANICAL_PRESS.get());
     }
     @Override protected void init() {
         super.init();
@@ -27,17 +27,9 @@ public final class PressScreen extends QuiMachineScreen<PressMenu> {
         int statusColor=running?GOOD:result.isEmpty()?IDLE:POWER;
         frame(g,tr(state),statusColor);
         if(connections){drawConnections(g);finish(g,mx,my,pt);return;}
-        panelAt(g,7,47,124,65);panelAt(g,267,47,117,65);
-        text(g,tr("input"),16,55,MUTED);text(g,tr("output"),277,55,MUTED);
-        modelAt(g,150,47,98,65);
-        value(g,"»",136,78,CYAN);value(g,"»",253,78,CYAN);
-        int percent=Math.clamp(100*menu.progress()/menu.duration(),0,100);
-        panelAt(g,7,115,377,34);
-        text(g,tr("progress"),15,121,TEXT);
-        bar(g,15,135,170,9,menu.progress(),menu.duration(),CYAN);
-        value(g,percent+"%",189,135,TEXT);
-        text(g,tr("cycle",result.isEmpty()?"—":decimal(menu.duration()/20.0)+" s"),236,121,MUTED);
-        text(g,tr("remaining",running?decimal((menu.duration()-menu.progress())/20.0)+" s":"—"),236,134,MUTED);
+        processLane(g);
+        timeline(g,menu.progress(),menu.duration(),tr("cycle",result.isEmpty()?"—":decimal(menu.duration()/20.0)+" s"),
+                tr("remaining",running?decimal((menu.duration()-menu.progress())/20.0)+" s":"—"));
         panelAt(g,7,151,138,36); panelAt(g,148,151,110,36);panelAt(g,261,151,123,36);
         text(g,tr("energy"),14,157,POWER);
         value(g,menu.energy()+" / "+CAPACITY+" FE",14,169,TEXT);

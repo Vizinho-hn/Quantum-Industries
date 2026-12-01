@@ -2189,5 +2189,11 @@
   "gui.quantumindustries.qui.right": "Direita",
   "gui.quantumindustries.qui.top": "Superior",
   "gui.quantumindustries.qui.bottom": "Inferior",
-  "gui.quantumindustries.qui.fixed": "Sem porta"
+  "gui.quantumindustries.qui.fixed": "Sem porta",
+  "gui.quantumindustries.qui.crank": "Acionar manivela",
+  "gui.quantumindustries.qui.work": "Trabalho por ciclo: %s",
+  "gui.quantumindustries.qui.strokes": "Golpes restantes: %s",
+  "gui.quantumindustries.qui.work_label": "Trabalho mecânico",
+  "gui.quantumindustries.qui.temperature": "Temperatura",
+  "gui.quantumindustries.qui.thermal_flow": "Fluxo térmico"
 }
