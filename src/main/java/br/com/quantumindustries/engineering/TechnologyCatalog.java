@@ -1,0 +1,165 @@
+package br.com.quantumindustries.engineering;
+
+import br.com.quantumindustries.research.GuidebookCatalog;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+
+public final class TechnologyCatalog {
+    public enum Family { MECHANICS, STORAGE, ELECTRICITY, HEAT, METALLURGY, MINERALS, LOGISTICS, HYDRAULICS, SCIENCE, PERSONAL, PRODUCTS }
+    public enum Relation {
+        MOTION(0xFFD78A4D), POWER(0xFFEBCD59), ITEM(0xFF56B987), FLUID(0xFF5CA9EA),
+        GAS(0xFFA380D3), HEAT(0xFFE57769), CONVERSION(0xFF62C7C8), CRAFT(0xFFACB5BC),
+        PROCESS(0xFF73C9A3), ALTERNATIVE(0xFFB0A2D1);
+        private final int color;
+        Relation(int color) { this.color = color; }
+        public int color() { return color; }
+    }
+
+    public record Node(Identifier item, Family family, int era, String chapter, boolean chamberSupported) {
+        public ItemStack stack() {
+            return BuiltInRegistries.ITEM.getOptional(item).orElseThrow(() -> new IllegalArgumentException("Unknown technology item " + item)).getDefaultInstance();
+        }
+
+        public Identifier placeableBlock() {
+            if (!(stack().getItem() instanceof BlockItem blockItem)
+                    || !EngineeringCatalog.canPlace(blockItem.getBlock().defaultBlockState())) return null;
+            return BuiltInRegistries.BLOCK.getKey(blockItem.getBlock());
+        }
+    }
+
+    public record Edge(Identifier from, Identifier to, Relation relation) {}
+    public record Chain(String id, List<Identifier> steps) {}
+
+    public static final Map<Identifier, Node> NODES;
+    public static final List<Edge> EDGES;
+    public static final List<Chain> CHAINS;
+
+    static {
+        var nodes = new LinkedHashMap<Identifier, Node>();
+        group(nodes, Family.MECHANICS, 1, "primitive_water_wheel:hydraulic_power:*", "medium_water_wheel:*", "large_water_wheel:*",
+                "mechanical_shaft_block:mechanical_transmission:*", "compact_gearbox", "small_cogwheel", "large_cogwheel",
+                "mechanical_pulley", "drive_belt", "mechanical_sawmill:rotational_science:*", "manual_grain_mill");
+        group(nodes, Family.STORAGE, 1, "gravity_winch", "mainspring_drum", "iron_flywheel");
+        group(nodes, Family.STORAGE, 2, "lead_acid_accumulator:electrical_power:*");
+        group(nodes, Family.ELECTRICITY, 1, "manual_dynamo:manual_dynamo_design:*");
+        group(nodes, Family.ELECTRICITY, 2, "copper_busbar:energy_transport:*", "insulated_conduit:energy_transport:*",
+                "electromagnetic_generator", "electric_motor", "electric_sawmill:*", "industrial_circuit_switch",
+                "voltaic_pile", "piezo_switch");
+        group(nodes, Family.HEAT, 2, "thermoelectric_generator:*", "steam_boiler", "steam_engine", "electric_furnace");
+        group(nodes, Family.METALLURGY, 1, "forming_bench:manual_forming", "bellows_alloy_kiln:alloy_metallurgy");
+        group(nodes, Family.METALLURGY, 2, "electromechanical_press:electromechanical_forming",
+                "electric_alloy_smelter:electric_alloy_smelting", "wire_drawing_bench:wire_drawing");
+        group(nodes, Family.MINERALS, 1, "jaw_crusher:mineral_beneficiation", "prospecting_compass");
+        group(nodes, Family.LOGISTICS, 1, "mechanical_conveyor:*");
+        group(nodes, Family.LOGISTICS, 2, "pneumatic_tube:pneumatic_transport", "bellows_ejector", "gravitational_sorter", "gas_pipe:gas_transport");
+        group(nodes, Family.HYDRAULICS, 2, "peristaltic_pump", "fluid_pipe", "glass_pipe");
+        group(nodes, Family.SCIENCE, 1, "empirical_assay_bench:material_observation", "energy_inspection_goggles", "scientific_analyzer_tier_1:engineering_bench");
+        group(nodes, Family.SCIENCE, 2, "scientific_analyzer:scientific_analyzer_tier_2", "electrical_network_analyzer");
+        group(nodes, Family.PERSONAL, 1, "mining_hammer", "portable_saw", "mining_helmet", "modular_backpack", "portable_workbench");
+        group(nodes, Family.PRODUCTS, 1, "copper_wire:copper_wire", "copper_coil:-", "bronze_ingot:-", "tin_ingot:-", "flour:-",
+                "minecraft/oak_log:-", "minecraft/oak_planks:-", "minecraft/wheat:-", "minecraft/copper_ingot:-",
+                "minecraft/ice:-", "minecraft/magma_block:-");
+        NODES = java.util.Collections.unmodifiableMap(nodes);
+
+        var edges = new ArrayList<Edge>();
+        link(edges, Relation.MOTION, "primitive_water_wheel>mechanical_shaft_block", "medium_water_wheel>mechanical_shaft_block",
+                "large_water_wheel>mechanical_shaft_block", "steam_engine>mechanical_shaft_block",
+                "electric_motor>mechanical_shaft_block", "mechanical_shaft_block>small_cogwheel",
+                "small_cogwheel>large_cogwheel",
+                "mechanical_shaft_block>mechanical_sawmill", "mechanical_shaft_block>mechanical_conveyor",
+                "mechanical_shaft_block>iron_flywheel", "mechanical_shaft_block>gravity_winch",
+                "mechanical_shaft_block>mainspring_drum", "mechanical_shaft_block>peristaltic_pump",
+                "mechanical_shaft_block>compact_gearbox", "mechanical_shaft_block>mechanical_pulley");
+        link(edges, Relation.CONVERSION, "mechanical_shaft_block>manual_dynamo", "mechanical_shaft_block>electromagnetic_generator");
+        link(edges, Relation.POWER, "manual_dynamo>copper_busbar", "electromagnetic_generator>copper_busbar",
+                "thermoelectric_generator>copper_busbar", "voltaic_pile>copper_busbar", "piezo_switch>copper_busbar",
+                "copper_busbar>lead_acid_accumulator", "lead_acid_accumulator>insulated_conduit",
+                "copper_busbar>electric_sawmill", "copper_busbar>electric_motor", "copper_busbar>electric_furnace",
+                "copper_busbar>electromechanical_press", "copper_busbar>electric_alloy_smelter",
+                "copper_busbar>industrial_circuit_switch", "insulated_conduit>electric_sawmill");
+        link(edges, Relation.FLUID, "peristaltic_pump>fluid_pipe", "peristaltic_pump>glass_pipe", "fluid_pipe>steam_boiler");
+        link(edges, Relation.GAS, "steam_boiler>gas_pipe", "gas_pipe>steam_engine");
+        link(edges, Relation.HEAT, "minecraft/magma_block>thermoelectric_generator", "minecraft/ice>thermoelectric_generator");
+        link(edges, Relation.ITEM, "bellows_ejector>pneumatic_tube", "pneumatic_tube>electric_alloy_smelter",
+                "pneumatic_tube>electric_sawmill", "pneumatic_tube>gravitational_sorter");
+        link(edges, Relation.PROCESS, "minecraft/oak_log>mechanical_sawmill", "mechanical_sawmill>minecraft/oak_planks",
+                "minecraft/oak_log>electric_sawmill", "electric_sawmill>minecraft/oak_planks",
+                "minecraft/wheat>manual_grain_mill", "manual_grain_mill>flour",
+                "minecraft/copper_ingot>bellows_alloy_kiln", "tin_ingot>bellows_alloy_kiln",
+                "minecraft/copper_ingot>electric_alloy_smelter", "tin_ingot>electric_alloy_smelter",
+                "bellows_alloy_kiln>bronze_ingot", "electric_alloy_smelter>bronze_ingot");
+        link(edges, Relation.CRAFT, "minecraft/copper_ingot>copper_wire", "copper_wire>copper_coil");
+        link(edges, Relation.ALTERNATIVE, "mechanical_sawmill>electric_sawmill", "bellows_alloy_kiln>electric_alloy_smelter",
+                "copper_busbar>insulated_conduit", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
+        EDGES = List.copyOf(edges);
+        CHAINS = List.of(
+                chain("generation", "primitive_water_wheel", "mechanical_shaft_block", "manual_dynamo", "copper_busbar",
+                        "lead_acid_accumulator", "insulated_conduit", "electric_sawmill"),
+                chain("steam", "peristaltic_pump", "fluid_pipe", "steam_boiler", "gas_pipe", "steam_engine", "mechanical_shaft_block"),
+                chain("reduction", "primitive_water_wheel", "mechanical_shaft_block", "small_cogwheel", "large_cogwheel"),
+                chain("planks", "minecraft/oak_log", "mechanical_sawmill", "electric_sawmill", "minecraft/oak_planks"),
+                chain("flour", "minecraft/wheat", "manual_grain_mill", "flour"),
+                chain("bronze", "minecraft/copper_ingot", "tin_ingot", "bellows_alloy_kiln", "electric_alloy_smelter", "bronze_ingot"),
+                chain("coil", "minecraft/copper_ingot", "copper_wire", "copper_coil"));
+    }
+
+    private static void group(Map<Identifier, Node> nodes, Family family, int era, String... entries) {
+        for (String entry : entries) {
+            String[] fields = entry.split(":");
+            var item = id(fields[0]);
+            String chapter = fields.length == 1 || "*".equals(fields[1]) ? fields[0] : fields[1];
+            if (nodes.putIfAbsent(item, new Node(item, family, era, "-".equals(chapter) ? "" : chapter,
+                    entry.endsWith(":*"))) != null) throw new IllegalArgumentException("Duplicate technology " + item);
+        }
+    }
+
+    private static void link(List<Edge> edges, Relation relation, String... links) {
+        for (String link : links) {
+            String[] endpoints = link.split(">");
+            edges.add(new Edge(id(endpoints[0]), id(endpoints[1]), relation));
+        }
+    }
+
+    private static Chain chain(String name, String... items) {
+        return new Chain(name, java.util.Arrays.stream(items).map(TechnologyCatalog::id).toList());
+    }
+
+    private static Identifier id(String value) {
+        return value.contains("/") ? Identifier.parse(value.replace('/', ':')) : Identifier.fromNamespaceAndPath("quantumindustries", value);
+    }
+
+    public static void validate() {
+        var chapters = GuidebookCatalog.chapters().stream().map(GuidebookCatalog.Chapter::id)
+                .collect(java.util.stream.Collectors.toSet());
+        for (var node : NODES.values()) {
+            node.stack();
+            if (!node.chapter().isEmpty() && !chapters.contains(node.chapter())) {
+                throw new IllegalArgumentException("Unknown chapter " + node.chapter() + " for " + node.item());
+            }
+            if (node.chamberSupported() && node.placeableBlock() == null)
+                throw new IllegalArgumentException("Simulated equipment cannot be placed " + node.item());
+        }
+        var seen = new java.util.HashSet<Edge>();
+        for (var edge : EDGES) {
+            if (!seen.add(edge) || edge.from().equals(edge.to())
+                    || !NODES.containsKey(edge.from()) || !NODES.containsKey(edge.to())) {
+                throw new IllegalArgumentException("Invalid technology relation " + edge);
+            }
+        }
+        var chainIds = new java.util.HashSet<String>();
+        for (var chain : CHAINS) {
+            if (!chainIds.add(chain.id()) || chain.steps().size() < 2 || !NODES.keySet().containsAll(chain.steps())
+                    || new java.util.HashSet<>(chain.steps()).size() != chain.steps().size()) {
+                throw new IllegalArgumentException("Invalid technology chain " + chain.id());
+            }
+        }
+    }
+
+    private TechnologyCatalog() {}
+}

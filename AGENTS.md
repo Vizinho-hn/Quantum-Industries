@@ -27,8 +27,10 @@ Instruções para agentes de programação (incluindo Codex). Este arquivo compl
 ## Regras de implementação
 - Em telas de contêiner com campos de texto, respeite o foco antes de tratar o atalho configurável de inventário. Valide que a tecla digita no campo e continua fechando a tela fora dele.
 
+- Para interfaces artesanais inspiradas no caderno de pesquisas do Tier 1, reutilize a paleta, a moldura e a encadernação de `ResearchTheme`.
 - Para as telas com identidade do tablet do Códice, reutilize as texturas e os controles de `CodexTheme`.
 - Na Estação de Engenharia, diferencie a área de desenho na tela das dimensões persistentes do projeto. Teste o arraste no fundo visível fora da grade projetada e o redimensionamento com blocos na borda.
+- Cadastre nós e relações industriais em `TechnologyCatalog` e valide os IDs e capítulos no teste dedicado de engenharia. A visualização não deve deduzir compatibilidade física por nomes.
 - As estações de engenharia abrem em Projetos. Preserve o arquivo científico em Documentos, os IDs dos dois blocos e o caráter consultivo do mapa tecnológico. Use relações físicas, não pré-requisitos de pesquisa, ao adicionar tecnologias.
 - Projetos de engenharia usam coordenadas locais, IDs de registro e propriedades serializadas. Preserve os limites e a autorização de leitura e escrita do servidor. Veja [Fase B1](docs/ENGINEERING_B1.md).
 - Simulação da bancada: use o solver QKS, receitas e limites reais com células e estoques virtuais. Os renderizadores devem receber snapshots sem Block Entities do mundo. Mantenha tokens de plantas fora das respostas de edição.

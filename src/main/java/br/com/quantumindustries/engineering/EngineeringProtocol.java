@@ -139,7 +139,7 @@ public final class EngineeringProtocol {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("3").playToServer(Request.TYPE, Request.CODEC, (request, context) -> {
+        event.registrar("4").playToServer(Request.TYPE, Request.CODEC, (request, context) -> {
             if (context.player() instanceof ServerPlayer player && player.containerMenu instanceof EngineeringMenu menu
                     && menu.containerId == request.menu()) menu.accept(player, request);
         }).playToClient(Reply.TYPE, Reply.CODEC, (reply, context) -> {

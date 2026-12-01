@@ -130,12 +130,14 @@ Consulte a [arquitetura dos sistemas físicos](docs/PHYSICS_SYSTEMS_ARCHITECTURE
 
 - [x] Projetos como tela inicial dos dois tiers. Mapa consultivo da cadeia hidráulica/elétrica, observações empíricas e documentos do inventário.
 - [x] Diagnósticos de geração no simulador para projetos sem serraria.
-- [ ] Expandir o mapa para outras famílias e aprofundar o painel de inspeção, as condições ambientais e os adaptadores de logística.
+- [x] Grafo navegável com relações tipadas, filtros e cadeias de geração, vapor, redução e produção.
+- [ ] Completar o catálogo e ampliar a descoberta de receitas de datapacks, a inspeção por equipamento, as condições ambientais e os adaptadores de logística.
 
 ## Bancada de Engenharia — Fase B1
 
 - [x] Formato versionado, catálogo de registros e projetos persistentes compartilhados entre os dois tiers.
 - [x] Editor por camadas, viewport 3D, planta física e primeiros circuitos mecânicos, elétricos e de transporte.
+- [x] Tema de caderno artesanal na Bancada de Engenharia Mecânica.
 - [x] Tema visual do tablet do Códice na Estação de Engenharia Industrial.
 - [x] Redimensionamento da área horizontal de projetos, pan pelo fundo da tela e projeção visível com a planta correspondente na mão.
 - [x] Água e lava posicionáveis, acionamento hidráulico por células de água e contato termoelétrico virtual.

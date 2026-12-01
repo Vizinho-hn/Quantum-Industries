@@ -1,12 +1,18 @@
 # Bancada de Engenharia — Fase B1
 
+## Mapa Tecnológico interativo — Fase B2
+
+As conexões de geração elétrica, vapor e redução são exemplos de instalações. O grafo diferencia movimento, eletricidade, itens, líquidos, gases, calor, conversão, fabricação, processamento e alternativas. As eras organizam a navegação. As relações não são requisitos de pesquisa.
+
+As cadeias de produção incluídas são tábuas de carvalho, farinha, bronze e bobina de cobre. O exemplo da serraria mecânica usa a receita ativa no servidor para carvalho. A fundição usa o catálogo metalúrgico e a serraria elétrica usa os limites da máquina. O mapa não enumera automaticamente todas as receitas de datapacks. Use o JEI para ver as opções disponíveis. Os nós informam quais máquinas têm adaptador virtual no simulador atual.
+
 ## Integração da Fase B
 
 A integração parte da Fase A da [Issue #72](https://github.com/Vizinho-hn/Quantum-Industries/issues/72) e do editor validado no PR #85. A [Issue #25](https://github.com/Vizinho-hn/Quantum-Industries/issues/25) orienta a evolução dos instrumentos. Os registros empíricos continuam sendo observações opcionais, e a caracterização material avançada fica para o planejamento entre as Eras III e IV.
 
 A abertura direta reutiliza o editor e as Block Entities existentes. O servidor valida o acesso à estação e sincroniza as observações empíricas apenas com o próprio jogador. As relações do mapa descrevem conexões de uma instalação de exemplo. O manual continua no Códice e os relatórios existentes continuam no arquivo científico.
 
-A instalação virtual atual cobre rodas-d’água, eixos, serraria mecânica, esteiras e estoques compatíveis, dínamo, gerador termoelétrico, barramento e conduíte elétrico, acumuladores e serraria elétrica. O catálogo permite planejar com outros blocos. A simulação de redes QTS de líquidos, gases e tubos pneumáticos, o mapa das demais tecnologias, a inspeção detalhada por equipamento e os testes de desempenho e multiplayer com dois clientes ainda estão pendentes.
+A instalação virtual atual cobre rodas-d’água, eixos, serraria mecânica, esteiras e estoques compatíveis, dínamo, gerador termoelétrico, barramento e conduíte elétrico, acumuladores e serraria elétrica. O catálogo permite planejar com outros blocos. A simulação de redes QTS de líquidos, gases e tubos pneumáticos, a catalogação dos equipamentos restantes, a inspeção detalhada por equipamento e os testes de desempenho e multiplayer com dois clientes ainda estão pendentes.
 
 ## Etapa 1 — Projetos compartilhados
 
@@ -30,12 +36,13 @@ Os comandos continuam disponíveis para administrar e compartilhar projetos. Os 
 
 ## Editores e planta física
 
+- A Bancada de Engenharia Mecânica usa a moldura de madeira, o pergaminho e a encadernação do caderno de pesquisas.
 - A Estação de Engenharia Industrial usa os painéis chanfrados, a paleta escura e os destaques ciano do tablet do Códice.
 - Interaja com a Bancada de Engenharia Mecânica ou com a Estação de Engenharia Industrial. A aba **Projetos** abre primeiro. Use **Novo** ou selecione um projeto existente. Use **+ Adicionar** para pesquisar itens posicionáveis pelo nome localizado ou pelo ID. Clique na grade para colocar o bloco virtual.
 - Use as vistas superior, frontal e lateral e ajuste a camada com **−** e **+**. Use a roda para zoom e arraste com o botão central para deslocar a planta. Clicar com o botão direito cancela a ferramenta atual.
 - A barra inferior traz remoção, giro, movimento, duplicação e histórico de até 32 operações na sessão. Limpar e excluir pedem um segundo clique. No 3D, clique na face superior para empilhar ou use **+** no seletor de camadas. Arraste o fundo fora da grade com o botão esquerdo para mover a câmera. O botão central gira a visão 3D. Use **Grade −** e **Grade +** para mudar a área horizontal do projeto em quatro blocos por eixo. O servidor recusa reduções que deixariam peças fora da planta. A lista de materiais compara estoque e quantidades necessárias. Clique em um item para abrir a receita no JEI quando disponível.
 - No Tier 2, a vista **3D** usa os modelos reais e mantém o mesmo documento. Arraste com o botão central para orbitar, segure Shift para deslocar e use a roda para zoom. A seleção usa um raio por célula. Para colocar um bloco, clique em uma face ou na camada selecionada.
-- **Mapa Tecnológico** liga roda, eixo, dínamo, barramento, acumulador e serraria elétrica como uma instalação de exemplo. Abra o capítulo no Códice ou prepare a colocação do bloco no projeto ativo. **Materiais** mostra apenas observações que o jogador registrou em ensaios. **Documentos** mostra plantas, fichas e relatórios do inventário.
+- **Mapa Tecnológico** apresenta um grafo pesquisável com 64 nós e 61 relações tipadas. Arraste o fundo, use a roda do mouse para aproximar e passe o cursor sobre as linhas para ler o tipo de relação. Alterne entre visão tecnológica, fluxo e produção. Use os filtros de família, era e suporte à simulação. O painel de inspeção abre o Códice, consulta a receita no JEI e prepara a colocação do bloco no projeto. **Materiais** mostra apenas observações que o jogador registrou em ensaios. **Documentos** mostra plantas, fichas e relatórios do inventário.
 - **Planta** exporta um item usando 1 papel no inventário em survival. Dê a planta a outro jogador e use-a em um Analisador para importar uma cópia privada. O item referencia o projeto original no mesmo mundo. Excluir o original invalida as plantas que ainda não foram importadas.
 
 ## Simulação inicial do Tier 2
