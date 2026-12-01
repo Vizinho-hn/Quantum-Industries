@@ -17,7 +17,7 @@ public final class EngineeringProtocol {
     private static final int MAX_DOCUMENT_BYTES = 512 * 1024;
     private EngineeringProtocol() {}
 
-    public enum Action { LIST, OPEN, NEW, RENAME, COPY, DELETE, PLACE, REMOVE, ROTATE, MOVE, DUPLICATE, UNDO, REDO, CLEAR, SIM_CONFIG, SIM_TOGGLE, SIM_STEP, SIM_RESET, SIM_FLOW, SIM_END, EXPORT, PORT, SWITCH, RESIZE, OPEN_DOCUMENT_ARCHIVE, OPEN_CODEX }
+    public enum Action { LIST, OPEN, NEW, RENAME, COPY, DELETE, PLACE, REMOVE, ROTATE, MOVE, DUPLICATE, UNDO, REDO, CLEAR, SIM_CONFIG, SIM_TOGGLE, SIM_STEP, SIM_RESET, SIM_FLOW, SIM_END, EXPORT, PORT, SWITCH, RESIZE, OPEN_DOCUMENT_ARCHIVE, OPEN_CODEX, QUERY_RECIPES }
 
     public record Request(int menu, Action action, UUID project, long revision, BlockPos source, BlockPos destination,
             String value) implements CustomPacketPayload {
@@ -98,6 +98,28 @@ public final class EngineeringProtocol {
         @Override public Type<Simulation> type() { return TYPE; }
     }
 
+    public record RecipePreview(int menu, Identifier product,
+            java.util.List<net.minecraft.world.item.crafting.display.RecipeDisplay> displays) implements CustomPacketPayload {
+        public static final int MAX_DISPLAYS = 12;
+        static final Type<RecipePreview> TYPE = new Type<>(Identifier.fromNamespaceAndPath("quantumindustries", "engineering_recipes"));
+        private static final StreamCodec<RegistryFriendlyByteBuf, RecipePreview> CODEC = StreamCodec.of((buffer, response) -> {
+            buffer.writeVarInt(response.menu());
+            buffer.writeIdentifier(response.product());
+            buffer.writeVarInt(response.displays().size());
+            for (var display : response.displays()) net.minecraft.world.item.crafting.display.RecipeDisplay.STREAM_CODEC.encode(buffer, display);
+        }, buffer -> {
+            int menu = buffer.readVarInt();
+            var product = buffer.readIdentifier();
+            int count = buffer.readVarInt();
+            if (count < 0 || count > MAX_DISPLAYS) throw new IllegalArgumentException("Invalid recipe count");
+            var displays = new java.util.ArrayList<net.minecraft.world.item.crafting.display.RecipeDisplay>(count);
+            for (int i = 0; i < count; i++) displays.add(net.minecraft.world.item.crafting.display.RecipeDisplay.STREAM_CODEC.decode(buffer));
+            return new RecipePreview(menu, product, java.util.List.copyOf(displays));
+        });
+
+        @Override public Type<RecipePreview> type() { return TYPE; }
+    }
+
     public record Summary(UUID id, String name, boolean editable) {}
 
     private static void write(RegistryFriendlyByteBuf buffer, Reply response) {
@@ -139,7 +161,7 @@ public final class EngineeringProtocol {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("4").playToServer(Request.TYPE, Request.CODEC, (request, context) -> {
+        event.registrar("5").playToServer(Request.TYPE, Request.CODEC, (request, context) -> {
             if (context.player() instanceof ServerPlayer player && player.containerMenu instanceof EngineeringMenu menu
                     && menu.containerId == request.menu()) menu.accept(player, request);
         }).playToClient(Reply.TYPE, Reply.CODEC, (reply, context) -> {
@@ -147,6 +169,10 @@ public final class EngineeringProtocol {
                 menu.receive(reply);
             }
         }).playToClient(Simulation.TYPE, Simulation.CODEC, (response, context) -> {
+            if (context.player().containerMenu instanceof EngineeringMenu menu && menu.containerId == response.menu()) {
+                menu.receive(response);
+            }
+        }).playToClient(RecipePreview.TYPE, RecipePreview.CODEC, (response, context) -> {
             if (context.player().containerMenu instanceof EngineeringMenu menu && menu.containerId == response.menu()) {
                 menu.receive(response);
             }
