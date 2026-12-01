@@ -28,7 +28,7 @@ public record IndustrialProject(UUID id, UUID author, String name, int version, 
             BlockPos.CODEC.fieldOf("dimensions").forGetter(IndustrialProject::dimensions),
             Element.CODEC.listOf(0, MAX_BLOCKS).fieldOf("elements").forGetter(IndustrialProject::elements),
             UUIDUtil.CODEC.listOf(0, 16).xmap(Set::copyOf, List::copyOf).fieldOf("readers").forGetter(IndustrialProject::readers),
-            Codec.unboundedMap(Identifier.CODEC, Codec.intRange(1, 65536)).fieldOf("resources").forGetter(IndustrialProject::resources),
+            Codec.unboundedMap(Identifier.CODEC, Codec.intRange(0, 65536)).fieldOf("resources").forGetter(IndustrialProject::resources),
             Codec.unboundedMap(Codec.string(1, 48), Codec.string(1, 64)).fieldOf("environment").forGetter(IndustrialProject::environment),
             UUIDUtil.CODEC.optionalFieldOf("blueprint_token").forGetter(IndustrialProject::blueprintToken)
     ).apply(i, IndustrialProject::new)).validate(IndustrialProject::validate);

@@ -35,7 +35,7 @@ public final class EngineeringSimulation {
     public record Cargo(BlockPos position, Direction facing, double fraction) {}
     public record Telemetry(int tick, int stock, int processed, int produced, int injected, int capacity, int load,
             String status, Map<BlockPos, Float> angles, int stored, List<Cargo> cargo, net.minecraft.resources.Identifier result,
-            int generatedFe, int consumedFe, int storedFe, int lostFe) {}
+            int generatedFe, int consumedFe, int storedFe, int lostFe, BlockPos diagnosticCell) {}
     private final Map<BlockPos, net.minecraft.world.level.block.state.BlockState> blocks;
     private final Map<BlockPos, List<Route>> routes = new LinkedHashMap<>();
     private final Map<BlockPos, Integer> cableUsage = new java.util.HashMap<>();
@@ -73,9 +73,7 @@ public final class EngineeringSimulation {
                 electric.put(entry.getKey(), new ElectricUnit(false, settings.stock()));
             if (state.is(br.com.quantumindustries.core.ModBlocks.LEAD_ACID_ACCUMULATOR.get()))
                 electric.put(entry.getKey(), new ElectricUnit(true, 0));
-            if (state.is(net.minecraft.world.level.block.Blocks.CHEST) && state.getValue(
-                    net.minecraft.world.level.block.state.properties.BlockStateProperties.CHEST_TYPE)
-                    == net.minecraft.world.level.block.state.properties.ChestType.SINGLE) chests.put(entry.getKey(), 0);
+            if (EngineeringTopology.singleChest(state)) chests.put(entry.getKey(), 0);
         }
         for (var entry : units.entrySet()) {
             var pos = entry.getKey();
@@ -201,8 +199,8 @@ public final class EngineeringSimulation {
                     continue;
                 }
                 var cable = blocks.get(pos);
-                if (cable == null || !(cable.getBlock() instanceof br.com.quantumindustries.block.CopperCableBlock wire)
-                        || cable.is(br.com.quantumindustries.core.ModBlocks.INDUSTRIAL_CIRCUIT_SWITCH.get()) || !seen.add(pos)) continue;
+                if (cable == null || !EngineeringTopology.isCable(cable) || !seen.add(pos)) continue;
+                var wire = (br.com.quantumindustries.block.CopperCableBlock)cable.getBlock();
                 var segments = new ArrayList<>(path.cable());
                 segments.add(pos);
                 queue.addLast(new Path(pos, List.copyOf(segments), path.resistance()
@@ -302,6 +300,7 @@ public final class EngineeringSimulation {
         int capacity = 0, load = 0, stock = 0;
         var cargo = new ArrayList<Cargo>();
         String status = "unsupported";
+        BlockPos diagnosticCell = null;
         for (var circuit : circuits) {
             capacity += circuit.topology.capacity();
             load += circuit.topology.load();
@@ -313,21 +312,26 @@ public final class EngineeringSimulation {
                 stock += unit.input;
                 if ("unsupported".equals(status)) {
                     status = status(unit, circuit.motion);
+                    diagnosticCell = node.getKey();
                 }
             }
         }
-        for (var device : electric.values()) {
+        for (var entry : electric.entrySet()) {
+            var device = entry.getValue();
             if (device.battery) continue;
             stock += device.input;
-            if ("unsupported".equals(status)) status = device.output + ElectricSawmillBlockEntity.YIELD > outputLimit ? "output_full"
-                    : device.input == 0 ? "no_input" : device.energy < ElectricSawmillBlockEntity.FE_PER_TICK
-                    ? "no_energy" : "working";
+            if ("unsupported".equals(status)) {
+                status = device.output + ElectricSawmillBlockEntity.YIELD > outputLimit ? "output_full"
+                        : device.input == 0 ? "no_input" : device.energy < ElectricSawmillBlockEntity.FE_PER_TICK
+                        ? "no_energy" : "working";
+                diagnosticCell = entry.getKey();
+            }
         }
         return new Telemetry(tick, stock, processed, produced, injected, capacity, load, status, Map.copyOf(angles),
                 chests.values().stream().mapToInt(Integer::intValue).sum(), List.copyOf(cargo),
                 net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(recipe.result().getItem()), generatedFe, consumedFe,
                 electric.values().stream().mapToInt(device -> device.energy).sum()
-                        + units.values().stream().mapToInt(unit -> unit.energy).sum(), lostFe);
+                        + units.values().stream().mapToInt(unit -> unit.energy).sum(), lostFe, diagnosticCell);
     }
 
     private String status(Unit saw, KineticNetworkManager.Motion motion) {

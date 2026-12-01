@@ -44,6 +44,69 @@ public final class EngineeringTopology {
         return axis(state, part) == face.getAxis();
     }
 
+    public enum Network { MECHANICAL, POWER, ITEMS }
+
+    public record Edge(BlockPos from, BlockPos to, Network network) {}
+
+    public static java.util.List<Edge> diagram(IndustrialProject project) {
+        var cells = blocks(project);
+        var edges = new java.util.ArrayList<Edge>();
+        for (var entry : cells.entrySet()) {
+            var position = entry.getKey();
+            var state = entry.getValue();
+            var unit = part(state);
+            for (var side : Direction.values()) {
+                var neighbor = position.relative(side);
+                if (position.compareTo(neighbor) >= 0) continue;
+                var adjacent = cells.get(neighbor);
+                if (adjacent == null) continue;
+                if (mechanicalLink(state, adjacent, side)) edges.add(new Edge(position, neighbor, Network.MECHANICAL));
+                if (electricalLink(state, adjacent, side)) edges.add(new Edge(position, neighbor, Network.POWER));
+                if (transferLink(state, adjacent, side)) edges.add(new Edge(position, neighbor, Network.ITEMS));
+            }
+        }
+        return java.util.List.copyOf(edges);
+    }
+
+    public static boolean mechanicalLink(BlockState first, BlockState second, Direction fromFirst) {
+        var a = part(first);
+        var b = part(second);
+        if (a == null || b == null) return false;
+        if (connects(first, a, fromFirst) && connects(second, b, fromFirst.getOpposite())) return true;
+        return a == Part.BELT && b == Part.BELT && fromFirst.getAxis() != Direction.Axis.Y
+                && axis(first, a) != fromFirst.getAxis() && axis(second, b) != fromFirst.getAxis();
+    }
+
+    public static boolean isCable(BlockState state) {
+        return state.getBlock() instanceof br.com.quantumindustries.block.CopperCableBlock
+                && !state.is(ModBlocks.INDUSTRIAL_CIRCUIT_SWITCH.get());
+    }
+
+    private static boolean electricalLink(BlockState first, BlockState second, Direction side) {
+        boolean a = isCable(first), b = isCable(second);
+        boolean sourceA = first.is(ModBlocks.MANUAL_DYNAMO.get()) || first.is(ModBlocks.LEAD_ACID_ACCUMULATOR.get());
+        boolean sourceB = second.is(ModBlocks.MANUAL_DYNAMO.get()) || second.is(ModBlocks.LEAD_ACID_ACCUMULATOR.get());
+        boolean targetA = first.is(ModBlocks.ELECTRIC_SAWMILL.get()) || first.is(ModBlocks.LEAD_ACID_ACCUMULATOR.get());
+        boolean targetB = second.is(ModBlocks.ELECTRIC_SAWMILL.get()) || second.is(ModBlocks.LEAD_ACID_ACCUMULATOR.get());
+        if (!(a && (b || sourceB || targetB) || b && (sourceA || targetA) || sourceA && targetB || sourceB && targetA)) return false;
+        return br.com.quantumindustries.energy.EnergyPorts.connects(first, side)
+                && br.com.quantumindustries.energy.EnergyPorts.connects(second, side.getOpposite());
+    }
+
+    private static boolean transferLink(BlockState first, BlockState second, Direction side) {
+        var a = part(first);
+        var b = part(second);
+        if (side.getAxis() == Direction.Axis.Y || a != Part.BELT && b != Part.BELT) return false;
+        if (a == Part.BELT && axis(first, a) == side.getAxis() || b == Part.BELT && axis(second, b) == side.getAxis()) return false;
+        return a == Part.BELT && (b == Part.BELT || b == Part.SAW || singleChest(second))
+                || b == Part.BELT && (a == Part.SAW || singleChest(first));
+    }
+
+    public static boolean singleChest(BlockState block) {
+        return block.is(net.minecraft.world.level.block.Blocks.CHEST) && block.getValue(BlockStateProperties.CHEST_TYPE)
+                == net.minecraft.world.level.block.state.properties.ChestType.SINGLE;
+    }
+
     public static int misalignedShafts(IndustrialProject project) {
         var blocks = blocks(project);
         int warnings = 0;

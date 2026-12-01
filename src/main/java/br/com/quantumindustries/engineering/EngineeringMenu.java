@@ -134,7 +134,7 @@ public final class EngineeringMenu extends AbstractContainerMenu {
                 select(null);
             }
             case SIM_CONFIG, SIM_TOGGLE, SIM_STEP, SIM_RESET, SIM_FLOW, SIM_END ->
-                    simulate(requireActive(store, actor, request), request);
+                    simulate(store, actor, requireActive(store, actor, request), request);
             default -> {
                 edit(store, actor, requireActive(store, actor, request), request);
                 resetSimulation();
@@ -142,7 +142,7 @@ public final class EngineeringMenu extends AbstractContainerMenu {
         }
     }
 
-    private void simulate(IndustrialProject project, EngineeringProtocol.Request request) {
+    private void simulate(EngineeringProjects store, UUID actor, IndustrialProject project, EngineeringProtocol.Request request) {
         if (tierOne || !(player instanceof ServerPlayer server)) throw bad("simulation_tier");
         switch (request.action()) {
             case SIM_CONFIG -> {
@@ -154,6 +154,7 @@ public final class EngineeringMenu extends AbstractContainerMenu {
                 if (process == null) throw bad("simulation_input");
                 var configured = new EngineeringSimulation.Settings(request.destination().getX(),
                         request.destination().getY() != 0, request.destination().getZ());
+                if (project.author().equals(actor)) project = store.configureSimulation(actor, project, itemId, configured);
                 settings = configured;
                 recipe = process.value();
                 simulation = new EngineeringSimulation(project, recipe, settings);

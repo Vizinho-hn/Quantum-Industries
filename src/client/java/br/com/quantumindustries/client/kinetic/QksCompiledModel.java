@@ -79,6 +79,10 @@ public final class QksCompiledModel {
 
     /** The caller applies parent and bone pivot/rotation transforms to pose before submission. */
     public static void submitBone(CompiledBone bone, PoseStack.Pose pose, VertexConsumer out, int packedLight) {
+        submitBone(bone, pose, out, packedLight, 0xFFFFFFFF);
+    }
+
+    public static void submitBone(CompiledBone bone, PoseStack.Pose pose, VertexConsumer out, int packedLight, int color) {
         float[] vertices = bone.quads;
         Matrix4f matrix = pose.pose();
         Matrix3f normals = pose.normal();
@@ -95,7 +99,7 @@ public final class QksCompiledModel {
             out.addVertex(matrix.m00() * x + matrix.m10() * y + matrix.m20() * z + matrix.m30(),
                             matrix.m01() * x + matrix.m11() * y + matrix.m21() * z + matrix.m31(),
                             matrix.m02() * x + matrix.m12() * y + matrix.m22() * z + matrix.m32())
-                    .setColor(0xFFFFFFFF).setUv(vertices[i + 3], vertices[i + 4])
+                    .setColor(color).setUv(vertices[i + 3], vertices[i + 4])
                     .setOverlay(OverlayTexture.NO_OVERLAY).setLight(packedLight)
                     .setNormal(transformedX * inverseLength, transformedY * inverseLength,
                             transformedZ * inverseLength);

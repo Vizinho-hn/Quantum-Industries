@@ -1,4 +1,11 @@
 {
+  "gui.quantumindustries.engineering.inspect_diagnostic": "Clique para centralizar na máquina do diagnóstico.",
+  "gui.quantumindustries.engineering.overlay.0": "Rede: ocultar",
+  "gui.quantumindustries.engineering.overlay.1": "Rede: mecânica",
+  "gui.quantumindustries.engineering.overlay.2": "Rede: elétrica",
+  "gui.quantumindustries.engineering.overlay.3": "Rede: itens",
+  "item.quantumindustries.engineering_blueprint.preview": "Use sobre um bloco para projetar. Agache e use para limpar.",
+  "item.quantumindustries.engineering_blueprint.projecting": "Projetando %s · verde: certo · ciano: falta · vermelho: trocado · âmbar: giro · roxo: obstruído",
   "guidebook.quantumindustries.engineering_bench.title": "Bancada de Engenharia",
   "guidebook.quantumindustries.engineering_bench.subtitle": "Planejamento industrial",
   "guidebook.quantumindustries.engineering_bench.paragraph_0": "Use Engenharia no cabeçalho do Analisador para criar ou abrir uma planta.",
