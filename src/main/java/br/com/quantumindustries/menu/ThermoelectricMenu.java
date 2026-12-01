@@ -56,6 +56,10 @@ public final class ThermoelectricMenu extends AbstractContainerMenu {
         int physical=Math.floorMod(data.get(11)-count()+index,ThermalHistory.SIZE);
         return data.get(HEADER+channel*ThermalHistory.SIZE+physical);
     }
+    @Override public boolean clickMenuButton(Player player,int button) {
+        return player instanceof net.minecraft.server.level.ServerPlayer operator
+                && br.com.quantumindustries.logistics.MachineFaces.apply(this,operator,position,button);
+    }
     @Override public boolean stillValid(Player p){return allowed(p)&&stillValid(access,p,ModBlocks.THERMOELECTRIC_GENERATOR.get());}
     @Override public ItemStack quickMoveStack(Player p,int index){
         if(!allowed(p)||index<0||index>=slots.size()||!slots.get(index).hasItem())return ItemStack.EMPTY;

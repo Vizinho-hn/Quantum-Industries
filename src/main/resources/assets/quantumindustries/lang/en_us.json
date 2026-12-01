@@ -2175,5 +2175,19 @@
   "gui.quantumindustries.qui.inspect_model": "Operation details",
   "gui.quantumindustries.qui.next_metric": "Next metric",
   "gui.quantumindustries.qui.kinetic_energy": "Kinetic energy: %s J",
-  "gui.quantumindustries.qui.cable": "Flow: %s FE/t · Network storage: %s/%s FE"
+  "gui.quantumindustries.qui.cable": "Flow: %s FE/t · Network storage: %s/%s FE",
+  "gui.quantumindustries.qui.connections": "Connections",
+  "gui.quantumindustries.qui.items": "Items",
+  "gui.quantumindustries.qui.sync": "Sync automatic neighbor",
+  "gui.quantumindustries.qui.change": "Change face mode",
+  "gui.quantumindustries.qui.face": "Face",
+  "gui.quantumindustries.qui.port": "Machine port",
+  "gui.quantumindustries.qui.adjacent": "Adjacent conduit",
+  "gui.quantumindustries.qui.front": "Front",
+  "gui.quantumindustries.qui.back": "Back",
+  "gui.quantumindustries.qui.left": "Left",
+  "gui.quantumindustries.qui.right": "Right",
+  "gui.quantumindustries.qui.top": "Top",
+  "gui.quantumindustries.qui.bottom": "Bottom",
+  "gui.quantumindustries.qui.fixed": "No port"
 }

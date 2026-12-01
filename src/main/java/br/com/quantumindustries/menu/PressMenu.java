@@ -15,6 +15,7 @@ public final class PressMenu extends AbstractContainerMenu {
     private final ContainerLevelAccess access;
     private final ContainerData data;
     public final BlockPos position;
+    public boolean showingFaces;
 
     public PressMenu(int id, Inventory inventory, BlockPos pos) {
         super(ModMenuTypes.PRESS_MENU.get(),id);
@@ -24,9 +25,11 @@ public final class PressMenu extends AbstractContainerMenu {
         machine=!level.isClientSide() && level.getBlockEntity(pos) instanceof ElectromechanicalPressBlockEntity press ? press : null;
         var storage=machine==null?new SimpleContainer(2):machine.menuInventory();
         addSlot(new Slot(storage,0,64,80) {
+            @Override public boolean isActive(){return !showingFaces;}
             @Override public boolean mayPlace(ItemStack stack){return !FormingMaterials.pressResult(stack).isEmpty();}
         });
         addSlot(new Slot(storage,1,322,80) {
+            @Override public boolean isActive(){return !showingFaces;}
             @Override public boolean mayPlace(ItemStack stack){return false;}
         });
         for(int row=0;row<3;row++)for(int col=0;col<9;col++)
@@ -48,6 +51,10 @@ public final class PressMenu extends AbstractContainerMenu {
         var out=getSlot(1).getItem();
         return !result.isEmpty() && !out.isEmpty() && (!ItemStack.isSameItemSameComponents(out,result)
                 || result.getCount()+out.getCount()>out.getMaxStackSize());
+    }
+    @Override public boolean clickMenuButton(Player player,int button) {
+        return player instanceof net.minecraft.server.level.ServerPlayer operator
+                && br.com.quantumindustries.logistics.MachineFaces.apply(this,operator,position,button);
     }
     @Override public boolean stillValid(Player player) {
         return player.level().isClientSide() || machine!=null && player.level().getBlockEntity(position)==machine

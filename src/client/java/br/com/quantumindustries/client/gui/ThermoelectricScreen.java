@@ -17,6 +17,7 @@ public final class ThermoelectricScreen extends QuiMachineScreen<ThermoelectricM
     }
     @Override protected void init(){
         super.init();
+        if(connectionControls(menu.position,false))return;
         tab("next_metric","›",390,50,20,18,()->false,()->channel=(channel+1)%4);
         tab("generation",null,8,33,84,15,()->channel==3,()->channel=3);
         tab("hot",null,8,50,84,15,()->channel==0,()->channel=0);
@@ -29,6 +30,7 @@ public final class ThermoelectricScreen extends QuiMachineScreen<ThermoelectricM
         Component condition=Component.translatable("message.quantumindustries.thermoelectric_generator."+CONDITIONS[state]);
         int tint=state==6?GOOD:state==2?HOT:state==5?IDLE:POWER;
         frame(g,state==6?tr("active"):tr("standby"),tint);
+        if(connections){drawConnections(g);finish(g,mx,my,pt);return;}
         panelAt(g,4,28,92,161);
         text(g,tr("transfer"),11,110,MUTED);
         value(g,ThermoelectricGeneratorBlockEntity.TRANSFER+" FE/t",11,123,POWER);

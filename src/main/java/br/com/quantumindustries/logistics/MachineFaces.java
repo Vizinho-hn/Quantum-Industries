@@ -1,0 +1,75 @@
+package br.com.quantumindustries.logistics;
+
+import br.com.quantumindustries.block.IndustrialCircuitSwitchBlock;
+import br.com.quantumindustries.block.entity.*;
+import br.com.quantumindustries.energy.EnergyPorts;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+public final class MachineFaces {
+    public enum Medium { ENERGY, ITEMS }
+    public interface Owner { MachineFaces faces(); }
+    private final ConnectionModes energy=new ConnectionModes(),items=new ConnectionModes();
+    public ConnectionMode mode(Medium medium,Direction face){return face==null?ConnectionMode.AUTO:modes(medium).get(face);}
+    private ConnectionModes modes(Medium medium){return medium==Medium.ENERGY?energy:items;}
+    public void save(ValueOutput out){energy.save(out,"qui_energy_faces");items.save(out,"qui_item_faces");}
+    public void load(ValueInput in){energy.load(in,"qui_energy_faces");items.load(in,"qui_item_faces");}
+
+    public static ConnectionMode physical(BlockEntity machine,Medium medium,Direction face){
+        if(medium==Medium.ITEMS)return machine instanceof ElectromechanicalPressBlockEntity?ConnectionMode.AUTO:ConnectionMode.NONE;
+        if(!EnergyPorts.connects(machine.getBlockState(),face))return ConnectionMode.NONE;
+        return machine instanceof ThermoelectricGeneratorBlockEntity?ConnectionMode.PUSH:ConnectionMode.PULL;
+    }
+    public static ConnectionMode effective(BlockEntity machine,Medium medium,Direction face){
+        if(!(machine instanceof Owner owner)||face==null)return ConnectionMode.AUTO;
+        var physical=physical(machine,medium,face);
+        var configured=owner.faces().mode(medium,face);
+        if(physical==ConnectionMode.AUTO)return configured;
+        if(physical==ConnectionMode.NONE || configured==ConnectionMode.NONE)return ConnectionMode.NONE;
+        return configured==ConnectionMode.AUTO||configured==physical?physical:ConnectionMode.NONE;
+    }
+    public static boolean compatible(BlockEntity adjacent,Medium medium){
+        return medium==Medium.ITEMS?adjacent instanceof PneumaticTubeBlockEntity:
+                adjacent instanceof CopperCableBlockEntity && !(adjacent.getBlockState().getBlock() instanceof IndustrialCircuitSwitchBlock);
+    }
+    /** Explicit desired mode, safe to replay. Packet buttons on this menu occupy 0..95. */
+    public static int button(Medium medium,Direction face,ConnectionMode mode,boolean sync){
+        return ((medium.ordinal()*6+face.get3DDataValue())*4+mode.ordinal())*2+(sync?1:0);
+    }
+    public static boolean apply(AbstractContainerMenu menu,ServerPlayer player,BlockPos pos,int id){
+        if(id<0||id>=96||player.containerMenu!=menu||!menu.stillValid(player)||!player.isAlive())return false;
+        var level=player.level();
+        if(!level.hasChunkAt(pos)||!player.mayBuild()||!level.mayInteract(player,pos)||player.distanceToSqr(pos.getCenter())>64)return false;
+        var machine=level.getBlockEntity(pos);
+        if(!(machine instanceof Owner owner))return false;
+        var medium=Medium.values()[id/48];
+        var side=Direction.from3DDataValue(id/8%6);
+        var desired=ConnectionMode.values()[id/2%4];
+        var fixed=physical(machine,medium,side);
+        if(fixed==ConnectionMode.NONE || fixed!=ConnectionMode.AUTO && desired!=fixed && desired!=ConnectionMode.NONE)return false;
+        owner.faces().modes(medium).set(side,desired);
+        machine.setChanged();
+        level.invalidateCapabilities(pos);
+        level.sendBlockUpdated(pos,machine.getBlockState(),machine.getBlockState(),Block.UPDATE_ALL);
+        var neighbor=pos.relative(side);
+        if((id&1)!=0 && level.hasChunkAt(neighbor) && level.mayInteract(player,neighbor)
+                && player.distanceToSqr(neighbor.getCenter())<=64 && compatible(level.getBlockEntity(neighbor),medium)){
+            var adjacent=(ConfigurableConduit)level.getBlockEntity(neighbor);
+            var opposite=side.getOpposite();
+            var mode=switch(desired){case PULL->ConnectionMode.PUSH;case PUSH->ConnectionMode.PULL;default->desired;};
+            // A non-automatic face is an explicit manual override.
+            if(adjacent.connectionModes().sync(opposite,mode)){
+                adjacent.connectionChanged();
+            }
+        }
+        level.updateNeighborsAt(pos,machine.getBlockState().getBlock());
+        return true;
+    }
+}

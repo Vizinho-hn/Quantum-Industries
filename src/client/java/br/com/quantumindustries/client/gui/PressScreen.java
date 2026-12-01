@@ -15,6 +15,7 @@ public final class PressScreen extends QuiMachineScreen<PressMenu> {
     }
     @Override protected void init() {
         super.init();
+        if(connectionControls(menu.position,true))return;
         tab("inspect_model","i",390,50,20,18,()->details,()->details=!details);
         tab("process",null,7,28,186,17,()->!details,()->details=false);
         tab("diagnostics",null,197,28,186,17,()->details,()->details=true);
@@ -25,6 +26,7 @@ public final class PressScreen extends QuiMachineScreen<PressMenu> {
         boolean running=state.equals("running");
         int statusColor=running?GOOD:result.isEmpty()?IDLE:POWER;
         frame(g,tr(state),statusColor);
+        if(connections){drawConnections(g);finish(g,mx,my,pt);return;}
         panelAt(g,7,47,124,65);panelAt(g,267,47,117,65);
         text(g,tr("input"),16,55,MUTED);text(g,tr("output"),277,55,MUTED);
         modelAt(g,150,47,98,65);

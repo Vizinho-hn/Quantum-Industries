@@ -10,6 +10,11 @@ public interface ConfigurableConduit {
 
     default ConnectionMode connectionMode(Direction face) { return connectionModes().get(face); }
 
+    static ConnectionMode modeAt(BlockGetter level, BlockPos pos, Direction face,MachineFaces.Medium medium) {
+        if(level.getBlockEntity(pos) instanceof MachineFaces.Owner) return MachineFaces.effective(level.getBlockEntity(pos),medium,face);
+        return modeAt(level,pos,face);
+    }
+
     static ConnectionMode modeAt(BlockGetter level, BlockPos pos, Direction face) {
         var state = level.getBlockState(pos);
         if (state.getBlock() instanceof br.com.quantumindustries.block.IndustrialCircuitSwitchBlock)

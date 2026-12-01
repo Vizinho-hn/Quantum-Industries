@@ -40,6 +40,28 @@ public final class QuiCapture {
             var stock=new ItemStack(Items.COPPER_INGOT,64);
             for(int i=0;i<64;i++) press.insertIngot(stock);
             level.getBlockState(PRESS).useWithoutItem(level,p,hit(PRESS));
+            if(p.containerMenu instanceof br.com.quantumindustries.menu.PressMenu menu) {
+                var cablePos=PRESS.west();
+                level.setBlock(cablePos,ModBlocks.INSULATED_CONDUIT.get().defaultBlockState(),3);
+                var cable=(br.com.quantumindustries.logistics.ConfigurableConduit)level.getBlockEntity(cablePos);
+                var energy=br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY;
+                var input=br.com.quantumindustries.logistics.ConnectionMode.PULL;
+                var output=br.com.quantumindustries.logistics.ConnectionMode.PUSH;
+                var off=br.com.quantumindustries.logistics.ConnectionMode.NONE;
+                int disable=br.com.quantumindustries.logistics.MachineFaces.button(energy,Direction.WEST,off,true);
+                int enable=br.com.quantumindustries.logistics.MachineFaces.button(energy,Direction.WEST,input,true);
+                if(menu.clickMenuButton(p,255)||menu.clickMenuButton(p,br.com.quantumindustries.logistics.MachineFaces.button(energy,Direction.WEST,output,true)))
+                    throw new AssertionError("Invalid or incompatible face command accepted");
+                if(!menu.clickMenuButton(p,disable)||cable.connectionMode(Direction.EAST)!=off)
+                    throw new AssertionError("Adjacent cable was not disabled");
+                if(!menu.clickMenuButton(p,enable)||cable.connectionMode(Direction.EAST)!=output)
+                    throw new AssertionError("Linked cable did not resume sending");
+                cable.connectionModes().set(Direction.EAST,input);
+                menu.clickMenuButton(p,disable);
+                if(cable.connectionMode(Direction.EAST)!=input)throw new AssertionError("Explicit wrench setting overwritten");
+                menu.clickMenuButton(p,enable);
+                if(menu.getSlot(1).mayPlace(new ItemStack(Items.COPPER_INGOT)))throw new AssertionError("Output accepts insertion");
+            }
             stage=1;
         }
         if (serverTicks>=30 && stage==1)
@@ -63,7 +85,18 @@ public final class QuiCapture {
         var game=Minecraft.getInstance();
         if(++clientTicks==50 || clientTicks==155) {
             Screenshot.grab(game.gameDirectory,clientTicks==50?"press.png":"generator.png",game.getMainRenderTarget(),1,message->{});
-            if(clientTicks==50) stage=2;
+            if(clientTicks==50) {
+                if (!(game.screen instanceof br.com.quantumindustries.client.gui.PressScreen))throw new AssertionError("Press menu not opened");
+                for(var child:game.screen.children()) if(child instanceof net.minecraft.client.gui.components.Button b &&
+                        b.getMessage().equals(net.minecraft.network.chat.Component.translatable("gui.quantumindustries.qui.connections"))) {
+                    b.onPress(new net.minecraft.client.input.KeyEvent(32,0,0));
+                    break;
+                }
+            }
+        }
+        if(clientTicks==70){
+            Screenshot.grab(game.gameDirectory,"press-connections.png",game.getMainRenderTarget(),1,message->{});
+            stage=2;
         }
         if(clientTicks==164)stage=4;
         if(clientTicks==214 || clientTicks==254) {

@@ -94,10 +94,10 @@ public final class CableNetwork {
         var sourceState = level.getBlockState(source);
         for (Direction side : Direction.values()) {
             if (!EnergyPorts.connects(sourceState, side)
-                    || !ConfigurableConduit.modeAt(level, source, side).allowsOutput()) continue;
+                    || !ConfigurableConduit.modeAt(level, source, side,br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY).allowsOutput()) continue;
             BlockPos next = source.relative(side);
             if (!level.hasChunkAt(next) || !(level.getBlockEntity(next) instanceof CopperCableBlockEntity)
-                    || !ConfigurableConduit.modeAt(level, next, side.getOpposite()).allowsInput()) continue;
+                    || !ConfigurableConduit.modeAt(level, next, side.getOpposite(),br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY).allowsInput()) continue;
             inputs.add(next);
             if (visited.add(next)) queue.addLast(next);
         }
@@ -107,10 +107,10 @@ public final class CableNetwork {
                     || !(level.getBlockEntity(pos) instanceof CopperCableBlockEntity cableEntity)) continue;
             var outgoing = new ArrayList<BlockPos>();
             for (Direction side : Direction.values()) {
-                if (!ConfigurableConduit.modeAt(level, pos, side).allowsOutput()) continue;
+                if (!ConfigurableConduit.modeAt(level, pos, side,br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY).allowsOutput()) continue;
                 BlockPos next = pos.relative(side);
                 if (next.equals(source) || !level.hasChunkAt(next)
-                        || !ConfigurableConduit.modeAt(level, next, side.getOpposite()).allowsInput()) continue;
+                        || !ConfigurableConduit.modeAt(level, next, side.getOpposite(),br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY).allowsInput()) continue;
                 if (level.getBlockEntity(next) instanceof CopperCableBlockEntity) {
                     outgoing.add(next);
                     if (visited.add(next)) {

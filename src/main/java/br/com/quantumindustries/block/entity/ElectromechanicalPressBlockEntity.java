@@ -27,7 +27,9 @@ import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 /** Era II FE-powered forming press: stamps ingots into metal sheets using 60 FE over 20 ticks without hammer wear. */
-public final class ElectromechanicalPressBlockEntity extends BlockEntity implements EnergyInspectable, MachineStatusInspectable {
+public final class ElectromechanicalPressBlockEntity extends BlockEntity implements EnergyInspectable, MachineStatusInspectable, br.com.quantumindustries.logistics.MachineFaces.Owner {
+    private final br.com.quantumindustries.logistics.MachineFaces faces=new br.com.quantumindustries.logistics.MachineFaces();
+    public br.com.quantumindustries.logistics.MachineFaces faces(){return faces;}
     private String automationOperator = "";
     public boolean automationAuthorized() {
         return ProcessingAuthorization.permitted(level, automationOperator, "electromechanical_forming");
@@ -225,7 +227,7 @@ public final class ElectromechanicalPressBlockEntity extends BlockEntity impleme
     }
 
     @Override protected void saveAdditional(ValueOutput out) {
-        super.saveAdditional(out); out.putString("automation_operator", automationOperator);
+        super.saveAdditional(out); faces.save(out); out.putString("automation_operator", automationOperator);
         out.putInt("stored_fe", energy());
         out.putInt("progress", progress);
         if (!input().isEmpty()) out.store("input", ItemStack.CODEC, input());
@@ -233,7 +235,7 @@ public final class ElectromechanicalPressBlockEntity extends BlockEntity impleme
     }
 
     @Override protected void loadAdditional(ValueInput in) {
-        super.loadAdditional(in); automationOperator = in.getStringOr("automation_operator", "");
+        super.loadAdditional(in); faces.load(in); automationOperator = in.getStringOr("automation_operator", "");
         battery.set(Math.clamp(in.getIntOr("stored_fe", 0), 0, CAPACITY));
         progress = Math.clamp(in.getIntOr("progress", 0), 0, WORK_TICKS);
         inventory.setItem(0, in.read("input", ItemStack.CODEC).orElse(ItemStack.EMPTY));

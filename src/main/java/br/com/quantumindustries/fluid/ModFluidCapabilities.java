@@ -14,7 +14,7 @@ public final class ModFluidCapabilities {
             java.util.function.Function<T, net.neoforged.neoforge.transfer.energy.EnergyHandler> handler) {
         event.registerBlockEntity(Capabilities.Energy.BLOCK, type, (be, side) ->
                 side == null || br.com.quantumindustries.energy.EnergyPorts.connects(be.getBlockState(), side)
-                        ? handler.apply(be) : null);
+                        ? br.com.quantumindustries.logistics.SidedMachinePort.energy(be,side,handler.apply(be)) : null);
     }
 
     public static void register(RegisterCapabilitiesEvent event) {
@@ -39,7 +39,7 @@ public final class ModFluidCapabilities {
         }, ModBlocks.JAW_CRUSHER.get());
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.MANUAL_GRAIN_MILL_ENTITY.get(), (be, side) -> be.itemPort());
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.WIRE_DRAWING_BENCH_ENTITY.get(), (be, side) -> be.itemPort());
-        event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.ELECTROMECHANICAL_PRESS_ENTITY.get(), (be, side) -> be.itemPort());
+        event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.ELECTROMECHANICAL_PRESS_ENTITY.get(), (be, side) -> br.com.quantumindustries.logistics.SidedMachinePort.items(be,side,be.itemPort()));
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.BELLOWS_BRAZIER_ENTITY.get(), (be, side) -> be.itemPort());
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.ELECTRIC_ALLOY_SMELTER_ENTITY.get(), (be, side) -> be.itemPort());
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.MECHANICAL_SAWMILL_ENTITY.get(), (be, side) -> be.itemPort());

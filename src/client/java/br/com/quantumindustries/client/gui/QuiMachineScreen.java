@@ -17,6 +17,64 @@ import static br.com.quantumindustries.client.gui.QuiTheme.*;
 abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends AbstractContainerScreen<M> {
     static final int W=416,H=282;
     private final ItemStack icon;
+    boolean connections;
+    private boolean sync;
+    private br.com.quantumindustries.logistics.MachineFaces.Medium medium=br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY;
+    private net.minecraft.core.BlockPos position;
+    private net.minecraft.core.Direction[] faces() {
+        var state=minecraft.level.getBlockState(position);
+        var facing=state.getValueOrElse(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,net.minecraft.core.Direction.NORTH);
+        return new net.minecraft.core.Direction[]{facing,facing.getOpposite(),facing.getClockWise(),facing.getCounterClockWise(),net.minecraft.core.Direction.UP,net.minecraft.core.Direction.DOWN};
+    }
+    private void changeFace(int side) {
+        var machine=minecraft.level.getBlockEntity(position);
+        if(!(machine instanceof br.com.quantumindustries.logistics.MachineFaces.Owner)||minecraft.gameMode==null)return;
+        var face=faces()[side];
+        var physical=br.com.quantumindustries.logistics.MachineFaces.physical(machine,medium,face);
+        var current=br.com.quantumindustries.logistics.MachineFaces.effective(machine,medium,face);
+        var next=physical==br.com.quantumindustries.logistics.ConnectionMode.AUTO?current.next():
+                current==br.com.quantumindustries.logistics.ConnectionMode.NONE?physical:br.com.quantumindustries.logistics.ConnectionMode.NONE;
+        if(physical!=br.com.quantumindustries.logistics.ConnectionMode.NONE)
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId,br.com.quantumindustries.logistics.MachineFaces.button(medium,face,next,sync));
+    }
+    boolean connectionControls(net.minecraft.core.BlockPos pos,boolean items) {
+        position=pos;
+        tab("connections","⇄",390,72,20,18,()->connections,()->{
+            connections=!connections;
+            if(menu instanceof br.com.quantumindustries.menu.PressMenu press)press.showingFaces=connections;
+            rebuildWidgets();
+        });
+        if(!connections)return false;
+        tab("energy",null,12,32,86,16,()->medium==br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY,()->medium=br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY);
+        if(items)tab("items",null,102,32,80,16,()->medium==br.com.quantumindustries.logistics.MachineFaces.Medium.ITEMS,()->medium=br.com.quantumindustries.logistics.MachineFaces.Medium.ITEMS);
+        tab("sync",null,204,32,174,16,()->sync,()->sync=!sync);
+        for(int i=0;i<6;i++){
+            int side=i;
+            tab("change","›",357,62+i*20,19,16,()->false,()->changeFace(side));
+        }
+        return true;
+    }
+    void drawConnections(GuiGraphicsExtractor g){
+        panelAt(g,5,27,380,162);
+        var machine=minecraft.level.getBlockEntity(position);
+        if(!(machine instanceof br.com.quantumindustries.logistics.MachineFaces.Owner))return;
+        var sides=faces();
+        String[] relative={"front","back","left","right","top","bottom"};
+        text(g,tr("face"),14,51,MUTED);text(g,tr("port"),135,51,MUTED);text(g,tr("adjacent"),249,51,MUTED);
+        for(int i=0;i<sides.length;i++){
+            var face=sides[i];
+            var neighbor=minecraft.level.getBlockEntity(position.relative(face));
+            var fixed=br.com.quantumindustries.logistics.MachineFaces.physical(machine,medium,face);
+            var current=br.com.quantumindustries.logistics.MachineFaces.effective(machine,medium,face);
+            int y=66+i*20;
+            text(g,tr(relative[i]).copy().append(" · ").append(Component.translatable("gui.quantumindustries.connection.face."+face.getName())),14,y,TEXT);
+            text(g,fixed==br.com.quantumindustries.logistics.ConnectionMode.NONE?tr("fixed"):current.label(),135,y,fixed==br.com.quantumindustries.logistics.ConnectionMode.NONE?IDLE:CYAN);
+            if(br.com.quantumindustries.logistics.MachineFaces.compatible(neighbor,medium)){
+                var conduit=(br.com.quantumindustries.logistics.ConfigurableConduit)neighbor;
+                text(g,conduit.connectionMode(face.getOpposite()).label(),249,y,MUTED);
+            }else value(g,"—",249,y,IDLE);
+        }
+    }
     QuiMachineScreen(M menu,Inventory inventory,Component title,ItemStack icon) {
         super(menu,inventory,title,W,H);
         this.icon=icon;

@@ -41,7 +41,7 @@ public final class ElectricalNetworkTelemetry {
             readings.add(new CableReading(pos,sample.peakFlow(),limit,sample.throughput()));
             nodes.add(new MapNode(pos,limit<=0?0:Math.clamp(100*sample.peakFlow()/limit,0,100),false));
             for(Direction side:Direction.values()){
-                var own=ConfigurableConduit.modeAt(level,pos,side);
+                var own=ConfigurableConduit.modeAt(level,pos,side,br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY);
                 if(!own.allowsInput()&&!own.allowsOutput())continue;
                 BlockPos next=pos.relative(side);
                 if(cables.contains(next)||endpoints.contains(next))continue;
@@ -50,7 +50,7 @@ public final class ElectricalNetworkTelemetry {
                 var target=level.getBlockEntity(next);
                 if(cable&&!(target instanceof CopperCableBlockEntity)){partial=true;continue;}
                 if(!cable&&(!(target instanceof EnergyInspectable)||!EnergyPorts.connects(level.getBlockState(next),side.getOpposite())))continue;
-                var other=ConfigurableConduit.modeAt(level,next,side.getOpposite());
+                var other=ConfigurableConduit.modeAt(level,next,side.getOpposite(),br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY);
                 if(!(own.allowsInput()&&other.allowsOutput()||own.allowsOutput()&&other.allowsInput()))continue;
                 if(next.distSqr(origin)>RADIUS*RADIUS||cables.size()+endpoints.size()>=MAX_NODES){partial=true;continue;}
                 if(cable){
