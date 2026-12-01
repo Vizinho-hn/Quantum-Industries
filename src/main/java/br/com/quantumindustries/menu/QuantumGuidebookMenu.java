@@ -22,6 +22,15 @@ public final class QuantumGuidebookMenu extends AbstractContainerMenu {
     private static final int FIELD_DISCOVERY_COUNT = 2;
     private static final int FIELD_HAS_ANALYZER = 3;
 
+    private String initialChapter = "";
+
+    public QuantumGuidebookMenu(int id, Inventory inventory, String initialChapter) {
+        this(id, inventory);
+        this.initialChapter = initialChapter;
+    }
+
+    public String initialChapter() { return initialChapter; }
+
     private final int studyCount = ResearchCatalog.STUDIES.size();
     private final int[] synced = new int[studyCount + EXTRA_FIELDS];
 
@@ -64,6 +73,16 @@ public final class QuantumGuidebookMenu extends AbstractContainerMenu {
             }
         };
         addDataSlots(data);
+    }
+
+    public static void open(net.minecraft.server.level.ServerPlayer player, String chapter) {
+        player.openMenu(new net.minecraft.world.SimpleMenuProvider(QuantumGuidebookMenu::create,
+                net.minecraft.network.chat.Component.translatable("item.quantumindustries.quantum_guidebook")),
+                data -> data.writeUtf(chapter));
+    }
+
+    private static QuantumGuidebookMenu create(int id, Inventory inventory, Player player) {
+        return new QuantumGuidebookMenu(id, inventory);
     }
 
     private static boolean hasItem(Player player, Item item) {

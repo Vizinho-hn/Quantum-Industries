@@ -42,6 +42,7 @@ Consulte a [arquitetura dos sistemas físicos](docs/PHYSICS_SYSTEMS_ARCHITECTURE
 - [x] Adicionar comandos administrativos de desbloqueio e limpeza de pesquisas.
 - [ ] Expandir as aplicações dos demais experimentos em máquinas e processos da Era II.
 - [x] Permitir compartilhar observações empíricas e relatórios de estudos concluídos (paginados em grade 2×3) no Analisador.
+- [x] Abrir capítulos do Códice ao agachar e clicar em máquinas documentadas com o tablet.
 - [x] Reconstruir a interface do **Códice Quantum Industries** com abas temáticas, busca, filtro por era, prévia 3D interativa das máquinas e integração direta de receitas com JEI.
 
 - [ ] Validar em servidor dedicado a automação persistente do britador/forno/fundidora, o orçamento de cabos com perdas e a análise instrumental Tier 2 (ver `docs/ERA2_STABILIZATION.md`).
@@ -124,6 +125,12 @@ Consulte a [arquitetura dos sistemas físicos](docs/PHYSICS_SYSTEMS_ARCHITECTURE
 - [ ] Reator de energia de End Crystal com cristal preservado.
 - [ ] Investigar fenômenos do Nether, End e futuras dimensões.
 - [ ] Tecnologias de alto nível e riscos dimensionais.
+
+## Integração da Engenharia — Fase B
+
+- [x] Projetos como tela inicial dos dois tiers. Mapa consultivo da cadeia hidráulica/elétrica, observações empíricas e documentos do inventário.
+- [x] Diagnósticos de geração no simulador para projetos sem serraria.
+- [ ] Expandir o mapa para outras famílias e aprofundar o painel de inspeção, as condições ambientais e os adaptadores de logística.
 
 ## Bancada de Engenharia — Fase B1
 

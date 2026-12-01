@@ -30,7 +30,7 @@ public class ModMenuTypes {
 
 
     public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<QuantumGuidebookMenu>> QUANTUM_GUIDEBOOK_MENU =
-            MENU_TYPES.register("quantum_guidebook_menu", () -> IMenuTypeExtension.create((windowId, inv, data) -> new QuantumGuidebookMenu(windowId, inv)));
+            MENU_TYPES.register("quantum_guidebook_menu", () -> IMenuTypeExtension.create((windowId, inv, data) -> new QuantumGuidebookMenu(windowId, inv, data != null && data.isReadable() ? data.readUtf() : "")));
 
     public static void register(IEventBus eventBus) {
         MENU_TYPES.register(eventBus);

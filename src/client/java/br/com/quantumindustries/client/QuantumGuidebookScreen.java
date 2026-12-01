@@ -64,6 +64,12 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
 
     public QuantumGuidebookScreen(QuantumGuidebookMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, W, H);
+        GuidebookCatalog.chapters().stream().filter(chapter -> chapter.id().equals(menu.initialChapter())).findFirst()
+                .ifPresent(chapter -> {
+                    eraFilter = chapter.era();
+                    selectedIndex = filteredChapters().indexOf(chapter);
+                    listPage = Math.max(0, selectedIndex / ROWS_PER_PAGE);
+                });
     }
 
     private static String tr(String key, Object... args) {
