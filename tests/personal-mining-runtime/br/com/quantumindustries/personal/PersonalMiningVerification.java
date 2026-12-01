@@ -135,10 +135,11 @@ public final class PersonalMiningVerification {
         set(CENTER.east(), Blocks.COAL_ORE);
         hammer.getItem().use(level, player, InteractionHand.MAIN_HAND);
         check(player.gameMode.destroyBlock(CENTER), "silk touch area break");
+        check(level.getBlockState(CENTER.east()).isAir(), "silk touch mines the secondary block");
         var coalOre = level.getEntitiesOfClass(ItemEntity.class, new AABB(CENTER).inflate(3.0),
                 drop -> drop.getItem().is(Blocks.COAL_ORE.asItem()));
-        check(coalOre.stream().mapToInt(drop -> drop.getItem().getCount()).sum() == 2,
-                "both primary and secondary ore use Silk Touch loot rules");
+        int drops = coalOre.stream().mapToInt(drop -> drop.getItem().getCount()).sum();
+        check(drops == 2, "both primary and secondary ore use Silk Touch loot rules, got " + drops);
     }
 
     private static void verifyImpact() {

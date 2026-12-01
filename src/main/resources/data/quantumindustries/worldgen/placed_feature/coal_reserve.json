@@ -1,0 +1,24 @@
+{
+  "feature": "quantumindustries:coal_reserve",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 45
+    },
+    {
+      "type": "minecraft:height_range",
+      "height": {
+        "type": "minecraft:uniform",
+        "min_inclusive": {
+          "absolute": 12
+        },
+        "max_inclusive": {
+          "absolute": 88
+        }
+      }
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

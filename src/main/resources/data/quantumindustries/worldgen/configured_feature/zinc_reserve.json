@@ -1,0 +1,14 @@
+{
+  "type": "quantumindustries:mineral_reserve",
+  "config": {
+    "mineral": "zinc",
+    "min_size": 16,
+    "max_size": 32,
+    "stone_ore": {
+      "Name": "quantumindustries:sphalerite_ore"
+    },
+    "deep_ore": {
+      "Name": "quantumindustries:deepslate_sphalerite_ore"
+    }
+  }
+}

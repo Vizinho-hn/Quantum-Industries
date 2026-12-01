@@ -1,0 +1,12 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": [
+    "quantumindustries:coal_reserve",
+    "quantumindustries:copper_reserve",
+    "quantumindustries:iron_reserve",
+    "quantumindustries:tin_reserve",
+    "quantumindustries:zinc_reserve"
+  ],
+  "step": "underground_ores"
+}

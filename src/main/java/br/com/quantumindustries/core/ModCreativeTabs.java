@@ -21,6 +21,7 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.MINING_HAMMER.get());
                     output.accept(ModItems.MECHANICAL_EXCAVATOR.get());
                     output.accept(ModItems.IMPACT_PICKAXE.get());
+                    output.accept(ModItems.PROSPECTING_COMPASS.get());
                     output.accept(ModItems.GEOLOGICAL_HAMMER.get());
                     output.accept(ModItems.ORE_POUCH.get());
                     output.accept(ModItems.MODULAR_BACKPACK.get());

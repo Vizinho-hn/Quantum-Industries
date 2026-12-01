@@ -25,9 +25,12 @@ public class QuantumIndustries {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public QuantumIndustries(IEventBus modEventBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SERVER, br.com.quantumindustries.world.prospecting.ProspectingConfig.SPEC, "quantumindustries-prospecting-server.toml");
         container.registerConfig(ModConfig.Type.SERVER, PersonalProductionConfig.SPEC, "quantumindustries-personal-server.toml");
         modEventBus.addListener(br.com.quantumindustries.item.personal.PersonalEquipmentAction::register);
         modEventBus.addListener(this::commonSetup);
+        br.com.quantumindustries.world.prospecting.ReserveFeature.FEATURES.register(modEventBus);
+        br.com.quantumindustries.world.prospecting.ReserveFeature.ATTACHMENTS.register(modEventBus);
         ModItems.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
         ModMenuTypes.register(modEventBus);

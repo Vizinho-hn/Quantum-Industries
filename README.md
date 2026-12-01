@@ -1,5 +1,7 @@
 # Quantum Industries
 
+A **Bússola de Prospecção** usa uma bússola vanilla, quatro lingotes de cobre e um ferro bruto. Ela aponta para reservas naturais em chunks carregados. Veja [prospecção mineral](docs/MINERAL_PROSPECTING.md) para os controles e a geração.
+
 **Um mod de Minecraft focado em ciência, engenharia e indústria avançada.**
 
 Quantum Industries pretende levar o jogador de processos industriais básicos até química, ciência dos materiais, engenharia nuclear, computação quântica e tecnologias dimensionais. A progressão é guiada por investigação: observar, analisar, experimentar, documentar e transformar conhecimento em tecnologia.

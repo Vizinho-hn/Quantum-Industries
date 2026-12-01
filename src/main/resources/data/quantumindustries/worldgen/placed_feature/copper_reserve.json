@@ -1,0 +1,24 @@
+{
+  "feature": "quantumindustries:copper_reserve",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 44
+    },
+    {
+      "type": "minecraft:height_range",
+      "height": {
+        "type": "minecraft:uniform",
+        "min_inclusive": {
+          "absolute": 12
+        },
+        "max_inclusive": {
+          "absolute": 60
+        }
+      }
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

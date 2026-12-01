@@ -1,0 +1,124 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "quantumindustries:prospecting_needle",
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "quantumindustries:item/prospecting_compass"
+    },
+    "entries": [
+      {
+        "threshold": 1,
+        "model": {
+          "type": "minecraft:model",
+          "model": "quantumindustries:item/prospecting_compass/needle_00"
+        }
+      },
+      {
+        "threshold": 2,
+        "model": {
+          "type": "minecraft:model",
+          "model": "quantumindustries:item/prospecting_compass/needle_01"
+        }
+      },
+      {
+        "threshold": 3,
+        "model": {
+          "type": "minecraft:model",
+          "model": "quantumindustries:item/prospecting_compass/needle_02"
+        }
+      },
+      {
+        "threshold": 4,
+        "model": {
+          "type": "minecraft:model",
+          "model": "quantumindustries:item/prospecting_compass/needle_03"
+        }
+      },
+      {
+        "threshold": 5,
+        "model": {
+          "type": "minecraft:model",
+          "model": "quantumindustries:item/prospecting_compass/needle_04"
+        }
+      },
+      {
+        "threshold": 6,
+        "model": {
+          "type": "minecraft:model",
+          "model": "quantumindustries:item/prospecting_compass/needle_05"
+        }
+      },
+      {
+        "threshold": 7,
+        "model": {
+          "type": "minecraft:model",
+          "model": "quantumindustries:item/prospecting_compass/needle_06"
+        }
+      },
+      {
+        "threshold": 8,
+        "model": {
+          "type": "minecraft:model",
+          "model": "quantumindustries:item/prospecting_compass/needle_07"
+        }
+      },
+      {
+        "threshold": 9,
+        "model": {
+          "type": "minecraft:model",
+          "model": "quantumindustries:item/prospecting_compass/needle_08"
+        }
+      },
+      {
+        "threshold": 10,
+        "model": {
+          "type": "minecraft:model",
+          "model": "quantumindustries:item/prospecting_compass/needle_09"
+        }
+      },
+      {
+        "threshold": 11,
+        "model": {
+          "type": "minecraft:model",
+          "model": "quantumindustries:item/prospecting_compass/needle_10"
+        }
+      },
+      {
+        "threshold": 12,
+        "model": {
+          "type": "minecraft:model",
+          "model": "quantumindustries:item/prospecting_compass/needle_11"
+        }
+      },
+      {
+        "threshold": 13,
+        "model": {
+          "type": "minecraft:model",
+          "model": "quantumindustries:item/prospecting_compass/needle_12"
+        }
+      },
+      {
+        "threshold": 14,
+        "model": {
+          "type": "minecraft:model",
+          "model": "quantumindustries:item/prospecting_compass/needle_13"
+        }
+      },
+      {
+        "threshold": 15,
+        "model": {
+          "type": "minecraft:model",
+          "model": "quantumindustries:item/prospecting_compass/needle_14"
+        }
+      },
+      {
+        "threshold": 16,
+        "model": {
+          "type": "minecraft:model",
+          "model": "quantumindustries:item/prospecting_compass/needle_15"
+        }
+      }
+    ]
+  }
+}
