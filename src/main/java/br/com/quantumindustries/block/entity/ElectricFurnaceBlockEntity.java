@@ -123,9 +123,11 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
 
     public boolean bind(Player player) {
         if (!(level instanceof ServerLevel server) || player.level() != server
-                || !operator.isEmpty() || !player.mayBuild() || !server.mayInteract(player, worldPosition)) return false;
-        operator = player.getUUID().toString();
-        markChanged();
+                || !player.mayBuild() || !server.mayInteract(player, worldPosition)) return false;
+        if (operator.isEmpty()) {
+            operator = player.getUUID().toString();
+            markChanged();
+        }
         return true;
     }
 
