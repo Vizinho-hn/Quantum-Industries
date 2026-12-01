@@ -82,6 +82,13 @@ public class ResearchTableBlock extends BaseEntityBlock {
 
     @Override
     public InteractionResult useItemOn(ItemStack itemStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (itemStack.is(br.com.quantumindustries.ModItems.ENGINEERING_BLUEPRINT.get())) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer operator && !operator.isSpectator()
+                    && operator.mayInteract(operator.level(), pos)) {
+                br.com.quantumindustries.engineering.EngineeringBlueprintItem.importCopy(operator, itemStack);
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (hand == InteractionHand.MAIN_HAND && player.isShiftKeyDown()
                 && state.is(ModBlocks.RESEARCH_TABLE.get())) {
             var profile = br.com.quantumindustries.assay.InstrumentalAnalysis.profile(itemStack);

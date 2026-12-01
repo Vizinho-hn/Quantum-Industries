@@ -280,6 +280,7 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
         String analyzerTitle = new ItemStack(analyzer.get()).getHoverName().getString();
         int titleX = 214 + Math.max(8, (218 - font.width(analyzerTitle)) / 2);
         text(g, analyzerTitle, titleX, 16, TEXT);
+        reportButton(g, 450, 10, 109, tr("gui.quantumindustries.engineering.open"), true);
         for (int i = 0; i < TABS.length; i++) {
             int x = 9 + i * 140;
             theme.frame(g, x, 39, 136, 23, i == tab ? CYAN : LINE, i == tab ? 0xFF145368 : PANEL, DARK);
@@ -616,6 +617,11 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() == 0) {
             double x = (event.x() - originX()) / scale(), y = (event.y() - originY()) / scale();
+            if (x >= 450 && x < 559 && y >= 10 && y < 28) {
+                var mode = minecraft.gameMode;
+                if (mode != null) mode.handleInventoryButtonClick(menu.containerId, ResearchTableMenu.OPEN_ENGINEERING);
+                return true;
+            }
             for (int i = 0; i < TABS.length; i++) {
                 int start = 9 + i * 140;
                 if (y >= 39 && y < 62 && x >= start && x < start + 136) {

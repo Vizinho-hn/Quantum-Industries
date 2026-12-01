@@ -27,6 +27,7 @@ public final class ClientMenus {
         event.register(ModMenuTypes.ELECTRIC_FURNACE_MENU.get(), br.com.quantumindustries.client.gui.ElectricFurnaceScreen::new);
         event.register(ModMenuTypes.ELECTRIC_ALLOY_SMELTER_MENU.get(), br.com.quantumindustries.client.gui.MachineProcessingScreen::new);
         event.register(ModMenuTypes.JAW_CRUSHER_MENU.get(), br.com.quantumindustries.client.gui.MachineProcessingScreen::new);
+        event.register(ModMenuTypes.ENGINEERING_MENU.get(), br.com.quantumindustries.client.engineering.EngineeringScreen::new);
         event.register(ModMenuTypes.RESEARCH_TABLE_MENU.get(), ResearchTableScreen::new);
         event.register(ModMenuTypes.EMPIRICAL_ASSAY_MENU.get(), br.com.quantumindustries.client.gui.EmpiricalAssayBenchScreen::new);
         event.register(ModMenuTypes.QUANTUM_GUIDEBOOK_MENU.get(), QuantumGuidebookScreen::new);

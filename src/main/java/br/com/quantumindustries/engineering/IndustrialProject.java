@@ -13,7 +13,7 @@ import net.minecraft.resources.Identifier;
 
 public record IndustrialProject(UUID id, UUID author, String name, int version, long created, long modified,
         BlockPos dimensions, List<Element> elements, Set<UUID> readers,
-        Map<Identifier, Integer> resources, Map<String, String> environment) {
+        Map<Identifier, Integer> resources, Map<String, String> environment, java.util.Optional<UUID> blueprintToken) {
     public static final int VERSION = 1;
     public static final int MAX_SIDE = 32;
     public static final int MAX_BLOCKS = 256;
@@ -29,7 +29,8 @@ public record IndustrialProject(UUID id, UUID author, String name, int version, 
             Element.CODEC.listOf(0, MAX_BLOCKS).fieldOf("elements").forGetter(IndustrialProject::elements),
             UUIDUtil.CODEC.listOf(0, 16).xmap(Set::copyOf, List::copyOf).fieldOf("readers").forGetter(IndustrialProject::readers),
             Codec.unboundedMap(Identifier.CODEC, Codec.intRange(1, 65536)).fieldOf("resources").forGetter(IndustrialProject::resources),
-            Codec.unboundedMap(Codec.string(1, 48), Codec.string(1, 64)).fieldOf("environment").forGetter(IndustrialProject::environment)
+            Codec.unboundedMap(Codec.string(1, 48), Codec.string(1, 64)).fieldOf("environment").forGetter(IndustrialProject::environment),
+            UUIDUtil.CODEC.optionalFieldOf("blueprint_token").forGetter(IndustrialProject::blueprintToken)
     ).apply(i, IndustrialProject::new)).validate(IndustrialProject::validate);
 
     public record Element(BlockPos position, Identifier block, Map<String, String> state, Map<String, String> ports) {
@@ -50,6 +51,7 @@ public record IndustrialProject(UUID id, UUID author, String name, int version, 
     }
 
     public IndustrialProject {
+        blueprintToken = java.util.Objects.requireNonNull(blueprintToken);
         dimensions = dimensions.immutable();
         elements = List.copyOf(elements);
         readers = Set.copyOf(readers);

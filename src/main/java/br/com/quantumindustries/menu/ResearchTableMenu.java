@@ -33,6 +33,7 @@ public final class ResearchTableMenu extends AbstractContainerMenu implements IC
 
 
 
+    public static final int OPEN_ENGINEERING = 10000;
     public static final int REPORT_DEPOSIT = ResearchCatalog.STUDIES.size();
     public static final int REPORT_WITHDRAW = REPORT_DEPOSIT + 3;
     public static final int REPORT_WRITE = REPORT_WITHDRAW + 3;
@@ -122,6 +123,10 @@ public final class ResearchTableMenu extends AbstractContainerMenu implements IC
     public boolean clickMenuButton(Player player, int id) {
         if (player != owner || player.containerMenu != this || !stillValid(player)
                 || !(player.level() instanceof ServerLevel serverLevel) || id < 0) return false;
+        if (id == OPEN_ENGINEERING && entity != null && player instanceof net.minecraft.server.level.ServerPlayer operator) {
+            br.com.quantumindustries.engineering.EngineeringMenu.open(operator, entity.getBlockPos(), isTierOne());
+            return true;
+        }
         WorldResearchData research = WorldResearchData.get(serverLevel);
         if (id >= REPORT_DEPOSIT && id < REPORT_WITHDRAW) {
             return transferSupply(player, id - REPORT_DEPOSIT, true);
