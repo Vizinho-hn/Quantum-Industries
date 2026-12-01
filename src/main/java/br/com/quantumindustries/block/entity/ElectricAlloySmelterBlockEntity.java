@@ -32,7 +32,7 @@ import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 /** Era II FE-powered induction alloy furnace: smelts both Tier 1 (Bronze, Brass) and Tier 2 (Invar, Electrum, Constantan, Steel) alloys. */
-public final class ElectricAlloySmelterBlockEntity extends BlockEntity implements EnergyInspectable, MachineStatusInspectable, ThermalInspectable {
+public final class ElectricAlloySmelterBlockEntity extends BlockEntity implements br.com.quantumindustries.logistics.MachineFaces.Owner, EnergyInspectable, MachineStatusInspectable, ThermalInspectable {
     public static final int CAPACITY = 1200;
     public static final int MAX_RECEIVE = 64;
     public static final int ENERGY_PER_TICK = 4;
@@ -317,8 +317,12 @@ public final class ElectricAlloySmelterBlockEntity extends BlockEntity implement
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }
 
+    @Override public br.com.quantumindustries.logistics.MachineFaces faces() { return faces; }
+    private final br.com.quantumindustries.logistics.MachineFaces faces = new br.com.quantumindustries.logistics.MachineFaces();
+
     @Override protected void saveAdditional(ValueOutput out) {
         super.saveAdditional(out);
+        faces.save(out);
         out.putString("automation_operator", automationOperator);
         out.putInt("stored_fe", energy());
         out.putInt("progress", progress);
@@ -329,6 +333,7 @@ public final class ElectricAlloySmelterBlockEntity extends BlockEntity implement
 
     @Override protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
+        faces.load(in);
         automationOperator = in.getStringOr("automation_operator", "");
         battery.set(Math.clamp(in.getIntOr("stored_fe", 0), 0, CAPACITY));
         progress = Math.clamp(in.getIntOr("progress", 0), 0, 200);

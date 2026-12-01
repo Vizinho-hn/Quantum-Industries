@@ -10,7 +10,9 @@ import static br.com.quantumindustries.client.gui.QuiTheme.*;
 
 public final class ElectricSawmillScreen extends QuiProcessScreen<ElectricSawmillMenu> {
     public ElectricSawmillScreen(ElectricSawmillMenu menu,Inventory inv,Component title){super(menu,inv,title,ModBlocks.ELECTRIC_SAWMILL.get());}
+    @Override protected void init(){super.init();connectionControls(menu.position,true);}
     @Override public void extractContents(GuiGraphicsExtractor g,int mx,int my,float pt){
+        if(connections){frame(g,tr("connections"),CYAN);drawConnections(g);finish(g,mx,my,pt);return;}
         Component status=Component.translatable("gui.quantumindustries.electric_sawmill.state."+menu.stateCode());
         frame(g,tr(menu.working()?"running":"standby"),menu.working()?GOOD:IDLE);
         line(g,status,12,33,250,TEXT,mx,my);

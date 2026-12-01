@@ -10,16 +10,13 @@ import net.minecraft.world.entity.player.*;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 
-public final class PressMenu extends AbstractContainerMenu {
+public final class PressMenu extends PortConfigurationMenu {
     private final ElectromechanicalPressBlockEntity machine;
     private final ContainerLevelAccess access;
     private final ContainerData data;
-    public final BlockPos position;
-    public boolean showingFaces;
 
     public PressMenu(int id, Inventory inventory, BlockPos pos) {
-        super(ModMenuTypes.PRESS_MENU.get(),id);
-        position=pos.immutable();
+        super(ModMenuTypes.PRESS_MENU.get(),id, pos);
         var level=inventory.player.level();
         access=ContainerLevelAccess.create(level,pos);
         machine=!level.isClientSide() && level.getBlockEntity(pos) instanceof ElectromechanicalPressBlockEntity press ? press : null;
@@ -51,10 +48,6 @@ public final class PressMenu extends AbstractContainerMenu {
         var out=getSlot(1).getItem();
         return !result.isEmpty() && !out.isEmpty() && (!ItemStack.isSameItemSameComponents(out,result)
                 || result.getCount()+out.getCount()>out.getMaxStackSize());
-    }
-    @Override public boolean clickMenuButton(Player player,int button) {
-        return player instanceof net.minecraft.server.level.ServerPlayer operator
-                && br.com.quantumindustries.logistics.MachineFaces.apply(this,operator,position,button);
     }
     @Override public boolean stillValid(Player player) {
         return player.level().isClientSide() || machine!=null && player.level().getBlockEntity(position)==machine

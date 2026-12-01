@@ -34,8 +34,11 @@ public final class QuiTheme {
 
     public static void model(GuiGraphicsExtractor g,ItemStack item,int x,int y,int w,int h) {
         CodexTheme.drawPreviewStage(g,x,y,w,h);
-        var clip=new net.minecraft.client.gui.navigation.ScreenRectangle(x+2,y+2,w-4,h-4);
+        var start=g.pose().transformPosition(x+2,y+2,new org.joml.Vector2f());
+        var end=g.pose().transformPosition(x+w-2,y+h-2,new org.joml.Vector2f());
+        var clip=new net.minecraft.client.gui.navigation.ScreenRectangle(Math.round(start.x),Math.round(start.y),
+                Math.max(1,Math.round(end.x-start.x)),Math.max(1,Math.round(end.y-start.y)));
         g.submitPictureInPictureRenderState(new br.com.quantumindustries.client.codex.CodexMachinePreviewState(
-                item.getItem(),155f,22f,x+2,y+2,x+w-2,y+h-2,Math.min(w,h)*.67f,clip));
+                item.getItem(),155f,22f,clip.left(),clip.top(),clip.right(),clip.bottom(),Math.min(clip.width(),clip.height())*.63f,clip));
     }
 }

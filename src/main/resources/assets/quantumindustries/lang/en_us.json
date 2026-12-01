@@ -2174,7 +2174,7 @@
   "gui.quantumindustries.qui.exchange": "Exchange: %s u/t",
   "gui.quantumindustries.qui.inspect_model": "Operation details",
   "gui.quantumindustries.qui.next_metric": "Next metric",
-  "gui.quantumindustries.qui.kinetic_energy": "Kinetic energy: %s J",
+  "gui.quantumindustries.qui.kinetic_energy": "Kinetic energy: %s (QKS)",
   "gui.quantumindustries.qui.cable": "Flow: %s FE/t · Network storage: %s/%s FE",
   "gui.quantumindustries.qui.connections": "Connections",
   "gui.quantumindustries.qui.items": "Items",
@@ -2195,5 +2195,6 @@
   "gui.quantumindustries.qui.strokes": "Strokes left: %s",
   "gui.quantumindustries.qui.work_label": "Mechanical work",
   "gui.quantumindustries.qui.temperature": "Temperature",
-  "gui.quantumindustries.qui.thermal_flow": "Heat flow"
+  "gui.quantumindustries.qui.thermal_flow": "Heat flow",
+  "gui.quantumindustries.qui.codex": "Open in Codex"
 }

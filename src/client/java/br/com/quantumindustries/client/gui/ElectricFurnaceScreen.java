@@ -12,7 +12,9 @@ public final class ElectricFurnaceScreen extends QuiProcessScreen<ElectricFurnac
     public ElectricFurnaceScreen(ElectricFurnaceMenu menu,Inventory inv,Component title){
         super(menu,inv,title,ModBlocks.ELECTRIC_FURNACE.get());
     }
+    @Override protected void init(){super.init();connectionControls(menu.position,true);}
     @Override public void extractContents(GuiGraphicsExtractor g,int mx,int my,float pt){
+        if(connections){frame(g,tr("connections"),CYAN);drawConnections(g);finish(g,mx,my,pt);return;}
         var state=menu.operatingState();
         boolean working=state.processing();
         frame(g,tr(working?"running":"standby"),working?GOOD:IDLE);

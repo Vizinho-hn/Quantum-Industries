@@ -21,6 +21,13 @@ public final class QuiCapture {
     private static final BlockPos PRESS = new BlockPos(0,100,0), GEN = PRESS.east(2);
     private static volatile int stage;
     private static int serverTicks, clientTicks;
+    private static final String[] SCENES={"press-no-power","generator-no-coolant","sawmill","furnace","smelter","crusher","network","codex"};
+    private static final Class<?>[] EXPECTED={
+        br.com.quantumindustries.client.gui.PressScreen.class,br.com.quantumindustries.client.gui.ThermoelectricScreen.class,
+        br.com.quantumindustries.client.gui.ElectricSawmillScreen.class,br.com.quantumindustries.client.gui.ElectricFurnaceScreen.class,
+        br.com.quantumindustries.client.gui.MachineProcessingScreen.class,br.com.quantumindustries.client.gui.MachineProcessingScreen.class,
+        br.com.quantumindustries.client.gui.ElectricalNetworkAnalyzerScreen.class,br.com.quantumindustries.client.QuantumGuidebookScreen.class
+    };
     @SubscribeEvent public static void server(PlayerTickEvent.Post event) {
         if (!Boolean.getBoolean("quantumindustries.quiPreview") || !(event.getEntity() instanceof ServerPlayer p)) return;
         var level = p.level();
@@ -66,6 +73,44 @@ public final class QuiCapture {
         }
         if (serverTicks>=30 && stage==1)
             ((ElectromechanicalPressBlockEntity)level.getBlockEntity(PRESS)).receiveEnergy(12);
+        if(stage>=10 && (stage%2)==0) {
+            int index=(stage-10)/2;
+            p.closeContainer();
+            var block=switch(index){
+                case 0->ModBlocks.ELECTROMECHANICAL_PRESS.get();
+                case 1->ModBlocks.THERMOELECTRIC_GENERATOR.get();
+                case 2->ModBlocks.ELECTRIC_SAWMILL.get();
+                case 3->ModBlocks.ELECTRIC_FURNACE.get();
+                case 4->ModBlocks.ELECTRIC_ALLOY_SMELTER.get();
+                case 5->ModBlocks.JAW_CRUSHER.get();
+                case 6->ModBlocks.ELECTRICAL_NETWORK_ANALYZER.get();
+                default->ModBlocks.ELECTROMECHANICAL_PRESS.get();
+            };
+            p.setShiftKeyDown(false);
+            level.setBlock(PRESS,block.defaultBlockState(),3);
+            if(index==1)level.setBlock(PRESS.below(),Blocks.MAGMA_BLOCK.defaultBlockState(),3);
+            level.getBlockState(PRESS).useWithoutItem(level,p,hit(PRESS));
+            if(index==0) {
+                var menu=(br.com.quantumindustries.menu.PressMenu)p.containerMenu;
+                menu.getSlot(2).set(new ItemStack(Items.COPPER_INGOT,8));
+                menu.quickMoveStack(p,2);
+                if(menu.getSlot(0).getItem().getCount()!=8 || menu.energy()!=0)throw new AssertionError("Transfer or unpowered press");
+                var guest=new net.neoforged.neoforge.common.util.FakePlayer(level,
+                        new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"PortGuest"));
+                if(menu.clickMenuButton(guest,0))throw new AssertionError("Foreign container accessible");
+            }
+            if(index==2)p.containerMenu.getSlot(0).set(new ItemStack(Items.OAK_LOG,4));
+            if(index==3)p.containerMenu.getSlot(0).set(new ItemStack(Items.RAW_IRON,4));
+            if(index==4){
+                p.containerMenu.getSlot(0).set(new ItemStack(Items.COPPER_INGOT,12));
+                p.containerMenu.getSlot(1).set(new ItemStack(br.com.quantumindustries.ModItems.INGOTS.get("tin").get(),4));
+                ((ElectricAlloySmelterBlockEntity)level.getBlockEntity(PRESS)).receiveEnergy(64);
+            }
+            if(index==5)p.containerMenu.getSlot(0).set(new ItemStack(Items.RAW_COPPER,8));
+            if(index==7 && !p.containerMenu.clickMenuButton(p,br.com.quantumindustries.menu.PortConfigurationMenu.OPEN_CODEX))
+                throw new AssertionError("Contextual Codex unavailable");
+            stage++;
+        }
         if(stage==4) {
             p.closeContainer();
             level.setBlock(PRESS,ModBlocks.IRON_FLYWHEEL.get().defaultBlockState(),3);
@@ -103,6 +148,20 @@ public final class QuiCapture {
             Screenshot.grab(game.gameDirectory,clientTicks==214?"flywheel.png":"flywheel-detail.png",game.getMainRenderTarget(),1,message->{});
             game.options.keyShift.setDown(clientTicks==214);
         }
-        if(clientTicks==268) game.stop();
+        if(clientTicks==268) stage=10;
+        int elapsed=clientTicks-268;
+        if(elapsed>0 && elapsed%40==0){
+            int index=elapsed/40-1;
+            if(!EXPECTED[index].isInstance(game.screen))throw new AssertionError("Unexpected screen for "+SCENES[index]+": "+game.screen);
+            Screenshot.grab(game.gameDirectory,SCENES[index]+".png",game.getMainRenderTarget(),1,message->{});
+            if(index+1<SCENES.length)stage=10+(index+1)*2;
+        }
+        if(elapsed==SCENES.length*40+10){
+            try {
+                java.nio.file.Files.writeString(game.gameDirectory.toPath().resolve("capture-complete.txt"),
+                    game.getWindow().getWidth()+"x"+game.getWindow().getHeight()+" · GUI "+game.getWindow().getGuiScale());
+            }catch(java.io.IOException e){throw new IllegalStateException(e);}
+            game.stop();
+        }
     }
 }

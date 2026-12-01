@@ -11,9 +11,22 @@ abstract class QuiProcessScreen<M extends AbstractContainerMenu> extends QuiMach
     QuiProcessScreen(M menu,Inventory inv,Component title,Block machine){super(menu,inv,title,machine.asItem().getDefaultInstance());}
     void processLane(GuiGraphicsExtractor g){
         panelAt(g,7,47,124,65);panelAt(g,267,47,117,65);
-        text(g,tr("input"),16,52,MUTED);text(g,tr("output"),277,52,MUTED);
+        portIcon(g,leftPos+15,topPos+51,true);
+        portIcon(g,leftPos+275,topPos+51,false);
+        text(g,tr("input"),28,52,MUTED);text(g,tr("output"),288,52,MUTED);
         modelAt(g,147,47,105,65);
         value(g,"»",135,78,CYAN);value(g,"»",255,78,CYAN);
+    }
+    private static void portIcon(GuiGraphicsExtractor g,int x,int y,boolean input){
+        g.fill(x,y+7,x+9,y+9,MUTED);
+        g.fill(x,y+5,x+2,y+8,MUTED);
+        g.fill(x+7,y+5,x+9,y+8,MUTED);
+        g.fill(x+4,y,x+5,y+6,CYAN);
+        int arrow=y+(input?3:2);
+        g.fill(x+2,arrow,x+3,arrow+1,CYAN);
+        g.fill(x+6,arrow,x+7,arrow+1,CYAN);
+        arrow+=input?1:-1;
+        g.fill(x+3,arrow,x+6,arrow+1,CYAN);
     }
     void timeline(GuiGraphicsExtractor g,int work,int duration,Component nominal,Component remaining){
         int percent=duration<=0?0:Math.clamp(work*100/duration,0,100);

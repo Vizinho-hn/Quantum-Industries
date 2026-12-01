@@ -41,7 +41,7 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
         position=pos;
         tab("connections","⇄",390,72,20,18,()->connections,()->{
             connections=!connections;
-            if(menu instanceof br.com.quantumindustries.menu.PressMenu press)press.showingFaces=connections;
+            if(menu instanceof br.com.quantumindustries.menu.PortConfigurationMenu configurable)configurable.showingFaces=connections;
             rebuildWidgets();
         });
         if(!connections)return false;
@@ -67,8 +67,10 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
             var fixed=br.com.quantumindustries.logistics.MachineFaces.physical(machine,medium,face);
             var current=br.com.quantumindustries.logistics.MachineFaces.effective(machine,medium,face);
             int y=66+i*20;
-            text(g,tr(relative[i]).copy().append(" · ").append(Component.translatable("gui.quantumindustries.connection.face."+face.getName())),14,y,TEXT);
-            text(g,fixed==br.com.quantumindustries.logistics.ConnectionMode.NONE?tr("fixed"):current.label(),135,y,fixed==br.com.quantumindustries.logistics.ConnectionMode.NONE?IDLE:CYAN);
+            var label=tr(relative[i]).copy();
+            if(face.getAxis().isHorizontal())label.append(" · ").append(Component.translatable("gui.quantumindustries.connection.face."+face.getName()));
+            text(g,label,14,y,TEXT);
+            text(g,fixed==br.com.quantumindustries.logistics.ConnectionMode.NONE?tr("fixed"):switch(current){case PULL->tr("input");case PUSH->tr("output");default->current.label();},135,y,fixed==br.com.quantumindustries.logistics.ConnectionMode.NONE?IDLE:CYAN);
             if(br.com.quantumindustries.logistics.MachineFaces.compatible(neighbor,medium)){
                 var conduit=(br.com.quantumindustries.logistics.ConfigurableConduit)neighbor;
                 text(g,conduit.connectionMode(face.getOpposite()).label(),249,y,MUTED);
@@ -79,6 +81,47 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
         super(menu,inventory,title,W,H);
         this.icon=icon;
         titleLabelY=inventoryLabelY=-10000;
+    }
+    // Preserve the container's native slot coordinates on small GUI canvases.
+    @Override protected void init() {
+        super.init();
+        if(menu instanceof br.com.quantumindustries.menu.PortConfigurationMenu &&
+                icon.getItem() instanceof net.minecraft.world.item.BlockItem block &&
+                br.com.quantumindustries.item.QuantumGuidebookItem.chapterFor(block.getBlock())!=null)
+            tab("codex","book",390,94,20,18,()->false,()->{
+                if(minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,
+                        br.com.quantumindustries.menu.PortConfigurationMenu.OPEN_CODEX);
+            });
+    }
+    private float fit() {
+        return Math.min(1f, Math.min((width-4f)/W,(height-4f)/H));
+    }
+    private double logical(double coordinate, int extent) {
+        return (coordinate-extent/2f)/fit()+extent/2f;
+    }
+    private net.minecraft.client.input.MouseButtonEvent logical(net.minecraft.client.input.MouseButtonEvent event) {
+        return new net.minecraft.client.input.MouseButtonEvent(logical(event.x(),width),logical(event.y(),height),event.buttonInfo());
+    }
+    @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float partial) {
+        float scale=fit();
+        if(scale>=1f){super.extractRenderState(g,mx,my,partial);return;}
+        var pose=g.pose();
+        pose.pushMatrix();
+        pose.translate(width/2f,height/2f).scale(scale).translate(-width/2f,-height/2f);
+        super.extractRenderState(g,(int)Math.floor(logical(mx,width)),(int)Math.floor(logical(my,height)),partial);
+        pose.popMatrix();
+    }
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice) {
+        return super.mouseClicked(logical(event),twice);
+    }
+    @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
+        return super.mouseReleased(logical(event));
+    }
+    @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event,double dx,double dy) {
+        return super.mouseDragged(logical(event),dx/fit(),dy/fit());
+    }
+    @Override public boolean mouseScrolled(double x,double y,double dx,double dy) {
+        return super.mouseScrolled(logical(x,width),logical(y,height),dx,dy);
     }
     static Component tr(String key,Object... arguments){return Component.translatable("gui.quantumindustries.qui."+key,arguments);}
     String decimal(double number){return String.format(Locale.forLanguageTag(minecraft.getLanguageManager().getSelected().replace('_','-')),"%.1f",number);}
@@ -93,6 +136,10 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
             @Override protected void extractDefaultLabel(net.minecraft.client.gui.ActiveTextCollector collector){}
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float pt) {
                 CodexTheme.drawTab(g,getX(),getY(),getWidth(),getHeight(),selected.getAsBoolean(),isHoveredOrFocused());
+                if("book".equals(symbol)){
+                    CodexTheme.drawIcon(g,CodexTheme.ICON_BOOK,getX()+4,getY()+3,12);
+                    return;
+                }
                 Component caption=symbol==null?label:Component.literal(symbol);
                 g.text(font,caption,getX()+(getWidth()-font.width(caption))/2,getY()+(getHeight()-8)/2,TEXT,false);
             }
@@ -103,11 +150,14 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
     void frame(GuiGraphicsExtractor g,Component status,int stateColor) {
         panelAt(g,0,0,W,H);
         panelAt(g,2,2,W-4,24);
-        CodexTheme.drawLogoQ(g,leftPos+8,topPos+7,14);
+        g.fill(leftPos+8,topPos+11,leftPos+13,topPos+16,CYAN);
+        g.fill(leftPos+15,topPos+6,leftPos+20,topPos+11,POWER);
+        g.fill(leftPos+15,topPos+17,leftPos+20,topPos+22,CYAN);
         CodexTheme.drawScaledText(g,font,"QUANTUM INDUSTRIES",leftPos+25,topPos+10,.85f,MUTED);
         CodexTheme.drawEraPill(g,leftPos+120,topPos+4,184,20);
         g.item(icon,leftPos+124,topPos+6);
-        text(g,title,146,10,TEXT);
+        float titleScale=Math.min(1f,151f/Math.max(1,font.width(title)));
+        CodexTheme.drawScaledText(g,font,title.getString(),leftPos+146,topPos+10,titleScale,TEXT);
         panelAt(g,308,4,100,20);
         g.fill(leftPos+314,topPos+11,leftPos+318,topPos+15,stateColor);
         text(g,status,322,10,stateColor);

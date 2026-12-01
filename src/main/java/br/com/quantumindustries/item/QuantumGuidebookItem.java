@@ -32,18 +32,22 @@ public final class QuantumGuidebookItem extends Item {
         var player = context.getPlayer();
         if (player == null || !player.isShiftKeyDown()) return InteractionResult.PASS;
         var block = context.getLevel().getBlockState(context.getClickedPos()).getBlock();
+        var chapter = chapterFor(block);
+        if (chapter == null) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer server) QuantumGuidebookMenu.open(server, chapter.id());
+        return InteractionResult.SUCCESS;
+    }
+
+    public static GuidebookCatalog.Chapter chapterFor(net.minecraft.world.level.block.Block block) {
         var id = BuiltInRegistries.BLOCK.getKey(block);
-        if (!"quantumindustries".equals(id.getNamespace())) return InteractionResult.PASS;
+        if (!"quantumindustries".equals(id.getNamespace())) return null;
 
         var chapters = GuidebookCatalog.chapters();
-        var chapter = chapters.stream()
+        return chapters.stream()
                 .filter(entry -> entry.id().equals(id.getPath()) && entry.icon().get().is(block.asItem()))
                 .findFirst().orElseGet(() -> chapters.stream()
                         .filter(entry -> entry != GuidebookCatalog.INTRO_VAULT && entry.icon().get().is(block.asItem()))
                         .findFirst().orElse(null));
-        if (chapter == null) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer server) QuantumGuidebookMenu.open(server, chapter.id());
-        return InteractionResult.SUCCESS;
     }
 
     @Override

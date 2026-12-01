@@ -10,12 +10,12 @@ import net.minecraft.world.entity.player.*;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 
-public final class ElectricSawmillMenu extends AbstractContainerMenu {
+public final class ElectricSawmillMenu extends PortConfigurationMenu {
   private final ContainerLevelAccess access;
   private final ContainerData data;
 
   public ElectricSawmillMenu(int id, Inventory inv, BlockPos pos) {
-    super(ModMenuTypes.ELECTRIC_SAWMILL_MENU.get(), id);
+    super(ModMenuTypes.ELECTRIC_SAWMILL_MENU.get(), id, pos);
     access = ContainerLevelAccess.create(inv.player.level(), pos);
     var be = inv.player.level().getBlockEntity(pos);
     var saw =
@@ -47,6 +47,8 @@ public final class ElectricSawmillMenu extends AbstractContainerMenu {
       final int slot = i;
       addSlot(
           new Slot(items, i, (i < 4 ? 48 : 301) + (i % 2) * 20, 59 + (i % 4 / 2) * 20) {
+                @Override public boolean isActive() { return !showingFaces; }
+
             public boolean mayPlace(ItemStack stack) {
               if (slot >= 4) return false;
               if (!(inv.player.level() instanceof ServerLevel l)) return true;

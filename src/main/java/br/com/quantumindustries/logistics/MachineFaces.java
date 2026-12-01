@@ -22,8 +22,17 @@ public final class MachineFaces {
     public void save(ValueOutput out){energy.save(out,"qui_energy_faces");items.save(out,"qui_item_faces");}
     public void load(ValueInput in){energy.load(in,"qui_energy_faces");items.load(in,"qui_item_faces");}
 
+    public void writeDisplay(net.minecraft.nbt.CompoundTag tag) {
+        for (var medium : Medium.values()) {
+            var list = new net.minecraft.nbt.ListTag();
+            for (int i = 0; i < 6; i++)
+                list.add(net.minecraft.nbt.IntTag.valueOf(mode(medium, Direction.from3DDataValue(i)).ordinal()));
+            tag.put(medium == Medium.ENERGY ? "qui_energy_faces" : "qui_item_faces", list);
+        }
+    }
+
     public static ConnectionMode physical(BlockEntity machine,Medium medium,Direction face){
-        if(medium==Medium.ITEMS)return machine instanceof ElectromechanicalPressBlockEntity?ConnectionMode.AUTO:ConnectionMode.NONE;
+        if(medium==Medium.ITEMS)return (machine instanceof ElectromechanicalPressBlockEntity || machine instanceof ElectricSawmillBlockEntity || machine instanceof ElectricAlloySmelterBlockEntity || machine instanceof ElectricFurnaceBlockEntity)?ConnectionMode.AUTO:ConnectionMode.NONE;
         if(!EnergyPorts.connects(machine.getBlockState(),face))return ConnectionMode.NONE;
         return machine instanceof ThermoelectricGeneratorBlockEntity?ConnectionMode.PUSH:ConnectionMode.PULL;
     }

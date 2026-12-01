@@ -13,15 +13,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 
-public final class ThermoelectricMenu extends AbstractContainerMenu {
+public final class ThermoelectricMenu extends PortConfigurationMenu {
     public static final int SLOTS=4, HEADER=12;
-    public final BlockPos position;
     private final ContainerLevelAccess access;
     private final ContainerData data;
     private final ThermoelectricGeneratorBlockEntity machine;
     public ThermoelectricMenu(int id,Inventory inv,BlockPos pos){
-        super(ModMenuTypes.THERMOELECTRIC_MENU.get(),id);
-        position=pos.immutable();
+        super(ModMenuTypes.THERMOELECTRIC_MENU.get(),id,pos);
         access=ContainerLevelAccess.create(inv.player.level(),pos);
         var entity=inv.player.level().getBlockEntity(pos);
         machine=entity instanceof ThermoelectricGeneratorBlockEntity t&&!inv.player.level().isClientSide()?t:null;
@@ -55,10 +53,6 @@ public final class ThermoelectricMenu extends AbstractContainerMenu {
     public int sample(int channel,int index){
         int physical=Math.floorMod(data.get(11)-count()+index,ThermalHistory.SIZE);
         return data.get(HEADER+channel*ThermalHistory.SIZE+physical);
-    }
-    @Override public boolean clickMenuButton(Player player,int button) {
-        return player instanceof net.minecraft.server.level.ServerPlayer operator
-                && br.com.quantumindustries.logistics.MachineFaces.apply(this,operator,position,button);
     }
     @Override public boolean stillValid(Player p){return allowed(p)&&stillValid(access,p,ModBlocks.THERMOELECTRIC_GENERATOR.get());}
     @Override public ItemStack quickMoveStack(Player p,int index){

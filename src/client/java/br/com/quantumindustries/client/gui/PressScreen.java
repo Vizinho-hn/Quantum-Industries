@@ -33,7 +33,7 @@ public final class PressScreen extends QuiProcessScreen<PressMenu> {
         panelAt(g,7,151,138,36); panelAt(g,148,151,110,36);panelAt(g,261,151,123,36);
         text(g,tr("energy"),14,157,POWER);
         value(g,menu.energy()+" / "+CAPACITY+" FE",14,169,TEXT);
-        bar(g,14,179,122,5,menu.energy(),CAPACITY,POWER);
+        bar(g,14,177,122,7,menu.energy(),CAPACITY,POWER);
         text(g,tr(details?"cost":"production"),155,157,MUTED);
         value(g,result.isEmpty()?"—":details?menu.duration()*ENERGY_PER_TICK+" FE":result.getCount()*1200/menu.duration()+" / min",155,173,POWER);
         text(g,tr(details?"per_cycle":"status"),268,157,MUTED);

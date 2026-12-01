@@ -13,11 +13,13 @@ public final class MachineProcessingScreen extends QuiProcessScreen<MachineProce
     }
     @Override protected void init(){
         super.init();
+        if(!menu.crusher() && connectionControls(menu.position,true))return;
         if(menu.crusher())tab("crank",null,260,29,124,15,()->false,()->{
             if(minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,0);
         });
     }
     @Override public void extractContents(GuiGraphicsExtractor g,int mx,int my,float pt){
+        if(connections){frame(g,tr("connections"),CYAN);drawConnections(g);finish(g,mx,my,pt);return;}
         var result=menu.result();
         var recipe=menu.recipe();
         boolean crusher=menu.crusher();

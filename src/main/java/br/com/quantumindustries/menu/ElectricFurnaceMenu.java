@@ -16,14 +16,14 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-public final class ElectricFurnaceMenu extends AbstractContainerMenu {
+public final class ElectricFurnaceMenu extends PortConfigurationMenu {
     private static final int DATA_COUNT = 17;
 
     private final ContainerLevelAccess access;
     private final ContainerData data;
 
     public ElectricFurnaceMenu(int id, Inventory inventory, BlockPos pos) {
-        super(ModMenuTypes.ELECTRIC_FURNACE_MENU.get(), id);
+        super(ModMenuTypes.ELECTRIC_FURNACE_MENU.get(), id, pos);
         Player player = inventory.player;
         access = ContainerLevelAccess.create(player.level(), pos);
         ElectricFurnaceBlockEntity furnace = player.level() instanceof ServerLevel server
@@ -66,6 +66,8 @@ public final class ElectricFurnaceMenu extends AbstractContainerMenu {
         };
 
         addSlot(new Slot(items, ElectricFurnaceBlockEntity.INPUT_SLOT, 64, 73) {
+                @Override public boolean isActive() { return !showingFaces; }
+
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return player.level().isClientSide() || furnace != null && furnace.canLoad(player, stack);
@@ -78,6 +80,8 @@ public final class ElectricFurnaceMenu extends AbstractContainerMenu {
             }
         });
         addSlot(new Slot(items, ElectricFurnaceBlockEntity.OUTPUT_SLOT, 322, 73) {
+                @Override public boolean isActive() { return !showingFaces; }
+
             @Override public boolean mayPlace(ItemStack stack) { return false; }
         });
         addSlot(new Slot(items, ElectricFurnaceBlockEntity.HEATER_SLOT, 347, 223) {

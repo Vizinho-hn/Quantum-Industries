@@ -45,9 +45,9 @@ public final class ThermoelectricScreen extends QuiMachineScreen<ThermoelectricM
         g.fill(leftPos+295,topPos+44,leftPos+296,topPos+75,CYAN);
         g.fill(leftPos+296,topPos+59,leftPos+302,topPos+60,CYAN);
         panelAt(g,301,44,85,31);
-        value(g,"ΔT",308,49,MUTED);value(g,(menu.value(1)-menu.value(2))+" K",308,62,TEXT);
+        value(g,"ΔT",308,49,MUTED);br.com.quantumindustries.client.codex.CodexTheme.drawScaledBoldText(g,font,(menu.value(1)-menu.value(2))+" K",leftPos+308,topPos+60,1.35f,TEXT);
         panelAt(g,99,92,130,26);panelAt(g,231,92,76,26);panelAt(g,309,92,77,26);
-        text(g,tr("net"),106,96,MUTED);value(g,menu.count()==0?"—":decimal(menu.value(5)/100.0)+" FE/t",106,108,POWER);
+        text(g,tr("net"),106,96,MUTED);br.com.quantumindustries.client.codex.CodexTheme.drawScaledBoldText(g,font,menu.count()==0?"—":decimal(menu.value(5)/100.0)+" FE/t",leftPos+106,topPos+106,1.25f,POWER);
         text(g,tr("efficiency"),236,96,MUTED);value(g,menu.count()==0?"—":decimal(menu.value(4)/100.0)+"%",236,108,GOOD);
         text(g,tr("cooling"),315,96,MUTED);value(g,menu.value(6)+"%",315,108,COLD);
         panelAt(g,99,120,287,19);
@@ -58,6 +58,7 @@ public final class ThermoelectricScreen extends QuiMachineScreen<ThermoelectricM
         int count=menu.count(),n=Math.min(count,window);
         String unit=channel==3?"FE/t":channel==2?"%":"°C";
         int lo=channel==3?-400:channel==2?0:-60,hi=channel==3?600:channel==2?10000:300;
+        for(int i=count-n;i<count;i++){lo=Math.min(lo,menu.sample(channel,i));hi=Math.max(hi,menu.sample(channel,i));}
         text(g,tr("history",window,unit),104,145,MUTED);
         QuiGraph.draw(g,leftPos+105,topPos+157,111,25,count,window,i->menu.sample(channel,i),lo,hi,channel==3?GOOD:channel==0?HOT:channel==1?COLD:POWER);
         int sum=0,peak=Integer.MIN_VALUE;
