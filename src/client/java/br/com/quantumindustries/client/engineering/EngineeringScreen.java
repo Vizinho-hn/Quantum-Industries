@@ -2,6 +2,7 @@ package br.com.quantumindustries.client.engineering;
 
 import br.com.quantumindustries.engineering.EngineeringCatalog;
 import br.com.quantumindustries.engineering.EngineeringMenu;
+import br.com.quantumindustries.engineering.EngineeringTopology;
 import br.com.quantumindustries.engineering.EngineeringProtocol.Action;
 import br.com.quantumindustries.engineering.EngineeringProtocol.Reply;
 import br.com.quantumindustries.engineering.EngineeringProtocol.Request;
@@ -63,6 +64,9 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
     private int shaftWarnings;
     private int stock = 8;
     private boolean continuous;
+    private Identifier feedItem = Identifier.fromNamespaceAndPath("minecraft", "oak_log");
+    private List<EngineeringTopology.Edge> topology = List.of();
+    private int overlay;
     private static final String[] SIM_BUTTONS = {"config", "run", "step", "reset", "water", "end", "stock", "feed"};
 
     public EngineeringScreen(EngineeringMenu menu, Inventory inventory, Component title) {
@@ -121,10 +125,18 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         for (var cell : scene) totals.merge(cell.block().getBlock().asItem(), 1, Integer::sum);
         materials = java.util.Collections.unmodifiableMap(totals);
         unavailable = project() == null ? 0 : project().elements().size() - scene.size();
-        shaftWarnings = project() == null ? 0
-                : br.com.quantumindustries.engineering.EngineeringTopology.misalignedShafts(project());
+        shaftWarnings = project() == null ? 0 : EngineeringTopology.misalignedShafts(project());
+        topology = project() == null ? List.of() : EngineeringTopology.diagram(project());
         if (project() != null && !project().id().equals(old)) {
             name.setValue(project().name());
+            stock = 8;
+            continuous = Boolean.parseBoolean(project().environment().get("test_feed_continuous"));
+            feedItem = Identifier.fromNamespaceAndPath("minecraft", "oak_log");
+            if (!project().resources().isEmpty()) {
+                var input = project().resources().entrySet().iterator().next();
+                feedItem = input.getKey();
+                stock = Math.clamp(input.getValue(), 0, 64);
+            }
             selected = null;
             placing = null;
             view = menu.tierOne() ? 0 : 3;
@@ -236,6 +248,7 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
                 }
             } else draw(g, Component.literal("?"), a + 4, b + 4, 0xFFFFFFFF, size - 4);
         }
+        drawTopology(g, false);
         var cursor = cursor(mx, my);
         if (cursor != null && editable() && (placing != null || transfer != null)) {
             int a = cellX(u(cursor)), b = cellY(v(cursor));
@@ -262,6 +275,12 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
 
     private void drawMaterials(GuiGraphicsExtractor g) {
         int x = leftPos + panelWidth - RIGHT + 6, y = topPos + 72;
+        button(g, x - 2, topPos + 48, RIGHT - 10, label("overlay." + overlay), overlay != 0);
+        var cable = selectedCable();
+        if (cable != null) {
+            drawProperties(g, x, y, cable);
+            return;
+        }
         draw(g, label("materials"), x, y, 0xFFEBD7AE, RIGHT - 12);
         var p = project();
         if (p == null) return;
@@ -280,6 +299,31 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         Component result = unavailable > 0 ? Component.translatable(KEY + "missing", unavailable)
                 : shaftWarnings > 0 ? Component.translatable(KEY + "misaligned", shaftWarnings) : label("physical_unknown");
         draw(g, result, x, topPos + panelHeight - 36, 0xFFE6B573, RIGHT - 12);
+    }
+
+    private net.minecraft.world.level.block.state.BlockState selectedCable() {
+        var p = project();
+        if (p == null || selected == null) return null;
+        var cell = element(selected);
+        return cell == null ? null : EngineeringCatalog.resolve(cell).filter(EngineeringTopology::isCable).orElse(null);
+    }
+
+    private void drawProperties(GuiGraphicsExtractor g, int x, int y, net.minecraft.world.level.block.state.BlockState cable) {
+        draw(g, label("ports"), x, y, 0xFFEBD7AE, RIGHT - 12);
+        draw(g, Component.literal(selected.toShortString()), x, y + 12, 0xFFFFFFFF, RIGHT - 12);
+        if (cable.is(br.com.quantumindustries.core.ModBlocks.INDUSTRIAL_CIRCUIT_SWITCH.get())) {
+            button(g, x, topPos + 97, RIGHT - 12, label(cable.getValue(
+                    br.com.quantumindustries.block.IndustrialCircuitSwitchBlock.CLOSED) ? "switch_closed" : "switch_open"), editable());
+            return;
+        }
+        for (var direction : net.minecraft.core.Direction.values()) {
+            int row = direction.ordinal();
+            int px = x + (row % 2) * 45;
+            int py = topPos + 97 + (row / 2) * 30;
+            draw(g, Component.translatable(KEY + "direction." + direction.getSerializedName()), px, py, 0xFFFFFFFF, 44);
+            var mode = EngineeringTopology.mode(cable, element(selected).ports(), direction);
+            button(g, px, py + 10, 43, label("port." + mode.name().toLowerCase(Locale.ROOT)), editable());
+        }
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
@@ -326,7 +370,8 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
             return true;
         }
         if (y >= 48 && y < 64) {
-            if (x < LEFT) adding = !adding;
+            if (x >= panelWidth - RIGHT) overlay = (overlay + 1) % 4;
+            else if (x < LEFT) adding = !adding;
             else {
                 int dx = x - LEFT;
                 int buttons = viewButtons();
@@ -362,10 +407,34 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         }
         if (p == null) return false;
         if (x >= panelWidth - RIGHT && y >= 88 && y < panelHeight - 36) {
+            var cable = selectedCable();
+            if (cable != null) {
+                if (!editable()) return true;
+                if (cable.is(br.com.quantumindustries.core.ModBlocks.INDUSTRIAL_CIRCUIT_SWITCH.get())) {
+                    if (y >= 97 && y < 112) send(Action.SWITCH, p.id(), selected, selected, "");
+                } else {
+                    int col = (x - (panelWidth - RIGHT + 6)) / 45;
+                    int row = (y - 97) / 30;
+                    if (y >= 97 && row >= 0 && row < 3 && col >= 0 && col < 2) {
+                        var direction = net.minecraft.core.Direction.values()[row * 2 + col];
+                        send(Action.PORT, p.id(), selected, selected, direction.getSerializedName());
+                    }
+                }
+                return true;
+            }
             int index = materialsOffset + (y - 88) / 22;
             if (index < materials.size()) {
                 var item = java.util.List.copyOf(materials.keySet()).get(index);
                 return br.com.quantumindustries.client.codex.CodexJeiBridge.showRecipe(item.getDefaultInstance());
+            }
+        }
+        if (view == 3 && inside(mx, my, gridX(), gridY() + gridHeight() - 14, gridWidth(), 14)
+                && menu.simulationReply() != null && menu.simulationReply().telemetry() != null) {
+            var cell = menu.simulationReply().telemetry().diagnosticCell();
+            if (cell != null) {
+                selected = cell;
+                focus = cell.getCenter();
+                return true;
             }
         }
         var cursor = cursor(mx, my);
@@ -507,6 +576,9 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         g.submitPictureInPictureRenderState(new EngineeringScene(scene, angles, focus, yaw, pitch,
                 x, y, w, h, size));
         g.nextStratum();
+        g.enableScissor(x, y, x + w, y + h);
+        drawTopology(g, true);
+        g.disableScissor();
         var target = cursor(mx, my);
         if (target != null && (placing != null || transfer != null)) {
             var point = screenPoint(target.getCenter());
@@ -521,6 +593,11 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
             }
         }
         draw(g, label("scene_controls"), x + 4, y + 4, 0xFFFFFFFF, w - 8);
+        if (selected != null && element(selected) != null) {
+            var cell = element(selected);
+            var label = EngineeringCatalog.resolve(cell).map(state -> state.getBlock().getName().getString()).orElse(cell.block().toString());
+            draw(g, Component.literal(label + " · " + cell.position().toShortString()), x + 4, y + 16, 0xFFFFDE91, w - 8);
+        }
         if (sim != null && sim.telemetry() != null) {
             var t = sim.telemetry();
             var cargoStack = BuiltInRegistries.ITEM.getValue(t.result()).getDefaultInstance();
@@ -536,6 +613,8 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
             draw(g, Component.translatable(KEY + "sim_metrics", t.tick(), t.stock(), t.produced(), t.stored(), t.injected(),
                     t.load(), t.capacity()), x + 4, y + h - 22, 0xFFFFFFFF, w - 8);
             draw(g, label("sim_status." + t.status()), x + 4, y + h - 11, 0xFFFFDE91, w - 8);
+            if (t.diagnosticCell() != null && inside(mx, my, x, y + h - 14, w, 14))
+                g.setTooltipForNextFrame(label("inspect_diagnostic"), mx, my);
             draw(g, Component.translatable(KEY + "sim_energy", t.generatedFe(), t.consumedFe(), t.storedFe(), t.lostFe()),
                     x + 4, y + h - 33, 0xFFFFDE91, w - 8);
         }
@@ -559,10 +638,8 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
     private void simulationClick(int action, IndustrialProject p) {
         switch (action) {
             case 0 -> {
-                var item = placing == null ? net.minecraft.world.item.Items.OAK_LOG
-                        : BuiltInRegistries.BLOCK.getValue(placing).asItem();
-                send(Action.SIM_CONFIG, p.id(), BlockPos.ZERO, new BlockPos(stock, continuous ? 1 : 0, 1),
-                        BuiltInRegistries.ITEM.getKey(item).toString());
+                if (placing != null) feedItem = BuiltInRegistries.ITEM.getKey(BuiltInRegistries.BLOCK.getValue(placing).asItem());
+                send(Action.SIM_CONFIG, p.id(), BlockPos.ZERO, new BlockPos(stock, continuous ? 1 : 0, 1), feedItem.toString());
                 placing = null;
                 view = 3;
             }
@@ -571,19 +648,45 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
             case 3 -> send(Action.SIM_RESET, p.id(), BlockPos.ZERO, BlockPos.ZERO, "");
             case 4 -> send(Action.SIM_FLOW, p.id(), BlockPos.ZERO, BlockPos.ZERO, "");
             case 5 -> send(Action.SIM_END, p.id(), BlockPos.ZERO, BlockPos.ZERO, "");
-            case 6 -> stock = stock == 64 ? 1 : stock == 1 ? 8 : stock * 2;
+            case 6 -> stock = stock >= 64 ? 0 : stock == 0 ? 1 : stock <= 1 ? 8 : Math.min(64, stock * 2);
             case 7 -> continuous = !continuous;
             default -> {}
+        }
+    }
+
+    private void drawTopology(GuiGraphicsExtractor g, boolean rendered3d) {
+        if (overlay == 0) return;
+        EngineeringTopology.Network network = EngineeringTopology.Network.values()[overlay - 1];
+        int color = switch (network) {
+            case MECHANICAL -> 0xFFBF6D27;
+            case POWER -> 0xFFFFCD58;
+            case ITEMS -> 0xFF3D9C55;
+        };
+        for (var edge : topology) {
+            if (edge.network() != network) continue;
+            var from = edge.from();
+            var to = edge.to();
+            if (rendered3d) {
+                drawSegment(g, screenPoint(from.getCenter()), screenPoint(to.getCenter()), color, 2);
+            } else if (slice(from) == layer && slice(to) == layer) {
+                drawSegment(g, new org.joml.Vector2d(cellX(u(from)) + size / 2.0, cellY(v(from)) + size / 2.0),
+                        new org.joml.Vector2d(cellX(u(to)) + size / 2.0, cellY(v(to)) + size / 2.0), color, 2);
+            }
         }
     }
 
     private void gridLine(GuiGraphicsExtractor g, int x1, int z1, int x2, int z2) {
         var start = screenPoint(new net.minecraft.world.phys.Vec3(x1, layer, z1));
         var end = screenPoint(new net.minecraft.world.phys.Vec3(x2, layer, z2));
+        drawSegment(g, start, end, x1 == 0 && z1 == 0 ? 0xFF5E8D94 : 0xFF2A4D56, 1);
+    }
+
+    private static void drawSegment(GuiGraphicsExtractor g, org.joml.Vector2d start, org.joml.Vector2d end,
+            int color, int thickness) {
         double dx = end.x() - start.x(), dy = end.y() - start.y();
         g.pose().pushMatrix();
         g.pose().translate((float)start.x(), (float)start.y()).rotate((float)Math.atan2(dy, dx));
-        g.fill(0, 0, (int)Math.hypot(dx, dy), 1, x1 == 0 && z1 == 0 ? 0xFF5E8D94 : 0xFF2A4D56);
+        g.fill(0, 0, (int)Math.hypot(dx, dy), thickness, color);
         g.pose().popMatrix();
     }
 

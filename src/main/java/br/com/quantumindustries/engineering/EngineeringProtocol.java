@@ -17,7 +17,7 @@ public final class EngineeringProtocol {
     private static final int MAX_DOCUMENT_BYTES = 512 * 1024;
     private EngineeringProtocol() {}
 
-    public enum Action { LIST, OPEN, NEW, RENAME, COPY, DELETE, PLACE, REMOVE, ROTATE, MOVE, DUPLICATE, UNDO, REDO, CLEAR, SIM_CONFIG, SIM_TOGGLE, SIM_STEP, SIM_RESET, SIM_FLOW, SIM_END, EXPORT }
+    public enum Action { LIST, OPEN, NEW, RENAME, COPY, DELETE, PLACE, REMOVE, ROTATE, MOVE, DUPLICATE, UNDO, REDO, CLEAR, SIM_CONFIG, SIM_TOGGLE, SIM_STEP, SIM_RESET, SIM_FLOW, SIM_END, EXPORT, PORT, SWITCH }
 
     public record Request(int menu, Action action, UUID project, long revision, BlockPos source, BlockPos destination,
             String value) implements CustomPacketPayload {
@@ -62,6 +62,8 @@ public final class EngineeringProtocol {
             data.angles().forEach((pos, angle) -> { buffer.writeBlockPos(pos); buffer.writeFloat(angle); });
             buffer.writeVarInt(data.stored());
             buffer.writeVarInt(data.generatedFe()); buffer.writeVarInt(data.consumedFe()); buffer.writeVarInt(data.storedFe()); buffer.writeVarInt(data.lostFe());
+            buffer.writeBoolean(data.diagnosticCell() != null);
+            if (data.diagnosticCell() != null) buffer.writeBlockPos(data.diagnosticCell());
             buffer.writeIdentifier(data.result());
             buffer.writeVarInt(data.cargo().size());
             for (var cargo : data.cargo()) {
@@ -82,6 +84,7 @@ public final class EngineeringProtocol {
             for (int i = 0; i < count; i++) angles.put(buffer.readBlockPos(), buffer.readFloat());
             int stored = buffer.readVarInt();
             int generated = buffer.readVarInt(), consumed = buffer.readVarInt(), energy = buffer.readVarInt(), lost = buffer.readVarInt();
+            BlockPos diagnostic = buffer.readBoolean() ? buffer.readBlockPos() : null;
             var result = buffer.readIdentifier();
             int cargoCount = buffer.readVarInt();
             if (cargoCount < 0 || cargoCount > IndustrialProject.MAX_BLOCKS) throw new IllegalArgumentException("Invalid cargo count");
@@ -89,7 +92,7 @@ public final class EngineeringProtocol {
             for (int i = 0; i < cargoCount; i++) cargo.add(new EngineeringSimulation.Cargo(buffer.readBlockPos(),
                     buffer.readEnum(net.minecraft.core.Direction.class), buffer.readFloat()));
             return new Simulation(menu, new EngineeringSimulation.Telemetry(tick, stock, processed, produced,
-                    injected, capacity, load, status, java.util.Map.copyOf(angles), stored, java.util.List.copyOf(cargo), result, generated, consumed, energy, lost), running);
+                    injected, capacity, load, status, java.util.Map.copyOf(angles), stored, java.util.List.copyOf(cargo), result, generated, consumed, energy, lost, diagnostic), running);
         });
 
         @Override public Type<Simulation> type() { return TYPE; }
@@ -147,6 +150,7 @@ public final class EngineeringProtocol {
             if (context.player().containerMenu instanceof EngineeringMenu menu && menu.containerId == response.menu()) {
                 menu.receive(response);
             }
-        });
+        }).playToClient(EngineeringProjection.TYPE, EngineeringProjection.CODEC,
+                (projection, context) -> EngineeringProjection.receive(projection));
     }
 }

@@ -121,6 +121,20 @@ public final class EngineeringProjects extends SavedData {
         return update(project, project.name(), items, project.readers());
     }
 
+    public IndustrialProject configureSimulation(UUID actor, IndustrialProject expected, Identifier item,
+            EngineeringSimulation.Settings settings) {
+        var project = owned(actor, expected.id());
+        if (project.modified() != expected.modified()) throw new IllegalArgumentException("stale");
+        var resources = Map.of(item, settings.stock());
+        var environment = new LinkedHashMap<>(project.environment());
+        environment.put("test_feed_continuous", Boolean.toString(settings.continuous()));
+        environment.put("test_flow", Integer.toString(settings.flow()));
+        if (resources.equals(project.resources()) && environment.equals(project.environment())) return project;
+        return save(new IndustrialProject(project.id(), project.author(), project.name(), project.version(),
+                project.created(), nextRevision(project), project.dimensions(), project.elements(), project.readers(),
+                resources, environment, project.blueprintToken()));
+    }
+
     public IndustrialProject issueBlueprint(UUID actor, UUID id) {
         var project = owned(actor, id);
         if (project.blueprintToken().isPresent()) return project;
@@ -130,11 +144,16 @@ public final class EngineeringProjects extends SavedData {
     }
 
     public IndustrialProject importBlueprint(UUID actor, UUID id, UUID token) {
+        var source = readBlueprint(id, token);
+        return copyNew(actor, source.name(), source.dimensions(), source.elements(), source.resources(), source.environment());
+    }
+
+    public IndustrialProject readBlueprint(UUID id, UUID token) {
         var source = projects.get(id);
-        if (source == null || !source.blueprintToken().filter(token::equals).isPresent()) {
+        if (source == null || source.blueprintToken().filter(token::equals).isEmpty()) {
             throw new IllegalArgumentException("unavailable");
         }
-        return copyNew(actor, source.name(), source.dimensions(), source.elements(), source.resources(), source.environment());
+        return source;
     }
 
     public void delete(UUID actor, UUID id) {
@@ -146,7 +165,11 @@ public final class EngineeringProjects extends SavedData {
     private IndustrialProject update(IndustrialProject project, String name,
             List<IndustrialProject.Element> elements, java.util.Set<UUID> readers) {
         return save(new IndustrialProject(project.id(), project.author(), name, project.version(), project.created(),
-                Math.max(System.currentTimeMillis(), project.modified() + 1), project.dimensions(), elements, readers, project.resources(), project.environment(), project.blueprintToken()));
+                nextRevision(project), project.dimensions(), elements, readers, project.resources(), project.environment(), project.blueprintToken()));
+    }
+
+    private static long nextRevision(IndustrialProject project) {
+        return Math.max(System.currentTimeMillis(), project.modified() + 1);
     }
 
     private IndustrialProject save(IndustrialProject project) {

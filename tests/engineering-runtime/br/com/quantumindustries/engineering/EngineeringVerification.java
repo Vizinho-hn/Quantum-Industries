@@ -36,12 +36,16 @@ public final class EngineeringVerification {
             var store = EngineeringProjects.get(level);
             verifySimulation(level, store);
             verifyElectrical(level, store);
+            verifyProjection();
             var sameOwner = new FakePlayer(level, new GameProfile(OWNER, "EngineeringQA"));
             Path marker = Path.of("../project-id.txt");
             if (Files.exists(marker)) {
                 var project = store.read(READER, UUID.fromString(Files.readString(marker).strip()));
                 check(project.name().equals("Oficina Hidráulica") && project.elements().size() == 1, "persistent project");
                 check(project.blueprintToken().isPresent(), "blueprint token survives restart");
+                check(project.resources().get(net.minecraft.resources.Identifier.parse("minecraft:oak_log")) == 12
+                        && "true".equals(project.environment().get("test_feed_continuous")),
+                        "initial virtual resources survive restart");
                 check(EngineeringCatalog.resolve(project.elements().getFirst()).orElseThrow()
                         .getValue(BlockStateProperties.AXIS) == Direction.Axis.X, "persistent orientation");
                 level.setBlock(BENCH, ModBlocks.RESEARCH_TABLE.get().defaultBlockState(), 3);
@@ -89,7 +93,8 @@ public final class EngineeringVerification {
                         .orElseThrow();
                 check(guestCopy.elements().equals(store.read(OWNER, id).elements()), "physical item imports a copy");
                 store.delete(READER, guestCopy.id());
-                project = store.read(OWNER, id);
+                project = store.configureSimulation(OWNER, store.read(OWNER, id),
+                        net.minecraft.resources.Identifier.parse("minecraft:oak_log"), new EngineeringSimulation.Settings(12, true, -1));
                 var encoded = IndustrialProject.CODEC.encodeStart(JsonOps.INSTANCE, project).getOrThrow();
                 check(IndustrialProject.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow().equals(project), "codec round trip");
                 var badVersion = encoded.deepCopy().getAsJsonObject();
@@ -145,6 +150,11 @@ public final class EngineeringVerification {
         store.place(author, project.id(), belt, ModBlocks.MECHANICAL_CONVEYOR.get().defaultBlockState()
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
         var logisticsPlan = store.place(author, project.id(), chest, Blocks.CHEST.defaultBlockState());
+        var diagram = EngineeringTopology.diagram(logisticsPlan);
+        check(diagram.stream().filter(e -> e.network() == EngineeringTopology.Network.MECHANICAL).count() == 3,
+                "diagram shows real axles and hydraulic drives");
+        check(diagram.stream().filter(e -> e.network() == EngineeringTopology.Network.ITEMS).count() == 2,
+                "diagram includes the saw, belt and chest connections");
         var logistics = new EngineeringSimulation(logisticsPlan, recipe, settings);
         for (int i = 0; i < 1000; i++) logistics.tick();
         check(logistics.snapshot().stored() == 2 * recipe.output().count()
@@ -184,11 +194,42 @@ public final class EngineeringVerification {
         check(data.processed() == 2 && data.produced() == 16, "electric saw respects FE and original recipe yield");
         check(data.generatedFe() == data.consumedFe() + data.storedFe() + data.lostFe()
                 && data.consumedFe() == 240, "electric circuit conserves FE including cable loss");
+        var originalCable = p.elements().stream().filter(e -> e.position().equals(cable)).findFirst().orElseThrow();
+        var blockedCable = new IndustrialProject.Element(cable, originalCable.block(), originalCable.state(),
+                java.util.Map.of("west", "NONE"));
+        var closedPort = store.edit(author, p.id(), p.modified(), java.util.List.of(originalCable), java.util.List.of(blockedCable));
+        var disabled = new EngineeringSimulation(closedPort, recipe, settings);
+        for (int i = 0; i < 250; i++) disabled.tick();
+        check(disabled.snapshot().processed() == 0 && disabled.snapshot().storedFe() > 0,
+                "virtual cable face mode blocks transfer without erasing generated FE");
+        check(EngineeringTopology.diagram(closedPort).stream().noneMatch(edge ->
+                edge.network() == EngineeringTopology.Network.POWER && edge.from().equals(cable.west()) && edge.to().equals(cable)),
+                "a disabled port does not appear as a connected route");
         var disconnected = new EngineeringSimulation(store.remove(author, p.id(), cable), recipe, settings);
         for (int i = 0; i < 250; i++) disconnected.tick();
         check(disconnected.snapshot().processed() == 0 && "no_energy".equals(disconnected.snapshot().status()),
                 "disconnected electric network cannot run its saw");
         store.delete(author, p.id());
+    }
+
+    private static void verifyProjection() {
+        var start = new BlockPos(6, 104, 8);
+        var projection = new EngineeringProjection(net.minecraft.resources.Identifier.parse("minecraft:overworld"),
+                start, EngineeringProjection.orientation(Direction.WEST), java.util.List.of());
+        check(projection.position(new BlockPos(1, 2, 3)).equals(new BlockPos(3, 106, 9)),
+                "projection rotates around the selected origin");
+        var oak = Blocks.OAK_LOG.defaultBlockState();
+        var axisX = oak.setValue(BlockStateProperties.AXIS, Direction.Axis.X);
+        check(EngineeringProjection.compare(oak, axisX, true) == EngineeringProjection.Match.WRONG_ORIENTATION,
+                "projection distinguishes wrong orientation");
+        check(EngineeringProjection.compare(oak, oak, true) == EngineeringProjection.Match.MATCHING,
+                "projection recognizes the correct block");
+        check(EngineeringProjection.compare(oak, Blocks.AIR.defaultBlockState(), false) == EngineeringProjection.Match.MISSING,
+                "projection previews missing blocks");
+        check(EngineeringProjection.compare(oak, Blocks.STONE.defaultBlockState(), true) == EngineeringProjection.Match.OBSTRUCTED,
+                "projection flags solid obstruction");
+        check(EngineeringProjection.compare(oak, Blocks.TORCH.defaultBlockState(), false) == EngineeringProjection.Match.WRONG_BLOCK,
+                "projection flags incorrect non-solid blocks");
     }
 
     private static void command(ServerStartedEvent event, FakePlayer player, String arguments) {

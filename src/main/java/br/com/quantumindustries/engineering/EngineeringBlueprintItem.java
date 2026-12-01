@@ -57,6 +57,48 @@ public final class EngineeringBlueprintItem extends Item {
         }
     }
 
+    @Override
+    public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext context) {
+        if (context.getPlayer() == null) return net.minecraft.world.InteractionResult.PASS;
+        if (context.getPlayer() instanceof ServerPlayer player) {
+            if (player.isSpectator() || !player.mayInteract(player.level(), context.getClickedPos())) {
+                return net.minecraft.world.InteractionResult.PASS;
+            }
+            if (player.isShiftKeyDown()) {
+                clearProjection(player);
+            } else {
+                try {
+                    var tag = data(context.getItemInHand());
+                    var project = EngineeringProjects.get(player.level()).readBlueprint(UUID.fromString(tag.getStringOr("project", "")),
+                            UUID.fromString(tag.getStringOr("token", "")));
+                    var origin = context.getClickedPos().relative(context.getClickedFace());
+                    if (!player.mayInteract(player.level(), origin)) return net.minecraft.world.InteractionResult.PASS;
+                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new EngineeringProjection(
+                            player.level().dimension().identifier(), origin, EngineeringProjection.orientation(player.getDirection()),
+                            project.elements()));
+                    player.sendOverlayMessage(Component.translatable(KEY + "projecting", project.name()));
+                } catch (IllegalArgumentException unavailable) {
+                    player.sendOverlayMessage(Component.translatable("commands.quantumindustries.engineering.error.unavailable"));
+                }
+            }
+        }
+        return net.minecraft.world.InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public net.minecraft.world.InteractionResult use(net.minecraft.world.level.Level level, net.minecraft.world.entity.player.Player user,
+            net.minecraft.world.InteractionHand hand) {
+        if (!user.isShiftKeyDown()) return net.minecraft.world.InteractionResult.PASS;
+        if (user instanceof ServerPlayer player) clearProjection(player);
+        return net.minecraft.world.InteractionResult.SUCCESS;
+    }
+
+    private static void clearProjection(ServerPlayer player) {
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new EngineeringProjection(
+                player.level().dimension().identifier(), net.minecraft.core.BlockPos.ZERO,
+                net.minecraft.world.level.block.Rotation.NONE, java.util.List.of()));
+    }
+
     private static CompoundTag data(ItemStack stack) {
         return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     }
@@ -70,5 +112,6 @@ public final class EngineeringBlueprintItem extends Item {
                     tag.getIntOr("blocks", 0), tag.getIntOr("materials", 0), tag.getIntOr("version", 0)));
         }
         tooltip.accept(Component.translatable(KEY + "controls"));
+        tooltip.accept(Component.translatable(KEY + "preview"));
     }
 }

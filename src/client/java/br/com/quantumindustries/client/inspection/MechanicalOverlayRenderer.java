@@ -209,7 +209,7 @@ public final class MechanicalOverlayRenderer {
                 axis, r, g, b, a);
     }
 
-    private static void drawBox(VertexConsumer out, PoseStack.Pose pose,
+    public static void drawBox(VertexConsumer out, PoseStack.Pose pose,
             float x0, float y0, float z0, float x1, float y1, float z1,
             int r, int g, int b, int a) {
         line(out, pose, x0, y0, z0, x1, y0, z0, r, g, b, a);
