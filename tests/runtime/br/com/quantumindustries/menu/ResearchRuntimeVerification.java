@@ -3,7 +3,6 @@ package br.com.quantumindustries.menu;
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.recipe.FoundationRecipe;
-import br.com.quantumindustries.recipe.ResearchCraftingAccess;
 import br.com.quantumindustries.research.ResearchIds;
 import br.com.quantumindustries.assay.AssayProfile;
 import br.com.quantumindustries.assay.AssayCatalog;
@@ -202,32 +201,9 @@ public final class ResearchRuntimeVerification {
         CraftingInput input = CraftingInput.of(3, 1, List.of(
                 new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.COPPER_INGOT),
                 new ItemStack(Items.COPPER_INGOT)));
-        FakePlayer player = player(level);
-        WorldResearchData research = WorldResearchData.get(level);
-        check(!copperWireRecipe().matches(input, level), "automated crafting without a player is denied");
-        check(!withCrafterMatches(player, input, level), "player without research is denied");
-        check(research.learn(player, "material_observation"), "observe before conductivity");
-        AssayProfile.of(player).complete(AssayCatalog.Material.COPPER, AssayCatalog.Method.INSPECTION);
-        AssayProfile.of(player).complete(AssayCatalog.Material.COPPER, AssayCatalog.Method.MECHANICAL);
-        check(research.learn(player, ResearchIds.of("conductivity")), "test grants first prerequisite");
-        check(research.learn(player, ResearchIds.of("copper_wire")), "test grants second prerequisite");
-        check(withCrafterMatches(player, input, level), "authorized manual crafting is allowed");
-
-        FakePlayer other = player(level);
-        check(!withCrafterMatches(other, input, level), "another player's progress does not authorize crafting");
-        check(!copperWireRecipe().matches(input, level), "crafting context is removed after operation");
-        try {
-            ResearchCraftingAccess.withCrafter(player, () -> { throw new ExpectedFailure(); });
-        } catch (ExpectedFailure expected) {
-            checks++;
-        }
-        check(!copperWireRecipe().matches(input, level), "crafting context is removed after exceptions");
-    }
-
-    private static boolean withCrafterMatches(FakePlayer player, CraftingInput input, ServerLevel level) {
-        boolean[] matches = {false};
-        ResearchCraftingAccess.withCrafter(player, () -> matches[0] = copperWireRecipe().matches(input, level));
-        return matches[0];
+        check(copperWireRecipe().matches(input, level), "automated crafting accepts the copper pattern");
+        check(!copperWireRecipe().matches(CraftingInput.of(1, 1, List.of(new ItemStack(Items.COPPER_INGOT))), level),
+                "crafting still requires the full pattern");
     }
 
     private static FoundationRecipe copperWireRecipe() {
@@ -240,5 +216,4 @@ public final class ResearchRuntimeVerification {
         }
     }
 
-    private static final class ExpectedFailure extends RuntimeException {}
 }

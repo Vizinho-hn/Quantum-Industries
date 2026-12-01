@@ -3,7 +3,6 @@ package br.com.quantumindustries.block;
 import br.com.quantumindustries.block.entity.ElectromechanicalPressBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.material.FormingMaterials;
-import br.com.quantumindustries.research.WorldResearchData;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -66,10 +65,6 @@ public final class ElectromechanicalPressBlock extends BaseEntityBlock {
         if (FormingMaterials.pressResult(stack).isEmpty()) return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer operator)
                 || !(server.getBlockEntity(pos) instanceof ElectromechanicalPressBlockEntity press)) {
-            return InteractionResult.SUCCESS;
-        }
-        if (!WorldResearchData.get(server).knows(player, "electromechanical_forming")) {
-            operator.sendOverlayMessage(Component.translatable("block.quantumindustries.electromechanical_press.research"));
             return InteractionResult.SUCCESS;
         }
         if (!press.bindAutomation(player)) return InteractionResult.SUCCESS;

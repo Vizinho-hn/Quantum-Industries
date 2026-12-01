@@ -2,7 +2,6 @@ package br.com.quantumindustries.block;
 
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.material.FormingMaterials;
-import br.com.quantumindustries.research.WorldResearchData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -40,10 +39,6 @@ public final class FormingBenchBlock extends Block {
         }
         ItemStack metal = player.getOffhandItem();
         if (metal.is(ModItems.WOOD_PULP.get())) {
-            if (!WorldResearchData.get(serverLevel).knows(player, "manual_forming")) {
-                server.sendOverlayMessage(Component.translatable("message.quantumindustries.forming.research"));
-                return InteractionResult.SUCCESS;
-            }
             if (player.getCooldowns().isOnCooldown(hammer)) return InteractionResult.SUCCESS;
             player.getCooldowns().addCooldown(hammer, 8);
             metal.shrink(1);
@@ -53,9 +48,8 @@ public final class FormingBenchBlock extends Block {
             return InteractionResult.SUCCESS;
         }
         var material = FormingMaterials.find(metal);
-        if (material == null || !WorldResearchData.get(serverLevel).knows(player, "metal_sheets")) {
-            server.sendOverlayMessage(Component.translatable(material == null ? "message.quantumindustries.forming.metal"
-                    : "message.quantumindustries.forming.research"));
+        if (material == null) {
+            server.sendOverlayMessage(Component.translatable("message.quantumindustries.forming.metal"));
             return InteractionResult.SUCCESS;
         }
         if (player.getCooldowns().isOnCooldown(hammer)) return InteractionResult.SUCCESS;

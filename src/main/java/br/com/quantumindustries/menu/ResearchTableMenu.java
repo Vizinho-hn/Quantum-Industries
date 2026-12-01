@@ -133,7 +133,7 @@ public final class ResearchTableMenu extends AbstractContainerMenu implements IC
             return writeReport(player, research, id - REPORT_WRITE);
         }
         if (id >= INSTRUMENTAL_ANALYZE && id < INSTRUMENTAL_ANALYZE + br.com.quantumindustries.assay.InstrumentalAnalysis.profiles().size())
-            return analyzeInstrumental(player, research, id - INSTRUMENTAL_ANALYZE);
+            return analyzeInstrumental(player, id - INSTRUMENTAL_ANALYZE);
         if (!ResearchCatalog.valid(id)) return false;
         var study = ResearchCatalog.STUDIES.get(id);
         if (isTierOne() && study.era() > 1) return false;
@@ -150,10 +150,9 @@ public final class ResearchTableMenu extends AbstractContainerMenu implements IC
         return true;
     }
 
-    private boolean analyzeInstrumental(Player player, WorldResearchData research, int index) {
+    private boolean analyzeInstrumental(Player player, int index) {
         if (entity == null || isTierOne() || !(player instanceof net.minecraft.server.level.ServerPlayer operator)
-                || !player.mayBuild() || !((ServerLevel)player.level()).mayInteract(player, entity.getBlockPos())
-                || !research.knows(player, "scientific_analyzer_tier_2")) return false;
+                || !player.mayBuild() || !((ServerLevel)player.level()).mayInteract(player, entity.getBlockPos())) return false;
         var profile = br.com.quantumindustries.assay.InstrumentalAnalysis.profiles().get(index);
         if (br.com.quantumindustries.assay.InstrumentalAnalysis.known(player, profile)) return false;
         Inventory inventory = player.getInventory();

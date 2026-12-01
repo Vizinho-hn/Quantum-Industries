@@ -85,11 +85,11 @@ class Era2Contracts(unittest.TestCase):
         for alloy in ("bronze", "brass", "invar", "electrum", "constantan", "steel"):
             self.assertIn(f'"{alloy}"', alloys)
         kiln_block = (JAVA / "block/BellowsAlloyKilnBlock.java").read_text(encoding="utf-8")
-        self.assertIn('"alloy_metallurgy"', kiln_block)
+        self.assertNotIn('"alloy_metallurgy"', kiln_block)
         smelter_block = (JAVA / "block/ElectricAlloySmelterBlock.java").read_text(encoding="utf-8")
         self.assertIn("MachineProcessingMenu", smelter_block)
         processing_menu = (JAVA / "menu/MachineProcessingMenu.java").read_text(encoding="utf-8")
-        self.assertIn('"electric_alloy_smelting"', processing_menu)
+        self.assertNotIn('"electric_alloy_smelting"', processing_menu)
         smelter_entity = (JAVA / "block/entity/ElectricAlloySmelterBlockEntity.java").read_text(encoding="utf-8")
         self.assertIn("EnergyInspectable", smelter_entity)
         vat = (JAVA / "block/entity/SettlingVatBlockEntity.java").read_text(encoding="utf-8")
@@ -100,7 +100,7 @@ class Era2Contracts(unittest.TestCase):
 
     def test_jaw_crusher_beneficiation_and_applied_chemistry(self):
         crusher_block = (JAVA / "block/JawCrusherBlock.java").read_text(encoding="utf-8")
-        self.assertIn('"mineral_beneficiation"', crusher_block)
+        self.assertNotIn('"mineral_beneficiation"', crusher_block)
         crusher_entity = (JAVA / "block/entity/JawCrusherBlockEntity.java").read_text(encoding="utf-8")
         self.assertNotIn("EnergyInspectable", crusher_entity)
         self.assertNotIn("registerEnergy(event, ModBlocks.JAW_CRUSHER_ENTITY", (JAVA / "fluid/ModFluidCapabilities.java").read_text(encoding="utf-8"))

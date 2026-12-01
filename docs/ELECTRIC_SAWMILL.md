@@ -12,7 +12,7 @@ Implementação na branch `feat/electric-sawmill-era2`, destinada a PR sem merge
 | Duração | 40 ticks pagos (2 segundos a 20 TPS) |
 | Consumo | 3 FE/t, 120 FE por ciclo |
 | Reserva / recebimento | 1.200 FE / até 64 FE somados por tick |
-| Bloqueios | Falta de energia, saída sem espaço, material incompatível ou pesquisa ausente |
+| Bloqueios | Falta de energia, saída sem espaço, material incompatível |
 
 A pausa mantém o progresso. Retirar a amostra ativa ou substituir seu material reinicia o corte; FE já gasto não é reembolsado. Entradas diferentes alternam por slot, sem processar quatro toras ao mesmo tempo. O ciclo só paga FE quando todo o resultado cabe nas saídas. Slots compatíveis são preenchidos antes dos vazios. As variantes de toras, madeiras descascadas e madeiras do Nether são as existentes em `MechanicalProcesses`; bambu não foi incluído como tora.
 
@@ -32,13 +32,13 @@ A Serraria Mecânica permanece com seu ID, rendimento e acionamento existentes. 
 
 ## Arquitetura e persistência
 
-- `ElectricSawmillBlockEntity`: estoque real, reserva da amostra, custo transacional, seleção circular, vínculo com operador autorizado e armazenamento NBT.
+- `ElectricSawmillBlockEntity`: estoque real, reserva da amostra, custo transacional, seleção circular, armazenamento NBT.
 - `ElectricSawmillMenu`: compartilha esse estoque com os menus abertos; slots 0–3 recebem madeira e 4–7 só permitem retirar. Inclui 27 slots e hotbar reais, drag e Shift normais do Minecraft.
 - `ElectricSawmillScreen`: metal escuro/cobre, FE azul, progresso âmbar, material/produto e conexão verificável dos tubos. Nomes longos usam reticências; o tooltip do item permanece nativo.
-- `ItemRouting`: consulta capacidade sem mutação, insere somente materiais válidos e extrai somente saídas. Mantém modos, limites de busca, pesquisa e chunks carregados existentes.
+- `ItemRouting`: consulta capacidade sem mutação, insere somente materiais válidos e extrai somente saídas. Mantém modos, limites de busca e chunks carregados existentes.
 - `CableNetwork` / `EnergyInspectable`: usa a rede existente, com `SimpleEnergyHandler` e teto agregado de recebimento por tick. Não adiciona buffer aos cabos.
 - NBT conserva estoque, energia, progresso, índice ativo/próximo, receita, amostra reservada e operador. A restauração suspende os callbacks que normalmente invalidam a reserva ao trocar a entrada.
-- Os óculos reutilizam a inspeção existente. O renderizador nativo compartilha o compilador de meshes do QKS; a nova máquina não participa da física cinética. Lâmina e carro só avançam durante trabalho autorizado; a interpolação cliente é limitada ao intervalo de sincronização.
+- Os óculos reutilizam a inspeção existente. O renderizador nativo compartilha o compilador de meshes do QKS; a nova máquina não participa da física cinética. Lâmina e carro só avançam durante corte ativo; a interpolação cliente é limitada ao intervalo de sincronização.
 
 ## Arte
 
@@ -69,7 +69,7 @@ Use Java 25 e o cache Gradle configurado. Na raiz do repositório, em PowerShell
 
 A suíte dedicada usa uma pasta única em `build/electric-sawmill-verification/` e escuta somente em `127.0.0.1:25585`; as fases são escrita, reinício e chunk. O preview usa `build/electric-sawmill-preview/` e exige um mundo de QA `ElectricSawQA` nessa pasta de saves (pode ser um mundo criativo descartável). Não abre saves pessoais. Classes de QA são opt-in e não entram no build normal.
 
-Para testar no jogo local, abra `C:\Users\HianP\Desktop\Projeto\Jogar.cmd` com esta branch selecionada. Em survival, conclua a pesquisa, faça o craft e interaja uma vez com a serraria para vincular o operador de automação. Configure a face do tubo junto ao baú de origem como Puxar e a face para a máquina como Empurrar; no outro tubo, Puxar da máquina e Empurrar para o baú de destino. O dínamo hidráulico existente pode fornecer menos que 3 FE/t em média: nesse caso a serraria pausa e retoma conforme acumula os 3 FE necessários ao próximo tick, sem inventar geração adicional.
+Para testar no jogo local, abra `C:\Users\HianP\Desktop\Projeto\Jogar.cmd` com esta branch selecionada. Em survival, fabrique a serraria e conecte as entradas de energia e madeira. Configure a face do tubo junto ao baú de origem como Puxar e a face para a máquina como Empurrar; no outro tubo, Puxar da máquina e Empurrar para o baú de destino. O dínamo hidráulico existente pode fornecer menos que 3 FE/t em média: nesse caso a serraria pausa e retoma conforme acumula os 3 FE necessários ao próximo tick, sem inventar geração adicional.
 
 ## Evidências nativas
 

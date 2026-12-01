@@ -126,8 +126,8 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
     if (!(level instanceof ServerLevel s)
         || p.level() != level
         || p.distanceToSqr(worldPosition.getCenter()) > 64
-        || !WorldResearchData.get(s).knows(p, "electric_wood_processing")) return false;
-    if (owner.isEmpty() || !WorldResearchData.get(s).knows(owner, ResearchIds.of("electric_wood_processing"))) {
+        || !p.mayBuild() || !s.mayInteract(p, worldPosition)) return false;
+    if (owner.isEmpty()) {
       owner = p.getUUID().toString();
       changed();
     }
@@ -137,8 +137,7 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
   public boolean canInsert(ItemStack stack) {
     if (!(level instanceof ServerLevel s) || owner.isEmpty()) return false;
     var r = MechanicalProcesses.find(s, stack);
-    if (r == null
-        || !WorldResearchData.get(s).knows(owner, ResearchIds.of("electric_wood_processing")))
+    if (r == null)
       return false;
     for (int i = 0; i < 4; i++) {
       var v = inventory.getItem(i);
@@ -208,8 +207,6 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
   public int stateCode() {
     if (working()) return 0;
     if (!(level instanceof ServerLevel server)) return clientState;
-    if (!WorldResearchData.get(server).knows(owner, ResearchIds.of("electric_wood_processing")))
-      return 5;
     boolean any = false, valid = false;
     for (int i = 0; i < 4; i++) {
       any |= !inventory.getItem(i).isEmpty();
@@ -272,7 +269,6 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
     boolean run =
         active >= 0
             && room(result(active))
-            && WorldResearchData.get(s).knows(owner, ResearchIds.of("electric_wood_processing"))
             && energy() >= FE_PER_TICK;
     if (run && s.getGameTime() % 20 == 0)
       s.playSound(

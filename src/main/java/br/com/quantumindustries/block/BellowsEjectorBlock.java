@@ -3,7 +3,6 @@ package br.com.quantumindustries.block;
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.block.entity.BellowsEjectorBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
-import br.com.quantumindustries.research.WorldResearchData;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -51,9 +50,7 @@ public final class BellowsEjectorBlock extends BaseEntityBlock {
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (level instanceof ServerLevel server && player instanceof ServerPlayer operator
                 && server.getBlockEntity(pos) instanceof BellowsEjectorBlockEntity be) {
-            if (!WorldResearchData.get(server).knows(operator,"pneumatic_transport"))
-                operator.sendOverlayMessage(Component.translatable("message.quantumindustries.pneumatic.research"));
-            else if (!be.pulse(player.isShiftKeyDown() ? 64 : 1, false))
+            if (!be.pulse(player.isShiftKeyDown() ? 64 : 1, false))
                 operator.sendOverlayMessage(Component.translatable("message.quantumindustries.pneumatic.blocked"));
         }
         return InteractionResult.SUCCESS;

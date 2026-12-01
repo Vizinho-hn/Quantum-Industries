@@ -3,7 +3,6 @@ package br.com.quantumindustries.menu;
 import br.com.quantumindustries.block.entity.ElectricSawmillBlockEntity;
 import br.com.quantumindustries.core.*;
 import br.com.quantumindustries.recipe.MechanicalProcesses;
-import br.com.quantumindustries.research.WorldResearchData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.*;
@@ -51,8 +50,7 @@ public final class ElectricSawmillMenu extends AbstractContainerMenu {
             public boolean mayPlace(ItemStack stack) {
               if (slot >= 4) return false;
               if (!(inv.player.level() instanceof ServerLevel l)) return true;
-              return WorldResearchData.get(l).knows(inv.player, "electric_wood_processing")
-                  && MechanicalProcesses.find(l, stack) != null;
+              return MechanicalProcesses.find(l, stack) != null;
             }
 
             public int getMaxStackSize() {

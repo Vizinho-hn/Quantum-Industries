@@ -89,13 +89,7 @@ public class ResearchTableBlock extends BaseEntityBlock {
                 if (level instanceof net.minecraft.server.level.ServerLevel server
                         && player instanceof net.minecraft.server.level.ServerPlayer op
                         && player.mayBuild() && server.mayInteract(player, pos)) {
-                    if (br.com.quantumindustries.research.WorldResearchData.get(server)
-                            .knows(player, "scientific_analyzer_tier_2")) {
-                        br.com.quantumindustries.assay.InstrumentalAnalysis.analyze(op, itemStack, profile);
-                    } else {
-                        op.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(
-                                "message.quantumindustries.instrumental.research"));
-                    }
+                    br.com.quantumindustries.assay.InstrumentalAnalysis.analyze(op, itemStack, profile);
                 }
                 return InteractionResult.SUCCESS;
             }

@@ -87,20 +87,12 @@ public final class QuantumGuidebookMenu extends AbstractContainerMenu {
         return knows(ResearchCatalog.indexOf(studyKey));
     }
 
-    /** Authoritative crafting/research unlock state for a chapter. */
     public boolean isUnlocked(GuidebookCatalog.Chapter chapter) {
-        if (chapter == null) return false;
-        return chapter.requiredStudies().stream().allMatch(key -> knows(ResearchCatalog.indexOf(key)));
+        return chapter != null;
     }
 
-    /**
-     * Manual visibility: in a new world, Material Analyzer instructions are readable immediately
-     * so the player knows how to research and build their first laboratory without lifting any
-     * real crafting/research gate.
-     */
     public boolean isPageAvailable(GuidebookCatalog.Chapter chapter) {
-        if (chapter == null) return false;
-        return "material_observation".equals(chapter.id()) || isUnlocked(chapter);
+        return chapter != null;
     }
 
     public boolean hasAssayBench() { return synced[studyCount + FIELD_HAS_ASSAY_BENCH] != 0; }

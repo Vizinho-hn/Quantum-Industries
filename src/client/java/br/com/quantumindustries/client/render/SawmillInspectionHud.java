@@ -20,7 +20,7 @@ public final class SawmillInspectionHud {
         var out=Component.translatable("gui.quantumindustries.sawmill_hud.output",transport(saw.outputTransportState(),false));
         var logs=Component.translatable("gui.quantumindustries.sawmill_hud.logs",saw.input().getCount());
         var planks=Component.translatable("gui.quantumindustries.sawmill_hud.planks",saw.output().getCount());
-        var hint=Component.translatable(!saw.automationBound()?"gui.quantumindustries.sawmill_hud.authorize":saw.outputTransportState()==0?"gui.quantumindustries.sawmill_hud.connect":"gui.quantumindustries.sawmill_hud.connected");
+        var hint=Component.translatable(saw.outputTransportState()==0?"gui.quantumindustries.sawmill_hud.connect":"gui.quantumindustries.sawmill_hud.connected");
         var title=Component.translatable("block.quantumindustries.mechanical_sawmill");
         int width=Math.max(280,game.font.width(title)+80), height=196;
         for(var line:List.of(in,cut,out,logs,planks,hint))width=Math.max(width,game.font.width(line)+72);

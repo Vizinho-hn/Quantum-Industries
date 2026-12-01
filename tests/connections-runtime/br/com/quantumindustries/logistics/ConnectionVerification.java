@@ -368,15 +368,8 @@ public final class ConnectionVerification {
             };
             WorldResearchData.get(level).clearAll(guest);
             ItemStack item=fixture.ingredient().copy();
-            check(!bind.test(guest), "guest without research cannot bind");
-            check(!ItemRouting.insert(level,pos,item,Direction.NORTH)&&item.getCount()==1,"unbound machine rejects item unchanged");
-            WorldResearchData.get(level).unlockAll(guest);
-            check(bind.test(guest), "qualified operator binds");
-            check(ItemRouting.insert(level,pos,item,Direction.NORTH)&&item.isEmpty(),"authorized item routing");
-            WorldResearchData.get(level).clearAll(guest);
-            var second=fixture.ingredient().copy();
-            check(!ItemRouting.insert(level,pos,second,Direction.NORTH)&&second.getCount()==1,"revoked operator pauses insertion");
-            check(bind.test(player),"qualified second player can recover automation");
+            check(ItemRouting.insert(level,pos,item,Direction.NORTH)&&item.isEmpty(),"automation works before player interaction");
+            check(bind.test(guest), "legitimate operator can interact without research");
             level.setBlock(pos,Blocks.AIR.defaultBlockState(),3);
         }
     }
@@ -418,11 +411,11 @@ public final class ConnectionVerification {
         var source = (ChestBlockEntity) level.getBlockEntity(SMART);
         var machine = smartSmelter();
         var probe = new ItemStack(Items.COPPER_INGOT);
-        check(!machine.insertIngredient(probe) && probe.getCount() == 1, "unbound automation does not consume material");
+        check(machine.canInsertIngredient(probe) && probe.getCount() == 1, "fresh smelter accepts the valid metal");
         var guest = new FakePlayer(level, new GameProfile(UUID.fromString("bd7932cb-0472-4dda-997f-0e6a98116c18"), "UnauthorizedQA"));
         guest.gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.SURVIVAL);
         guest.setPos(SMART.east(4).getX()+.5, SMART.getY(), SMART.getZ()+1.5);
-        check(!machine.bindAutomation(guest), "unresearched player cannot authorize smelter");
+        check(machine.bindAutomation(guest), "unresearched player can interact with smelter");
         player.setPos(SMART.east(4).getX()+.5, SMART.getY(), SMART.getZ()+1.5);
         check(machine.bindAutomation(player), "researched player authorizes automation");
         var copper = new ItemStack(Items.COPPER_INGOT, 16);
