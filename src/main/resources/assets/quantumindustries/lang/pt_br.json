@@ -1750,7 +1750,7 @@
   "item.quantumindustries.mining_helmet": "Capacete de Mineração",
   "guidebook.quantumindustries.mining_helmet.title": "Capacete de Mineração",
   "guidebook.quantumindustries.mining_helmet.subtitle": "Engenharia pessoal",
-  "guidebook.quantumindustries.mining_helmet.paragraph_0": "Proteção de ferro com visor que clareia ambientes escuros.",
+  "guidebook.quantumindustries.mining_helmet.paragraph_0": "O casco amarelo protege a cabeça. A lente clara indica que a lanterna está ligada e a escura indica que está desligada.",
   "guidebook.quantumindustries.mining_helmet.paragraph_1": "Configure a tecla da lâmpada para alterná-la com o capacete equipado. O visor clareia a sua visão sem iluminar outros jogadores.",
   "guidebook.quantumindustries.mining_helmet.operation": "Equipe no espaço da cabeça. Agache e clique direito com o capacete na mão para alternar a lâmpada.",
   "item.quantumindustries.modular_backpack": "Mochila Modular",
@@ -1774,7 +1774,7 @@
   "item.quantumindustries.portable_saw": "Serra Portátil",
   "guidebook.quantumindustries.portable_saw.title": "Serra Portátil",
   "guidebook.quantumindustries.portable_saw.subtitle": "Engenharia pessoal",
-  "guidebook.quantumindustries.portable_saw.paragraph_0": "Corte troncos individuais ou árvores com copa reconhecida.",
+  "guidebook.quantumindustries.portable_saw.paragraph_0": "A corrente e a engrenagem reagem ao corte confirmado pelo servidor. Use o modo individual como machado ou comece a derrubada pela base.",
   "guidebook.quantumindustries.portable_saw.paragraph_1": "Comece pela base do tronco. A derrubada recusa árvores ligadas a elementos comuns de construção.",
   "guidebook.quantumindustries.portable_saw.operation": "Clique direito no tronco. Agache e clique para alternar o modo de derrubada.",
   "item.quantumindustries.retractable_grappling_hook": "Gancho Retrátil",
@@ -1828,5 +1828,6 @@
   "message.quantumindustries.personal.filter.all": "Filtro: todos os minérios",
   "message.quantumindustries.personal.filter.ores": "Filtro: minérios e minerais brutos",
   "message.quantumindustries.personal.filter.gems": "Filtro: gemas",
-  "message.quantumindustries.personal.filter.processed": "Filtro: pós e pepitas"
+  "message.quantumindustries.personal.filter.processed": "Filtro: pós e pepitas",
+  "item.quantumindustries.mining_helmet.tooltip": "A lanterna clareia a sua visão. O efeito restante some alguns segundos após desligar."
 }

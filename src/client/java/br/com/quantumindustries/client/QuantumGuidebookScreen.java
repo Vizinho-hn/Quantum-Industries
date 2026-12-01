@@ -183,7 +183,8 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
         } else {
             // Non-block items (e.g. copper wire, goggles, drive belt) rendered cleanly centered inside scissor
             g.enableScissor(sx0, sy0, sx1, sy1);
-            float itemScale = Math.min(sx1 - sx0, sy1 - sy0) / 28.0f;
+            boolean personalPreview = chapter.id().equals("portable_saw") || chapter.id().equals("mining_helmet");
+            float itemScale = Math.min(sx1 - sx0, sy1 - sy0) / (personalPreview ? 20.0f : 28.0f);
             float cx = (sx0 + sx1) * 0.5f - 8f * itemScale;
             float cy = (sy0 + sy1) * 0.5f - 8f * itemScale;
             g.pose().pushMatrix();

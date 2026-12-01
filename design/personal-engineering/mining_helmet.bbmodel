@@ -6,23 +6,23 @@
   },
   "name": "mining_helmet",
   "resolution": {
-    "width": 32,
-    "height": 32
+    "width": 64,
+    "height": 64
   },
   "elements": [
     {
-      "name": "iron 1",
+      "name": "Rolled lower rim",
       "type": "cube",
-      "uuid": "8f10fcb5-65b9-5450-a3bb-4f4eecaa7460",
+      "uuid": "debcf366-e316-5b59-a4e3-90ae8138f7ca",
       "from": [
-        3,
-        6,
-        3
+        1.18,
+        8.0,
+        1.05
       ],
       "to": [
-        13,
-        13,
-        13
+        14.82,
+        9.28,
+        14.9
       ],
       "origin": [
         8,
@@ -32,73 +32,73 @@
       "faces": {
         "north": {
           "uv": [
-            8,
+            0,
             0,
             16,
-            8
+            16
           ],
           "texture": 0
         },
         "south": {
           "uv": [
-            8,
+            0,
             0,
             16,
-            8
-          ],
-          "texture": 0
-        },
-        "west": {
-          "uv": [
-            8,
-            0,
-            16,
-            8
+            16
           ],
           "texture": 0
         },
         "east": {
           "uv": [
-            8,
+            0,
             0,
             16,
-            8
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
           ],
           "texture": 0
         },
         "up": {
           "uv": [
-            8,
+            0,
             0,
             16,
-            8
+            16
           ],
           "texture": 0
         },
         "down": {
           "uv": [
-            8,
+            0,
             0,
             16,
-            8
+            16
           ],
           "texture": 0
         }
       }
     },
     {
-      "name": "bronze 2",
+      "name": "Front safety brim",
       "type": "cube",
-      "uuid": "f69fcc66-0ad0-5624-bb92-75b2cff415d3",
+      "uuid": "2e345448-591d-56cd-b566-4ed76037ac6a",
       "from": [
-        2,
-        5,
-        2
+        1.02,
+        8.05,
+        0.04
       ],
       "to": [
-        14,
-        7,
-        14
+        14.98,
+        9.04,
+        1.3
       ],
       "origin": [
         8,
@@ -108,73 +108,73 @@
       "faces": {
         "north": {
           "uv": [
-            16,
             0,
-            24,
-            8
+            0,
+            16,
+            16
           ],
           "texture": 0
         },
         "south": {
           "uv": [
-            16,
             0,
-            24,
-            8
-          ],
-          "texture": 0
-        },
-        "west": {
-          "uv": [
-            16,
             0,
-            24,
-            8
+            16,
+            16
           ],
           "texture": 0
         },
         "east": {
           "uv": [
-            16,
             0,
-            24,
-            8
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
           ],
           "texture": 0
         },
         "up": {
           "uv": [
-            16,
             0,
-            24,
-            8
+            0,
+            16,
+            16
           ],
           "texture": 0
         },
         "down": {
           "uv": [
-            16,
             0,
-            24,
-            8
+            0,
+            16,
+            16
           ],
           "texture": 0
         }
       }
     },
     {
-      "name": "bronze 3",
+      "name": "Lower shell band",
       "type": "cube",
-      "uuid": "9191a9cd-7b83-569c-b664-802ab77129cd",
+      "uuid": "3131f748-3177-579f-a356-8f820ec63253",
       "from": [
-        6,
-        8,
-        1
+        0.85,
+        9.28,
+        0.9
       ],
       "to": [
-        10,
-        11,
-        4
+        15.17,
+        12.55,
+        15.13
       ],
       "origin": [
         8,
@@ -184,73 +184,73 @@
       "faces": {
         "north": {
           "uv": [
-            16,
             0,
-            24,
-            8
+            0,
+            16,
+            16
           ],
           "texture": 0
         },
         "south": {
           "uv": [
-            16,
             0,
-            24,
-            8
-          ],
-          "texture": 0
-        },
-        "west": {
-          "uv": [
-            16,
             0,
-            24,
-            8
+            16,
+            16
           ],
           "texture": 0
         },
         "east": {
           "uv": [
-            16,
             0,
-            24,
-            8
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
           ],
           "texture": 0
         },
         "up": {
           "uv": [
-            16,
             0,
-            24,
-            8
+            0,
+            16,
+            16
           ],
           "texture": 0
         },
         "down": {
           "uv": [
-            16,
             0,
-            24,
-            8
+            0,
+            16,
+            16
           ],
           "texture": 0
         }
       }
     },
     {
-      "name": "lamp 4",
+      "name": "Dome shoulder",
       "type": "cube",
-      "uuid": "8ada7e49-475e-5182-8b54-4e5a7e72fd0a",
+      "uuid": "57cf978a-3f9b-53ae-803f-e051789545b6",
       "from": [
-        7,
-        9,
-        0
+        1.05,
+        12.55,
+        1.11
       ],
       "to": [
-        9,
-        11,
-        2
+        14.95,
+        14.06,
+        14.9
       ],
       "origin": [
         8,
@@ -261,8 +261,8 @@
         "north": {
           "uv": [
             0,
-            8,
-            8,
+            0,
+            16,
             16
           ],
           "texture": 0
@@ -270,17 +270,8 @@
         "south": {
           "uv": [
             0,
-            8,
-            8,
-            16
-          ],
-          "texture": 0
-        },
-        "west": {
-          "uv": [
             0,
-            8,
-            8,
+            16,
             16
           ],
           "texture": 0
@@ -288,8 +279,17 @@
         "east": {
           "uv": [
             0,
-            8,
-            8,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
             16
           ],
           "texture": 0
@@ -297,8 +297,8 @@
         "up": {
           "uv": [
             0,
-            8,
-            8,
+            0,
+            16,
             16
           ],
           "texture": 0
@@ -306,8 +306,616 @@
         "down": {
           "uv": [
             0,
-            8,
-            8,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "Dome crown",
+      "type": "cube",
+      "uuid": "b27947d5-7e64-5f14-b567-d57f74d99a8d",
+      "from": [
+        2.55,
+        14.06,
+        2.55
+      ],
+      "to": [
+        13.45,
+        15.15,
+        13.45
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "Reinforced crown ridge",
+      "type": "cube",
+      "uuid": "b89d539b-73d0-5caa-bd47-437d40d687c2",
+      "from": [
+        6.87,
+        15.15,
+        4.37
+      ],
+      "to": [
+        9.13,
+        15.48,
+        11.63
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "Left shell rib",
+      "type": "cube",
+      "uuid": "f6c37664-af8a-536b-b02f-178d8bb3f899",
+      "from": [
+        0.65,
+        9.57,
+        5.7
+      ],
+      "to": [
+        0.85,
+        10.93,
+        10.93
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "Right shell rib",
+      "type": "cube",
+      "uuid": "86fd344b-0eb1-58a4-bcfd-7577b7dab8e6",
+      "from": [
+        15.17,
+        9.57,
+        5.7
+      ],
+      "to": [
+        15.37,
+        10.93,
+        10.93
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "Central metal lamp mount",
+      "type": "cube",
+      "uuid": "b64bd1ce-a26b-5a20-bfca-5b3c3ba1889b",
+      "from": [
+        5.32,
+        9.36,
+        1.16
+      ],
+      "to": [
+        10.68,
+        12.71,
+        2.1
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            16,
+            0,
+            32,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            16,
+            0,
+            32,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            16,
+            0,
+            32,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            16,
+            0,
+            32,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            16,
+            0,
+            32,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            16,
+            0,
+            32,
+            16
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "Central lantern body",
+      "type": "cube",
+      "uuid": "8cecfdcf-926a-550b-8d5f-863a35ef053a",
+      "from": [
+        5.7,
+        9.82,
+        0.09
+      ],
+      "to": [
+        10.3,
+        12.48,
+        1.16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            16,
+            0,
+            32,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            16,
+            0,
+            32,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            16,
+            0,
+            32,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            16,
+            0,
+            32,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            16,
+            0,
+            32,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            16,
+            0,
+            32,
+            16
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "Lantern bezel",
+      "type": "cube",
+      "uuid": "8ca39a87-ba5e-5840-9ff7-21f6f8f0131c",
+      "from": [
+        6.01,
+        10.06,
+        -0.36
+      ],
+      "to": [
+        9.99,
+        12.31,
+        0.09
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            32,
+            0,
+            48,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            32,
+            0,
+            48,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            32,
+            0,
+            48,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            32,
+            0,
+            48,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            32,
+            0,
+            48,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            32,
+            0,
+            48,
+            16
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "Clear front lens",
+      "type": "cube",
+      "uuid": "363cafa9-b5ad-5ca0-bca9-7225cabb0700",
+      "from": [
+        6.42,
+        10.4,
+        -0.57
+      ],
+      "to": [
+        9.58,
+        11.97,
+        -0.36
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            48,
+            0,
+            64,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            48,
+            0,
+            64,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            48,
+            0,
+            64,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            48,
+            0,
+            64,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            48,
+            0,
+            64,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            48,
+            0,
+            64,
             16
           ],
           "texture": 0
@@ -316,59 +924,55 @@
     }
   ],
   "outliner": [
-    "8f10fcb5-65b9-5450-a3bb-4f4eecaa7460",
-    "f69fcc66-0ad0-5624-bb92-75b2cff415d3",
-    "9191a9cd-7b83-569c-b664-802ab77129cd",
-    "8ada7e49-475e-5182-8b54-4e5a7e72fd0a"
+    "debcf366-e316-5b59-a4e3-90ae8138f7ca",
+    "2e345448-591d-56cd-b566-4ed76037ac6a",
+    "3131f748-3177-579f-a356-8f820ec63253",
+    "57cf978a-3f9b-53ae-803f-e051789545b6",
+    "b27947d5-7e64-5f14-b567-d57f74d99a8d",
+    "b89d539b-73d0-5caa-bd47-437d40d687c2",
+    "f6c37664-af8a-536b-b02f-178d8bb3f899",
+    "86fd344b-0eb1-58a4-bcfd-7577b7dab8e6",
+    "b64bd1ce-a26b-5a20-bfca-5b3c3ba1889b",
+    "8cecfdcf-926a-550b-8d5f-863a35ef053a",
+    "8ca39a87-ba5e-5840-9ff7-21f6f8f0131c",
+    "363cafa9-b5ad-5ca0-bca9-7225cabb0700"
   ],
   "textures": [
     {
-      "name": "personal_engineering.png",
+      "name": "mining_helmet.png",
       "id": "0",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABKUlEQVR4nGO0VRP/z4AHCGjZ4pNm+PviJF55ho+/8EqzgAh3QzmGp+8xFV558AJMR8fEM9y9ewdD/sTxo2A6JtCU4cnTNxjyB07dB9OR9toMT168xZA/fPMFxAHn7mFKIoN9e3fjlT966jZe+WNXHuCUY2IYYMA00A5ggTFef/yKV+Hz58/wyt9/+gGv/MO3X/E7QJSfG0Xi5tO3DEI8HHC+pKQUivyF82cZxCUk4XxFaQEU+cPnnzLIiCHMlBdGNf/o3TcMMgKcDIwDnQ0Z93Tb43WAS+lBRgYaAhYQ4ZxawPDhxVUMybOb8Wc/qjngyYllDCM2GzINtANYYIybl18NrAPUdcVQJJZve8lgJMtIHwfcxOJ7elg+CkbBKBgFo2AUjIJRAAoBAKYPWr/CYd/QAAAAAElFTkSuQmCC",
-      "uuid": "d0236d29-b93c-55f4-ab62-649547078e21"
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACBklEQVR4nO3YOU8CQRgG4G8nExNjKAyFggfxiAcYj4JKY6IxaoyFlbGxsfEPUFhYWlBY2RhaE2OhjYUhFhYaNDEUXgEPBIMHUIAWxqPTsEiCugI7swjZ+Z5mZwfegZm9ZlZ6Ohj7AA4zS9U8cZiaGufKTw4auPIEBEfdm+dywd5ZoTrsPX0B/1lELlcajarzT4kEbJSlTsD2thbV+fOLK7C8JuSytbtHdd5/fAQ0s6LOPgJv8dSAKInf3EKpM9T2Zf38+d7zbZ9m7tx5t0EXyruU699OflVRLX/XZLbk9b1oJKxYb7O25pX3+S9BK1SzlrJ0LF+adUzhSP+FgOAICI6A4GghGk0+33PJNm9IPt9zYZk3/NsAVDJMigrRuaINQDH9nOjkQkBwUmC1g2s1OO2q4voDw6NDXHnHxLs2l8Dy+iNjE6kBCAcDjPnUALi33Expx8SAvF1b2WHKS44FJ9cZsDg/JyW3ppp6pnaiD7dy3t7bz5T37u/Jeddc30dRb4LRr46wSneE1azTw5SnB55duVBtrlcdjkVKf3ms+gxobGzIGgiFbkBPqFJlk0X5PV8wHAO9ISA4KsqR/gsBwREQHAHBERAcAcFRvU90ciEgOMqyBkjjyZbcJXB6qO5Vkl5I6UKzzca0nr72+biWsQghhBBCCCGEEEIIIYQQQgghhBCCQvsEl/17XMVwwqMAAAAASUVORK5CYII=",
+      "uuid": "f8822354-7d87-5db3-af41-8ef52efa9893"
     }
   ],
   "display": {
     "gui": {
       "rotation": [
-        25,
-        35,
+        23,
+        145,
+        0
+      ],
+      "translation": [
+        0,
+        -1,
         0
       ],
       "scale": [
-        0.8,
-        0.8,
-        0.8
+        0.86,
+        0.86,
+        0.86
       ]
     },
     "firstperson_righthand": {
       "rotation": [
-        10,
-        -65,
-        15
+        7,
+        -50,
+        12
       ],
       "translation": [
         1,
-        2,
+        0,
         1
-      ],
-      "scale": [
-        0.72,
-        0.72,
-        0.72
-      ]
-    },
-    "thirdperson_righthand": {
-      "rotation": [
-        0,
-        -90,
-        35
-      ],
-      "translation": [
-        0,
-        2,
-        0
       ],
       "scale": [
         0.65,
@@ -376,23 +980,106 @@
         0.65
       ]
     },
-    "ground": {
+    "firstperson_lefthand": {
+      "rotation": [
+        7,
+        50,
+        -12
+      ],
+      "translation": [
+        1,
+        0,
+        1
+      ],
       "scale": [
-        0.5,
-        0.5,
-        0.5
+        0.65,
+        0.65,
+        0.65
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -84,
+        32
+      ],
+      "translation": [
+        0,
+        -1,
+        1
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        84,
+        -32
+      ],
+      "translation": [
+        0,
+        -1,
+        1
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.57,
+        0.57,
+        0.57
       ]
     },
     "fixed": {
       "rotation": [
         0,
-        180,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        -2,
         0
       ],
       "scale": [
-        0.9,
-        0.9,
-        0.9
+        0.72,
+        0.72,
+        0.72
+      ]
+    },
+    "head": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        1,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
       ]
     }
   }

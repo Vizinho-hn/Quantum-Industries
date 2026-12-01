@@ -25,3 +25,12 @@ Nenhuma receita nova exige pesquisas. Alguns materiais industriais avançados ai
 - Para recarregar a picareta, enrole um Tambor de Mola por eixo QKS, mude o tambor para Travado e interaja segurando a picareta. Cada operação assistida custa 3 unidades de trabalho armazenado pelo tambor, na escala de jogo.
 - As partículas das ferramentas indicam candidatos. Regras de proteção ainda são decididas pelos eventos de quebra do servidor.
 - O gancho mantém o estado de queda do jogador e continua representando a corda com partículas.
+
+
+## Serra Portátil e Capacete de Mineração
+
+A serra representa cada corte confirmado com uma sequência curta de aceleração, rotação dos elos e da engrenagem e frenagem. A serragem é emitida durante o corte. O modo de derrubada continua usando a busca limitada e a quebra vanilla por bloco. O item em repouso, no chão e em moldura usa a corrente parada.
+
+O capacete tem casco amarelo, aba e lanterna frontal. A lente acompanha o estado salvo da lâmpada no inventário e ao vestir. A iluminação continua sendo visão noturna pessoal sem alterações no mapa. Ao desligar, o efeito já aplicado expira em até 13 segundos.
+
+As fontes de ambos os modelos ficam em `design/personal-engineering`.
