@@ -246,9 +246,9 @@ public final class QksRuntimeVerification {
         try (var tx = Transaction.openRoot()) {
             check(items.insert(log, 1, tx) == 1, "capability accepts logs without an operator");
         }
-        check(saw.bind(player), "authorized operator binds capability sawmill");
+        // Keep the sawmill unbound throughout the capability transaction checks.
         try (var tx = Transaction.openRoot()) {
-            check(items.insert(log, 1, tx) == 1, "authorized capability accepts spruce logs");
+            check(items.insert(log, 1, tx) == 1, "unbound capability accepts spruce logs");
             check(energy.insert(64, tx) == 64 && energy.insert(1, tx) == 0,
                     "external energy shares the sawmill rate ceiling");
         }
@@ -274,6 +274,11 @@ public final class QksRuntimeVerification {
                 iron, new ItemStack(ModItems.MECHANICAL_SHAFT_BLOCK.get()), iron, empty, plank, empty));
         check(cogwheel.matches(grid, level), "industrial recipe matches valid materials without a player");
         var guest = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "QksGuest"));
+        put(pos, ModBlocks.ELECTRIC_FURNACE.get().defaultBlockState());
+        var furnace = (ElectricFurnaceBlockEntity) level.getBlockEntity(pos);
+        check(furnace.permitted(), "fresh furnace operates without an operator");
+        check(furnace.bind(player), "first player can interact with furnace");
+        check(furnace.bind(guest), "second player can interact with the same furnace");
         br.com.quantumindustries.recipe.ModRecipeBook.sync(guest);
         check(guest.getRecipeBook().contains(key), "fresh player sees industrial recipe in vanilla book");
         var guidebook = new br.com.quantumindustries.menu.QuantumGuidebookMenu(903, guest.getInventory());

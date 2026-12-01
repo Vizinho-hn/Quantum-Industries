@@ -135,7 +135,7 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
   }
 
   public boolean canInsert(ItemStack stack) {
-    if (!(level instanceof ServerLevel s) || owner.isEmpty()) return false;
+    if (!(level instanceof ServerLevel s)) return false;
     var r = MechanicalProcesses.find(s, stack);
     if (r == null)
       return false;
