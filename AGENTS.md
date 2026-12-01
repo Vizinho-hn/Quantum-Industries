@@ -3,7 +3,7 @@
 Instruções para agentes de programação (incluindo Codex). Este arquivo complementa `CONTRIBUTING.md`; em caso de conflito, preserve as regras de contribuição e peça esclarecimento.
 
 ## Contexto confirmado
-- Mod **Quantum Industries**: ciência, investigação, pesquisa individual e progressão industrial.
+- Mod **Quantum Industries**: ciência opcional, engenharia, indústria e progressão por recursos e infraestrutura.
 - Minecraft **26.1.2**, NeoForge **26.1.2.125**, **Java 25**, Gradle Wrapper **9.2.1**.
 - Mod ID: `quantumindustries`; grupo: `br.com.quantumindustries`.
 - Fontes Java principais em `src/main/java`, fontes específicas de cliente também em `src/client/java` (configuradas em `build.gradle`).
@@ -16,21 +16,28 @@ Instruções para agentes de programação (incluindo Codex). Este arquivo compl
 - The map covers `src`; paths in query results are relative to `src/`. The 126 image assets were excluded from semantic extraction.
 - Treat graph links, clusters, and hubs as navigation clues, not authority. Verify relevant conclusions in source; the report records dangling edges, self-loops, collapsed relationships, and incomplete semantic token accounting.
 
+## Navegação por tarefa
+- Catálogo de máquinas: [docs/MACHINES.md](docs/MACHINES.md); estado e evidências: [docs/VALIDATION.md](docs/VALIDATION.md).
+- Testes, CI e lançadores: [docs/TESTING.md](docs/TESTING.md).
+- Arquitetura integrada: [docs/PHYSICS_SYSTEMS_ARCHITECTURE.md](docs/PHYSICS_SYSTEMS_ARCHITECTURE.md); guias especializados abaixo.
+- O escopo atual é Eras I e II. As Eras III–V e a Bancada de Engenharia estão no [ROADMAP](ROADMAP.md) como planejamento, não implementação.
+- Fase A: fabricação, operação, automação e Códice independem da ciência. Estudos, evidências e relatórios permanecem individuais e opcionais para a indústria. Não reintroduzir autorização científica nem remover proteções legítimas do servidor.
+
 ## Antes de alterar código
 0. Leia este `AGENTS.md` antes de cada tarefa de alteração. Ao confirmar um aprendizado novo e reutilizável sobre o projeto, registre aqui uma orientação curta ou um link para a documentação específica. Preserve o conteúdo dos colaboradores e evite hipóteses, logs de sessão e instruções duplicadas.
 1. Leia somente os arquivos relevantes à tarefa; comece por `README.md`, `CONTRIBUTING.md`, `ROADMAP.md` e a documentação específica quando necessário. Não varra o repositório inteiro sem motivo.
 2. Verifique o estado do Git (`git status --short`) e preserve alterações de outras pessoas. Não sobrescreva trabalho alheio.
 3. Identifique a implementação real antes de criar classes, pacotes ou abstrações. `docs/ARCHITECTURE.md` descreve também módulos **conceituais**, não necessariamente existentes.
 4. Para APIs NeoForge/Minecraft, confira assinaturas na versão instalada, nas dependências ou na documentação correspondente; não invente métodos nem use exemplos de versões incompatíveis.
-5. Para trabalho compartilhado, confirme a tarefa com a equipe e use uma branch `feat/*`, `fix/*` ou `docs/*`. Abra PR; não faça push direto na `main` sem autorização explícita.
+5. Para trabalho compartilhado, confirme a tarefa com a equipe e use uma branch `feat/*`, `fix/*`, `docs/*` ou `chore/*`. Abra PR; não faça push direto na `main` sem autorização explícita.
 
 ## Regras de implementação
 - Prospecção mineral: grave as posições naturais no attachment do próprio chunk durante a geração e retire posições quando o minério for substituído. A bússola consulta apenas chunks carregados e sincroniza somente direção aproximada e intensidade. Veja [prospecção mineral](docs/MINERAL_PROSPECTING.md).
 - Serraria Elétrica: reutiliza `MechanicalProcesses` para espécies/variantes, com rendimento elétrico de 8 tábuas. Menu expõe o `SimpleContainer` real (0–3 entrada, 4–7 saída). Preserve progresso/receita/slot reservado durante NBT load; callbacks de alteração do inventário não devem invalidar a reserva enquanto o próprio save está sendo restaurado. O limite de recebimento FE é acumulado por tick, não por chamada.
 
-- Serraria: automação usa o UUID persistido `automation_operator` e valida a pesquisa por jogador em `canInsertAutomated`; extraia apenas `output`. Máquinas antigas sem vínculo exigem interação autorizada. O HUD usa os estoques e estados do update tag do servidor.
+- Serraria: automação independe de pesquisa e de operador vinculado; preserve UUIDs legados para compatibilidade, extraia apenas `output` e mantenha o HUD baseado nos estados sincronizados do servidor.
 - Na Serraria Mecânica, mantenha o leito nas bordas em Y=12 para a esteira plana e o pivô comum da lâmina e do eixo em Y=8. Renderize a madeira com os estoques e o progresso sincronizados pelo servidor. Veja [Oficina mecânica da Era I](docs/ERA1_MECHANICAL.md#linha-de-esteiras).
-- A autorização persistente dos processadores e a reivindicação de trabalho cinético por tick são descritas em `docs/ERA2_STABILIZATION.md`; preservar recuperação de itens legados, reautorização e registros científicos individuais.
+- Processadores: preserve a reivindicação de trabalho cinético por tick e os registros científicos individuais; `ProcessingAuthorization` e `ConversionAuthorization` mantêm verificações normais do servidor, sem bloquear automação por pesquisa ou operador.
 - Cabos de cobre são condutores sem buffer FE: `energy()` legado representa fluxo. Não some esse valor como reserva; os snapshots de cabos separam reserva/capacidade dos equipamentos conectados (`load`/`capacity`) de fluxo/limite local (`localCapacity`/`localLoad`).
 - Inspeção hidráulica: `hydraulicContributions()` reutiliza as amostras em cache das rodas, em unidades locais de acionamento QKS após normalização/saturação. Use o protocolo detalhado sob demanda; preserve o codec básico de `InspectionSnapshot`. Veja `docs/HYDRAULIC_INSPECTION.md`.
 - Transporte para fundidoras: use `canInsertIngredient` para consultar capacidade sem mutação; nunca simule inserção alterando inventários. A busca dos tubos é limitada e respeita lados e chunks carregados. A devolução de excedentes só usa um inventário na origem de uma conexão Puxar.
@@ -115,7 +122,7 @@ Estas orientações consolidam os guias visuais e as correções disponíveis na
 - Após aprovação ou correção confirmada, registre aqui somente o aprendizado geral reutilizável, sem transformar dimensões, paletas ou soluções de um único modelo em regra universal. Preserve os guias e as instruções úteis já existentes.
 
 ## Verificação proporcional ao risco
-- Verificações da CI: `python3 -m unittest discover -s tests -p 'test_*.py' -v`, `bash ./gradlew --no-daemon verifyLegacyResearch`, `bash tools/verify-mechanical.sh` e `bash ./gradlew --no-daemon build` (requer JDK 25).
+- Verificações da CI: consulte [docs/TESTING.md](docs/TESTING.md). Build, contratos Python e migração são obrigatórios; integração dedicada é exigida para alterações relevantes. Consulte [docs/VALIDATION.md](docs/VALIDATION.md) e não remova testes para aprovar PRs.
 - Integração de bancada em servidor isolado: `./tools/verify-assay.sh`.
 - Preview visual da bancada (Linux, Xvfb e cache configurados): `./tools/preview-assay.sh`.
 - Execução manual: `./gradlew runClient`; servidor: `./gradlew runServer`.
@@ -162,6 +169,6 @@ Não faça commits, push, merge, force-push nem mudanças destrutivas sem autori
 
 - Em transporte industrial, preserve os IDs de blocos e os dados de mundos existentes. Compartilhe a configuração por face, mas mantenha cada meio restrito aos próprios recursos e portas. Para vapor, confira a conservação somando os reservatórios, o que está nos dutos e os débitos dos motores em um teste com ramificação.
 
-- Ao revisar capítulos de equipamentos, confira os desbloqueios em FoundationRecipe e diferencie componentes de fabricação de blocos instaláveis. Se mudar custo em FE, use a mesma constante na máquina e na interface e revise as traduções e a documentação.
+- Ao revisar capítulos de equipamentos, confira os ingredientes e metadados científicos em FoundationRecipe e diferencie componentes de fabricação de blocos instaláveis. Se mudar custo em FE, use a mesma constante na máquina e na interface e revise as traduções e a documentação.
 
 - Equipamentos pessoais usam receitas comuns e Códice consultivo. Preserve a validação do servidor por bloco e mantenha inventários portáteis vinculados à pilha que abriu o menu. Veja docs/PERSONAL_ENGINEERING.md.
