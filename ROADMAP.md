@@ -125,6 +125,12 @@ Consulte a [arquitetura dos sistemas físicos](docs/PHYSICS_SYSTEMS_ARCHITECTURE
 - [ ] Investigar fenômenos do Nether, End e futuras dimensões.
 - [ ] Tecnologias de alto nível e riscos dimensionais.
 
+## Integração da Engenharia — Fase B
+
+- [x] Projetos como tela inicial dos dois tiers. Mapa consultivo da cadeia hidráulica/elétrica, observações empíricas e documentos do inventário.
+- [x] Diagnósticos de geração no simulador para projetos sem serraria.
+- [ ] Expandir o mapa para outras famílias e aprofundar o painel de inspeção, as condições ambientais e os adaptadores de logística.
+
 ## Bancada de Engenharia — Fase B1
 
 - [x] Formato versionado, catálogo de registros e projetos persistentes compartilhados entre os dois tiers.

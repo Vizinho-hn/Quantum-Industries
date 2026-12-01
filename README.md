@@ -26,7 +26,7 @@ Veja [operação de máquinas, orçamento de cabos e análise instrumental Tier 
 
 ## Visão do projeto
 
-A Estação de Engenharia Industrial usa o tema visual do tablet do Códice. Use **Engenharia** nos Analisadores para editar plantas por camadas, redimensionar a área de construção e ver a projeção ao segurar a planta correspondente ou testar os circuitos suportados com água e lava posicionáveis na vista 3D do Tier 2. Veja o [guia da Bancada de Engenharia](docs/ENGINEERING_B1.md).
+A Estação de Engenharia Industrial usa o tema visual do tablet do Códice. Interaja com a Bancada de Engenharia Mecânica ou com a Estação de Engenharia Industrial para abrir **Projetos**, consultar **Mapa Tecnológico**, ler observações em **Materiais** e acessar registros em **Documentos**. O Tier 2 testa os circuitos suportados com água e lava posicionáveis na vista 3D. Veja o [guia da Bancada de Engenharia](docs/ENGINEERING_B1.md).
 
 O códice, o caderno de pesquisas, os nomes e descrições dos itens e os relatórios acompanham o idioma do Minecraft: português em `pt_br` e inglês em `en_us`. As traduções ficam em `assets/quantumindustries/lang/`. A troca de idioma é verificada com `bash tools/verify-localization.sh`, em servidor isolado.
 
