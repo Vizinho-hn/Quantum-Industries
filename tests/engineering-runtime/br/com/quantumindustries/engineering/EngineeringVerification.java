@@ -194,6 +194,17 @@ public final class EngineeringVerification {
         check(data.processed() == 2 && data.produced() == 16, "electric saw respects FE and original recipe yield");
         check(data.generatedFe() == data.consumedFe() + data.storedFe() + data.lostFe()
                 && data.consumedFe() == 240, "electric circuit conserves FE including cable loss");
+        var originalCable = p.elements().stream().filter(e -> e.position().equals(cable)).findFirst().orElseThrow();
+        var blockedCable = new IndustrialProject.Element(cable, originalCable.block(), originalCable.state(),
+                java.util.Map.of("west", "NONE"));
+        var closedPort = store.edit(author, p.id(), p.modified(), java.util.List.of(originalCable), java.util.List.of(blockedCable));
+        var disabled = new EngineeringSimulation(closedPort, recipe, settings);
+        for (int i = 0; i < 250; i++) disabled.tick();
+        check(disabled.snapshot().processed() == 0 && disabled.snapshot().storedFe() > 0,
+                "virtual cable face mode blocks transfer without erasing generated FE");
+        check(EngineeringTopology.diagram(closedPort).stream().noneMatch(edge ->
+                edge.network() == EngineeringTopology.Network.POWER && edge.from().equals(cable.west()) && edge.to().equals(cable)),
+                "a disabled port does not appear as a connected route");
         var disconnected = new EngineeringSimulation(store.remove(author, p.id(), cable), recipe, settings);
         for (int i = 0; i < 250; i++) disconnected.tick();
         check(disconnected.snapshot().processed() == 0 && "no_energy".equals(disconnected.snapshot().status()),

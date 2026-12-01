@@ -41,7 +41,7 @@ public final class EngineeringProjectionRenderer {
         world = level;
         origin = request.origin();
         cells = request.elements().stream().flatMap(element -> EngineeringCatalog.resolve(element)
-                .stream().map(state -> new Cell(request.position(element.position()), state.rotate(request.rotation())))).toList();
+                .stream().map(state -> new Cell(request.position(element.position()), EngineeringCatalog.rotate(state, request.rotation())))).toList();
     }
 
     @SubscribeEvent

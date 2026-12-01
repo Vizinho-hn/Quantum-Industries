@@ -39,6 +39,21 @@ public final class EngineeringCatalog {
         settings.put(property.getName(), property.getName(state.getValue(property)));
     }
 
+    public static BlockState rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        var transformed = state.rotate(rotation);
+        if (transformed != state) return transformed;
+        var facing = net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
+        var axis = net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS;
+        if (state.hasProperty(facing)) return state.setValue(facing, rotation.rotate(state.getValue(facing)));
+        if (state.hasProperty(axis) && state.getValue(axis).isHorizontal()
+                && (rotation == net.minecraft.world.level.block.Rotation.CLOCKWISE_90
+                || rotation == net.minecraft.world.level.block.Rotation.COUNTERCLOCKWISE_90)) {
+            return state.setValue(axis, state.getValue(axis) == net.minecraft.core.Direction.Axis.X
+                    ? net.minecraft.core.Direction.Axis.Z : net.minecraft.core.Direction.Axis.X);
+        }
+        return state;
+    }
+
     /** A missing registry entry or changed property leaves the original document readable. */
     public static java.util.Optional<BlockState> resolve(IndustrialProject.Element element) {
         var block = BuiltInRegistries.BLOCK.getOptional(element.block());

@@ -39,6 +39,7 @@ public final class EngineeringSimulation {
     private final Map<BlockPos, net.minecraft.world.level.block.state.BlockState> blocks;
     private final Map<BlockPos, List<Route>> routes = new LinkedHashMap<>();
     private final Map<BlockPos, Integer> cableUsage = new java.util.HashMap<>();
+    private final Map<BlockPos, Map<String, String>> portModes;
     private final Map<BlockPos, ElectricUnit> electric = new LinkedHashMap<>();
     private final Map<BlockPos, Unit> units = new LinkedHashMap<>();
     private final Map<BlockPos, Integer> chests = new LinkedHashMap<>();
@@ -63,6 +64,7 @@ public final class EngineeringSimulation {
         this.settings = settings;
         flow = settings.flow();
         blocks = EngineeringTopology.blocks(project);
+        portModes = EngineeringTopology.ports(project);
         for (var entry : blocks.entrySet()) {
             var part = EngineeringTopology.part(entry.getValue());
             var state = entry.getValue();
@@ -190,8 +192,12 @@ public final class EngineeringSimulation {
         while (!queue.isEmpty() && seen.size() < 128) {
             var path = queue.removeFirst();
             for (var side : Direction.values()) {
-                if (!EnergyPorts.connects(blocks.get(path.end()), side)) continue;
+                var previous = blocks.get(path.end());
+                if (!EnergyPorts.connects(previous, side)
+                        || !EngineeringTopology.mode(previous, portModes.get(path.end()), side).allowsOutput()) continue;
                 var pos = path.end().relative(side);
+                var next = blocks.get(pos);
+                if (next == null || !EngineeringTopology.mode(next, portModes.get(pos), side.getOpposite()).allowsInput()) continue;
                 var target = electric.get(pos);
                 if (target != null && !pos.equals(source) && (dynamo || !target.battery)
                         && EnergyPorts.connects(blocks.get(pos), side.getOpposite())) {

@@ -236,12 +236,19 @@ public final class EngineeringMenu extends AbstractContainerMenu {
                 var target = new IndustrialProject.Element(request.destination(), source.block(), source.state(), source.ports());
                 yield new Edit(request.action() == EngineeringProtocol.Action.MOVE ? List.of(source) : List.of(), List.of(target));
             }
+            case PORT, SWITCH -> configurePort(project, request);
             case ROTATE -> {
                 var source = at(project, request.source());
-                var rotated = EngineeringCatalog.resolve(source).orElseThrow(() -> bad("block")).rotate(Rotation.CLOCKWISE_90);
+                var rotated = EngineeringCatalog.rotate(EngineeringCatalog.resolve(source).orElseThrow(() -> bad("block")),
+                        Rotation.CLOCKWISE_90);
                 var capture = EngineeringCatalog.capture(source.position(), rotated);
+                var ports = new java.util.LinkedHashMap<String, String>();
+                for (var side : net.minecraft.core.Direction.values()) {
+                    String old = source.ports().get(side.getSerializedName());
+                    if (old != null) ports.put(Rotation.CLOCKWISE_90.rotate(side).getSerializedName(), old);
+                }
                 yield new Edit(List.of(source), List.of(new IndustrialProject.Element(source.position(),
-                        source.block(), capture.state(), source.ports())));
+                        source.block(), capture.state(), ports)));
             }
             default -> throw bad("stale");
         };
@@ -249,6 +256,24 @@ public final class EngineeringMenu extends AbstractContainerMenu {
         undo.push(change);
         if (undo.size() > 32) undo.removeLast();
         redo.clear();
+    }
+
+    private static Edit configurePort(IndustrialProject project, EngineeringProtocol.Request request) {
+        var source = at(project, request.source());
+        var state = EngineeringCatalog.resolve(source).orElseThrow(() -> bad("block"));
+        if (!EngineeringTopology.isCable(state)) throw bad("block");
+        var ports = new java.util.LinkedHashMap<>(source.ports());
+        if (state.getBlock() instanceof br.com.quantumindustries.block.IndustrialCircuitSwitchBlock) {
+            if (request.action() != EngineeringProtocol.Action.SWITCH) throw bad("block");
+            state = state.cycle(br.com.quantumindustries.block.IndustrialCircuitSwitchBlock.CLOSED);
+        } else {
+            var face = net.minecraft.core.Direction.byName(request.value());
+            if (face == null || request.action() != EngineeringProtocol.Action.PORT) throw bad("block");
+            ports.put(face.getSerializedName(), EngineeringTopology.mode(state, ports, face).next().name());
+        }
+        var capture = EngineeringCatalog.capture(source.position(), state);
+        return new Edit(List.of(source), List.of(new IndustrialProject.Element(source.position(),
+                source.block(), capture.state(), ports)));
     }
 
     private static void apply(EngineeringProjects store, UUID actor, IndustrialProject project, Edit change) {

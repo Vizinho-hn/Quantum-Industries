@@ -34,12 +34,12 @@ Na barra inferior, selecione estoque por máquina e alimentação finita ou cont
 
 - **Mecânica.** Roda-d’água primitiva, eixo, esteira reta, dínamo manual em modo mecânico e serraria mecânica. O adaptador usa as faces e orientações reais, as fases calculadas pelo QKS e a receita vigente do datapack.
 - **Itens.** Esteiras retas acionadas retiram o produto de uma serraria mecânica e o transportam para outra esteira alinhada ou para um baú simples. A máquina mantém os itens quando a saída fica cheia, e os contadores registram estoque, produção, carga em trânsito e reposições artificiais.
-- **Eletricidade.** Dínamo mecânico, cabos de cobre e isolados, acumulador de chumbo e serraria elétrica. O limite de cada trecho, as perdas FE e o consumo da serraria vêm das regras do jogo. O simulador usa a primeira rota compatível por destino, com portas padrão.
+- **Eletricidade.** Dínamo mecânico, cabos de cobre e isolados, acumulador de chumbo e serraria elétrica. O limite de cada trecho, as perdas FE e o consumo da serraria vêm das regras do jogo. O simulador usa a primeira rota compatível por destino. Selecione um cabo para alternar o modo de cada face ou um interruptor para abrir e fechar seu circuito virtual.
 - **Diagnóstico.** A planta sinaliza eixos incompatíveis e blocos não resolvidos. Use o botão de rede no painel de materiais para destacar as conexões mecânicas, elétricas ou de itens disponíveis no projeto. A vista 3D exibe motivo de parada da serraria e totais da execução. O projeto guarda o insumo, o estoque inicial e o modo de alimentação que o autor configurou. Os estoques produzidos e os contadores existem somente na sessão da bancada.
 
 Exemplo mecânico: alinhe a roda voltada para leste e o eixo no eixo X, com uma serraria voltada para o norte na extremidade do eixo. Atrás da serraria, coloque uma esteira voltada para sul e um baú depois dela. Acione a esteira pelo eixo lateral com uma segunda roda voltada para leste. Prepare e rode no Tier 2.
 
-Ainda estão pendentes a edição detalhada de portas e cenários ambientais, simulação de engrenagens, rampas, tubos pneumáticos, fluidos, gases, calor e equipamentos elétricos além do circuito descrito. Geometrias que dependem de uma Block Entity têm suporte conforme os adaptadores disponíveis. Os blocos restantes continuam no catálogo de planejamento com a operação indeterminada.
+Ainda estão pendentes cenários ambientais adicionais, simulação de engrenagens, rampas, tubos pneumáticos, fluidos, gases, calor e equipamentos elétricos além do circuito descrito. Geometrias que dependem de uma Block Entity têm suporte conforme os adaptadores disponíveis. Os blocos restantes continuam no catálogo de planejamento com a operação indeterminada.
 
 ## Projeção assistida
 

@@ -17,7 +17,7 @@ public final class EngineeringProtocol {
     private static final int MAX_DOCUMENT_BYTES = 512 * 1024;
     private EngineeringProtocol() {}
 
-    public enum Action { LIST, OPEN, NEW, RENAME, COPY, DELETE, PLACE, REMOVE, ROTATE, MOVE, DUPLICATE, UNDO, REDO, CLEAR, SIM_CONFIG, SIM_TOGGLE, SIM_STEP, SIM_RESET, SIM_FLOW, SIM_END, EXPORT }
+    public enum Action { LIST, OPEN, NEW, RENAME, COPY, DELETE, PLACE, REMOVE, ROTATE, MOVE, DUPLICATE, UNDO, REDO, CLEAR, SIM_CONFIG, SIM_TOGGLE, SIM_STEP, SIM_RESET, SIM_FLOW, SIM_END, EXPORT, PORT, SWITCH }
 
     public record Request(int menu, Action action, UUID project, long revision, BlockPos source, BlockPos destination,
             String value) implements CustomPacketPayload {

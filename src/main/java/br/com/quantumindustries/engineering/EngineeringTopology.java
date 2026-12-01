@@ -50,6 +50,7 @@ public final class EngineeringTopology {
 
     public static java.util.List<Edge> diagram(IndustrialProject project) {
         var cells = blocks(project);
+        var portLookup = ports(project);
         var edges = new java.util.ArrayList<Edge>();
         for (var entry : cells.entrySet()) {
             var position = entry.getKey();
@@ -61,7 +62,10 @@ public final class EngineeringTopology {
                 var adjacent = cells.get(neighbor);
                 if (adjacent == null) continue;
                 if (mechanicalLink(state, adjacent, side)) edges.add(new Edge(position, neighbor, Network.MECHANICAL));
-                if (electricalLink(state, adjacent, side)) edges.add(new Edge(position, neighbor, Network.POWER));
+                if (electricalLink(state, adjacent, side) && (mode(state, portLookup.get(position), side).allowsOutput()
+                        && mode(adjacent, portLookup.get(neighbor), side.getOpposite()).allowsInput()
+                        || mode(adjacent, portLookup.get(neighbor), side.getOpposite()).allowsOutput()
+                        && mode(state, portLookup.get(position), side).allowsInput())) edges.add(new Edge(position, neighbor, Network.POWER));
                 if (transferLink(state, adjacent, side)) edges.add(new Edge(position, neighbor, Network.ITEMS));
             }
         }
@@ -78,8 +82,28 @@ public final class EngineeringTopology {
     }
 
     public static boolean isCable(BlockState state) {
-        return state.getBlock() instanceof br.com.quantumindustries.block.CopperCableBlock
-                && !state.is(ModBlocks.INDUSTRIAL_CIRCUIT_SWITCH.get());
+        return state.getBlock() instanceof br.com.quantumindustries.block.CopperCableBlock;
+    }
+
+    public static Map<BlockPos, Map<String, String>> ports(IndustrialProject project) {
+        var map = new LinkedHashMap<BlockPos, Map<String, String>>();
+        for (var cell : project.elements()) if (!cell.ports().isEmpty()) map.put(cell.position(), cell.ports());
+        return Map.copyOf(map);
+    }
+
+    public static br.com.quantumindustries.logistics.ConnectionMode mode(BlockState state, Map<String, String> ports,
+            Direction side) {
+        if (state.is(ModBlocks.INDUSTRIAL_CIRCUIT_SWITCH.get())) {
+            return br.com.quantumindustries.block.IndustrialCircuitSwitchBlock.permits(state, side)
+                    ? br.com.quantumindustries.logistics.ConnectionMode.AUTO : br.com.quantumindustries.logistics.ConnectionMode.NONE;
+        }
+        if (ports != null) {
+            var saved = ports.get(side.getSerializedName());
+            if (saved != null) for (var mode : br.com.quantumindustries.logistics.ConnectionMode.values()) {
+                if (mode.name().equals(saved)) return mode;
+            }
+        }
+        return br.com.quantumindustries.logistics.ConnectionMode.AUTO;
     }
 
     private static boolean electricalLink(BlockState first, BlockState second, Direction side) {
@@ -88,7 +112,10 @@ public final class EngineeringTopology {
         boolean sourceB = second.is(ModBlocks.MANUAL_DYNAMO.get()) || second.is(ModBlocks.LEAD_ACID_ACCUMULATOR.get());
         boolean targetA = first.is(ModBlocks.ELECTRIC_SAWMILL.get()) || first.is(ModBlocks.LEAD_ACID_ACCUMULATOR.get());
         boolean targetB = second.is(ModBlocks.ELECTRIC_SAWMILL.get()) || second.is(ModBlocks.LEAD_ACID_ACCUMULATOR.get());
-        if (!(a && (b || sourceB || targetB) || b && (sourceA || targetA) || sourceA && targetB || sourceB && targetA)) return false;
+        boolean batteryPair = first.is(ModBlocks.LEAD_ACID_ACCUMULATOR.get())
+                && second.is(ModBlocks.LEAD_ACID_ACCUMULATOR.get());
+        if (!(a && (b || sourceB || targetB) || b && (sourceA || targetA)
+                || !batteryPair && (sourceA && targetB || sourceB && targetA))) return false;
         return br.com.quantumindustries.energy.EnergyPorts.connects(first, side)
                 && br.com.quantumindustries.energy.EnergyPorts.connects(second, side.getOpposite());
     }

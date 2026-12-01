@@ -276,6 +276,11 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
     private void drawMaterials(GuiGraphicsExtractor g) {
         int x = leftPos + panelWidth - RIGHT + 6, y = topPos + 72;
         button(g, x - 2, topPos + 48, RIGHT - 10, label("overlay." + overlay), overlay != 0);
+        var cable = selectedCable();
+        if (cable != null) {
+            drawProperties(g, x, y, cable);
+            return;
+        }
         draw(g, label("materials"), x, y, 0xFFEBD7AE, RIGHT - 12);
         var p = project();
         if (p == null) return;
@@ -294,6 +299,31 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         Component result = unavailable > 0 ? Component.translatable(KEY + "missing", unavailable)
                 : shaftWarnings > 0 ? Component.translatable(KEY + "misaligned", shaftWarnings) : label("physical_unknown");
         draw(g, result, x, topPos + panelHeight - 36, 0xFFE6B573, RIGHT - 12);
+    }
+
+    private net.minecraft.world.level.block.state.BlockState selectedCable() {
+        var p = project();
+        if (p == null || selected == null) return null;
+        var cell = element(selected);
+        return cell == null ? null : EngineeringCatalog.resolve(cell).filter(EngineeringTopology::isCable).orElse(null);
+    }
+
+    private void drawProperties(GuiGraphicsExtractor g, int x, int y, net.minecraft.world.level.block.state.BlockState cable) {
+        draw(g, label("ports"), x, y, 0xFFEBD7AE, RIGHT - 12);
+        draw(g, Component.literal(selected.toShortString()), x, y + 12, 0xFFFFFFFF, RIGHT - 12);
+        if (cable.is(br.com.quantumindustries.core.ModBlocks.INDUSTRIAL_CIRCUIT_SWITCH.get())) {
+            button(g, x, topPos + 97, RIGHT - 12, label(cable.getValue(
+                    br.com.quantumindustries.block.IndustrialCircuitSwitchBlock.CLOSED) ? "switch_closed" : "switch_open"), editable());
+            return;
+        }
+        for (var direction : net.minecraft.core.Direction.values()) {
+            int row = direction.ordinal();
+            int px = x + (row % 2) * 45;
+            int py = topPos + 97 + (row / 2) * 30;
+            draw(g, Component.translatable(KEY + "direction." + direction.getSerializedName()), px, py, 0xFFFFFFFF, 44);
+            var mode = EngineeringTopology.mode(cable, element(selected).ports(), direction);
+            button(g, px, py + 10, 43, label("port." + mode.name().toLowerCase(Locale.ROOT)), editable());
+        }
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
@@ -377,6 +407,21 @@ public final class EngineeringScreen extends AbstractContainerScreen<Engineering
         }
         if (p == null) return false;
         if (x >= panelWidth - RIGHT && y >= 88 && y < panelHeight - 36) {
+            var cable = selectedCable();
+            if (cable != null) {
+                if (!editable()) return true;
+                if (cable.is(br.com.quantumindustries.core.ModBlocks.INDUSTRIAL_CIRCUIT_SWITCH.get())) {
+                    if (y >= 97 && y < 112) send(Action.SWITCH, p.id(), selected, selected, "");
+                } else {
+                    int col = (x - (panelWidth - RIGHT + 6)) / 45;
+                    int row = (y - 97) / 30;
+                    if (y >= 97 && row >= 0 && row < 3 && col >= 0 && col < 2) {
+                        var direction = net.minecraft.core.Direction.values()[row * 2 + col];
+                        send(Action.PORT, p.id(), selected, selected, direction.getSerializedName());
+                    }
+                }
+                return true;
+            }
             int index = materialsOffset + (y - 88) / 22;
             if (index < materials.size()) {
                 var item = java.util.List.copyOf(materials.keySet()).get(index);
