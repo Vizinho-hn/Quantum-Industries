@@ -20,7 +20,7 @@ Implementação em revisão na branch `feat/electric-sawmill-era2`, sem merge au
 
 ## Estabilização das Eras I e II
 
-Veja [autorização de máquinas, orçamento de cabos e análise instrumental Tier 2](docs/ERA2_STABILIZATION.md), incluindo uso e testes pendentes.
+Veja [operação de máquinas, orçamento de cabos e análise instrumental Tier 2](docs/ERA2_STABILIZATION.md), incluindo uso e testes pendentes.
 
 ## Visão do projeto
 
@@ -29,7 +29,7 @@ O códice, o caderno de pesquisas, os nomes e descrições dos itens e os relat�
 As cinco eras seguem a progressão: **Engenharia Mecânica e Ciência Empírica**,
 **Revolução Elétrica**, **Ondas Eletromagnéticas e Tecnologia Moderna**,
 **Engenharia Quântica** e **Inteligência Artificial e Automação Autônoma**.
-O Dínamo Manual encerra o **arco de geração elétrica** da Era I, mas **não** é uma barreira geral para consultar ou avançar em todos os ramos da Era II. As eras agrupam pesquisas por tema; **o servidor só exige os pré-requisitos e evidências de cada estudo**. É possível desenvolver hidráulica, pneumática, recozimento ou trefilação em paralelo, se houver os conhecimentos específicos. O dínamo continua sendo necessário para pesquisar **Indução Eletromagnética**, que sustenta as máquinas elétricas. Além dos ensaios de reação, Indução exige gerar energia pelo menos uma vez no Dínamo Manual. O giro manual credita quem girou; o acionamento por eixo credita o operador autorizado. A evidência é individual e persiste no mundo.
+As eras agrupam tecnologias por tema. Receitas e máquinas estão acessíveis desde o início, com progressão pelos materiais, componentes, processos e condições de operação. Estudos, ensaios e relatórios continuam opcionais. A geração pelo Dínamo continua registrando a evidência individual para Indução Eletromagnética.
 
 ### Pesquisas independentes e melhorias de rendimento
 
@@ -37,7 +37,7 @@ O Dínamo Manual encerra o **arco de geração elétrica** da Era I, mas **não*
 - **Ramos opcionais de utilidade:** podem oferecer mais produção, menos desperdício, transporte de itens/fluidos ou conforto (ex.: roda-d'água, recozimento, trefilação e, futuramente, moagem de trigo e panificação).
 - **Ramos de eletricidade:** preservam a cadeia própria de geração → indução → acumulação → proteção; continuam exigindo seus conhecimentos e evidências.
 - **Pesquisa não concluída:** um estudo de outra era pode ficar visível e bloqueado por dependência específica, sem que a era inteira esteja inacessível.
-- **Compatibilidade:** nada foi apagado do progresso dos jogadores e nenhuma receita bypassa o desbloqueio validado no servidor.
+- **Compatibilidade:** os registros científicos existentes permanecem nos saves.
 
 
 Nesta branch, a oficina mecânica traz serraria manual, transmissão por eixos
@@ -49,7 +49,7 @@ O objetivo não é apenas adicionar máquinas cada vez mais caras. O jogador dev
 
 Pilares:
 - **Pesquisa científica:** analisar materiais, formular hipóteses e realizar experimentos.
-- **Progressão baseada em conhecimento:** descobertas e pesquisas liberam aplicações concretas.
+- **Progressão industrial:** avance com materiais, processos produtivos, energia e infraestrutura.
 - **Indústria em camadas:** processamento mecânico, energia, química, materiais, nuclear, quântica e dimensional.
 - **Multiplayer com progresso individual:** cada jogador mantém seu próprio conhecimento, mesmo quando compartilha máquinas e instalações.
 - **Minecraft como laboratório:** dimensões, criaturas, blocos e fenômenos do jogo inspiram sistemas próprios do mod.
@@ -124,22 +124,21 @@ cabe em um bloco e acompanha a orientação da mesa no mundo e no inventário.
 
 ### Pesquisa e fabricação
 
-- **Oficina mecânica:** Mecânica Fundamental e Transmissão Mecânica levam à
-  Serraria Mecânica. Estude também Chapas Metálicas para fabricá-la. Uma tora
+- **Oficina mecânica:** Fabrique a Serraria Mecânica com os componentes
+  indicados no livro de receitas. Uma tora
   rende seis tábuas da espécie correta em cinco segundos de movimento.
-  Instale a manivela existente para começar sem eletricidade. Aproveitamento
-  Hidráulico libera a roda-d'água, que transmite movimento por eixos alinhados.
+  Instale a manivela existente para começar sem eletricidade. A roda-d’água transmite movimento por eixos alinhados.
   A serraria compacta recebe toras pela frente e entrega tábuas pela traseira
   em uma linha de esteiras. A lâmina segue a rotação do QKS, e o avanço da
   madeira acompanha o progresso real do corte.
-  Crafts e processos aparecem na mesma aba Receitas Desbloqueadas.
+  Crafts e processos aparecem na mesma aba Receitas e Processos.
   [Montagem, controles, limite de carga e testes](docs/ERA1_MECHANICAL.md).
 
 - Os Analisadores Científicos Tier 1 e Tier 2 dão acesso à árvore de pesquisa,
-  à Base de Conhecimento, às Receitas Desbloqueadas e aos Relatórios. Os
-  ícones na árvore identificam os itens que cada pesquisa libera.
+  à Base de Conhecimento, às Receitas e Processos e aos Relatórios. Os
+  ícones na árvore identificam os itens relacionados a cada estudo.
 - As receitas aparecem no caderno e no livro da bancada de trabalho do
-  Minecraft conforme o progresso individual. No livro do Minecraft, clicar
+  Minecraft desde o início. No livro do Minecraft, clicar
   na receita posiciona os ingredientes disponíveis. Desligue o filtro de
   fabricação para ver também as receitas para as quais faltam materiais.
 - Produza as chapas na Bancada de Conformação com o martelo. Estrutura
@@ -197,7 +196,7 @@ Barramentos de Cobre Nu e Conduítes Isolados levam FE do dínamo e do acumulado
 
 Ambos conectam-se a cabos e máquinas adjacentes nas seis direções, inclusive diretamente acima e abaixo. Modelo e hitbox acompanham cada conexão; vizinhos diagonais não se conectam. As conexões dos cabos salvos são recalculadas ao carregar. Verificação em servidor isolado: `bash tools/verify-cables.sh`.
 
-O **Dínamo** aceita manivela ou movimento da roda-d'água pelo Eixo de Transmissão Mecânica. Retire a manivela com Shift + botão direito e conecte o eixo ao encaixe lateral. A geração automática consome **6 UM** da rede e produz **12 FE a cada 8 ticks** (1,5 FE/t). Um dínamo já colocado precisa de um clique de um jogador com Projeto do Dínamo para autorizar esse acionamento; novas colocações desse jogador já ficam autorizadas. A porta elétrica fica no lado oposto e alimenta cabos ou máquinas adjacentes. Eixo desconectado, água sem movimento ou sobrecarga interrompem a geração. O bloco mantém o ID `manual_dynamo` e a capacidade de 240 FE.
+O **Dínamo** aceita manivela ou movimento da roda-d'água pelo Eixo de Transmissão Mecânica. Retire a manivela com Shift + botão direito e conecte o eixo ao encaixe lateral. A geração automática consome **6 UM** da rede e produz **12 FE a cada 8 ticks** (1,5 FE/t). A porta elétrica fica no lado oposto e alimenta cabos ou máquinas adjacentes. Eixo desconectado, água sem movimento ou sobrecarga interrompem a geração. O bloco mantém o ID `manual_dynamo` e a capacidade de 240 FE.
 
 ### Trefiladora de bancada
 
@@ -217,9 +216,9 @@ O **Relé de Carga** acompanha um acumulador galvânico diretamente adjacente. A
 
 ### Pneumática, hidráulica e decantação (protótipo Era II)
 
-A pesquisa **Pressão Pneumática** libera os tubos de vidro/cobre, o ejetor e o classificador gravitacional. Coloque o ejetor apontado do baú/fornalha/prensa para um tubo; sopre com **Fole Manual** ou use **Manivela** (1 item, Shift = até 1 pilha) ou forneça **10 FE por pulso** (modo automático com 1 item). Os tubos guardam pacotes individuais por segmento e exibem os itens viajando dentro do vidro. Os tubos descarregam em baús, fornalhas ou na entrada da prensa. Um classificador pode encaminhar itens em linha reta ou para a direita, com peneira alternável por clique com barras de ferro; as categorias são discretas (pós vs lingotes), não densidade contínua. Os modelos 3D são protótipos voxel com texturas vanilla e podem ser refinados no Blockbench.
+Coloque o ejetor apontado do baú/fornalha/prensa para um tubo; sopre com **Fole Manual** ou use **Manivela** (1 item, Shift = até 1 pilha) ou forneça **10 FE por pulso** (modo automático com 1 item). Os tubos guardam pacotes individuais por segmento e exibem os itens viajando dentro do vidro. Os tubos descarregam em baús, fornalhas ou na entrada da prensa. Um classificador pode encaminhar itens em linha reta ou para a direita, com peneira alternável por clique com barras de ferro; as categorias são discretas (pós vs lingotes), não densidade contínua. Os modelos 3D são protótipos voxel com texturas vanilla e podem ser refinados no Blockbench.
 
-A pesquisa **Hidrostática e Vasos Comunicantes** libera os transportadores de líquidos (cobre e vidro) e a **Cuba de Decantação**. A rede transporta fluidos pela API NeoForge 26.1 `ResourceHandler<FluidResource>` sem usar `IFluidHandler` legado. Os dutos (250 mB de volume interno) escoam lateralmente/para baixo; a **Bomba Peristáltica** liberada por pesquisa própria transfere até **50 mB/t** usando **2 FE por tick** ou uma manivela manual, e pressuriza trechos subsequentes para vencer desníveis. A entrada traseira tem prioridade; se não transferir fluido, a bomba tenta captar pela face inferior (fonte renovável 2×2, duto ou reservatório). A saída continua frontal; não soma vazões nem consome FE se não houver transferência. O modelo da bomba usa câmara industrial, tubulação de cobre, cintas de latão, textura própria da Era II e marcações de entrada e saída nas faces correspondentes.
+A rede transporta fluidos pela API NeoForge 26.1 `ResourceHandler<FluidResource>` sem usar `IFluidHandler` legado. Os dutos (250 mB de volume interno) escoam lateralmente/para baixo; a **Bomba Peristáltica** transfere até **50 mB/t** usando **2 FE por tick** ou uma manivela manual, e pressuriza trechos subsequentes para vencer desníveis. A entrada traseira tem prioridade; se não transferir fluido, a bomba tenta captar pela face inferior (fonte renovável 2×2, duto ou reservatório). A saída continua frontal; não soma vazões nem consome FE se não houver transferência. O modelo da bomba usa câmara industrial, tubulação de cobre, cintas de latão, textura própria da Era II e marcações de entrada e saída nas faces correspondentes.
 
 Para lava, pesquise **Recozimento Térmico** e **Hidrostática e Vasos Comunicantes** para liberar os tubos temperados (**Tubo Fechado Temperado** ou **Tubo de Vidro Temperado**, feitos revestindo cada variante com dois tijolos refratários).
 
@@ -316,7 +315,7 @@ O projeto distingue três conceitos:
 
 - **Descoberta:** conhecimento obtido por observação, análise ou experimento.
 - **Pesquisa:** desenvolvimento de uma aplicação ou tecnologia que utiliza conhecimentos e recursos.
-- **Desbloqueio:** autorização individual para fabricar ou utilizar uma tecnologia.
+- **Pesquisa:** registro individual opcional que pode ser compartilhado por relatório.
 
 O conhecimento é individual e persistente. Na aba **Relatório de pesquisa**,
 guarde tinta preta, pena e papel no analisador. Selecione uma pesquisa concluída
@@ -325,15 +324,16 @@ Os insumos guardados permanecem no bloco. Outro jogador pode usar o relatório
 com o botão direito para aprender a pesquisa se já tiver os conhecimentos
 anteriores e as evidências científicas exigidas.
 
-Para compartilhar as quatro observações de um material, conclua os ensaios 4/4, segure uma pena na mão principal e uma amostra do material na mão secundária, leve um papel no inventário e clique com o botão direito no Analisador Científico. Isso gera uma Ficha de Observação, que outro jogador pode consumir para adquirir somente aquelas quatro descobertas, sem desbloquear pesquisas automaticamente.\n\nEm multiplayer, o servidor valida pesquisas, operações e receitas para cada
-jogador, inclusive quando a bancada é compartilhada.
+Para compartilhar as quatro observações de um material, conclua os ensaios 4/4, segure uma pena na mão principal e uma amostra do material na mão secundária, leve um papel no inventário e clique com o botão direito no Analisador Científico. Isso gera uma Ficha de Observação, que outro jogador pode consumir para adquirir somente aquelas quatro descobertas, sem desbloquear pesquisas automaticamente.
+
+Em multiplayer, os estudos são individuais, inclusive em bancadas compartilhadas.
 
 ### Comandos administrativos
 
 Com permissão de operador, o jogador pode usar
 `/quantum:desbloquear_pesquisas` para liberar as pesquisas e
 `/quantum:clear_conhecimento` para limpar o próprio progresso de pesquisa.
-O livro de receitas acompanha o novo estado. O desbloqueio administrativo
+O desbloqueio administrativo
 concede as pesquisas diretamente. A limpeza de pesquisas mantém as descobertas
 experimentais registradas no perfil do jogador.
 
@@ -489,7 +489,7 @@ Carvão ou carvão vegetal: baú → Transportador de Itens em Puxar → tubo em
 
 ### Transportadores industriais
 
-Itens, líquidos, gases e energia usam redes independentes. Na Era II, a pesquisa **Transporte de Gases Industriais** libera a receita de quatro Transportadores de Gases de Cobre. Ligue a saída frontal da caldeira à entrada traseira dos motores. Uma única caldeira produz 10 uV/t e cada motor ativo consome 10 uV/t. Ramificações dão acesso a mais motores, mas a produção limita o trabalho total sustentado.
+Itens, líquidos, gases e energia usam redes independentes. Ligue a saída frontal da caldeira à entrada traseira dos motores. Uma única caldeira produz 10 uV/t e cada motor ativo consome 10 uV/t. Ramificações dão acesso a mais motores, mas a produção limita o trabalho total sustentado.
 
 Use os Óculos de Inspeção para conferir o conteúdo, a pressão, a temperatura e a vazão do duto e a Chave de Configuração para alterar a direção permitida por face. O [guia de transporte industrial](docs/INDUSTRIAL_TRANSPORT.md) detalha as portas, os limites e a migração.
 

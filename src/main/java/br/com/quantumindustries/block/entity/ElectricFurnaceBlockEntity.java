@@ -4,7 +4,6 @@ import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.energy.PhysicsEnergyContract;
 import br.com.quantumindustries.energy.TransferBudget;
 import br.com.quantumindustries.research.ResearchIds;
-import br.com.quantumindustries.research.WorldResearchData;
 import br.com.quantumindustries.thermal.ThermalBody;
 import br.com.quantumindustries.thermal.ThermalInspectable;
 import br.com.quantumindustries.thermal.ThermalNetwork;
@@ -124,15 +123,14 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
 
     public boolean bind(Player player) {
         if (!(level instanceof ServerLevel server) || player.level() != server
-                || !operator.isEmpty() || !WorldResearchData.get(server).knows(player, JOULE_HEATING)) return false;
+                || !operator.isEmpty() || !player.mayBuild() || !server.mayInteract(player, worldPosition)) return false;
         operator = player.getUUID().toString();
         markChanged();
         return true;
     }
 
     public boolean permitted() {
-        return level instanceof ServerLevel server && !operator.isEmpty()
-                && WorldResearchData.get(server).knows(operator, JOULE_HEATING);
+        return level instanceof ServerLevel;
     }
 
     public boolean canInsert(ItemStack stack) {
@@ -146,7 +144,7 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
 
     public boolean canLoad(Player player, ItemStack stack) {
         return level instanceof ServerLevel server && player.level() == server
-                && !stack.isEmpty() && permitted() && WorldResearchData.get(server).knows(player, JOULE_HEATING)
+                && !stack.isEmpty() && permitted()
                 && recipeFor(server, new SingleRecipeInput(stack)) != null;
     }
 

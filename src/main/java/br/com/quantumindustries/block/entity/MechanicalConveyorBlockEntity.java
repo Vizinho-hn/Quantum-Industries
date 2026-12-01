@@ -8,8 +8,6 @@ import br.com.quantumindustries.mechanical.KineticLink;
 import java.util.ArrayList;
 import java.util.List;
 import br.com.quantumindustries.mechanical.RotationalBlockEntity;
-import br.com.quantumindustries.research.ResearchIds;
-import br.com.quantumindustries.research.WorldResearchData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -55,11 +53,7 @@ public final class MechanicalConveyorBlockEntity extends RotationalBlockEntity i
     @Override public int sourceCapacity() { return 0; }
     @Override public double kineticInertia() { return .7; }
     @Override public double kineticDrag() { return .07; }
-    @Override public int requestedLoad() { return !packet.isEmpty() && knows("mechanical_transmission") ? LOAD : 0; }
-    private boolean knows(String study) {
-        return level instanceof ServerLevel server && !operator.isEmpty()
-                && WorldResearchData.get(server).knows(operator, ResearchIds.of(study));
-    }
+    @Override public int requestedLoad() { return !packet.isEmpty() ? LOAD : 0; }
     public ItemStack packet() { return packet.copy(); }
     public double fraction() { return fraction; }
     public boolean bind(Player player) {
@@ -68,7 +62,7 @@ public final class MechanicalConveyorBlockEntity extends RotationalBlockEntity i
         return true;
     }
     public boolean insertManual(Player player, ItemStack stack) {
-        if (!bind(player) || !packet.isEmpty() || stack.isEmpty() || !knows("mechanical_transmission")) return false;
+        if (!bind(player) || !packet.isEmpty() || stack.isEmpty()) return false;
         packet = stack.split(1); fraction = .5; acceptedTick = level.getGameTime(); changed();
         return true;
     }
@@ -83,7 +77,7 @@ public final class MechanicalConveyorBlockEntity extends RotationalBlockEntity i
     }
 
     private boolean accept(ItemStack incoming, Direction from, double remainingTravel) {
-        if (!(level instanceof ServerLevel server) || !knows("mechanical_transmission")
+        if (!(level instanceof ServerLevel server)
                 || incoming.isEmpty() || !packet.isEmpty() || from.getAxis() != facing().getAxis()) return false;
         var snapshot = KineticNetworkManager.snapshot(server, worldPosition);
         // Refuse delivery against an actively running belt.
@@ -100,9 +94,9 @@ public final class MechanicalConveyorBlockEntity extends RotationalBlockEntity i
     }
     private boolean permitted(BlockEntity be) {
         return vanillaInventory(be) || be instanceof MechanicalSawmillBlockEntity
-                || be instanceof JawCrusherBlockEntity && knows("mineral_beneficiation")
-                || be instanceof SteamBoilerBlockEntity && knows("fluid_hydrostatics") && knows("thermal_annealing")
-                || be instanceof PneumaticTubeBlockEntity && knows("pneumatic_transport");
+                || be instanceof JawCrusherBlockEntity
+                || be instanceof SteamBoilerBlockEntity
+                || be instanceof PneumaticTubeBlockEntity;
     }
     private boolean collectDroppedItem(ServerLevel server) {
         if (!packet.isEmpty()) return false;
@@ -138,7 +132,7 @@ public final class MechanicalConveyorBlockEntity extends RotationalBlockEntity i
         }
         var snapshot = KineticNetworkManager.snapshot(server, worldPosition);
         applyKineticSnapshot(snapshot);
-        if (!knows("mechanical_transmission") || acceptedTick == server.getGameTime()) return;
+        if (acceptedTick == server.getGameTime()) return;
         if (collectDroppedItem(server) || !snapshot.powered() || Math.abs(snapshot.angularVelocity()) <= 1e-3) return;
         boolean forward = snapshot.angularVelocity() > 0;
         Direction travel = forward ? facing() : facing().getOpposite();

@@ -189,11 +189,7 @@ public final class ElectricSawmillVerification {
       check(s.receiveEnergy(32) == 32, "first receive within tick");
       check(s.receiveEnergy(32) == 32, "second receive within tick");
       check(s.receiveEnergy(1) == 0, "combined receive bounded to 64 FE per tick");
-      check(!s.bind(user), "research required");
-      check(!craft.unlocked(user), "craft locked before research");
-      WorldResearchData.get(l).unlockAll(user);
       check(s.bind(user), "authorized binding");
-      check(craft.unlocked(user), "craft unlocked after research");
       var preview =
           br.com.quantumindustries.recipe.FoundationRecipe.previews(
                   br.com.quantumindustries.research.ResearchCatalog.indexOf(
@@ -242,7 +238,6 @@ public final class ElectricSawmillVerification {
       }
       var other = new FakePlayer(l, new GameProfile(UUID.randomUUID(), "SecondSawQA"));
       other.setPos(8, 110, 9);
-      WorldResearchData.get(l).unlockAll(other);
       var firstMenu =
           new br.com.quantumindustries.menu.ElectricSawmillMenu(1, user.getInventory(), p);
       var secondMenu =

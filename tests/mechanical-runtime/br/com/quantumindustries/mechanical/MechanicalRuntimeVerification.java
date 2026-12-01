@@ -83,14 +83,11 @@ public final class MechanicalRuntimeVerification {
                 level.setBlock(SAW,ModBlocks.MECHANICAL_SAWMILL.get().defaultBlockState(),3);
                 saw=(MechanicalSawmillBlockEntity)level.getBlockEntity(SAW);
                 var crank=new ItemStack(ModItems.HAND_CRANK.get(),2);
-                check(!saw.installCrank(guest,crank) && crank.getCount()==2,"unknown player cannot install a crank");
-                check(saw.installCrank(player,crank) && crank.getCount()==1,"one crank paid per installation");
-                check(!saw.installCrank(player,crank) && crank.getCount()==1,"duplicate install cannot consume another crank");
+                check(saw.installCrank(guest,crank) && crank.getCount()==1,"one crank paid per installation");
+                check(!saw.installCrank(guest,crank) && crank.getCount()==1,"duplicate install cannot consume another crank");
                 var log=new ItemStack(Items.OAK_LOG,2);
-                check(!saw.insert(guest,log) && log.getCount()==2,"unknown player's insertion is rejected without consuming wood");
-                check(saw.insert(player,log) && log.getCount()==1,"authorized insertion consumes one log");
-                check(!saw.turn(guest),"unknown player cannot turn another player's sawmill");
-                check(saw.turn(player) && !saw.turn(player),"same-tick spam never accelerates processing");
+                check(saw.insert(guest,log) && log.getCount()==1,"authorized insertion consumes one log");
+                check(saw.turn(guest) && !saw.turn(player),"same-tick spam never accelerates processing");
                 step=1;
             }
             active=true;
@@ -152,6 +149,10 @@ public final class MechanicalRuntimeVerification {
         level.setBlock(LAB.east(2),Blocks.AIR.defaultBlockState(),3);
         level.setBlock(LAB,ModBlocks.RESEARCH_TABLE_TIER_1.get().defaultBlockState(),3);
         check(!WorldResearchData.get(level).knows(player,"basic_mechanics"),"starts without research");
+        for(var item:List.of(Items.IRON_INGOT,Items.IRON_NUGGET,Items.OAK_PLANKS,Items.STICK))player.getInventory().add(new ItemStack(item,64));
+        craft("iron_gear");craft("mechanical_shaft");craft("hand_crank");
+        craft("manual_hammer");craft("forming_bench");formSheets();craft("iron_gear");craft("mechanical_sawmill");
+        check(!WorldResearchData.get(level).knows(player,"mechanical_transmission"),"crafting did not require or grant science");
         learn("material_observation");
         assay(AssayCatalog.Material.IRON,AssayCatalog.Method.INSPECTION,2);
         assay(AssayCatalog.Material.IRON,AssayCatalog.Method.MECHANICAL,2);
@@ -159,12 +160,7 @@ public final class MechanicalRuntimeVerification {
         var recipes=FoundationRecipe.previews(ResearchCatalog.indexOf("mechanical_transmission"));
         var sawPreview=recipes.stream().filter(p->p.output().is(ModItems.MECHANICAL_SAWMILL.get())).findFirst().orElseThrow();
         check(sawPreview.requiredResearch().equals(List.of("mechanical_transmission","metal_sheets")),"preview states all sawmill craft knowledge");
-        check(!foundation("mechanical_sawmill").unlocked(player),"transmission alone does not hide a sheet-knowledge bypass");
         learn("metal_sheets");
-        check(foundation("mechanical_sawmill").unlocked(player) && !foundation("mechanical_sawmill").unlocked(guest),"craft gate and preview agree per player");
-        for(var item:List.of(Items.IRON_INGOT,Items.IRON_NUGGET,Items.OAK_PLANKS,Items.STICK))player.getInventory().add(new ItemStack(item,64));
-        craft("iron_gear");craft("mechanical_shaft");craft("hand_crank");
-        craft("manual_hammer");craft("forming_bench");formSheets();craft("iron_gear");craft("mechanical_sawmill");
         check(Integer.bitCount(AssayProfile.of(player).mask(AssayCatalog.Material.IRON))==2,"only relevant iron discoveries required, not four");
     }
     private static FoundationRecipe foundation(String path) {

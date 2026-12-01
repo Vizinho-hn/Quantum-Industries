@@ -9,7 +9,6 @@ import br.com.quantumindustries.recipe.ModRecipeBook;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import br.com.quantumindustries.recipe.ResearchCraftingAccess;
 import br.com.quantumindustries.research.ResearchCatalog;
 import br.com.quantumindustries.assay.AssayCatalog;
 import br.com.quantumindustries.assay.AssayProfile;
@@ -127,7 +126,8 @@ public final class DynamoRuntimeVerification {
         ModRecipeBook.sync(player);
         check(player.getRecipeBook().contains(recipeKey(ModItems.SCIENTIFIC_ANALYZER_TIER_1.get())),
                 "starter craft is available in the book on sync");
-        check(!player.getRecipeBook().contains(coilKey), "coil is hidden before research");
+        br.com.quantumindustries.recipe.ModRecipeBook.sync(player);
+        check(player.getRecipeBook().contains(coilKey), "coil is visible before research");
         check(menu.stillValid(player), "Tier 1 research bench is usable");
         check(!menu.clickMenuButton(player, design), "design rejects missing prerequisites");
         check(!craft(core).matches(coreGrid, level), "automation cannot craft core");
@@ -146,24 +146,24 @@ public final class DynamoRuntimeVerification {
             for (var cost : study.costs()) {
                 check(player.getInventory().add(new ItemStack(cost.item(), cost.amount())), "stage materials");
             }
-            if (id == structure) verifyCraft(player, coreGrid, core, false);
-            if (id == design) verifyCraft(player, dynamoGrid, ModItems.MANUAL_DYNAMO.get(), false);
+            if (id == structure) verifyCraft(player, coreGrid, core, true);
+            if (id == design) verifyCraft(player, dynamoGrid, ModItems.MANUAL_DYNAMO.get(), true);
             check(menu.clickMenuButton(player, id) && research.knows(player, id), "complete " + study.key());
             for (var cost : study.costs()) {
                 check(player.getInventory().countItem(cost.item()) == 0, "consumed costs for " + study.key());
             }
             eraOne++;
         }
-        check(player.getRecipeBook().contains(coilKey), "research adds the coil to the book");
-        check(player.getRecipeBook().contains(recipeKey(core)), "research adds the core to the book");
+        check(player.getRecipeBook().contains(coilKey), "coil stays visible in the book");
+        check(player.getRecipeBook().contains(recipeKey(core)), "core stays visible in the book");
         check(player.getRecipeBook().contains(recipeKey(ModItems.MANUAL_DYNAMO.get())),
                 "research adds the dynamo to the book without induction");
         check(eraOne == 17 && !research.knows(player, "electromagnetic_induction"), "finish Era I before induction");
         verifyCraft(player, coreGrid, core, true);
         verifyCraft(player, dynamoGrid, ModItems.MANUAL_DYNAMO.get(), true);
         var other = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "DynamoGuest"));
-        verifyCraft(other, coreGrid, core, false);
-        verifyCraft(other, dynamoGrid, ModItems.MANUAL_DYNAMO.get(), false);
+        verifyCraft(other, coreGrid, core, true);
+        verifyCraft(other, dynamoGrid, ModItems.MANUAL_DYNAMO.get(), true);
         BlockPos craftingTable = POS.south();
         level.setBlock(craftingTable, Blocks.CRAFTING_TABLE.defaultBlockState(), 3);
         for (int id = 0; id < ResearchCatalog.STUDIES.size(); id++) {
@@ -285,7 +285,7 @@ public final class DynamoRuntimeVerification {
         menu.handlePlacement(false, false, recipe, level, recipient.getInventory());
         check(menu.getSlot(0).getItem().is(ModItems.COPPER_WIRE.get()), "unlocked wire craft is ready");
         commands.performPrefixedCommand(admin, "quantum:clear_conhecimento");
-        check(!research.knows(recipient, "copper_wire") && !recipient.getRecipeBook().contains(wire)
+        check(!research.knows(recipient, "copper_wire") && recipient.getRecipeBook().contains(wire)
                 && !recipient.getRecipeBook().contains(dynamo), "clear command removes research and recipes");
         check(menu.getSlot(0).getItem().isEmpty(), "clear invalidates an open crafting result");
         check(menu.getInputGridSlots().stream().filter(slot -> slot.hasItem()).count() == 3, "clear preserves inputs");
@@ -318,13 +318,11 @@ public final class DynamoRuntimeVerification {
     }
 
     private static void verifyCraft(FakePlayer crafter, CraftingInput grid, ItemLike output, boolean allowed) {
-        ResearchCraftingAccess.withCrafter(crafter, () -> {
-            check(craft(output).matches(grid, level) == allowed, "craft access: " + output);
-            if (allowed) {
-                var result = craft(output).assemble(grid);
-                check(result.is(output.asItem()) && result.getCount() == 1, "craft output: " + output);
-            }
-        });
+        check(craft(output).matches(grid, level) == allowed, "craft access: " + output);
+        if (allowed) {
+            var result = craft(output).assemble(grid);
+            check(result.is(output.asItem()) && result.getCount() == 1, "craft output: " + output);
+        }
     }
 
     @SubscribeEvent public static void tick(ServerTickEvent.Post event) throws Exception {

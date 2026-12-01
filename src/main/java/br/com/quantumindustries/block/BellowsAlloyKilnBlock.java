@@ -4,7 +4,6 @@ import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.block.entity.BellowsAlloyKilnBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.material.AlloyCatalog;
-import br.com.quantumindustries.research.WorldResearchData;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -75,10 +74,6 @@ public final class BellowsAlloyKilnBlock extends BaseEntityBlock {
         if (!isFuel && !isFlux && !isBellows && !isIngredient) return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer op)) return InteractionResult.SUCCESS;
 
-        if (!WorldResearchData.get(server).knows(op, "alloy_metallurgy")) {
-            op.sendOverlayMessage(Component.translatable("block.quantumindustries.bellows_alloy_kiln.research"));
-            return InteractionResult.SUCCESS;
-        }
 
         if (server.getBlockEntity(pos) instanceof BellowsAlloyKilnBlockEntity kiln) {
             if (!kiln.bindAutomation(player)) return InteractionResult.SUCCESS;

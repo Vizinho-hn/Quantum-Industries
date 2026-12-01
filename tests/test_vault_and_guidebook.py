@@ -45,7 +45,7 @@ class VaultAndGuidebookTest(unittest.TestCase):
         self.assertIn("isVaultSpawned", spawner)
         self.assertIn("markVaultSpawned", spawner)
 
-    def test_industrial_chapters_match_research_gates_and_localization(self):
+    def test_industrial_chapters_are_accessible_and_localized(self):
         catalog = (ROOT / "src/main/java/br/com/quantumindustries/research/GuidebookCatalog.java").read_text(encoding="utf-8")
         menu = (ROOT / "src/main/java/br/com/quantumindustries/menu/QuantumGuidebookMenu.java").read_text(encoding="utf-8")
         screen = (ROOT / "src/client/java/br/com/quantumindustries/client/QuantumGuidebookScreen.java").read_text(encoding="utf-8")
@@ -80,7 +80,7 @@ class VaultAndGuidebookTest(unittest.TestCase):
                 lang = json.loads((ASSETS / "lang" / locale).read_text(encoding="utf-8"))
                 for field in ("title", "subtitle", "paragraph_0", "paragraph_1", "operation"):
                     self.assertTrue(lang.get(f"guidebook.quantumindustries.{chapter}.{field}"), (locale, chapter, field))
-        self.assertIn("chapter.requiredStudies().stream().allMatch", menu)
+        self.assertIn("return chapter != null;", menu)
         self.assertIn("chapter.requiredStudies().stream()", screen)
         self.assertIn("additionalStudies.stream()", catalog)
 

@@ -18,7 +18,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
@@ -413,11 +412,6 @@ public final class FoundationRecipe extends ShapedRecipe {
         );
     }
 
-    public boolean unlocked(Player player) {
-        return craft.requirements().stream().allMatch(key -> ResearchCraftingAccess.knows(player, key))
-                && (!craft.study().equals("copper_wire") || ResearchCraftingAccess.knows(player, "conductivity"));
-    }
-
     @Override public List<Optional<Ingredient>> getIngredients() {
         return craft.ingredients();
     }
@@ -437,8 +431,7 @@ public final class FoundationRecipe extends ShapedRecipe {
 
     @Override public boolean matches(CraftingInput grid, Level level) {
         // Keep the original orientation instead of accepting a mirrored recipe.
-        Player crafter = ResearchCraftingAccess.crafter(level);
-        return crafter != null && unlocked(crafter) && craft.fits(grid);
+        return craft.fits(grid);
     }
 
     @Override public RecipeSerializer<ShapedRecipe> getSerializer() {

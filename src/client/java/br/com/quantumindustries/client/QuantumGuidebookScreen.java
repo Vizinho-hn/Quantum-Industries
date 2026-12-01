@@ -434,21 +434,6 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
         drawPanel(g, STAGE_X, STAGE_Y, STAGE_W, MID_H - 70);
 
         int y = STAGE_Y + 10;
-        // For Material Analyzer, clearly explain Material Observation prerequisite if not yet studied
-        if ("material_observation".equals(current.id())) {
-            boolean unlocked = menu.isUnlocked(current);
-            String note = tr(unlocked
-                    ? "gui.quantumindustries.codex.study_ready_note"
-                    : "gui.quantumindustries.codex.research_prereq_note");
-            int boxH = 32;
-            if (unlocked) drawDoneCard(g, STAGE_X + 8, y, STAGE_W - 16, boxH);
-            else drawActiveCard(g, STAGE_X + 8, y, STAGE_W - 16, boxH);
-            List<FormattedCharSequence> noteLines = font.split(Component.literal(note), STAGE_W - 28);
-            for (int i = 0; i < Math.min(2, noteLines.size()); i++) {
-                g.text(font, noteLines.get(i), STAGE_X + 14, y + 6 + i * 10, unlocked ? EMERALD : AMBER, false);
-            }
-            y += boxH + 8;
-        }
 
         List<FormattedCharSequence> lines = chapterLines(current);
         int maxLines = "material_observation".equals(current.id()) ? 9 : READING_LINES_PER_PAGE;
@@ -623,7 +608,7 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
         g.fill(RIGHT_X + 32, advY + 12, RIGHT_X + 33, advY + advH - 12, CYAN_LINE);
         drawScaledBoldText(g, font, tr("gui.quantumindustries.guidebook.how_to_advance"), RIGHT_X + 40, advY + 13, 0.90f, TEXT);
 
-        String advanceText = buildAdvanceHint(current);
+        String advanceText = tr("gui.quantumindustries.guidebook.advance_hint");
         List<FormattedCharSequence> advLines = font.split(Component.literal(advanceText), RIGHT_W - 48);
         int ay = advY + 26;
         for (int i = 0; i < Math.min(5, advLines.size()); i++) {
@@ -632,43 +617,10 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
     }
 
     private List<ObjectiveStep> buildObjectiveSteps(Chapter current) {
-        if (current == null || "material_observation".equals(current.id()) || "intro_vault".equals(current.id())) {
-            boolean studied = menu.knows("material_observation");
-            boolean built = menu.hasAssayBench();
-            boolean sampled = menu.hasReservedSample() || menu.discoveryCount() > 0;
-            boolean recorded = menu.discoveryCount() > 0;
-            return List.of(
-                    new ObjectiveStep(tr("gui.quantumindustries.codex.step_research_obs"), studied),
-                    new ObjectiveStep(tr("gui.quantumindustries.codex.step_build_bench"), built),
-                    new ObjectiveStep(tr("gui.quantumindustries.codex.step_insert_sample"), sampled),
-                    new ObjectiveStep(tr("gui.quantumindustries.codex.step_register_discovery"), recorded)
-            );
-        }
-        List<ObjectiveStep> list = new ArrayList<>();
-        for (String key : current.requiredStudies()) {
-            var study = ResearchCatalog.find(key);
-            String name = study != null ? tr(study.name()) : key;
-            list.add(new ObjectiveStep(tr("gui.quantumindustries.codex.step_study_prefix", name), menu.knows(key)));
-        }
-        if (list.size() < 4) {
-            list.add(new ObjectiveStep(tr("gui.quantumindustries.codex.step_build_machine"),
-                    minecraft != null && minecraft.player != null
-                            && minecraft.player.getInventory().countItem(current.icon().get().getItem()) > 0));
-        }
-        return list;
-    }
-
-    private String buildAdvanceHint(Chapter current) {
-        if (current != null && !menu.isUnlocked(current) && !current.requiredStudies().isEmpty()) {
-            String missing = current.requiredStudies().stream()
-                    .filter(k -> !menu.knows(ResearchCatalog.indexOf(k)))
-                    .findFirst().orElse(current.studyKey());
-            var study = ResearchCatalog.find(missing);
-            if (study != null) {
-                return tr("gui.quantumindustries.codex.locked_advance", tr(study.name()));
-            }
-        }
-        return tr("gui.quantumindustries.guidebook.advance_hint");
+        if (current == null) return List.of();
+        return List.of(new ObjectiveStep(tr("gui.quantumindustries.codex.step_build_machine"),
+                minecraft != null && minecraft.player != null
+                        && minecraft.player.getInventory().countItem(current.icon().get().getItem()) > 0));
     }
 
     private void drawFooter(GuiGraphicsExtractor g, double mx, double my) {

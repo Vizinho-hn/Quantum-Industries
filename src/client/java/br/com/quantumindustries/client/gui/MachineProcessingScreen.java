@@ -87,9 +87,7 @@ public final class MachineProcessingScreen extends AbstractContainerScreen<Machi
         box(g,110,121,172*percent/100,4,AMBER);
         center(g,Component.literal(percent+"%"),305,120,PAPER);
         Component status;
-        if (!menu.permitted()) {
-            status = Component.translatable("gui.quantumindustries.processing.research_required");
-        } else if (!menu.result().isEmpty()) {
+        if (!menu.result().isEmpty()) {
             if (menu.crusher()) {
                 String key = menu.working() ? "crushing_material" : "manual_material";
                 status = Component.translatable("gui.quantumindustries.crusher." + key,

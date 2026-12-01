@@ -1,5 +1,7 @@
 # Roadmap — Quantum Industries
 
+- [x] Issue #72, Fase A. Fabricação, operação, automação, receitas e Códice independentes da ciência. Estudos e relatórios continuam disponíveis.
+
 Este roadmap registra a direção do projeto. Itens são planejados, não promessas de entrega. As fases podem ser ajustadas após protótipos e testes.
 
 As fases de entrega abaixo não são números de era. A divisão tecnológica é:
@@ -40,7 +42,7 @@ Consulte a [arquitetura dos sistemas físicos](docs/PHYSICS_SYSTEMS_ARCHITECTURE
 - [x] Permitir compartilhar observações empíricas e relatórios de estudos concluídos (paginados em grade 2×3) no Analisador.
 - [x] Reconstruir a interface do **Códice Quantum Industries** com abas temáticas, busca, filtro por era, prévia 3D interativa das máquinas e integração direta de receitas com JEI.
 
-- [ ] Validar em servidor dedicado a autorização persistente do britador/forno/fundidora, o orçamento de cabos com perdas e a análise instrumental Tier 2 (ver `docs/ERA2_STABILIZATION.md`).
+- [ ] Validar em servidor dedicado a automação persistente do britador/forno/fundidora, o orçamento de cabos com perdas e a análise instrumental Tier 2 (ver `docs/ERA2_STABILIZATION.md`).
 
 ## Fase 2 — Primeira indústria
 
@@ -66,7 +68,7 @@ Consulte a [arquitetura dos sistemas físicos](docs/PHYSICS_SYSTEMS_ARCHITECTURE
 - [x] Implementar as 13 pesquisas originais da Era I e acrescentar Aproveitamento Hidráulico e Metalurgia de Ligas, preservando os IDs e a migração.
 - [x] Liberar o Núcleo Mecânico Primitivo pela pesquisa de Estrutura Eletromecânica.
 - [x] Liberar o Dínamo Manual pelo Projeto do Dínamo e manter Indução Eletromagnética na Era II, com evidência individual da primeira geração real no dínamo.
-- [x] Acionar o mesmo Dínamo por roda-d'água e eixos, com carga de 6 UM, geração de 12 FE/8 ticks e autorização individual persistente.
+- [x] Acionar o mesmo Dínamo por roda-d'água e eixos, com carga de 6 UM, geração de 12 FE/8 ticks.
 - [x] Tratar **eras como agrupamentos**, não bloqueios globais: abas com pesquisas podem ser abertas, com pré-requisitos de cada estudo preservados.
 - [x] Desacoplar os ramos de Hidrostática, Pressão Pneumática, Recozimento Térmico e Trefilação de pesquisas elétricas que não são necessárias ao processo.
 - [ ] Testar em cliente/servidor o acesso paralelo aos ramos e a persistência dos saves, sem liberar por engano receitas protegidas.
@@ -140,7 +142,7 @@ Uma fase não deve avançar apenas porque os blocos existem. Os sistemas centrai
 - [ ] Evolução térmica: trocadores de calor, circuito líquido e criogenia; calor de fontes finitas e rede térmica compartilhada.
 - [x] Exibir os requisitos de cada capítulo do Códice e reduzir os custos da bomba peristáltica (1 FE/t) e da serraria elétrica (3 FE/t).
 - [x] Introduzir transporte de vapor da Era II com dutos independentes, pressão, ramificações, pesquisa, craft e documentação no Códice.
-- [ ] Validar conversão da Era II: gerador eletromagnético, motor elétrico, caldeira, motor a vapor e gerador termoelétrico; verificar autorização, conservação, portas, persistência, modelos e uso em survival.
+- [ ] Validar conversão da Era II: gerador eletromagnético, motor elétrico, caldeira, motor a vapor e gerador termoelétrico; verificar requisitos físicos, conservação, portas, persistência, modelos e uso em survival.
 
 - [x] Correção local dos registros ausentes das máquinas industriais, esteira, caixa de engrenagens e chave de circuito; build novamente funcional.
 

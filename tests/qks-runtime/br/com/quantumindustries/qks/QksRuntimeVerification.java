@@ -24,7 +24,6 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 import br.com.quantumindustries.recipe.FoundationRecipe;
-import br.com.quantumindustries.recipe.ResearchCraftingAccess;
 import br.com.quantumindustries.research.ResearchCatalog;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ContainerLevelAccess;
@@ -245,7 +244,7 @@ public final class QksRuntimeVerification {
         check(items != null && energy != null, "sawmill exposes NeoForge item and energy capabilities");
         var log = ItemResource.of(new ItemStack(Items.SPRUCE_LOG));
         try (var tx = Transaction.openRoot()) {
-            check(items.insert(log, 1, tx) == 0, "capability respects unbound sawmill");
+            check(items.insert(log, 1, tx) == 1, "capability accepts logs without an operator");
         }
         check(saw.bind(player), "authorized operator binds capability sawmill");
         try (var tx = Transaction.openRoot()) {
@@ -273,12 +272,13 @@ public final class QksRuntimeVerification {
         var empty = ItemStack.EMPTY;
         var grid = CraftingInput.of(3, 3, List.of(empty, plank, empty,
                 iron, new ItemStack(ModItems.MECHANICAL_SHAFT_BLOCK.get()), iron, empty, plank, empty));
-        check(!cogwheel.matches(grid, level), "research craft has no anonymous Crafter path");
+        check(cogwheel.matches(grid, level), "industrial recipe matches valid materials without a player");
         var guest = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "QksGuest"));
-        check(!ResearchCraftingAccess.asCrafter(guest, () -> cogwheel.matches(grid, level)),
-                "ungated vanilla cogwheel recipe is gone");
-        check(ResearchCraftingAccess.asCrafter(player, () -> cogwheel.matches(grid, level)),
-                "authorized foundation craft accepts birch planks");
+        br.com.quantumindustries.recipe.ModRecipeBook.sync(guest);
+        check(guest.getRecipeBook().contains(key), "fresh player sees industrial recipe in vanilla book");
+        var guidebook = new br.com.quantumindustries.menu.QuantumGuidebookMenu(903, guest.getInventory());
+        check(br.com.quantumindustries.research.GuidebookCatalog.chapters().stream().allMatch(guidebook::isPageAvailable),
+                "fresh player can read every Codex chapter");
         verifyBottleCraft(pos.east(), guest, "galvanic_storage", ModItems.SULFURIC_ACID.get(), 1);
         verifyBottleCraft(pos.east(), guest, "galvanic_storage", ModItems.LEAD_ACID_ACCUMULATOR.get(), 1);
         verifyBottleCraft(pos.east(), guest, "chemical_leaching", ModItems.PHOSPHATE_FERTILIZER.get(), 4);
@@ -290,24 +290,19 @@ public final class QksRuntimeVerification {
                 .filter(candidate -> candidate.output().is(result)).findFirst().orElseThrow();
         put(pos, Blocks.CRAFTING_TABLE.defaultBlockState());
         guest.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
-        player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
-        var guestMenu = bottleCraftingMenu(pos, guest, preview);
-        check(guestMenu.getResultSlot().getItem().isEmpty(), "research still blocks " + result);
-        guest.containerMenu = guest.inventoryMenu;
-
-        int bottlesBefore = player.getInventory().countItem(Items.GLASS_BOTTLE);
-        var menu = bottleCraftingMenu(pos, player, preview);
-        check(menu.getResultSlot().getItem().is(result), "researched player can craft " + result);
-        menu.clicked(0, 0, ContainerInput.PICKUP, player);
-        check(menu.getCarried().is(result), "player takes real crafting result " + result);
-        int returned = player.getInventory().countItem(Items.GLASS_BOTTLE) - bottlesBefore;
+        int bottlesBefore = guest.getInventory().countItem(Items.GLASS_BOTTLE);
+        var menu = bottleCraftingMenu(pos, guest, preview);
+        check(menu.getResultSlot().getItem().is(result), "fresh player can craft " + result);
+        menu.clicked(0, 0, ContainerInput.PICKUP, guest);
+        check(menu.getCarried().is(result), "guest takes real crafting result " + result);
+        int returned = guest.getInventory().countItem(Items.GLASS_BOTTLE) - bottlesBefore;
         for (var slot : menu.getInputGridSlots()) {
             if (slot.getItem().is(Items.GLASS_BOTTLE)) returned += slot.getItem().getCount();
             else check(slot.getItem().isEmpty(), "all ingredients consumed for " + result);
         }
         check(returned == expectedBottles, result + " returns " + expectedBottles + " empty bottles, got " + returned);
-        menu.removed(player);
-        player.containerMenu = player.inventoryMenu;
+        menu.removed(guest);
+        guest.containerMenu = guest.inventoryMenu;
         put(pos, Blocks.AIR.defaultBlockState());
     }
 
@@ -426,7 +421,7 @@ public final class QksRuntimeVerification {
 
     private static void build() {
         player = new FakePlayer(level, new GameProfile(UUID.fromString(OPERATOR), "QksVerifier"));
-        WorldResearchData.get(level).unlockAll(player);
+        check(!WorldResearchData.get(level).knows(player, "conductivity"), "starts without science");
         verifyAuditRegressions();
         buildWinches();
         for (Direction facing : List.of(Direction.EAST, Direction.NORTH)) {

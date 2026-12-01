@@ -1,9 +1,9 @@
 # Estabilização: autorização, energia e ciência instrumental
 
-## Autorizações e compatibilidade
-- Britador, Forno de Ligas a Fole, Fundidora Elétrica, Prensa, Trefiladora, Braseiro, Cuba de Decantação e Moedor Manual registram o operador em `automation_operator`. Colocação/interação de jogador qualificado vincula a máquina; o servidor revalida a pesquisa para inserção e produção. A recuperação de itens não exige pesquisa. A Serraria Elétrica e os conversores rotativos também permitem reautorização após revogação.
-- O operador offline continua válido. Se sua pesquisa for removida, outro jogador qualificado pode reautorizar. Máquinas de saves antigos conservam inventários/energia e precisam de uma interação autorizada para retomar a produção. Transporte por tubos consulta a autorização no look-ahead; a inserção final também é protegida. Reservatórios da cuba continuam aceitando água como infraestrutura de fluidos, mas não processam reagentes sem autorização.
-- Não alteramos IDs históricos, nem o impacto intencional do Vault.
+## Operação e compatibilidade
+
+- A Fase A da Issue #72 remove os requisitos científicos de fabricação e operação. As máquinas existentes mantêm seus inventários, energia e dados de operador. Tubos e máquinas respeitam espaço, material, lado e condições físicas.
+- Estudos, ensaios e relatórios continuam disponíveis como atividades opcionais. O JEI, o livro de receitas e o Códice podem ser consultados desde o início.
 
 ## Energia
 - Cabos contabilizam a quantidade extraída incluindo perdas na vazão de cada segmento; telemetria separa injeção, entrega e dissipação. Quatro barramentos nus: até 32 FE extraídos, 31 entregues e 1 dissipado por transferência saturada.
@@ -12,7 +12,7 @@
 - Não alterar indiscriminadamente capacidades de baterias e cabos. Revisar posteriormente os limites agregados das entradas legadas que ainda são por chamada e a eficiência observada em uma fábrica survival.
 
 ## Analisador científico Tier 2
-Abra a GUI do Tier 2, selecione Base de Conhecimento > Análise instrumental. Clique na linha de um material com lingote correspondente e papel no inventário. O servidor verifica pesquisa, tier, menu ativo, distância/permissão, sample e pagamento; consome somente um papel e registra o conhecimento. Consultas e cliques repetidos não consomem novamente. O atalho de agachar e usar um lingote com papel na outra mão também existe, sujeito à interação vanilla.
+Abra a GUI do Tier 2, selecione Base de Conhecimento > Análise instrumental. Clique na linha de um material com lingote correspondente e papel no inventário. O servidor verifica tier, menu ativo, distância/permissão, sample e pagamento; consome somente um papel e registra o conhecimento. Consultas e cliques repetidos não consomem novamente. O atalho de agachar e usar um lingote com papel na outra mão também existe, sujeito à interação vanilla.
 - 14 metais e ligas, índices relativos de condutividade, dureza e estabilidade térmica (0–100). Valores de gameplay, não medições SI nem propriedades simuladas. A tabela mostra ? para registros ainda não obtidos, sincronizados pelo menu.
 - As análises de cobre e ferro são evidências reutilizáveis da pesquisa Geração Industrial. Não há dependência da pesquisa para obter os dois lingotes ou construir o Tier 2. Estudos já concluídos permanecem concluídos.
 - Registros instrumentais por IDs estáveis, separados das 52 descobertas empíricas; preservação no evento de clone. Traduções PT-BR/EN-US e orientação no Códice.

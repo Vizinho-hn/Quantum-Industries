@@ -1,7 +1,6 @@
 package br.com.quantumindustries.mechanical;
 
 import br.com.quantumindustries.ModItems;
-import br.com.quantumindustries.research.WorldResearchData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -103,7 +102,7 @@ public abstract class RotationalBlockEntity extends BlockEntity implements Mecha
                 && player.distanceToSqr(worldPosition.getX() + .5, worldPosition.getY() + .5, worldPosition.getZ() + .5) <= 64;
     }
     public boolean authorized(Player player) {
-        return inReach(player) && WorldResearchData.get((ServerLevel) level).knows(player, "mechanical_transmission");
+        return inReach(player) && player.mayBuild() && ((ServerLevel) level).mayInteract(player, worldPosition);
     }
     public boolean installCrank(Player player, ItemStack held) {
         if (!authorized(player) || !allowsCrank() || crankInstalled || !held.is(ModItems.HAND_CRANK.get())) return false;

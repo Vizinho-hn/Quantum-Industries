@@ -86,10 +86,7 @@ public final class ManualDynamoBlock extends BaseEntityBlock {
                 message(operator, "removed");
             }
         } else if (!dynamo.installed()) {
-            if (!WorldResearchData.get(server).knows(player, "manual_dynamo_design")) message(operator, "research");
-            else message(operator, dynamo.hasMechanicalDrive() ? "mechanical_ready" : "missing_crank");
-        } else if (!WorldResearchData.get(server).knows(player, "manual_dynamo_design")) {
-            message(operator, "research");
+            message(operator, dynamo.hasMechanicalDrive() ? "mechanical_ready" : "missing_crank");
         } else if (dynamo.energy() == ManualDynamoBlockEntity.CAPACITY) {
             message(operator, "full");
         } else if (dynamo.turn()) {
