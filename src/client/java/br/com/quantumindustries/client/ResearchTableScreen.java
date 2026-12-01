@@ -185,15 +185,16 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
                 recipeJournal(g, rows);
                 pagination(g, recipePage, pageCount(recipes.size()));
             } else if (tab == 3) {
-                reportButton(g, 294, 71, 117, tr(materialCharacterizationPage
-                        ? "gui.quantumindustries.text.research_report" : "gui.quantumindustries.material_analysis.title"), true);
+                reportButton(g, 294, 71, 136, tr(materialCharacterizationPage
+                        ? "gui.quantumindustries.material_analysis.back" : "gui.quantumindustries.material_analysis.title"), true);
                 if (materialCharacterizationPage) materialCharacterization(g);
                 else {
                     report(g);
                     pagination(g, reportPage, reportPageCount(completedStudies().size()));
                 }
             } else {
-                text(g, tr("gui.quantumindustries.text.knowledge_base"), 155, 77, CYAN);
+                text(g, tr(instrumentalPage ? "gui.quantumindustries.instrumental.title"
+                        : "gui.quantumindustries.text.knowledge_base"), 155, 77, CYAN);
                 if (!notebook) reportButton(g, 265, 71, 145, tr(instrumentalPage ? "gui.quantumindustries.text.knowledge_base" : "gui.quantumindustries.instrumental.title"), true);
                 if (!notebook && instrumentalPage) instrumentalTable(g); else knowledgeBase(g);
             }
@@ -396,7 +397,7 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
     private void materialCharacterization(GuiGraphicsExtractor g) {
         int level = menu.characterizationLevel();
         text(g, tr("gui.quantumindustries.material_analysis.title"), 155, 77, CYAN);
-        text(g, tr("gui.quantumindustries.material_analysis.instructions"), 155, 95, MUTED);
+        clipped(g, tr("gui.quantumindustries.material_analysis.instructions"), 155, 95, 401, MUTED);
         drawCharacterizationStage(g, 155, 111, "mk1", level >= 1, "inconclusive",
                 "gui.quantumindustries.material_analysis.mk1_evidence");
         drawCharacterizationStage(g, 155, 160, "mk2", level >= 2, "identified",
@@ -542,11 +543,12 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
 
     private void instrumentalTable(GuiGraphicsExtractor g) {
         var profiles = br.com.quantumindustries.assay.InstrumentalAnalysis.profiles();
+        var locale = java.util.Locale.forLanguageTag(minecraft.getLanguageManager().getSelected().replace('_', '-'));
         text(g, tr("gui.quantumindustries.instrumental.material"), 163, 94, MUTED);
         text(g, tr("gui.quantumindustries.instrumental.resistivity"), 276, 94, MUTED);
         text(g, tr("gui.quantumindustries.instrumental.conductivity"), 344, 94, MUTED);
         text(g, tr("gui.quantumindustries.instrumental.hardness"), 396, 94, MUTED);
-        text(g, tr("gui.quantumindustries.instrumental.stability"), 450, 94, MUTED);
+        text(g, tr("gui.quantumindustries.instrumental.stability"), 474, 94, MUTED);
         for (int i = 0; i < profiles.size(); i++) {
             var p = profiles.get(i);
             var properties = br.com.quantumindustries.research.MaterialPropertyCatalog.properties(p.id());
@@ -555,11 +557,11 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
             boolean known = menu.instrumentalKnown(i);
             clipped(g, tr("gui.quantumindustries.instrumental.material." + p.id()), 163, y + 2, 108, known ? TEXT : MUTED);
             String resistivity = known && properties != null && properties.hasPhysicalResistivity()
-                    ? String.format(java.util.Locale.ROOT, "%.4f", properties.physicalResistivityMicroOhmMeter()) : "?";
+                    ? String.format(locale, "%.4f", properties.physicalResistivityMicroOhmMeter()) : "?";
             text(g, resistivity, 276, y + 2, known && !resistivity.equals("?") ? CYAN : MUTED);
             text(g, known ? Integer.toString(p.conductivity()) : "?", 349, y + 2, known ? CYAN : MUTED);
             text(g, known ? Integer.toString(p.hardness()) : "?", 401, y + 2, known ? CYAN : MUTED);
-            text(g, known ? Integer.toString(p.thermalStability()) : "?", 455, y + 2, known ? CYAN : MUTED);
+            text(g, known ? Integer.toString(p.thermalStability()) : "?", 479, y + 2, known ? CYAN : MUTED);
         }
         clipped(g, tr("gui.quantumindustries.instrumental.circuit_setup"), 163, 298, 386, MUTED);
         int constantanIndex = profiles.stream().map(br.com.quantumindustries.assay.InstrumentalAnalysis.Profile::id)
@@ -567,7 +569,6 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
         if (menu.instrumentalKnown(0) && constantanIndex >= 0 && menu.instrumentalKnown(constantanIndex)) {
             var copper = br.com.quantumindustries.energy.qes.MaterialCircuitModel.referencePilot("copper");
             var constantan = br.com.quantumindustries.energy.qes.MaterialCircuitModel.referencePilot("constantan");
-            var locale = java.util.Locale.forLanguageTag(minecraft.getLanguageManager().getSelected().replace('_', '-'));
             clipped(g, tr("gui.quantumindustries.instrumental.circuit_pilot",
                     String.format(locale, "%.2f", copper.voltageMv() / 1000),
                     String.format(locale, "%.2f", copper.currentMa() / 1000),
@@ -707,7 +708,7 @@ public final class ResearchTableScreen extends AbstractContainerScreen<ResearchT
                 instrumentalPage = !instrumentalPage;
                 return true;
             }
-            if (tab == 3 && x >= 294 && x < 411 && y >= 71 && y < 90) {
+            if (tab == 3 && x >= 294 && x < 430 && y >= 71 && y < 90) {
                 materialCharacterizationPage = !materialCharacterizationPage;
                 return true;
             }
