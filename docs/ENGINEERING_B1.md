@@ -2,6 +2,13 @@
 
 ## Mapa Tecnológico interativo — Fase B2
 
+A estabilização B2.1 separa carga e descarga e indica a alimentação manual ou elétrica da bomba, com entrada traseira ou inferior e saída frontal. A cadeia de bobinas inclui a opção da Trefiladora a partir de chapa de cobre. As categorias das cadeias ficam no catálogo, em vez de depender da posição delas na lista.
+
+Use **Contexto** para manter nós intermediários visíveis, **Limpar filtros** para voltar à visão geral dos resultados e **Centro** para enquadrar a cadeia. O painel de inspeção e a lista de cadeias rolam separadamente. O nível de aproximação mais baixo mostra ícones, com o nome completo no tooltip.
+
+Clique em **Ver receita** para consultar a bancada ou o forno do RecipeManager do servidor. A consulta é por produto e limita a resposta a 12 receitas com exibição suportada. As alternativas de uma mesma entrada aparecem juntas. Use botão direito em **Ver receita** para abrir no JEI. Os processos de máquinas com catálogos próprios continuam disponíveis onde há integração específica. O mapa ainda não expande recursivamente todas as receitas e não audita automaticamente equipamentos sem capítulo no Códice.
+
+
 As conexões de geração elétrica, vapor e redução são exemplos de instalações. O grafo diferencia movimento, eletricidade, itens, líquidos, gases, calor, conversão, fabricação, processamento e alternativas. As eras organizam a navegação. As relações não são requisitos de pesquisa.
 
 As cadeias de produção incluídas são tábuas de carvalho, farinha, bronze e bobina de cobre. O exemplo da serraria mecânica usa a receita ativa no servidor para carvalho. A fundição usa o catálogo metalúrgico e a serraria elétrica usa os limites da máquina. O mapa não enumera automaticamente todas as receitas de datapacks. Use o JEI para ver as opções disponíveis. Os nós informam quais máquinas têm adaptador virtual no simulador atual.
@@ -42,7 +49,7 @@ Os comandos continuam disponíveis para administrar e compartilhar projetos. Os 
 - Use as vistas superior, frontal e lateral e ajuste a camada com **−** e **+**. Use a roda para zoom e arraste com o botão central para deslocar a planta. Clicar com o botão direito cancela a ferramenta atual.
 - A barra inferior traz remoção, giro, movimento, duplicação e histórico de até 32 operações na sessão. Limpar e excluir pedem um segundo clique. No 3D, clique na face superior para empilhar ou use **+** no seletor de camadas. Arraste o fundo fora da grade com o botão esquerdo para mover a câmera. O botão central gira a visão 3D. Use **Grade −** e **Grade +** para mudar a área horizontal do projeto em quatro blocos por eixo. O servidor recusa reduções que deixariam peças fora da planta. A lista de materiais compara estoque e quantidades necessárias. Clique em um item para abrir a receita no JEI quando disponível.
 - No Tier 2, a vista **3D** usa os modelos reais e mantém o mesmo documento. Arraste com o botão central para orbitar, segure Shift para deslocar e use a roda para zoom. A seleção usa um raio por célula. Para colocar um bloco, clique em uma face ou na camada selecionada.
-- **Mapa Tecnológico** apresenta um grafo pesquisável com 64 nós e 61 relações tipadas. Arraste o fundo, use a roda do mouse para aproximar e passe o cursor sobre as linhas para ler o tipo de relação. Alterne entre visão tecnológica, fluxo e produção. Use os filtros de família, era e suporte à simulação. O painel de inspeção abre o Códice, consulta a receita no JEI e prepara a colocação do bloco no projeto. **Materiais** mostra apenas observações que o jogador registrou em ensaios. **Documentos** mostra plantas, fichas e relatórios do inventário.
+- **Mapa Tecnológico** apresenta um grafo pesquisável com 72 nós e 70 relações tipadas. Arraste o fundo, use a roda do mouse para aproximar e passe o cursor sobre as linhas para ler o tipo de relação. Alterne entre visão tecnológica, fluxo e produção. Use os filtros de família, era e suporte à simulação. O painel de inspeção abre o Códice, consulta a receita no JEI e prepara a colocação do bloco no projeto. **Materiais** mostra apenas observações que o jogador registrou em ensaios. **Documentos** mostra plantas, fichas e relatórios do inventário.
 - **Planta** exporta um item usando 1 papel no inventário em survival. Dê a planta a outro jogador e use-a em um Analisador para importar uma cópia privada. O item referencia o projeto original no mesmo mundo. Excluir o original invalida as plantas que ainda não foram importadas.
 
 ## Simulação inicial do Tier 2
