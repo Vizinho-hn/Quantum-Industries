@@ -33,6 +33,7 @@ public final class ManualDynamoBlockEntity extends BlockEntity implements Energy
     public static final int TURN_TICKS = 8;
     public static final int TURNING_GRACE_TICKS = 5;
     public static final int MECHANICAL_LOAD = 6;
+    public static final double INERTIA = 1.8, DRAG = .18;
 
     private final SimpleEnergyHandler battery = new SimpleEnergyHandler(CAPACITY, PER_TURN, MAX_EXTRACT);
     private boolean installed;
@@ -126,8 +127,8 @@ public final class ManualDynamoBlockEntity extends BlockEntity implements Energy
     }
     @Override public double persistedAngleRadians() { return angleRadians; }
     @Override public double persistedAngularVelocity() { return angularVelocity; }
-    @Override public double kineticInertia() { return 1.8; }
-    @Override public double kineticDrag() { return .18; }
+    @Override public double kineticInertia() { return INERTIA; }
+    @Override public double kineticDrag() { return DRAG; }
     @Override public double kineticLoadTorque() { return requestedLoad() * .75; }
 
     public Direction mechanicalFace() {

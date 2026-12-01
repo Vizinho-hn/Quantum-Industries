@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.FlowingFluid;
 
 public final class PrimitiveWaterWheelBlockEntity extends RotationalBlockEntity {
+    public static final double INERTIA = 4.5, WET_DRAG = 4.5, DRY_DRAG = .65;
     public static final int CAPACITY = 18;
     private double lastHydraulicTorque;
     private List<HydraulicTorque.Sample> telemetrySamples = List.of();
@@ -124,15 +125,19 @@ public final class PrimitiveWaterWheelBlockEntity extends RotationalBlockEntity 
         return sample.direction();
     }
 
-    @Override public double kineticInertia() { return 4.5; }
+    @Override public double kineticInertia() { return INERTIA; }
     @Override public double kineticDrag() {
-        return level instanceof ServerLevel server && sampleHydraulicTorque(server).active() ? 4.5 : .65;
+        return level instanceof ServerLevel server && sampleHydraulicTorque(server).active() ? WET_DRAG : DRY_DRAG;
     }
     @Override public double kineticDriveTorque() {
         if (!(level instanceof ServerLevel server)) return 0;
         var sample = sampleHydraulicTorque(server);
+        return driveTorque(sample);
+    }
+    public static double driveTorque(HydraulicTorque.Result sample) {
         return sample.active() ? Math.clamp(sample.torque() * CAPACITY, -27.0, 27.0) : 0;
     }
+
     public void tick() {
         if (level instanceof ServerLevel server) {
             lastHydraulicTorque = sampleHydraulicTorque(server).torque();

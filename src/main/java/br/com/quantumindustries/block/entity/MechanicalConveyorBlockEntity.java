@@ -25,7 +25,8 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 /** One occupied belt cell per block. The item is consumed from its previous owner only on acceptance. */
 public final class MechanicalConveyorBlockEntity extends RotationalBlockEntity implements MachineStatusInspectable {
-    private static final int LOAD = 2;
+    public static final int LOAD = 2;
+    public static final double INERTIA = .7, DRAG = .07, COUPLING_EFFICIENCY = .99;
     private static final double BLOCKS_PER_RADIAN = .12, MAX_STEP = .20;
     private ItemStack packet = ItemStack.EMPTY;
     private String operator = "";
@@ -45,14 +46,14 @@ public final class MechanicalConveyorBlockEntity extends RotationalBlockEntity i
         for (Direction side : List.of(facing(), facing().getOpposite())) {
             BlockPos neighbor = MechanicalConveyorBlock.connectedBelt(server, pos, getBlockState(), side);
             if (neighbor != null)
-                links.add(new KineticLink(neighbor, 1.0, .99));
+                links.add(new KineticLink(neighbor, 1.0, COUPLING_EFFICIENCY));
         }
         return List.copyOf(links);
     }
     @Override public boolean allowsCrank() { return false; }
     @Override public int sourceCapacity() { return 0; }
-    @Override public double kineticInertia() { return .7; }
-    @Override public double kineticDrag() { return .07; }
+    @Override public double kineticInertia() { return INERTIA; }
+    @Override public double kineticDrag() { return DRAG; }
     @Override public int requestedLoad() { return !packet.isEmpty() ? LOAD : 0; }
     public ItemStack packet() { return packet.copy(); }
     public double fraction() { return fraction; }
@@ -122,6 +123,10 @@ public final class MechanicalConveyorBlockEntity extends RotationalBlockEntity i
         return false;
     }
 
+    public static double travelStep(double angularVelocity) {
+        return Math.min(MAX_STEP, Math.abs(angularVelocity) * BLOCKS_PER_RADIAN * .05);
+    }
+
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;
         // Refresh the visual joints after loading older worlds or a neighboring chunk.
@@ -149,7 +154,7 @@ public final class MechanicalConveyorBlockEntity extends RotationalBlockEntity i
             }
             return;
         }
-        double step = Math.min(MAX_STEP, Math.abs(snapshot.angularVelocity()) * BLOCKS_PER_RADIAN * .05);
+        double step = travelStep(snapshot.angularVelocity());
         double advanced = fraction + (forward ? step : -step);
         fraction = Math.clamp(advanced, 0, 1);
         setChanged();

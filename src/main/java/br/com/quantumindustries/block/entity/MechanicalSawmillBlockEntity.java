@@ -27,6 +27,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 public final class MechanicalSawmillBlockEntity extends RotationalBlockEntity {
+    public static final double INERTIA = 2.5, DRAG = .20;
     private static final int VISUAL_SYNC_TICKS = 2;
     public static final double CUT_LINE = .28, HALF_LOG_LENGTH = .20;
     private ItemStack input = ItemStack.EMPTY, output = ItemStack.EMPTY;
@@ -197,8 +198,8 @@ public final class MechanicalSawmillBlockEntity extends RotationalBlockEntity {
         return holder == null ? 0 : holder.value().mechanicalLoad();
     }
 
-    @Override public double kineticInertia() { return 2.5; }
-    @Override public double kineticDrag() { return .20; }
+    @Override public double kineticInertia() { return INERTIA; }
+    @Override public double kineticDrag() { return DRAG; }
     @Override public double kineticLoadTorque() { return requestedLoad() * .75; }
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;

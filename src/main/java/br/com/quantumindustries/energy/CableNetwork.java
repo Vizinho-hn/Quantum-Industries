@@ -24,8 +24,8 @@ import java.util.function.Predicate;
 /** Loaded-only FE bridge. A cable is a passive conductor with no energy buffer. */
 public final class CableNetwork {
     private static final int MAX_NODES = 128;
-    private static final int BARE_RESISTANCE_MOHM = 3_500;
-    private static final int INSULATED_RESISTANCE_MOHM = 200;
+    public static final int BARE_RESISTANCE_MOHM = 3_500;
+    public static final int INSULATED_RESISTANCE_MOHM = 200;
 
     private record Segment(CopperCableBlockEntity cable, int resistanceMOhm, List<BlockPos> outgoing) {}
     private record Topology(List<BlockPos> inputs, Map<BlockPos, Segment> segments,

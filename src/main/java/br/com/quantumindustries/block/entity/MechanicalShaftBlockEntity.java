@@ -11,11 +11,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 public final class MechanicalShaftBlockEntity extends RotationalBlockEntity {
+    public static final double INERTIA = .6, DRAG = .10;
     public MechanicalShaftBlockEntity(BlockPos pos, BlockState state) { super(ModBlocks.MECHANICAL_SHAFT_ENTITY.get(), pos, state); }
     @Override public Direction.Axis axle() { return getBlockState().getValue(BlockStateProperties.AXIS); }
     @Override public int mechanicalPortSize(Direction face) { return MechanicalShaftBlock.PORT_SIZE; }
-    @Override public double kineticInertia() { return .6; }
-    @Override public double kineticDrag() { return .10; }
+    @Override public double kineticInertia() { return INERTIA; }
+    @Override public double kineticDrag() { return DRAG; }
     public void tick() {
         if (level instanceof ServerLevel server) {
             applyKineticSnapshot(KineticNetworkManager.snapshot(server, worldPosition));
