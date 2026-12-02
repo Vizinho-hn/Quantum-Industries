@@ -14,6 +14,7 @@ public record CodexMachinePreviewState(
         float tutorialAngleDegrees,
         float tutorialRpm,
         boolean tutorialReversed,
+        float tutorialZoom,
         float tutorialStepProgress,
         int x0,
         int y0,
@@ -27,7 +28,7 @@ public record CodexMachinePreviewState(
                                     int x0, int y0, int x1, int y1, float scale,
                                     ScreenRectangle scissorArea) {
         this(item, yawDeg, pitchDeg, false, 0, 0.0f, 0.0f, false,
-                1.0f, x0, y0, x1, y1, scale, scissorArea,
+                1.0f, 1.0f, x0, y0, x1, y1, scale, scissorArea,
                 PictureInPictureRenderState.getBounds(x0, y0, x1, y1, scissorArea));
     }
 
@@ -37,7 +38,7 @@ public record CodexMachinePreviewState(
                                     int x0, int y0, int x1, int y1, float scale,
                                     ScreenRectangle scissorArea) {
         this(item, yawDeg, pitchDeg, mechanicalPilot, tutorialStep,
-                tutorialAngleDegrees, tutorialRpm, false, 1.0f,
+                tutorialAngleDegrees, tutorialRpm, false, 1.0f, 1.0f,
                 x0, y0, x1, y1, scale, scissorArea,
                 PictureInPictureRenderState.getBounds(x0, y0, x1, y1, scissorArea));
     }
@@ -48,7 +49,7 @@ public record CodexMachinePreviewState(
                                     int x0, int y0, int x1, int y1, float scale,
                                     ScreenRectangle scissorArea) {
         this(item, yawDeg, pitchDeg, mechanicalPilot, tutorialStep,
-                tutorialAngleDegrees, tutorialRpm, false, tutorialStepProgress,
+                tutorialAngleDegrees, tutorialRpm, false, 1.0f, tutorialStepProgress,
                 x0, y0, x1, y1, scale, scissorArea);
     }
 
@@ -57,8 +58,19 @@ public record CodexMachinePreviewState(
                                     float tutorialAngleDegrees, float tutorialRpm, boolean tutorialReversed,
                                     float tutorialStepProgress, int x0, int y0, int x1, int y1, float scale,
                                     ScreenRectangle scissorArea) {
+        this(item, yawDeg, pitchDeg, mechanicalPilot, tutorialStep, tutorialAngleDegrees, tutorialRpm,
+                tutorialReversed, 1.0f, tutorialStepProgress, x0, y0, x1, y1, scale, scissorArea);
+    }
+
+    public CodexMachinePreviewState(Item item, float yawDeg, float pitchDeg,
+                                    boolean mechanicalPilot, int tutorialStep,
+                                    float tutorialAngleDegrees, float tutorialRpm, boolean tutorialReversed,
+                                    float tutorialZoom, float tutorialStepProgress,
+                                    int x0, int y0, int x1, int y1, float scale,
+                                    ScreenRectangle scissorArea) {
         this(item, yawDeg, pitchDeg, mechanicalPilot, tutorialStep,
-                tutorialAngleDegrees, tutorialRpm, tutorialReversed, tutorialStepProgress, x0, y0, x1, y1, scale,
+                tutorialAngleDegrees, tutorialRpm, tutorialReversed, tutorialZoom, tutorialStepProgress,
+                x0, y0, x1, y1, scale,
                 scissorArea, PictureInPictureRenderState.getBounds(
                         x0, y0, x1, y1, scissorArea));
     }

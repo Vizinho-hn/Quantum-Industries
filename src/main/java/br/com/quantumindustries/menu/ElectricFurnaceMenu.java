@@ -65,7 +65,7 @@ public final class ElectricFurnaceMenu extends PortConfigurationMenu {
             @Override public int getCount() { return DATA_COUNT; }
         };
 
-        addSlot(new Slot(items, ElectricFurnaceBlockEntity.INPUT_SLOT, 17, 111) {
+        addSlot(new Slot(items, ElectricFurnaceBlockEntity.INPUT_SLOT, 61, 86) {
                 @Override public boolean isActive() { return !showingFaces; }
 
             @Override
@@ -79,7 +79,7 @@ public final class ElectricFurnaceMenu extends PortConfigurationMenu {
                 if (furnace != null) furnace.onInputTaken();
             }
         });
-        addSlot(new Slot(items, ElectricFurnaceBlockEntity.OUTPUT_SLOT, 62, 111) {
+        addSlot(new Slot(items, ElectricFurnaceBlockEntity.OUTPUT_SLOT, 314, 86) {
                 @Override public boolean isActive() { return !showingFaces; }
 
             @Override public boolean mayPlace(ItemStack stack) { return false; }

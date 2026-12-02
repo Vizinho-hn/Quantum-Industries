@@ -2,5 +2,37 @@
   "mechanical_sawmill.cut": {
     "subtitle": "subtitles.quantumindustries.mechanical_sawmill.cut",
     "sounds": ["quantumindustries:block/mechanical_sawmill_cut"]
+  },
+  "machine.start": {
+    "subtitle": "subtitles.quantumindustries.machine.start",
+    "sounds": ["quantumindustries:block/machine_start"]
+  },
+  "machine.stop": {
+    "subtitle": "subtitles.quantumindustries.machine.stop",
+    "sounds": ["quantumindustries:block/machine_stop"]
+  },
+  "thermoelectric_generator.loop": {
+    "subtitle": "subtitles.quantumindustries.thermoelectric_generator.loop",
+    "sounds": ["quantumindustries:block/thermoelectric_loop"]
+  },
+  "electric_furnace.loop": {
+    "subtitle": "subtitles.quantumindustries.electric_furnace.loop",
+    "sounds": ["quantumindustries:block/electric_furnace_loop"]
+  },
+  "electric_sawmill.start": {
+    "subtitle": "subtitles.quantumindustries.electric_sawmill.start",
+    "sounds": ["quantumindustries:block/electric_sawmill_start"]
+  },
+  "electric_sawmill.loop": {
+    "subtitle": "subtitles.quantumindustries.electric_sawmill.loop",
+    "sounds": ["quantumindustries:block/electric_sawmill_loop"]
+  },
+  "electric_sawmill.stop": {
+    "subtitle": "subtitles.quantumindustries.electric_sawmill.stop",
+    "sounds": ["quantumindustries:block/electric_sawmill_stop"]
+  },
+  "electromechanical_press.loop": {
+    "subtitle": "subtitles.quantumindustries.electromechanical_press.loop",
+    "sounds": ["quantumindustries:block/press_loop"]
   }
 }

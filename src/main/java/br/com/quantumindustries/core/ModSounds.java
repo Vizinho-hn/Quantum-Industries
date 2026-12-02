@@ -12,6 +12,22 @@ public final class ModSounds {
             DeferredRegister.create(Registries.SOUND_EVENT, QuantumIndustries.MODID);
     public static final DeferredHolder<SoundEvent, SoundEvent> SAWMILL_CUT =
             SOUNDS.register("mechanical_sawmill.cut", SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> MACHINE_START =
+            SOUNDS.register("machine.start", SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> MACHINE_STOP =
+            SOUNDS.register("machine.stop", SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> THERMOELECTRIC_LOOP =
+            SOUNDS.register("thermoelectric_generator.loop", SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRIC_FURNACE_LOOP =
+            SOUNDS.register("electric_furnace.loop", SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRIC_SAWMILL_START =
+            SOUNDS.register("electric_sawmill.start", SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRIC_SAWMILL_LOOP =
+            SOUNDS.register("electric_sawmill.loop", SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRIC_SAWMILL_STOP =
+            SOUNDS.register("electric_sawmill.stop", SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRESS_LOOP =
+            SOUNDS.register("electromechanical_press.loop", SoundEvent::createVariableRangeEvent);
 
     private ModSounds() {}
 

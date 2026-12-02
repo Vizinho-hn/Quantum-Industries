@@ -271,14 +271,6 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
         active >= 0
             && room(result(active))
             && energy() >= FE_PER_TICK;
-    if (run && s.getGameTime() % 20 == 0)
-      s.playSound(
-          null,
-          worldPosition,
-          net.minecraft.sounds.SoundEvents.GRINDSTONE_USE,
-          net.minecraft.sounds.SoundSource.BLOCKS,
-          .25f,
-          1.2f);
     if (run) {
       try (var tx = Transaction.openRoot()) {
         if (battery.extract(FE_PER_TICK, tx) != FE_PER_TICK) return;

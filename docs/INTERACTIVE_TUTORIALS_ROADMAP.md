@@ -2,7 +2,7 @@
 
 ## Status
 
-Implementação do piloto nativo aplicada, sem dependência do Create/Ponder. O canvas em tela cheia agora prioriza a composição da referência: roda-d'água média e eixo mecânico QI sobre piso azul 3D quadriculado, com canal, fluxo, timeline de quatro etapas, RPM, alvo, sentido e câmera. Os modelos QKS e a física hidráulica existentes são reutilizados; a cena continua cliente-side. A validação visual final ainda precisa ser confirmada no jogo.
+Implementação do piloto nativo aplicada, sem dependência do Create/Ponder. O canvas em tela cheia prioriza a composição da referência: roda-d'água média à esquerda, eixo QI horizontal à direita, suportes, canal e piso azul quadriculado. A cena inclui timeline de quatro etapas, telemetria, alvo de RPM, sentido e câmera por etapa; o overlay é enviado depois do render PiP para permanecer visível. Os modelos QKS e a física hidráulica existentes são reutilizados; a cena continua cliente-side. A validação visual final ainda precisa ser confirmada no jogo.
 
 Decisão recomendada: criar um sistema nativo, pequeno e orientado a dados, integrado ao Códice, em vez de portar ou depender do Ponder do Create.
 
@@ -217,9 +217,9 @@ O botão “Ver funcionamento” abre a primeira etapa disponível da cena. Sem 
 
 ### 4.4 Renderização
 
-A cena usa o `PictureInPictureRenderer` já registrado, mas expande seu retângulo para a área inteira da tela e oculta temporariamente a navegação do tablet. Assim o jogador vê uma instalação em escala de bloco, com espaço azul de simulação e controles sobrepostos; voltar restaura a ficha sem fechar o menu do Códice.
+A cena usa o `PictureInPictureRenderer` já registrado, mas expande seu retângulo para a área inteira da tela e oculta temporariamente a navegação do tablet. O canvas de fundo é desenhado primeiro, o render PiP da instalação é submetido em seguida e os controles são desenhados por último para que não fiquem cobertos pela cena 3D. Assim o jogador vê uma instalação em escala de bloco, com espaço azul de simulação e controles sobrepostos; voltar restaura a ficha sem fechar o menu do Códice.
 
-Partes estáticas usam modelos vanilla já associados ao bloco. A base azul é composta por estados de bloco renderizados, não colocados em um `Level`. Partes do QKS usam `QksModelCache` e `QksCompiledModel`, com centros, eixos, orientações e posições em coordenadas de bloco. A instalação piloto coloca a roda e o eixo em blocos adjacentes e coaxiais; o enquadramento permanece estável entre as etapas. O piso e o canal usam modelos de blocos Minecraft renderizados sem inserir estados em um mundo.
+Partes estáticas usam modelos vanilla já associados ao bloco. A base azul é composta por estados de bloco renderizados, não colocados em um `Level`. Partes do QKS usam `QksModelCache` e `QksCompiledModel`, com centros, eixos, orientações e posições em coordenadas de bloco. A instalação piloto orienta a roda para que seu eixo local Z coincida com o eixo mundial X e mostra cinco segmentos adjacentes do eixo mecânico nessa mesma linha; a entrada hidráulica e os suportes usam blocos Minecraft renderizados, sem inserir estados em um mundo. O enquadramento permanece estável entre as etapas.
 
 O tutorial compartilha a submissão dos ossos QKS (`submitQksBone`) com as prévias de máquinas. Não manter uma segunda cópia da travessia de bones ou da aplicação de pivôs.
 
@@ -244,7 +244,7 @@ Qualquer telemetria apresentada precisa estar marcada como valor demonstrativo o
 
 O piloto não implementa uma nova física. Ele usa:
 
-- `HydraulicTorque.evaluateRim` com amostras locais de água para derivar a entrada demonstrativa;
+- `HydraulicTorque.evaluateRim` com amostras locais de água ao redor do eixo mundial X, alinhado à orientação da roda no canvas;
 - `KineticDynamics` para avanço matemático determinístico, usando inércia e arrasto da roda média;
 - `QksModelCache` e os ossos existentes da roda e do eixo;
 - telemetria da simulação local, identificada como demonstração;
@@ -396,7 +396,8 @@ O piloto integra-se ao fluxo atual do Códice:
 
 - “Ver funcionamento” e “Abrir tutorial” iniciam a cena do capítulo de transmissão mecânica;
 - o mesmo `PictureInPictureRenderer` usa limites da tela inteira enquanto a cena está ativa;
-- os controles oferecem pausa, reinício, anterior/próxima, seleção direta da etapa, rotação por arrasto, reset da câmera, alvo de RPM e inversão;
+- a interface mostra telemetria no canto superior esquerdo e um dock inferior com etapa, texto contextual, slider de RPM e controles;
+- os controles oferecem pausa, reinício, anterior/próxima, seleção direta da etapa, rotação por arrasto, câmera predefinida por etapa, reset da câmera, alvo de RPM e inversão;
 - a cena é cliente-side; sua base é renderizada e não colocada no mundo.
 
 O método [submit3dPreview](../src/client/java/br/com/quantumindustries/client/QuantumGuidebookScreen.java) submete a cena ao mesmo renderer PiP, usando os limites do viewport inteiro enquanto o tutorial está ativo. O piso e o canal são modelos de blocos renderizados, não colocados em um `Level`. O renderer reutiliza os modelos QKS; a timeline usa `HydraulicTorque` e `KineticDynamics` com constantes da roda média, sem criar entidades ou estado de máquina.

@@ -30,6 +30,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.api.distmarker.Dist;
@@ -43,6 +44,14 @@ import org.joml.Vector3fc;
 public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<CodexMachinePreviewState> {
     private static final String MOD = "quantumindustries";
     private static final int FULL_BRIGHT = 0x00F000F0;
+    private static final float PILOT_WHEEL_X = -2.0f;
+    private static final float PILOT_ASSEMBLY_Y = 1.0f;
+    private static final float PILOT_MODEL_YAW = 90.0f;
+    private static final int[][] BOX_EDGES = {
+            {0, 1}, {0, 2}, {1, 3}, {2, 3},
+            {4, 5}, {4, 6}, {5, 7}, {6, 7},
+            {0, 4}, {1, 5}, {2, 6}, {3, 7}
+    };
 
     private record QksSpec(String modelPath, Identifier texture) {}
 
@@ -62,8 +71,7 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
             Map.entry("mechanical_pulley", new QksSpec("mechanical_pulley", tex("mechanical_pulley"))),
             Map.entry("mainspring_drum", new QksSpec("mainspring_drum", tex("mainspring_drum")))
     );
-    private static final List<PlacedState> SIMULATION_FLOOR = simulationFloor();
-    private static final List<PlacedState> PILOT_WATER_CHANNEL = pilotWaterChannel();
+    private static final List<PlacedState> PILOT_SUPPORTS = pilotSupports();
 
     public CodexMachinePreviewRenderer(MultiBufferSource.BufferSource bufferSource) {
         super(bufferSource);
@@ -112,7 +120,7 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
 
         if (state.mechanicalPilot()) {
             renderMechanicalPilot(mc, pose, state.tutorialStep(), state.tutorialAngleDegrees(),
-                    state.tutorialStepProgress(), state.tutorialReversed());
+                    state.tutorialStepProgress(), state.tutorialReversed(), state.tutorialZoom());
             pose.popPose();
             return;
         }
@@ -200,108 +208,254 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
     }
 
     private void renderMechanicalPilot(Minecraft mc, PoseStack pose, int step, float angleDegrees,
-                                       float stepProgress, boolean reversed) {
+                                       float stepProgress, boolean reversed, float zoom) {
         QksSpec wheel = QKS_MODELS.get("medium_water_wheel");
         QksSpec shaft = QKS_MODELS.get("mechanical_shaft_block");
         if (wheel == null || shaft == null) return;
 
         float[] bounds = {Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY,
                 Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY};
-        collectPlacedQksBounds(wheel, 0.0f, 0.0f, 0.0f, bounds);
-        collectPlacedQksBounds(shaft, 0.0f, 0.0f, 1.0f, bounds);
-        bounds[0] = Math.min(bounds[0], -1.6f);
+        collectPlacedQksBounds(wheel, PILOT_WHEEL_X, PILOT_ASSEMBLY_Y, 0.0f, PILOT_MODEL_YAW, bounds);
+        for (int segment = 0; segment < 5; segment++) {
+            collectPlacedQksBounds(shaft, PILOT_WHEEL_X + segment, PILOT_ASSEMBLY_Y, 0.0f,
+                    PILOT_MODEL_YAW, bounds);
+        }
+        bounds[0] = Math.min(bounds[0], -2.5f);
         bounds[1] = Math.min(bounds[1], -1.0f);
-        bounds[3] = Math.max(bounds[3], 1.6f);
-        bounds[4] = Math.max(bounds[4], 1.9f);
-        applyAutoFrame(pose, bounds);
+        bounds[2] = Math.min(bounds[2], -2.5f);
+        bounds[3] = Math.max(bounds[3], 3.0f);
+        bounds[4] = Math.max(bounds[4], 3.0f);
+        bounds[5] = Math.max(bounds[5], 2.5f);
+        applyAutoFrame(pose, bounds, zoom);
 
-        renderBlockTops(mc, SIMULATION_FLOOR, pose);
-        renderSimulationGrid(pose);
-        renderBlockStates(mc, PILOT_WATER_CHANNEL, pose, false);
-        renderWaterFlow(pose, angleDegrees, reversed);
+        renderStageFloor(pose);
+        renderBlockStates(mc, PILOT_SUPPORTS, pose, false);
+        renderWaterFlow(mc, pose, reversed);
 
-        renderPilotModel(wheel, 0.0f, 0.0f, 0.0f, 0.0f,
-                angleDegrees, step >= 1, step == 0 ? stepProgress : 1.0f, pose);
-        if (step >= 2) renderPilotModel(shaft, 0.0f, 0.0f, 1.0f, 0.0f,
-                angleDegrees, true, step == 2 ? stepProgress : 1.0f, pose);
-    }
-
-    private static List<PlacedState> simulationFloor() {
-        List<PlacedState> blocks = new ArrayList<>(225);
-        BlockState floor = Blocks.BLUE_CONCRETE.defaultBlockState();
-        for (int z = -7; z <= 7; z++) {
-            for (int x = -7; x <= 7; x++) {
-                blocks.add(new PlacedState(floor, x, -1.0f, z));
+        renderPilotModel(wheel, PILOT_WHEEL_X, PILOT_ASSEMBLY_Y, 0.0f, PILOT_MODEL_YAW,
+                angleDegrees, Axis.ZP, step >= 1, true,
+                step == 0 ? stepProgress : 1.0f, pose);
+        if (step >= 2) {
+            float reveal = step == 2 ? stepProgress : 1.0f;
+            for (int segment = 0; segment < 5; segment++) {
+                float placement = reveal * 6 - segment;
+                if (placement <= 0) break;
+                boolean bearing = segment == 1 || segment == 4;
+                renderPilotModel(shaft, PILOT_WHEEL_X + segment, PILOT_ASSEMBLY_Y, 0.0f,
+                        PILOT_MODEL_YAW, angleDegrees, Axis.ZP, true, bearing, placement, pose);
             }
         }
-        return blocks;
+        renderPilotHighlights(pose, step);
     }
 
-    private static List<PlacedState> pilotWaterChannel() {
-        List<PlacedState> blocks = new ArrayList<>(3);
-        BlockState water = Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState();
-        for (int x = -1; x <= 1; x++) {
-            blocks.add(new PlacedState(water, x, -0.75f, 0.0f));
-        }
-        return blocks;
+    private static List<PlacedState> pilotSupports() {
+        BlockState timber = Blocks.DARK_OAK_LOG.defaultBlockState();
+        return List.of(
+                new PlacedState(timber, -1.0f, 0.0f, 0.0f),
+                new PlacedState(timber, 2.0f, 0.0f, 0.0f));
     }
 
-    private void renderBlockTops(Minecraft mc, List<PlacedState> states, PoseStack pose) {
-        var modelSet = mc.getModelManager().getBlockStateModelSet();
-        RandomSource random = RandomSource.create(42L);
-        Map<BlockState, List<BakedQuad>> topQuads = new java.util.HashMap<>();
-        List<List<BakedQuad>> stateQuads = new ArrayList<>(states.size());
-        for (PlacedState placed : states) {
-            stateQuads.add(topQuads.computeIfAbsent(placed.state(), state -> {
-                BlockStateModel model = modelSet.get(state);
-                List<BlockStateModelPart> parts = new ArrayList<>();
-                random.setSeed(42L);
-                model.collectParts(random, parts);
-                List<BakedQuad> quads = new ArrayList<>();
-                for (BlockStateModelPart part : parts) quads.addAll(part.getQuads(Direction.UP));
-                return quads;
-            }));
-        }
-
-        QuadInstance quadInstance = new QuadInstance();
-        quadInstance.setColor(0xFFFFFFFF);
-        quadInstance.setLightCoords(FULL_BRIGHT);
-        quadInstance.setOverlayCoords(OverlayTexture.NO_OVERLAY);
-        for (int i = 0; i < states.size(); i++) {
-            PlacedState placed = states.get(i);
-            pose.pushPose();
-            pose.translate(placed.ox(), placed.oy(), placed.oz());
-            for (BakedQuad quad : stateQuads.get(i)) {
-                RenderType renderType = quad.materialInfo().itemRenderType();
-                if (renderType == null) renderType = RenderTypes.cutoutMovingBlock();
-                bufferSource.getBuffer(renderType).putBakedQuad(pose.last(), quad, quadInstance);
+    private void renderStageFloor(PoseStack pose) {
+        final int radius = 14;
+        final float cx = PILOT_WHEEL_X + 0.5f, cz = 0.5f;
+        VertexConsumer fill = bufferSource.getBuffer(RenderTypes.entityTranslucent(FOAM_TEXTURE));
+        for (int x = -radius; x < radius; x++) {
+            for (int z = -radius; z < radius; z++) {
+                float fade = stageFade(x, z, cx, cz, radius);
+                if (fade <= 0.02f || isChannelTile(x, z)) continue;
+                int shade = (x + z & 1) == 0 ? 0 : 6;
+                int fillColor = Math.round(fade * 235) << 24 | (10 + shade) << 16 | (58 + shade) << 8 | 112;
+                waterQuad(fill, pose, fillColor, 0, 0, 1, 1,
+                        x, 0.0f, z, x + 1, 0.0f, z, x + 1, 0.0f, z + 1, x, 0.0f, z + 1);
             }
-            pose.popPose();
+        }
+        VertexConsumer lines = bufferSource.getBuffer(RenderTypes.lines());
+        for (int x = -radius; x < radius; x++) {
+            for (int z = -radius; z < radius; z++) {
+                float fade = stageFade(x, z, cx, cz, radius);
+                if (fade <= 0.02f || isChannelTile(x, z)) continue;
+                int a = Math.round(fade * 230);
+                submitLine(lines, pose.last(), x, 0.004f, z, x + 1, 0.004f, z, 214, 232, 255, a);
+                submitLine(lines, pose.last(), x, 0.004f, z, x, 0.004f, z + 1, 214, 232, 255, a);
+            }
         }
     }
 
-    private void renderSimulationGrid(PoseStack pose) {
-        VertexConsumer lines = bufferSource.getBuffer(RenderTypes.lines());
-        for (int i = -14; i <= 14; i++) {
-            float offset = i * 0.5f;
-            submitLine(lines, pose.last(), offset, 0.006f, -7.5f, offset, 0.006f, 7.5f, 72, 157, 221, 130);
-            submitLine(lines, pose.last(), -7.5f, 0.006f, offset, 7.5f, 0.006f, offset, 72, 157, 221, 130);
+    private static boolean isChannelTile(int x, int z) {
+        return x == (int) PILOT_WHEEL_X && z >= -2 && z < 3;
+    }
+
+    private static float stageFade(int x, int z, float cx, float cz, int radius) {
+        float dist = (float) Math.hypot(x + 0.5f - cx, z + 0.5f - cz);
+        return Math.clamp(1.0f - dist / (radius - 0.5f), 0.0f, 1.0f);
+    }
+    private static final Identifier FOAM_TEXTURE =
+            Identifier.fromNamespaceAndPath(MOD, "textures/gui/codex/tutorial_foam.png");
+    private static final int WATER_TINT = 0xFF3F76E4;
+
+    private void renderWaterFlow(Minecraft mc, PoseStack pose, boolean reversed) {
+        float minX = PILOT_WHEEL_X, maxX = PILOT_WHEEL_X + 1.0f;
+        float minY = -1.0f, minZ = -2.0f, maxZ = 3.0f;
+        renderChannelBasin(pose, minX, maxX, minY, minZ, maxZ);
+
+        var model = mc.getModelManager().getFluidStateModelSet().get(Fluids.FLOWING_WATER.defaultFluidState());
+        var sprite = model.flowingMaterial().sprite();
+        VertexConsumer water = bufferSource.getBuffer(RenderTypes.translucentMovingBlock());
+        int topColor = waterColor(0xE8, 1.0f);
+        int sideColor = waterColor(0xD8, 0.80f);
+        int capColor = waterColor(0xD8, 0.88f);
+        float topU0 = sprite.getU(reversed ? 0.25f : 0.75f);
+        float topU1 = sprite.getU(reversed ? 0.75f : 0.25f);
+        float topV0 = sprite.getV(reversed ? 0.75f : 0.25f);
+        float topV1 = sprite.getV(reversed ? 0.25f : 0.75f);
+        float sideUBot = sprite.getU(0.25f);
+        for (int z = (int) minZ; z < (int) maxZ; z++) {
+            float y0 = waterSurfaceY(z, minZ, maxZ, reversed);
+            float y1 = waterSurfaceY(z + 1, minZ, maxZ, reversed);
+            float sideUTop0 = sprite.getU(0.25f + 0.5f * (y0 - minY));
+            float sideUTop1 = sprite.getU(0.25f + 0.5f * (y1 - minY));
+            outwardQuad(water, pose, topColor, 0.0f, 1.0f, 0.0f,
+                    minX, y0, z, topU0, topV1,
+                    minX, y1, z + 1, topU0, topV0,
+                    maxX, y1, z + 1, topU1, topV0,
+                    maxX, y0, z, topU1, topV1);
+            outwardQuad(water, pose, sideColor, -1.0f, 0.0f, 0.0f,
+                    minX, minY, z, sideUBot, topV1,
+                    minX, minY, z + 1, sideUBot, topV0,
+                    minX, y1, z + 1, sideUTop1, topV0,
+                    minX, y0, z, sideUTop0, topV1);
+            outwardQuad(water, pose, sideColor, 1.0f, 0.0f, 0.0f,
+                    maxX, minY, z + 1, sideUBot, topV0,
+                    maxX, minY, z, sideUBot, topV1,
+                    maxX, y0, z, sideUTop0, topV1,
+                    maxX, y1, z + 1, sideUTop1, topV0);
+        }
+        float yMinZ = waterSurfaceY(minZ, minZ, maxZ, reversed);
+        float yMaxZ = waterSurfaceY(maxZ, minZ, maxZ, reversed);
+        float capU0 = sprite.getU(0.0f), capU1 = sprite.getU(0.5f), capVBot = sprite.getV(0.5f);
+        float capVTopMinZ = sprite.getV((1.0f - (yMinZ - minY)) * 0.5f);
+        float capVTopMaxZ = sprite.getV((1.0f - (yMaxZ - minY)) * 0.5f);
+        outwardQuad(water, pose, capColor, 0.0f, 0.0f, -1.0f,
+                maxX, minY, minZ, capU0, capVBot,
+                minX, minY, minZ, capU1, capVBot,
+                minX, yMinZ, minZ, capU1, capVTopMinZ,
+                maxX, yMinZ, minZ, capU0, capVTopMinZ);
+        outwardQuad(water, pose, capColor, 0.0f, 0.0f, 1.0f,
+                minX, minY, maxZ, capU0, capVBot,
+                maxX, minY, maxZ, capU1, capVBot,
+                maxX, yMaxZ, maxZ, capU1, capVTopMaxZ,
+                minX, yMaxZ, maxZ, capU0, capVTopMaxZ);
+    }
+
+    private void renderChannelBasin(PoseStack pose, float minX, float maxX, float minY, float minZ, float maxZ) {
+        VertexConsumer basin = bufferSource.getBuffer(RenderTypes.entityTranslucent(FOAM_TEXTURE));
+        int bedColor = 0xE6051E3E;
+        int wallXColor = 0xE0082B54;
+        int wallZColor = 0xE00A3466;
+        outwardQuad(basin, pose, bedColor, 0.0f, 1.0f, 0.0f,
+                minX, minY, minZ, 0, 0,
+                minX, minY, maxZ, 0, 1,
+                maxX, minY, maxZ, 1, 1,
+                maxX, minY, minZ, 1, 0);
+        // Inner walls facing into the trench so the lowered flowing waterline sits inside a recessed canal.
+        outwardQuad(basin, pose, wallXColor, 1.0f, 0.0f, 0.0f,
+                minX, minY, maxZ, 0, 1,
+                minX, minY, minZ, 1, 1,
+                minX, 0.0f, minZ, 1, 0,
+                minX, 0.0f, maxZ, 0, 0);
+        outwardQuad(basin, pose, wallXColor, -1.0f, 0.0f, 0.0f,
+                maxX, minY, minZ, 0, 1,
+                maxX, minY, maxZ, 1, 1,
+                maxX, 0.0f, maxZ, 1, 0,
+                maxX, 0.0f, minZ, 0, 0);
+        outwardQuad(basin, pose, wallZColor, 0.0f, 0.0f, 1.0f,
+                minX, minY, minZ, 0, 1,
+                maxX, minY, minZ, 1, 1,
+                maxX, 0.0f, minZ, 1, 0,
+                minX, 0.0f, minZ, 0, 0);
+        outwardQuad(basin, pose, wallZColor, 0.0f, 0.0f, -1.0f,
+                maxX, minY, maxZ, 0, 1,
+                minX, minY, maxZ, 1, 1,
+                minX, 0.0f, maxZ, 1, 0,
+                maxX, 0.0f, maxZ, 0, 0);
+    }
+
+    private static float waterSurfaceY(float z, float minZ, float maxZ, boolean reversed) {
+        float progress = reversed ? (z - minZ) / (maxZ - minZ) : (maxZ - z) / (maxZ - minZ);
+        return -0.06f - 0.24f * Math.clamp(progress, 0.0f, 1.0f);
+    }
+
+    private static int waterColor(int alpha, float shade) {
+        int r = Math.round(((WATER_TINT >>> 16) & 0xFF) * shade);
+        int g = Math.round(((WATER_TINT >>> 8) & 0xFF) * shade);
+        int b = Math.round((WATER_TINT & 0xFF) * shade);
+        return (alpha << 24) | (r << 16) | (g << 8) | b;
+    }
+
+    private static void waterQuad(VertexConsumer out, PoseStack pose, int color, float u0, float v0, float u1, float v1,
+                                  float ax, float ay, float az, float bx, float by, float bz,
+                                  float cx, float cy, float cz, float dx, float dy, float dz) {
+        float[][] p = {{ax, ay, az}, {bx, by, bz}, {cx, cy, cz}, {dx, dy, dz}};
+        float[] u = {u0, u1, u1, u0};
+        float[] v = {v1, v1, v0, v0};
+        for (int side = 0; side < 2; side++) {
+            for (int k = 0; k < 4; k++) {
+                int i = side == 0 ? k : 3 - k;
+                out.addVertex(pose.last(), p[i][0], p[i][1], p[i][2]).setColor(color).setUv(u[i], v[i])
+                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT)
+                        .setNormal(pose.last(), 0.0f, 1.0f, 0.0f);
+            }
         }
     }
 
-    private void renderWaterFlow(PoseStack pose, float angleDegrees, boolean reversed) {
+    private static void outwardQuad(VertexConsumer out, PoseStack pose, int color,
+                                    float nx, float ny, float nz,
+                                    float ax, float ay, float az, float au, float av,
+                                    float bx, float by, float bz, float bu, float bv,
+                                    float cx, float cy, float cz, float cu, float cv,
+                                    float dx, float dy, float dz, float du, float dv) {
+        PoseStack.Pose last = pose.last();
+        out.addVertex(last, ax, ay, az).setColor(color).setUv(au, av)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(last, nx, ny, nz);
+        out.addVertex(last, bx, by, bz).setColor(color).setUv(bu, bv)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(last, nx, ny, nz);
+        out.addVertex(last, cx, cy, cz).setColor(color).setUv(cu, cv)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(last, nx, ny, nz);
+        out.addVertex(last, dx, dy, dz).setColor(color).setUv(du, dv)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(last, nx, ny, nz);
+    }
+    private void renderPilotHighlights(PoseStack pose, int step) {
+        float pulse = 0.62f + 0.28f * (0.5f + 0.5f
+                * (float) Math.sin(System.nanoTime() / 1_000_000_000.0 * 3.5));
+        int alpha = Math.round(pulse * 255);
+        if (step == 0 || step == 3) {
+            renderHighlightBox(pose, -2.05f, -1.05f, -2.05f, -0.95f, 0.05f, 3.05f,
+                    56, 189, 248, alpha);
+        }
+        if (step == 1 || step == 3) {
+            renderHighlightBox(pose, -2.12f, 0.0f, -1.3f, -0.88f, 2.4f, 1.3f,
+                    251, 191, 36, alpha);
+        }
+        if (step == 2 || step == 3) {
+            renderHighlightBox(pose, -2.0f, 1.18f, -0.43f, 3.0f, 1.82f, 0.43f,
+                    125, 211, 252, alpha);
+        }
+    }
+
+    private void renderHighlightBox(PoseStack pose, float minX, float minY, float minZ,
+                                    float maxX, float maxY, float maxZ,
+                                    int red, int green, int blue, int alpha) {
         VertexConsumer lines = bufferSource.getBuffer(RenderTypes.lines());
-        float phase = angleDegrees / 360.0f * 2.4f;
-        int direction = reversed ? -1 : 1;
-        for (int i = 0; i < 3; i++) {
-            float offset = (i * 0.8f + phase) % 2.4f;
-            float startX = direction > 0 ? -1.2f + offset : 1.2f - offset;
-            float endX = startX + direction * 0.28f;
-            float y = 0.275f;
-            float z = 0.5f;
-            submitLine(lines, pose.last(), startX, y, z, endX, y, z, 133, 239, 255, 220);
-            submitLine(lines, pose.last(), endX, y, z, endX - direction * 0.09f, y + 0.055f, z, 133, 239, 255, 220);
-            submitLine(lines, pose.last(), endX, y, z, endX - direction * 0.09f, y - 0.055f, z, 133, 239, 255, 220);
+        for (int[] edge : BOX_EDGES) {
+            int from = edge[0];
+            int to = edge[1];
+            float x0 = (from & 1) == 0 ? minX : maxX;
+            float y0 = (from & 2) == 0 ? minY : maxY;
+            float z0 = (from & 4) == 0 ? minZ : maxZ;
+            float x1 = (to & 1) == 0 ? minX : maxX;
+            float y1 = (to & 2) == 0 ? minY : maxY;
+            float z1 = (to & 4) == 0 ? minZ : maxZ;
+            submitLine(lines, pose.last(), x0, y0, z0, x1, y1, z1, red, green, blue, alpha);
         }
     }
 
@@ -323,21 +477,28 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
         out.addVertex(pose, x1, y1, z1).setColor(r, g, b, a).setNormal(pose, nx, ny, nz).setLineWidth(2.0f);
     }
 
-    private void collectPlacedQksBounds(QksSpec spec, float ox, float oy, float oz, float[] bounds) {
+    private void collectPlacedQksBounds(QksSpec spec, float ox, float oy, float oz,
+                                        float facingYaw, float[] bounds) {
         QksCompiledModel model = QksModelCache.get(spec.modelPath());
         for (String root : model.rootBoneNames()) {
-            collectPlacedBoneBounds(model, root, ox, oy, oz, bounds);
+            collectPlacedBoneBounds(model, root, ox, oy, oz, facingYaw, bounds);
         }
     }
 
     private static void collectPlacedBoneBounds(QksCompiledModel model, String name,
-                                                float ox, float oy, float oz, float[] bounds) {
+                                                float ox, float oy, float oz, float facingYaw,
+                                                float[] bounds) {
         QksCompiledModel.CompiledBone bone = model.bone(name);
         float[] q = bone.quads();
+        double radians = Math.toRadians(facingYaw);
+        float cos = (float) Math.cos(radians);
+        float sin = (float) Math.sin(radians);
         for (int i = 0; i < q.length; i += QksCompiledModel.FLOATS_PER_VERTEX) {
-            float x = q[i] + ox;
+            float localX = q[i] - 0.5f;
+            float localZ = q[i + 2] - 0.5f;
+            float x = cos * localX + sin * localZ + 0.5f + ox;
             float y = q[i + 1] + oy;
-            float z = q[i + 2] + oz;
+            float z = -sin * localX + cos * localZ + 0.5f + oz;
             if (x < bounds[0]) bounds[0] = x;
             if (y < bounds[1]) bounds[1] = y;
             if (z < bounds[2]) bounds[2] = z;
@@ -346,12 +507,13 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
             if (z > bounds[5]) bounds[5] = z;
         }
         for (String child : model.childBoneNames(name)) {
-            collectPlacedBoneBounds(model, child, ox, oy, oz, bounds);
+            collectPlacedBoneBounds(model, child, ox, oy, oz, facingYaw, bounds);
         }
     }
 
     private void renderPilotModel(QksSpec spec, float ox, float oy, float oz, float facingYaw,
-                                  float angleDegrees, boolean animated, float reveal, PoseStack pose) {
+                                  float angleDegrees, Axis rotorAxis, boolean animated,
+                                  boolean renderBase, float reveal, PoseStack pose) {
         QksCompiledModel model = QksModelCache.get(spec.modelPath());
         VertexConsumer consumer = bufferSource.getBuffer(RenderTypes.entityCutout(spec.texture()));
         pose.pushPose();
@@ -361,7 +523,9 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
         if (facingYaw != 0.0f) pose.mulPose(Axis.YP.rotationDegrees(facingYaw));
         pose.translate(-0.5f, -0.5f, -0.5f);
         for (String root : model.rootBoneNames()) {
-            submitQksBone(model, root, pose, consumer, animated ? angleDegrees : 0.0f, Axis.ZP, 0xFFFFFFFF);
+            if (!renderBase && "base".equals(root)) continue;
+            submitQksBone(model, root, pose, consumer, animated ? angleDegrees : 0.0f,
+                    rotorAxis, 0xFFFFFFFF);
         }
         pose.popPose();
     }
@@ -472,12 +636,16 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
     }
 
     private static void applyAutoFrame(PoseStack pose, float[] b) {
+        applyAutoFrame(pose, b, 1.0f);
+    }
+
+    private static void applyAutoFrame(PoseStack pose, float[] b, float zoom) {
         if (b[0] > b[3]) return;
         float dx = Math.max(0.15f, b[3] - b[0]);
         float dy = Math.max(0.15f, b[4] - b[1]);
         float dz = Math.max(0.15f, b[5] - b[2]);
         float diag = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-        float fit = 2.08f / Math.max(0.85f, diag);
+        float fit = 2.08f * Math.clamp(zoom, 0.65f, 1.4f) / Math.max(0.85f, diag);
         float cx = (b[0] + b[3]) * 0.5f;
         float cy = (b[1] + b[4]) * 0.5f;
         float cz = (b[2] + b[5]) * 0.5f;

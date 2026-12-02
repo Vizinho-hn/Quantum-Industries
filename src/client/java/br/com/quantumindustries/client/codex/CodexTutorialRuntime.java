@@ -11,15 +11,18 @@ public final class CodexTutorialRuntime {
     public static final int STEP_COUNT = 4;
     public static final int MAX_DEMO_RPM = 16;
     private static final HydraulicTorque.RimResult WATER_INPUT = HydraulicTorque.evaluateRim(
-            Direction.Axis.Z,
+            Direction.Axis.X,
             List.of(
-                    new HydraulicTorque.Sample(-1, -1, 0, 1, 0, 0),
-                    new HydraulicTorque.Sample(0, -1, 0, 1, 0, 0),
-                    new HydraulicTorque.Sample(1, -1, 0, 1, 0, 0)),
+                    new HydraulicTorque.Sample(0, -1, -1, 0, 0, -1),
+                    new HydraulicTorque.Sample(0, -1, 0, 0, 0, -1),
+                    new HydraulicTorque.Sample(0, -1, 1, 0, 0, -1)),
             MediumWaterWheelBlockEntity.RADIUS,
             MediumWaterWheelBlockEntity.CAPACITY);
     private static final double STEP_SECONDS = 4.0;
     private static final double FIXED_STEP_SECONDS = 0.05;
+    private static final double[] CAMERA_THETA = {-0.62, 0.52, 0.78, 0.58};
+    private static final double[] CAMERA_PHI = {1.08, 1.05, 1.02, 1.02};
+    private static final double[] CAMERA_RADIUS = {11.2, 10.6, 11.8, 13.0};
 
     private boolean active;
     private boolean playing;
@@ -128,6 +131,9 @@ public final class CodexTutorialRuntime {
     public float stepProgress() { return (float) Math.clamp(stepElapsed / STEP_SECONDS, 0.0, 1.0); }
     public double angleRadians() { return kinetic.angleRadians(); }
     public double rpm() { return KineticDynamics.toRpm(kinetic.angularVelocityRadiansPerSecond()); }
+    public float cameraYawDegrees() { return (float) -Math.toDegrees(CAMERA_THETA[step]); }
+    public float cameraPitchDegrees() { return (float) (90.0 - Math.toDegrees(CAMERA_PHI[step])); }
+    public float cameraZoom() { return (float) (12.6 / CAMERA_RADIUS[step]); }
     public String titleKey() {
         return "gui.quantumindustries.codex.tutorial.pilot." + step + ".title";
     }
