@@ -16,14 +16,14 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-public final class ElectricFurnaceMenu extends AbstractContainerMenu {
+public final class ElectricFurnaceMenu extends PortConfigurationMenu {
     private static final int DATA_COUNT = 17;
 
     private final ContainerLevelAccess access;
     private final ContainerData data;
 
     public ElectricFurnaceMenu(int id, Inventory inventory, BlockPos pos) {
-        super(ModMenuTypes.ELECTRIC_FURNACE_MENU.get(), id);
+        super(ModMenuTypes.ELECTRIC_FURNACE_MENU.get(), id, pos);
         Player player = inventory.player;
         access = ContainerLevelAccess.create(player.level(), pos);
         ElectricFurnaceBlockEntity furnace = player.level() instanceof ServerLevel server
@@ -65,7 +65,9 @@ public final class ElectricFurnaceMenu extends AbstractContainerMenu {
             @Override public int getCount() { return DATA_COUNT; }
         };
 
-        addSlot(new Slot(items, ElectricFurnaceBlockEntity.INPUT_SLOT, 112, 56) {
+        addSlot(new Slot(items, ElectricFurnaceBlockEntity.INPUT_SLOT, 17, 111) {
+                @Override public boolean isActive() { return !showingFaces; }
+
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return player.level().isClientSide() || furnace != null && furnace.canLoad(player, stack);
@@ -77,10 +79,12 @@ public final class ElectricFurnaceMenu extends AbstractContainerMenu {
                 if (furnace != null) furnace.onInputTaken();
             }
         });
-        addSlot(new Slot(items, ElectricFurnaceBlockEntity.OUTPUT_SLOT, 214, 56) {
+        addSlot(new Slot(items, ElectricFurnaceBlockEntity.OUTPUT_SLOT, 62, 111) {
+                @Override public boolean isActive() { return !showingFaces; }
+
             @Override public boolean mayPlace(ItemStack stack) { return false; }
         });
-        addSlot(new Slot(items, ElectricFurnaceBlockEntity.HEATER_SLOT, 250, 56) {
+        addSlot(new Slot(items, ElectricFurnaceBlockEntity.HEATER_SLOT, 347, 223) {
             @Override public int getMaxStackSize() { return 1; }
 
             @Override
@@ -92,11 +96,11 @@ public final class ElectricFurnaceMenu extends AbstractContainerMenu {
         });
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
-                addSlot(new Slot(inventory, 9 + row * 9 + column, 83 + column * 18, 156 + row * 18));
+                addSlot(new Slot(inventory, 9 + row * 9 + column, 128 + column * 18, 200 + row * 18));
             }
         }
         for (int column = 0; column < 9; column++) {
-            addSlot(new Slot(inventory, column, 83 + column * 18, 214));
+            addSlot(new Slot(inventory, column, 128 + column * 18, 258));
         }
         addDataSlots(data);
     }

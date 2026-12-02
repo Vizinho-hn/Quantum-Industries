@@ -99,8 +99,8 @@ public class CopperCableBlock extends BaseEntityBlock {
                     || (isMachine(level, neighbor) && br.com.quantumindustries.energy.EnergyPorts.connects(
                             level.getBlockState(neighbor), direction.getOpposite())));
             if (connected) {
-                var ownMode = ConfigurableConduit.modeAt(level, pos, direction);
-                var otherMode = ConfigurableConduit.modeAt(level, neighbor, direction.getOpposite());
+                var ownMode = ConfigurableConduit.modeAt(level, pos, direction,br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY);
+                var otherMode = ConfigurableConduit.modeAt(level, neighbor, direction.getOpposite(),br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY);
                 connected = ownMode.allowsInput() && otherMode.allowsOutput()
                         || ownMode.allowsOutput() && otherMode.allowsInput();
             }

@@ -58,9 +58,7 @@ public final class AlternatorInspectionHud {
             g.pose().translate(7, 7).scale(scale);
 
             // Moldura industrial padrao Quantum Industries
-            g.fill(2, 0, width - 2, height, COPPER);
-            g.fill(0, 2, width, height - 2, COPPER);
-            g.fill(2, 2, width - 2, height - 2, BG);
+            br.com.quantumindustries.client.gui.QuiTheme.panel(g,0,0,width,height);
 
             // Cabecalho
             g.fakeItem(new ItemStack(ModItems.COPPER_COIL.get()), 10, 8);

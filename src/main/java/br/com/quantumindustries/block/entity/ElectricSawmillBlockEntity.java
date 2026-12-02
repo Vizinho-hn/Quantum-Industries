@@ -24,8 +24,9 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 /** Single chamber: one input is committed exactly once after forty paid ticks. */
 public final class ElectricSawmillBlockEntity extends BlockEntity
-    implements EnergyInspectable, MachineStatusInspectable {
-  public static final int CAPACITY = 1200, WORK_TICKS = 40, FE_PER_TICK = 3, RECEIVE_RATE = 64, YIELD = 8;
+    implements br.com.quantumindustries.logistics.MachineFaces.Owner, EnergyInspectable, MachineStatusInspectable {
+  public static final int CAPACITY = 1200, WORK_TICKS = 40, FE_PER_TICK = 3, RECEIVE_RATE = 64, YIELD = 8,
+      OUTPUT_SLOTS = 4;
   private final SimpleEnergyHandler battery = new SimpleEnergyHandler(CAPACITY, RECEIVE_RATE, FE_PER_TICK);
   private final SimpleContainer inventory =
       new SimpleContainer(8) {
@@ -360,8 +361,12 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
   }
 
   @Override
-  protected void saveAdditional(ValueOutput out) {
+  public br.com.quantumindustries.logistics.MachineFaces faces() { return faces; }
+    private final br.com.quantumindustries.logistics.MachineFaces faces = new br.com.quantumindustries.logistics.MachineFaces();
+
+    @Override protected void saveAdditional(ValueOutput out) {
     super.saveAdditional(out);
+        faces.save(out);
     out.putInt("stored_fe", energy());
     out.putInt("progress", progress);
     out.putInt("active", active);
@@ -377,6 +382,7 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
   @Override
   protected void loadAdditional(ValueInput in) {
     super.loadAdditional(in);
+        faces.load(in);
     loading = true;
     progressSyncTime = in.getLongOr("progress_sync_time", level == null ? 0 : level.getGameTime());
     clientState = Math.clamp(in.getIntOr("inspection_state", 1), 0, 5);

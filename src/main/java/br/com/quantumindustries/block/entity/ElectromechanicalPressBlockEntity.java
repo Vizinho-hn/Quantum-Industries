@@ -27,7 +27,9 @@ import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 /** Era II FE-powered forming press: stamps ingots into metal sheets using 60 FE over 20 ticks without hammer wear. */
-public final class ElectromechanicalPressBlockEntity extends BlockEntity implements EnergyInspectable, MachineStatusInspectable {
+public final class ElectromechanicalPressBlockEntity extends BlockEntity implements EnergyInspectable, MachineStatusInspectable, br.com.quantumindustries.logistics.MachineFaces.Owner {
+    private final br.com.quantumindustries.logistics.MachineFaces faces=new br.com.quantumindustries.logistics.MachineFaces();
+    public br.com.quantumindustries.logistics.MachineFaces faces(){return faces;}
     private String automationOperator = "";
     public boolean automationAuthorized() {
         return ProcessingAuthorization.permitted(level, automationOperator, "electromechanical_forming");
@@ -48,8 +50,16 @@ public final class ElectromechanicalPressBlockEntity extends BlockEntity impleme
     public static final int ENERGY_PER_OPERATION = WORK_TICKS * ENERGY_PER_TICK;
 
     private final SimpleEnergyHandler battery = new SimpleEnergyHandler(CAPACITY, MAX_RECEIVE, ENERGY_PER_TICK);
-    private ItemStack input = ItemStack.EMPTY;
-    private ItemStack output = ItemStack.EMPTY;
+    private final net.minecraft.world.SimpleContainer inventory = new net.minecraft.world.SimpleContainer(2) {
+        @Override public void setChanged() {
+            super.setChanged();
+            ElectromechanicalPressBlockEntity.this.setChanged();
+        }
+    };
+    public net.minecraft.world.SimpleContainer menuInventory() { return inventory; }
+    public boolean mayConfigure(net.minecraft.world.entity.player.Player player) {
+        return ProcessingAuthorization.canBind(level, worldPosition, player, "electromechanical_forming");
+    }
     private int progress;
 
     private final br.com.quantumindustries.energy.MachineEnergyPort energyPort =
@@ -58,9 +68,9 @@ public final class ElectromechanicalPressBlockEntity extends BlockEntity impleme
     public net.neoforged.neoforge.transfer.energy.EnergyHandler energyPort() { return energyPort; }
 
     private final ResourceHandler<ItemResource> itemPort = new CombinedResourceHandler<>(
-            new MachineItemSlot(this, () -> input, stack -> input = stack,
+            new MachineItemSlot(this, () -> input(), stack -> inventory.setItem(0, stack),
                     stack -> automationAuthorized() && !FormingMaterials.pressResult(stack).isEmpty(), 64, before -> changed()),
-            new MachineItemSlot(this, () -> output, stack -> output = stack,
+            new MachineItemSlot(this, () -> output(), stack -> inventory.setItem(1, stack),
                     null, 64, before -> changed()));
 
     public ResourceHandler<ItemResource> itemPort() { return itemPort; }
@@ -78,31 +88,35 @@ public final class ElectromechanicalPressBlockEntity extends BlockEntity impleme
     @Override public Component statusTitle() { return inspectTitle(); }
     @Override public Component statusDetail() { return inspectDetail(); }
     @Override public State statusState() {
-        if (progress > 0 && !input.isEmpty()) return State.WORKING;
-        if (!output.isEmpty()) return State.READY;
-        if (!input.isEmpty()) return State.BLOCKED;
+        if (progress > 0 && !input().isEmpty()) return State.WORKING;
+        if (!output().isEmpty()) return State.READY;
+        if (!input().isEmpty()) return State.BLOCKED;
         return State.IDLE;
     }
     @Override public float statusProgress() {
-        if (progress > 0 && !input.isEmpty()) return Math.min(1.0f, (float) progress / WORK_TICKS);
-        return !output.isEmpty() ? 1.0f : 0.0f;
+        if (progress > 0 && !input().isEmpty()) return Math.min(1.0f, (float) progress / WORK_TICKS);
+        return !output().isEmpty() ? 1.0f : 0.0f;
     }
 
     @Override public Component inspectDetail() {
         if (progress > 0) {
             return Component.translatable("gui.quantumindustries.press.progress", progress * 100 / WORK_TICKS);
         }
-        if (!output.isEmpty()) {
-            return Component.translatable("gui.quantumindustries.press.output_ready", output.getCount(), output.getHoverName());
+        if (!output().isEmpty()) {
+            return Component.translatable("gui.quantumindustries.press.output_ready", output().getCount(), output().getHoverName());
         }
-        if (!input.isEmpty()) {
+        if (!input().isEmpty()) {
             return Component.translatable("gui.quantumindustries.press.waiting_energy");
         }
         return Component.translatable("gui.quantumindustries.press.idle");
     }
 
-    public ItemStack input() { return input; }
-    public ItemStack output() { return output; }
+    public ItemStack input() { return inventory.getItem(0); }
+    public ItemStack output() { return inventory.getItem(1); }
+    public int duration() {
+        return level instanceof ServerLevel server && br.com.quantumindustries.material.HeatTreatment.isHot(input(), server)
+                ? WORK_TICKS / 2 : WORK_TICKS;
+    }
     public int progress() { return progress; }
 
     @Override public int receiveEnergy(int maxReceive) {
@@ -119,14 +133,14 @@ public final class ElectromechanicalPressBlockEntity extends BlockEntity impleme
     public boolean insertIngot(ItemStack stack) {
         if (!automationAuthorized()) return false;
         if (!(level instanceof ServerLevel) || FormingMaterials.pressResult(stack).isEmpty()) return false;
-        if (input.isEmpty()) {
-            input = stack.copyWithCount(1);
+        if (input().isEmpty()) {
+            inventory.setItem(0, stack.copyWithCount(1));
             stack.shrink(1);
             changed();
             return true;
         }
-        if (ItemStack.isSameItemSameComponents(input, stack) && input.getCount() < input.getMaxStackSize()) {
-            input.grow(1);
+        if (ItemStack.isSameItemSameComponents(input(), stack) && input().getCount() < input().getMaxStackSize()) {
+            input().grow(1);
             stack.shrink(1);
             changed();
             return true;
@@ -136,24 +150,24 @@ public final class ElectromechanicalPressBlockEntity extends BlockEntity impleme
 
     /** Automation may extract completed sheets, never unfinished ingots. */
     public ItemStack extractOutput(int maximum) {
-        if (!(level instanceof ServerLevel) || output.isEmpty() || maximum <= 0) return ItemStack.EMPTY;
-        ItemStack result = output.split(Math.min(maximum, output.getCount()));
-        if (output.isEmpty()) output = ItemStack.EMPTY;
+        if (!(level instanceof ServerLevel) || output().isEmpty() || maximum <= 0) return ItemStack.EMPTY;
+        ItemStack result = output().split(Math.min(maximum, output().getCount()));
+        if (output().isEmpty()) inventory.setItem(1, ItemStack.EMPTY);
         changed();
         return result;
     }
 
     public ItemStack extractResult(boolean allowInput) {
         if (!(level instanceof ServerLevel)) return ItemStack.EMPTY;
-        if (!output.isEmpty()) {
-            ItemStack taken = output.copy();
-            output = ItemStack.EMPTY;
+        if (!output().isEmpty()) {
+            ItemStack taken = output().copy();
+            inventory.setItem(1, ItemStack.EMPTY);
             changed();
             return taken;
         }
-        if (allowInput && !input.isEmpty()) {
-            ItemStack taken = input.copy();
-            input = ItemStack.EMPTY;
+        if (allowInput && !input().isEmpty()) {
+            ItemStack taken = input().copy();
+            inventory.setItem(0, ItemStack.EMPTY);
             progress = 0;
             changed();
             return taken;
@@ -163,15 +177,15 @@ public final class ElectromechanicalPressBlockEntity extends BlockEntity impleme
 
     private boolean canProcess(ItemStack result) {
         if (result.isEmpty()) return false;
-        if (output.isEmpty()) return true;
-        return ItemStack.isSameItemSameComponents(output, result)
-                && output.getCount() + result.getCount() <= output.getMaxStackSize();
+        if (output().isEmpty()) return true;
+        return ItemStack.isSameItemSameComponents(output(), result)
+                && output().getCount() + result.getCount() <= output().getMaxStackSize();
     }
 
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;
         if (!automationAuthorized()) return;
-        ItemStack result = FormingMaterials.pressResult(input);
+        ItemStack result = FormingMaterials.pressResult(input());
         if (!canProcess(result)) {
             if (progress != 0) {
                 progress = 0;
@@ -179,7 +193,7 @@ public final class ElectromechanicalPressBlockEntity extends BlockEntity impleme
             }
             return;
         }
-        int requiredTicks = br.com.quantumindustries.material.HeatTreatment.isHot(input, server) ? WORK_TICKS / 2 : WORK_TICKS;
+        int requiredTicks = duration();
         if (energy() < ENERGY_PER_TICK) return;
         try (var transaction = Transaction.openRoot()) {
             if (battery.extract(ENERGY_PER_TICK, transaction) < ENERGY_PER_TICK) return;
@@ -197,12 +211,12 @@ public final class ElectromechanicalPressBlockEntity extends BlockEntity impleme
         if (progress >= requiredTicks) {
             progress = 0;
             server.playSound(null, worldPosition, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.3f, 1.15f);
-            server.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, input.getItem()),
+            server.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, input().getItem()),
                     worldPosition.getX() + 0.5, worldPosition.getY() + 0.55, worldPosition.getZ() + 0.5,
                     6, 0.08, 0.04, 0.08, 0.02);
-            input.shrink(1);
-            if (output.isEmpty()) output = result;
-            else output.grow(result.getCount());
+            input().shrink(1);
+            if (output().isEmpty()) inventory.setItem(1, result);
+            else output().grow(result.getCount());
         }
         changed();
     }
@@ -213,31 +227,31 @@ public final class ElectromechanicalPressBlockEntity extends BlockEntity impleme
     }
 
     @Override protected void saveAdditional(ValueOutput out) {
-        super.saveAdditional(out); out.putString("automation_operator", automationOperator);
+        super.saveAdditional(out); faces.save(out); out.putString("automation_operator", automationOperator);
         out.putInt("stored_fe", energy());
         out.putInt("progress", progress);
-        if (!input.isEmpty()) out.store("input", ItemStack.CODEC, input);
-        if (!output.isEmpty()) out.store("output", ItemStack.CODEC, output);
+        if (!input().isEmpty()) out.store("input", ItemStack.CODEC, input());
+        if (!output().isEmpty()) out.store("output", ItemStack.CODEC, output());
     }
 
     @Override protected void loadAdditional(ValueInput in) {
-        super.loadAdditional(in); automationOperator = in.getStringOr("automation_operator", "");
+        super.loadAdditional(in); faces.load(in); automationOperator = in.getStringOr("automation_operator", "");
         battery.set(Math.clamp(in.getIntOr("stored_fe", 0), 0, CAPACITY));
         progress = Math.clamp(in.getIntOr("progress", 0), 0, WORK_TICKS);
-        input = in.read("input", ItemStack.CODEC).orElse(ItemStack.EMPTY);
-        output = in.read("output", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+        inventory.setItem(0, in.read("input", ItemStack.CODEC).orElse(ItemStack.EMPTY));
+        inventory.setItem(1, in.read("output", ItemStack.CODEC).orElse(ItemStack.EMPTY));
     }
 
     @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         super.preRemoveSideEffects(pos, state);
         if (level instanceof ServerLevel server) {
-            if (!input.isEmpty()) {
-                Block.popResource(server, pos, input.copy());
-                input = ItemStack.EMPTY;
+            if (!input().isEmpty()) {
+                Block.popResource(server, pos, input().copy());
+                inventory.setItem(0, ItemStack.EMPTY);
             }
-            if (!output.isEmpty()) {
-                Block.popResource(server, pos, output.copy());
-                output = ItemStack.EMPTY;
+            if (!output().isEmpty()) {
+                Block.popResource(server, pos, output().copy());
+                inventory.setItem(1, ItemStack.EMPTY);
             }
         }
     }

@@ -57,7 +57,8 @@ public final class ItemRouting {
 
     public static boolean canExtractFrom(BlockGetter level, BlockPos pos, Direction face) {
         var state = level.getBlockState(pos);
-        return !(state.getBlock() instanceof JawCrusherBlock) || JawCrusherBlock.isOutputPort(state, face);
+        return MachineFaces.effective(endpointEntity(level,pos),MachineFaces.Medium.ITEMS,face).allowsOutput()
+                && (!(state.getBlock() instanceof JawCrusherBlock) || JawCrusherBlock.isOutputPort(state, face));
     }
 
     private static ItemStack previewStack(ItemStack stack, int maximum) {
@@ -147,6 +148,10 @@ public final class ItemRouting {
                 BlockPos next = step.pos().relative(side);
                 if (!level.hasChunkAt(next)) continue;
                 var target = endpointEntity(level, next);
+                if (!MachineFaces.effective(target,MachineFaces.Medium.ITEMS,side.getOpposite()).allowsInput()) {
+                    foundSmelter=true;
+                    continue;
+                }
                 if (target instanceof PneumaticTubeBlockEntity nextTube) {
                     if (nextTube.connectionMode(side.getOpposite()).allowsInput()) queue.add(new Step(next, side.getOpposite()));
                 } else if (target instanceof SteamBoilerBlockEntity boiler) {
@@ -243,6 +248,7 @@ public final class ItemRouting {
     public static boolean insert(ServerLevel level, BlockPos pos, ItemStack packet, Direction from) {
         if (packet.isEmpty() || !level.hasChunkAt(pos)) return false;
         BlockEntity entity = endpointEntity(level, pos);
+        if(!MachineFaces.effective(entity,MachineFaces.Medium.ITEMS,from).allowsInput())return false;
         if (entity instanceof MechanicalConveyorBlockEntity conveyor) return conveyor.accept(packet, from);
         if (entity instanceof PneumaticTubeBlockEntity tube) return tube.accept(packet, from);
         if (entity instanceof GravitationalSorterBlockEntity sorter) return sorter.accept(packet, from);

@@ -10,10 +10,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 @EventBusSubscriber(modid = "quantumindustries")
 public final class EngineeringVerification {
@@ -21,6 +23,7 @@ public final class EngineeringVerification {
     private static final UUID READER = UUID.fromString("b7215a7d-787d-4ba0-bddb-621413182f64");
     private static final BlockPos BENCH = new BlockPos(8, 101, 8);
     private static final BlockPos CELL = new BlockPos(1, 2, 3);
+    private static HydraulicSawmillParity parity;
 
     @SubscribeEvent
     public static void start(ServerStartedEvent event) throws Exception {
@@ -148,12 +151,58 @@ public final class EngineeringVerification {
                 check(EngineeringCatalog.resolve(unknown).isEmpty(), "missing blocks remain displayable as unresolved IDs");
                 Files.writeString(marker, id.toString());
             }
-            Files.writeString(Path.of("../result.txt"), "PASS: engineering projects\n");
+            verifyTemperatureResistanceCurveParity();
+            parity = new HydraulicSawmillParity(level);
         } catch (Throwable error) {
-            Files.writeString(Path.of("../result.txt"), "FAIL: " + error + "\n");
-            error.printStackTrace();
+            finish(event.getServer(), error);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void afterTick(ServerTickEvent.Post event) throws Exception {
+        if (parity == null) return;
+        try {
+            if (!parity.afterTick()) return;
+        } catch (Throwable error) {
+            finish(event.getServer(), error);
+            return;
+        }
+        finish(event.getServer(), null);
+    }
+
+    private static void verifyTemperatureResistanceCurveParity() {
+        var copper = br.com.quantumindustries.energy.qes.ElectricalMaterial.COPPER;
+        var porcelain = br.com.quantumindustries.energy.qes.ElectricalMaterial.PORCELAIN;
+        check(br.com.quantumindustries.energy.qes.ElectricalMaterial.resistanceMOhmAtTemperature(copper, 100, 20.0)
+                .orElseThrow() == 100, "20C reference resistance preserved");
+        check(br.com.quantumindustries.energy.qes.ElectricalMaterial.resistanceMOhmAtTemperature(porcelain, 100, 175.0)
+                .isEmpty(), "insulators remain unrated across temperature");
+        int cold = br.com.quantumindustries.energy.qes.ElectricalMaterial.resistanceMOhmAtTemperature(copper, 100, -30.0)
+                .orElseThrow();
+        int heated = br.com.quantumindustries.energy.qes.ElectricalMaterial.resistanceMOhmAtTemperature(copper, 100, 175.0)
+                .orElseThrow();
+        int cooled = br.com.quantumindustries.energy.qes.ElectricalMaterial.resistanceMOhmAtTemperature(copper, 100, 20.0)
+                .orElseThrow();
+        check(cold < 100 && heated == 161 && cooled == 100, "world and workbench thermal range matches curve and returns to nominal");
+        double share = 0.0172 / (0.0172 + 0.490);
+        int coupleHot = br.com.quantumindustries.energy.qes.ElectricalMaterial.coupleResistanceMOhm(1000, share, 175.0);
+        check(coupleHot >= 1000 && coupleHot <= 1030
+                && br.com.quantumindustries.energy.qes.ElectricalMaterial.coupleResistanceMOhm(1000, share, 20.0) == 1000,
+                "thermocouple series curve bounded and reversible");
+    }
+
+    private static void finish(net.minecraft.server.MinecraftServer server, Throwable error) throws Exception {
+        parity = null;
+        try {
+            if (error == null) {
+                Files.writeString(Path.of("../result.txt"),
+                        "PASS: engineering projects and workbench parity (cold start, shutdown, saturated busbar, full output)\n");
+            } else {
+                Files.writeString(Path.of("../result.txt"), "FAIL: " + error + "\n");
+                error.printStackTrace();
+            }
         } finally {
-            event.getServer().halt(false);
+            server.halt(false);
         }
     }
 

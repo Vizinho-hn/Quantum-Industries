@@ -1,0 +1,39 @@
+allprojects {
+    afterEvaluate {
+        def root = file('build/qui-preview')
+        def seed = file(providers.gradleProperty('quiSeed').getOrElse('build/sawmill-remodel/server/world'))
+        def lang = providers.gradleProperty('quiLang').getOrElse('pt_br')
+        def scale = providers.gradleProperty('quiScale').getOrElse('2')
+        def full = providers.gradleProperty('quiFullscreen').getOrElse('false')
+        if (providers.gradleProperty('quiWithoutJei').getOrElse('false') == 'true')
+            configurations.localRuntime.exclude group: 'mezz.jei'
+        sourceSets.main.java.srcDir('tests/qui-preview')
+        neoForge.runs.client {
+            gameDirectory = root
+            systemProperty 'quantumindustries.quiPreview', 'true'
+            programArguments.addAll '--quickPlaySingleplayer', 'QuiQA',
+                    '--width', providers.gradleProperty('quiWidth').getOrElse('1366'),
+                    '--height', providers.gradleProperty('quiHeight').getOrElse('768')
+            if (full == 'true') programArguments.add '--fullscreen'
+        }
+        tasks.named('runClient').configure {
+            doFirst {
+                def save = new File(root, 'saves/QuiQA')
+                for (name in ['level.dat', 'data/minecraft/world_gen_settings.dat']) {
+                    def target = new File(save, name)
+                    if (!target.isFile()) {
+                        def original = new File(seed, name)
+                        if (!original.isFile()) throw new GradleException('Pass -PquiSeed pointing to a disposable 26.1.2 verification world.')
+                        target.parentFile.mkdirs()
+                        java.nio.file.Files.copy(original.toPath(), target.toPath())
+                    }
+                }
+                java.nio.file.Files.deleteIfExists(new File(root, 'capture-complete.txt').toPath())
+                new File(root, 'options.txt').setText("onboardAccessibility:false\npauseOnLostFocus:false\nlang:${lang}\nguiScale:${scale}\nfullscreen:${full}\nrenderDistance:4\nmaxFps:60\ntutorialStep:none\n", 'UTF-8')
+            }
+            doLast {
+                if (!new File(root, 'capture-complete.txt').isFile()) throw new GradleException('Incomplete QUI capture sequence.')
+            }
+        }
+    }
+}

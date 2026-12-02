@@ -68,8 +68,8 @@ public final class PneumaticInspectionProvider implements InspectionProvider {
                 boolean nextIsTube = level.getBlockState(next).getBlock() instanceof PneumaticTubeBlock;
                 if (!nextIsTube && !ItemRouting.isEndpoint(level, next)) continue;
 
-                var ownMode = ConfigurableConduit.modeAt(level, current, dir);
-                var otherMode = ConfigurableConduit.modeAt(level, next, dir.getOpposite());
+                var ownMode = ConfigurableConduit.modeAt(level, current, dir,br.com.quantumindustries.logistics.MachineFaces.Medium.ITEMS);
+                var otherMode = ConfigurableConduit.modeAt(level, next, dir.getOpposite(),br.com.quantumindustries.logistics.MachineFaces.Medium.ITEMS);
                 boolean connected = ownMode.allowsInput() && otherMode.allowsOutput()
                         || ownMode.allowsOutput() && otherMode.allowsInput();
                 if (!connected) continue;

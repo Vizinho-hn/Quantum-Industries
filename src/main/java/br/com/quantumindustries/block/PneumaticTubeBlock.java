@@ -77,8 +77,8 @@ public final class PneumaticTubeBlock extends BaseEntityBlock {
             boolean loaded = !(level instanceof Level world) || world.hasChunkAt(neighbor);
             boolean connected = loaded && canConnect(level, neighbor, direction.getOpposite());
             if (connected) {
-                var ownMode = ConfigurableConduit.modeAt(level, pos, direction);
-                var otherMode = ConfigurableConduit.modeAt(level, neighbor, direction.getOpposite());
+                var ownMode = ConfigurableConduit.modeAt(level, pos, direction,br.com.quantumindustries.logistics.MachineFaces.Medium.ITEMS);
+                var otherMode = ConfigurableConduit.modeAt(level, neighbor, direction.getOpposite(),br.com.quantumindustries.logistics.MachineFaces.Medium.ITEMS);
                 connected = ownMode.allowsInput() && otherMode.allowsOutput()
                         || ownMode.allowsOutput() && otherMode.allowsInput();
             }

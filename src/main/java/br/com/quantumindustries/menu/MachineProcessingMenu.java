@@ -12,13 +12,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 
-public final class MachineProcessingMenu extends AbstractContainerMenu {
+public final class MachineProcessingMenu extends PortConfigurationMenu {
     private final boolean crusher;
     private final ContainerLevelAccess access;
     private final ContainerData data;
 
     public MachineProcessingMenu(int id, Inventory inventory, BlockPos pos, boolean crusher) {
-        super(crusher ? ModMenuTypes.JAW_CRUSHER_MENU.get() : ModMenuTypes.ELECTRIC_ALLOY_SMELTER_MENU.get(), id);
+        super(crusher ? ModMenuTypes.JAW_CRUSHER_MENU.get() : ModMenuTypes.ELECTRIC_ALLOY_SMELTER_MENU.get(), id, pos);
         this.crusher = crusher;
         Player player = inventory.player;
         access = ContainerLevelAccess.create(player.level(), pos);
@@ -49,7 +49,9 @@ public final class MachineProcessingMenu extends AbstractContainerMenu {
         };
         for (int index = 0; index < inputCount(); index++) {
             final int inputSlot = index;
-            addSlot(new Slot(items, index, crusher ? 139 : 112 + index * 54, 48) {
+            addSlot(new Slot(items, index, crusher ? 64 : 47 + index * 28, 73) {
+                @Override public boolean isActive() { return !showingFaces; }
+
                 @Override public int getMaxStackSize() { return crusher ? 64 : 16; }
                 @Override public boolean mayPlace(ItemStack stack) {
                     if (!crusher) {
@@ -60,11 +62,13 @@ public final class MachineProcessingMenu extends AbstractContainerMenu {
                 }
             });
         }
-        addSlot(new Slot(items, inputCount(), 263, 92) { @Override public boolean mayPlace(ItemStack stack) { return false; } });
+        addSlot(new Slot(items, inputCount(), 322, 73) {
+                @Override public boolean isActive() { return !showingFaces; }
+ @Override public boolean mayPlace(ItemStack stack) { return false; } });
         for (int row = 0; row < 3; row++) for (int column = 0; column < 9; column++) {
-            addSlot(new Slot(inventory, 9 + row * 9 + column, 83 + column * 18, 156 + row * 18));
+            addSlot(new Slot(inventory, 9 + row * 9 + column, 128 + column * 18, 200 + row * 18));
         }
-        for (int column = 0; column < 9; column++) addSlot(new Slot(inventory, column, 83 + column * 18, 214));
+        for (int column = 0; column < 9; column++) addSlot(new Slot(inventory, column, 128 + column * 18, 258));
         addDataSlots(data);
     }
 
@@ -83,7 +87,8 @@ public final class MachineProcessingMenu extends AbstractContainerMenu {
     }
     @Override public boolean stillValid(Player player) { return stillValid(access, player, crusher ? ModBlocks.JAW_CRUSHER.get() : ModBlocks.ELECTRIC_ALLOY_SMELTER.get()); }
     @Override public boolean clickMenuButton(Player player, int button) {
-        if (!crusher || button != 0 || !player.isAlive() || player.containerMenu != this || !stillValid(player)
+        if (!crusher || button == OPEN_CODEX) return super.clickMenuButton(player, button);
+        if (button != 0 || !player.isAlive() || player.containerMenu != this || !stillValid(player)
                 || !(player.level() instanceof ServerLevel server)
                 || player.getInventory().countItem(br.com.quantumindustries.ModItems.HAND_CRANK.get()) == 0) return false;
         return access.evaluate((level, pos) -> level.getBlockEntity(pos) instanceof br.com.quantumindustries.block.entity.JawCrusherBlockEntity jaw && jaw.manualStroke(), false);

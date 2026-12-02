@@ -159,6 +159,13 @@ public final class KineticNetworkManager {
         }
         return runtime.snapshots.getOrDefault(pos, KineticSnapshot.EMPTY);
     }
+    /** Pure resisting work delivered to a coupled load during one solver step. */
+    public static double resistingWork(double resistance, double ratio, Motion initial, Motion next) {
+        if (!next.powered() || initial.omega() * next.omega() <= 0) return 0;
+        return Math.max(0, resistance * Math.abs(ratio)
+                * Math.min(Math.abs(initial.omega()), Math.abs(next.omega())) * STEP_SECONDS);
+    }
+
     /** Claim only the resisting work actually included in this tick's solver step. */
     public static double claimLoadWork(ServerLevel level, BlockPos pos) {
         var runtime = LEVELS.get(level);
@@ -268,10 +275,11 @@ public final class KineticNetworkManager {
             component.steppedTick = runtime.time;
             for (var entry : topology.members().entrySet()) {
                 var pos = entry.getKey(); double r = entry.getValue().ratio(); var m = component.motion;
-                if (needsStep && m.powered() && initial.omega() * m.omega() > 0) {
-                    double work = localResistance.getOrDefault(pos, 0.0) * Math.abs(r)
-                            * Math.min(Math.abs(initial.omega()), Math.abs(m.omega())) * STEP_SECONDS;
-                    if (!runtime.claimedWork.contains(pos)) runtime.loadWork.putIfAbsent(pos, Math.max(0, work));
+                if (needsStep) {
+                    double work = resistingWork(localResistance.getOrDefault(pos, 0.0), r, initial, m);
+                    if (work > 0 && !runtime.claimedWork.contains(pos)) {
+                        runtime.loadWork.putIfAbsent(pos, work);
+                    }
                 }
                 var snap = new KineticSnapshot(component.id, component.version, runtime.time,
                         KineticDynamics.wrap(m.unwrappedAngle() * r), m.omega() * r, m.alpha() * r,

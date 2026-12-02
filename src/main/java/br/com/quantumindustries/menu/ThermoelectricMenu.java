@@ -13,13 +13,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 
-public final class ThermoelectricMenu extends AbstractContainerMenu {
+public final class ThermoelectricMenu extends PortConfigurationMenu {
     public static final int SLOTS=4, HEADER=12;
     private final ContainerLevelAccess access;
     private final ContainerData data;
     private final ThermoelectricGeneratorBlockEntity machine;
     public ThermoelectricMenu(int id,Inventory inv,BlockPos pos){
-        super(ModMenuTypes.THERMOELECTRIC_MENU.get(),id);
+        super(ModMenuTypes.THERMOELECTRIC_MENU.get(),id,pos);
         access=ContainerLevelAccess.create(inv.player.level(),pos);
         var entity=inv.player.level().getBlockEntity(pos);
         machine=entity instanceof ThermoelectricGeneratorBlockEntity t&&!inv.player.level().isClientSide()?t:null;
@@ -38,13 +38,13 @@ public final class ThermoelectricMenu extends AbstractContainerMenu {
             @Override public void set(int i,int value){}
             @Override public int getCount(){return size;}
         };
-        for(int i=0;i<SLOTS;i++)addSlot(new Slot(items,i,14+i*20,124){
+        for(int i=0;i<SLOTS;i++)addSlot(new Slot(items,i,320+(i%2)*20,219+(i/2)*20){
             @Override public boolean mayPlace(ItemStack stack){return allowed(inv.player)&&ThermalModules.accepts(stack);}
             @Override public boolean mayPickup(Player player){return allowed(player);}
             @Override public int getMaxStackSize(){return 1;}
         });
-        for(int r=0;r<3;r++)for(int c=0;c<9;c++)addSlot(new Slot(inv,9+r*9+c,83+c*18,156+r*18));
-        for(int c=0;c<9;c++)addSlot(new Slot(inv,c,83+c*18,214));
+        for(int r=0;r<3;r++)for(int c=0;c<9;c++)addSlot(new Slot(inv,9+r*9+c,128+c*18,200+r*18));
+        for(int c=0;c<9;c++)addSlot(new Slot(inv,c,128+c*18,258));
         addDataSlots(data);
     }
     private boolean allowed(Player p){return p.level().isClientSide()||machine!=null&&p.level().getBlockEntity(machine.getBlockPos())==machine&&machine.canConfigure(p);}

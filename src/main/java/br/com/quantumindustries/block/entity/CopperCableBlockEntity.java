@@ -2,6 +2,7 @@ package br.com.quantumindustries.block.entity;
 
 import br.com.quantumindustries.block.CopperCableBlock;
 import br.com.quantumindustries.block.IndustrialCircuitSwitchBlock;
+import br.com.quantumindustries.energy.CableNetwork;
 import br.com.quantumindustries.logistics.ConnectionMode;
 import br.com.quantumindustries.energy.qes.ElectricalNetworkState.NetworkStatus;
 import net.minecraft.core.Direction;
@@ -40,11 +41,16 @@ public final class CopperCableBlockEntity extends BlockEntity implements EnergyI
     @Override public void onLoad() {
         super.onLoad();
         if (level instanceof ServerLevel server) {
+            CableNetwork.invalidate(server);
             // Rebuild connections for saved cables, including the old facing/shape format.
             BlockState state = getBlockState();
             BlockState connected = CopperCableBlock.computeState(server, worldPosition, state);
             if (connected != state) server.setBlock(worldPosition, connected, Block.UPDATE_ALL);
         }
+    }
+    @Override public void setRemoved() {
+        if (level instanceof ServerLevel server) CableNetwork.invalidate(server);
+        super.setRemoved();
     }
     @Override public int energy() {
         return getBlockState().getBlock() instanceof IndustrialCircuitSwitchBlock
@@ -107,6 +113,7 @@ public final class CopperCableBlockEntity extends BlockEntity implements EnergyI
     @Override public void connectionChanged() {
         sync();
         if (level instanceof ServerLevel server) {
+            CableNetwork.invalidate(server);
             var state = CopperCableBlock.computeState(server, worldPosition, getBlockState());
             server.setBlock(worldPosition, state, Block.UPDATE_ALL);
             server.updateNeighborsAt(worldPosition, state.getBlock());
@@ -151,6 +158,7 @@ public final class CopperCableBlockEntity extends BlockEntity implements EnergyI
     @Override protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
         connections.load(in);
+        if (level instanceof ServerLevel server) CableNetwork.invalidate(server);
         flow = in.getIntOr("cable_flow", 0);
         loss = in.getIntOr("cable_loss", 0);
         clearQesTelemetry();

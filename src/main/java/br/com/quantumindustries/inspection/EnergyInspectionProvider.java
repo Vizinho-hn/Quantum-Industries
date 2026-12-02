@@ -106,8 +106,8 @@ public final class EnergyInspectionProvider implements InspectionProvider {
                     if (!EnergyPorts.connects(level.getBlockState(current), dir)) continue;
                 }
 
-                var ownMode = ConfigurableConduit.modeAt(level, current, dir);
-                var otherMode = ConfigurableConduit.modeAt(level, next, dir.getOpposite());
+                var ownMode = ConfigurableConduit.modeAt(level, current, dir,br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY);
+                var otherMode = ConfigurableConduit.modeAt(level, next, dir.getOpposite(),br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY);
                 boolean connected = ownMode.allowsInput() && otherMode.allowsOutput()
                         || ownMode.allowsOutput() && otherMode.allowsInput();
                 if (!connected) continue;

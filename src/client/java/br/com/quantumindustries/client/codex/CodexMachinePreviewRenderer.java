@@ -28,6 +28,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -61,6 +62,8 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
             Map.entry("mechanical_pulley", new QksSpec("mechanical_pulley", tex("mechanical_pulley"))),
             Map.entry("mainspring_drum", new QksSpec("mainspring_drum", tex("mainspring_drum")))
     );
+    private static final List<PlacedState> SIMULATION_FLOOR = simulationFloor();
+    private static final List<PlacedState> PILOT_WATER_CHANNEL = pilotWaterChannel();
 
     public CodexMachinePreviewRenderer(MultiBufferSource.BufferSource bufferSource) {
         super(bufferSource);
@@ -106,6 +109,13 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
         pose.pushPose();
         pose.mulPose(Axis.XP.rotationDegrees(180.0f + state.pitchDeg()));
         pose.mulPose(Axis.YP.rotationDegrees(state.yawDeg()));
+
+        if (state.mechanicalPilot()) {
+            renderMechanicalPilot(mc, pose, state.tutorialStep(), state.tutorialAngleDegrees(),
+                    state.tutorialStepProgress(), state.tutorialReversed());
+            pose.popPose();
+            return;
+        }
 
         Identifier key = BuiltInRegistries.ITEM.getKey(state.item());
         QksSpec qks = QKS_MODELS.get(key.getPath());
@@ -189,6 +199,173 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
         }
     }
 
+    private void renderMechanicalPilot(Minecraft mc, PoseStack pose, int step, float angleDegrees,
+                                       float stepProgress, boolean reversed) {
+        QksSpec wheel = QKS_MODELS.get("medium_water_wheel");
+        QksSpec shaft = QKS_MODELS.get("mechanical_shaft_block");
+        if (wheel == null || shaft == null) return;
+
+        float[] bounds = {Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY,
+                Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY};
+        collectPlacedQksBounds(wheel, 0.0f, 0.0f, 0.0f, bounds);
+        collectPlacedQksBounds(shaft, 0.0f, 0.0f, 1.0f, bounds);
+        bounds[0] = Math.min(bounds[0], -1.6f);
+        bounds[1] = Math.min(bounds[1], -1.0f);
+        bounds[3] = Math.max(bounds[3], 1.6f);
+        bounds[4] = Math.max(bounds[4], 1.9f);
+        applyAutoFrame(pose, bounds);
+
+        renderBlockTops(mc, SIMULATION_FLOOR, pose);
+        renderSimulationGrid(pose);
+        renderBlockStates(mc, PILOT_WATER_CHANNEL, pose, false);
+        renderWaterFlow(pose, angleDegrees, reversed);
+
+        renderPilotModel(wheel, 0.0f, 0.0f, 0.0f, 0.0f,
+                angleDegrees, step >= 1, step == 0 ? stepProgress : 1.0f, pose);
+        if (step >= 2) renderPilotModel(shaft, 0.0f, 0.0f, 1.0f, 0.0f,
+                angleDegrees, true, step == 2 ? stepProgress : 1.0f, pose);
+    }
+
+    private static List<PlacedState> simulationFloor() {
+        List<PlacedState> blocks = new ArrayList<>(225);
+        BlockState floor = Blocks.BLUE_CONCRETE.defaultBlockState();
+        for (int z = -7; z <= 7; z++) {
+            for (int x = -7; x <= 7; x++) {
+                blocks.add(new PlacedState(floor, x, -1.0f, z));
+            }
+        }
+        return blocks;
+    }
+
+    private static List<PlacedState> pilotWaterChannel() {
+        List<PlacedState> blocks = new ArrayList<>(3);
+        BlockState water = Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState();
+        for (int x = -1; x <= 1; x++) {
+            blocks.add(new PlacedState(water, x, -0.75f, 0.0f));
+        }
+        return blocks;
+    }
+
+    private void renderBlockTops(Minecraft mc, List<PlacedState> states, PoseStack pose) {
+        var modelSet = mc.getModelManager().getBlockStateModelSet();
+        RandomSource random = RandomSource.create(42L);
+        Map<BlockState, List<BakedQuad>> topQuads = new java.util.HashMap<>();
+        List<List<BakedQuad>> stateQuads = new ArrayList<>(states.size());
+        for (PlacedState placed : states) {
+            stateQuads.add(topQuads.computeIfAbsent(placed.state(), state -> {
+                BlockStateModel model = modelSet.get(state);
+                List<BlockStateModelPart> parts = new ArrayList<>();
+                random.setSeed(42L);
+                model.collectParts(random, parts);
+                List<BakedQuad> quads = new ArrayList<>();
+                for (BlockStateModelPart part : parts) quads.addAll(part.getQuads(Direction.UP));
+                return quads;
+            }));
+        }
+
+        QuadInstance quadInstance = new QuadInstance();
+        quadInstance.setColor(0xFFFFFFFF);
+        quadInstance.setLightCoords(FULL_BRIGHT);
+        quadInstance.setOverlayCoords(OverlayTexture.NO_OVERLAY);
+        for (int i = 0; i < states.size(); i++) {
+            PlacedState placed = states.get(i);
+            pose.pushPose();
+            pose.translate(placed.ox(), placed.oy(), placed.oz());
+            for (BakedQuad quad : stateQuads.get(i)) {
+                RenderType renderType = quad.materialInfo().itemRenderType();
+                if (renderType == null) renderType = RenderTypes.cutoutMovingBlock();
+                bufferSource.getBuffer(renderType).putBakedQuad(pose.last(), quad, quadInstance);
+            }
+            pose.popPose();
+        }
+    }
+
+    private void renderSimulationGrid(PoseStack pose) {
+        VertexConsumer lines = bufferSource.getBuffer(RenderTypes.lines());
+        for (int i = -14; i <= 14; i++) {
+            float offset = i * 0.5f;
+            submitLine(lines, pose.last(), offset, 0.006f, -7.5f, offset, 0.006f, 7.5f, 72, 157, 221, 130);
+            submitLine(lines, pose.last(), -7.5f, 0.006f, offset, 7.5f, 0.006f, offset, 72, 157, 221, 130);
+        }
+    }
+
+    private void renderWaterFlow(PoseStack pose, float angleDegrees, boolean reversed) {
+        VertexConsumer lines = bufferSource.getBuffer(RenderTypes.lines());
+        float phase = angleDegrees / 360.0f * 2.4f;
+        int direction = reversed ? -1 : 1;
+        for (int i = 0; i < 3; i++) {
+            float offset = (i * 0.8f + phase) % 2.4f;
+            float startX = direction > 0 ? -1.2f + offset : 1.2f - offset;
+            float endX = startX + direction * 0.28f;
+            float y = 0.275f;
+            float z = 0.5f;
+            submitLine(lines, pose.last(), startX, y, z, endX, y, z, 133, 239, 255, 220);
+            submitLine(lines, pose.last(), endX, y, z, endX - direction * 0.09f, y + 0.055f, z, 133, 239, 255, 220);
+            submitLine(lines, pose.last(), endX, y, z, endX - direction * 0.09f, y - 0.055f, z, 133, 239, 255, 220);
+        }
+    }
+
+    private static void submitLine(VertexConsumer out, PoseStack.Pose pose,
+                                   float x0, float y0, float z0, float x1, float y1, float z1,
+                                   int r, int g, int b, int a) {
+        float nx = x1 - x0, ny = y1 - y0, nz = z1 - z0;
+        float length = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (length > 1.0e-5f) {
+            nx /= length;
+            ny /= length;
+            nz /= length;
+        } else {
+            nx = 0;
+            ny = 1;
+            nz = 0;
+        }
+        out.addVertex(pose, x0, y0, z0).setColor(r, g, b, a).setNormal(pose, nx, ny, nz).setLineWidth(2.0f);
+        out.addVertex(pose, x1, y1, z1).setColor(r, g, b, a).setNormal(pose, nx, ny, nz).setLineWidth(2.0f);
+    }
+
+    private void collectPlacedQksBounds(QksSpec spec, float ox, float oy, float oz, float[] bounds) {
+        QksCompiledModel model = QksModelCache.get(spec.modelPath());
+        for (String root : model.rootBoneNames()) {
+            collectPlacedBoneBounds(model, root, ox, oy, oz, bounds);
+        }
+    }
+
+    private static void collectPlacedBoneBounds(QksCompiledModel model, String name,
+                                                float ox, float oy, float oz, float[] bounds) {
+        QksCompiledModel.CompiledBone bone = model.bone(name);
+        float[] q = bone.quads();
+        for (int i = 0; i < q.length; i += QksCompiledModel.FLOATS_PER_VERTEX) {
+            float x = q[i] + ox;
+            float y = q[i + 1] + oy;
+            float z = q[i + 2] + oz;
+            if (x < bounds[0]) bounds[0] = x;
+            if (y < bounds[1]) bounds[1] = y;
+            if (z < bounds[2]) bounds[2] = z;
+            if (x > bounds[3]) bounds[3] = x;
+            if (y > bounds[4]) bounds[4] = y;
+            if (z > bounds[5]) bounds[5] = z;
+        }
+        for (String child : model.childBoneNames(name)) {
+            collectPlacedBoneBounds(model, child, ox, oy, oz, bounds);
+        }
+    }
+
+    private void renderPilotModel(QksSpec spec, float ox, float oy, float oz, float facingYaw,
+                                  float angleDegrees, boolean animated, float reveal, PoseStack pose) {
+        QksCompiledModel model = QksModelCache.get(spec.modelPath());
+        VertexConsumer consumer = bufferSource.getBuffer(RenderTypes.entityCutout(spec.texture()));
+        pose.pushPose();
+        float progress = Math.clamp(reveal, 0.0f, 1.0f);
+        pose.translate(ox, oy + (1.0f - progress) * 0.45f, oz + (1.0f - progress) * 0.55f);
+        pose.translate(0.5f, 0.5f, 0.5f);
+        if (facingYaw != 0.0f) pose.mulPose(Axis.YP.rotationDegrees(facingYaw));
+        pose.translate(-0.5f, -0.5f, -0.5f);
+        for (String root : model.rootBoneNames()) {
+            submitQksBone(model, root, pose, consumer, animated ? angleDegrees : 0.0f, Axis.ZP, 0xFFFFFFFF);
+        }
+        pose.popPose();
+    }
+
     private static void collectBoneBounds(QksCompiledModel model, String name, float[] b) {
         if ("crank".equals(name)) return;
         QksCompiledModel.CompiledBone bone = model.bone(name);
@@ -229,6 +406,10 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
     }
 
     private void renderBlockStates(Minecraft mc, List<PlacedState> states, PoseStack pose) {
+        renderBlockStates(mc, states, pose, true);
+    }
+
+    private void renderBlockStates(Minecraft mc, List<PlacedState> states, PoseStack pose, boolean autoFrame) {
         var modelSet = mc.getModelManager().getBlockStateModelSet();
         RandomSource random = RandomSource.create(42L);
         List<List<BakedQuad>> stateQuads = new ArrayList<>(states.size());
@@ -251,7 +432,7 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
         }
 
         if (bounds[0] > bounds[3]) return;
-        applyAutoFrame(pose, bounds);
+        if (autoFrame) applyAutoFrame(pose, bounds);
 
         QuadInstance quadInstance = new QuadInstance();
         quadInstance.setColor(0xFFFFFFFF);

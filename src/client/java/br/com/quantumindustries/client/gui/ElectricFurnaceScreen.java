@@ -1,134 +1,151 @@
 package br.com.quantumindustries.client.gui;
 
-import static br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity.CAPACITY;
-import static br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity.GUI_KEY;
-
-import br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity.OperatingState;
+import br.com.quantumindustries.client.codex.CodexTheme;
+import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.menu.ElectricFurnaceMenu;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
-public final class ElectricFurnaceScreen extends AbstractContainerScreen<ElectricFurnaceMenu> {
-    private static final int WIDTH = 328;
-    private static final int HEIGHT = 238;
-    private static final int DARK = 0xFF14161A;
-    private static final int STEEL = 0xFF353B47;
-    private static final int SLATE = 0xFF202229;
-    private static final int EDGE = 0xFF7B88A1;
-    private static final int COPPER = 0xFFA34322;
-    private static final int FIREBRICK = 0xFF5E2919;
-    private static final int PORCELAIN = 0xFFF5F0E6;
-    private static final int BRASS = 0xFFE0BA67;
-    private static final int AMBER = 0xFFF58426;
+import static br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity.CAPACITY;
+import static br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity.GUI_KEY;
+import static br.com.quantumindustries.client.gui.QuiTheme.*;
 
+public final class ElectricFurnaceScreen extends QuiProcessScreen<ElectricFurnaceMenu> {
     public ElectricFurnaceScreen(ElectricFurnaceMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, WIDTH, HEIGHT);
-        titleLabelY = -10000;
-        inventoryLabelY = -10000;
+        super(menu, inventory, title, ModBlocks.ELECTRIC_FURNACE.get());
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        panel(graphics, 0, 0, WIDTH, HEIGHT, STEEL);
-        panel(graphics, 11, 8, 306, 23, PORCELAIN);
-        center(graphics, title, WIDTH / 2, 16, DARK);
-        panel(graphics, 11, 35, 306, 105, SLATE);
-        panel(graphics, 99, 51, 130, 27, FIREBRICK);
-        slotFrame(graphics, 111, 55);
-        slotFrame(graphics, 213, 55);
-        slotFrame(graphics, 249, 55);
-        center(graphics, translated("input"), 120, 40, PORCELAIN);
-        center(graphics, translated("output"), 222, 40, PORCELAIN);
-        center(graphics, translated("heater_module"), 260, 40, PORCELAIN);
+    protected void init() {
+        super.init();
+        if (connectionControls(menu.position, true)) return;
+        tab("overview", null, 9, 34, 77, 15, () -> true, () -> showConnections(false));
+        tab("codex_short", null, 9, 52, 77, 15, () -> false, this::openCodex);
+        tab("connections", null, 9, 70, 77, 15, () -> false, () -> showConnections(true));
+    }
 
-        int percent = menu.duration() > 0 ? Math.clamp(menu.progress() * 100 / menu.duration(), 0, 100) : 0;
-        meter(graphics, 136, 60, 69, 9, percent, 100, BRASS);
-        center(graphics, Component.literal(percent + "%"), 170, 80, PORCELAIN);
-
-        int maxTemp = Math.max(1, menu.maxTempC());
-        int gaugeHeight = 43;
-        panel(graphics, 277, 43, 27, 52, DARK);
-        int fill = scaled(menu.temperatureC(), maxTemp, gaugeHeight);
-        box(graphics, 284, 90 - fill, 10, fill, AMBER);
-        int threshold = scaled(menu.requiredTempC(), maxTemp, gaugeHeight);
-        box(graphics, 281, 90 - threshold, 18, 1, PORCELAIN);
-
-        meter(graphics, 22, 53, 70, 9, menu.energy(), CAPACITY, COPPER);
-        labels(graphics);
-        if (menu.resistanceMilliOhms() > 0) {
-            panel(graphics, 10, 143, 61, 88, SLATE);
-            panel(graphics, 257, 143, 61, 88, SLATE);
-            measurement(graphics, 40, 153, "R", menu.resistanceMilliOhms(), "Ω");
-            measurement(graphics, 40, 191, "U", menu.terminalMilliVolts(), "V");
-            measurement(graphics, 287, 153, "I", menu.currentMilliAmps(), "A");
-            measurement(graphics, 287, 191, "P", menu.powerMilliWatts(), "W");
+    @Override
+    public void extractContents(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+        var state = menu.operatingState();
+        int statusColor = state.processing() ? GOOD : menu.isHeating() ? HOT : IDLE;
+        Component status = state.processing() ? tr("running") : menu.isHeating() ? state.label() : tr("standby");
+        frame(g, connections ? tr("connections") : status, statusColor);
+        if (connections) {
+            drawConnections(g);
+        } else {
+            panelAt(g, 93, 28, 294, 161);
+            drawSidebar(g, mx, my);
+            drawThermalOverview(g);
+            drawEnergy(g);
+            drawProcess(g, mx, my);
+            drawDiagnostics(g, mx, my, statusColor);
         }
+        drawHeater(g);
+        finish(g, mx, my, partialTick);
+    }
 
-        panel(graphics, 72, 142, 184, 90, SLATE);
-        center(graphics, Component.translatable("container.inventory"), WIDTH / 2, 146, PORCELAIN);
-        for (int column = 0; column < 9; column++) {
-            for (int row = 0; row < 3; row++) {
-                slotFrame(graphics, 82 + column * 18, 155 + row * 18);
-            }
-            slotFrame(graphics, 82 + column * 18, 213);
+    private void drawSidebar(GuiGraphicsExtractor g, int mx, int my) {
+        panelAt(g, 4, 28, 87, 161);
+        rule(g, 11, 91, 72);
+        text(g, tr("input"), 9, 98, MUTED);
+        text(g, tr("output"), 55, 98, MUTED);
+        rule(g, 11, 135, 72);
+        text(g, tr("status"), 11, 142, MUTED);
+        rule(g, 11, 153, 72);
+        line(g, menu.operatingState().label(), 11, 159, 73, TEXT, mx, my);
+        value(g, menu.thermalEnergyTu() + " TU", 11, 174, HOT);
+    }
+
+    private void drawThermalOverview(GuiGraphicsExtractor g) {
+        modelAt(g, 98, 32, 116, 75);
+        int current = menu.temperatureC();
+        int target = menu.requiredTempC();
+        temperatureCard(g, "temperature", current, 34, HOT, 0xff442329);
+        temperatureCard(g, "target_temperature", target, 72, COLD, 0xff153753);
+        g.fill(leftPos + 296, topPos + 49, leftPos + 307, topPos + 50, HOT);
+        g.fill(leftPos + 296, topPos + 87, leftPos + 307, topPos + 88, COLD);
+        g.fill(leftPos + 306, topPos + 49, leftPos + 307, topPos + 88, CYAN);
+        g.fill(leftPos + 306, topPos + 68, leftPos + 317, topPos + 69, CYAN);
+        CodexTheme.drawActiveCard(g, leftPos + 317, topPos + 48, 66, 41);
+        value(g, "ΔT", 325, 54, MUTED);
+        rule(g, 325, 65, 49);
+        large(g, (current - target) + " °C", 325, 71, 1.5f, TEXT);
+
+        CodexTheme.drawActiveCard(g, leftPos + 98, topPos + 111, 150, 21);
+        text(g, tr("consumption"), 107, 118, MUTED);
+        large(g, menu.debitedFe() + " FE/t", 174, 116, 1.35f, POWER);
+        panelAt(g, 254, 110, 130, 23);
+        text(g, tr("thermal_flow"), 261, 113, MUTED);
+        value(g, "+" + menu.heatingRateTu() + " / −" + menu.coolingRateTu() + " TU/t", 261, 123, COLD);
+    }
+
+    private void temperatureCard(GuiGraphicsExtractor g, String label, int temperature, int y, int color, int background) {
+        panelAt(g, 219, y, 78, 31);
+        g.fillGradient(leftPos + 223, topPos + y + 3, leftPos + 293, topPos + y + 28, background, 0xff0a1823);
+        g.fill(leftPos + 224, topPos + y + 30, leftPos + 292, topPos + y + 31, color);
+        text(g, tr(label), 225, y + 5, color);
+        large(g, temperature + " °C", 225, y + 17, 1.2f, TEXT);
+    }
+
+    private void drawEnergy(GuiGraphicsExtractor g) {
+        panelAt(g, 96, 136, 181, 22);
+        text(g, tr("buffer"), 103, 139, MUTED);
+        String balance = menu.energy() + " / " + CAPACITY + " FE";
+        value(g, balance, 270 - font.width(balance), 139, TEXT);
+        bar(g, 103, 148, 167, 7, menu.energy(), CAPACITY, CYAN);
+    }
+
+    private void drawProcess(GuiGraphicsExtractor g, int mx, int my) {
+        panelAt(g, 96, 160, 181, 29);
+        int duration = menu.duration();
+        int progress = menu.progress();
+        int percent = duration > 0 ? Math.clamp(100 * progress / duration, 0, 100) : 0;
+        text(g, tr("progress"), 103, 163, MUTED);
+        value(g, percent + "%", 248, 163, TEXT);
+        bar(g, 103, 176, 77, 8, progress, duration, CYAN);
+        String remaining = menu.operatingState().processing() && duration > 0
+                ? decimal(Math.max(0, duration - progress) / 20d) + " s" : "—";
+        line(g, tr("remaining", remaining), 188, 176, 84, TEXT, mx, my);
+
+        if (mx >= leftPos + 103 && mx < leftPos + 180 && my >= topPos + 176 && my < topPos + 184) {
+            g.setTooltipForNextFrame(tr("cycle", duration > 0 ? decimal(duration / 20d) + " s" : "—"), mx, my);
         }
-
-        super.extractContents(graphics, mouseX, mouseY, partialTick);
-        extractTooltip(graphics, mouseX, mouseY);
     }
 
-    private void measurement(GuiGraphicsExtractor graphics, int x, int y, String symbol, int milli, String unit) {
-        center(graphics, Component.literal(symbol), x, y, BRASS);
-        var locale = java.util.Locale.forLanguageTag(minecraft.getLanguageManager().getSelected().replace('_', '-'));
-        center(graphics, Component.literal(String.format(locale, "%.2f %s", milli / 1000.0, unit)), x, y + 13, PORCELAIN);
+    private void drawDiagnostics(GuiGraphicsExtractor g, int mx, int my, int statusColor) {
+        panelAt(g, 280, 136, 104, 53);
+        text(g, tr("diagnostics"), 288, 141, MUTED);
+        rule(g, 288, 152, 88);
+        diagnostic(g, Component.translatable(GUI_KEY + (menu.isHeating() ? "heater_on" : "heater_off")),
+                159, menu.isHeating() ? HOT : IDLE, mx, my);
+        diagnostic(g, menu.operatingState().label(), 174, statusColor, mx, my);
     }
 
-    private void labels(GuiGraphicsExtractor graphics) {
-        center(graphics, Component.literal(menu.energy() + " / " + CAPACITY + " FE"), 57, 67, PORCELAIN);
-        center(graphics, translated("temperature", menu.temperatureC(), menu.requiredTempC(), menu.maxTempC()),
-                98, 94, PORCELAIN);
-        center(graphics, translated("thermal_energy", menu.thermalEnergyTu()), 248, 99, PORCELAIN);
-        center(graphics, translated("heat_flow", menu.heatingRateTu(), menu.coolingRateTu()), 248, 112, PORCELAIN);
-        OperatingState state = menu.permitted() ? menu.operatingState() : OperatingState.LOCKED;
-        center(graphics, translated(menu.isHeating() ? "heater_on" : "heater_off"), 98, 111, PORCELAIN);
-        box(graphics, 17, 123, 294, 12, DARK);
-        Component status = menu.resistanceMilliOhms() > 0
-                ? Component.empty().append(state.label()).append(" · " + menu.debitedFe() + " FE/t")
-                : state.label();
-        center(graphics, status, WIDTH / 2, 125, BRASS);
+    private void diagnostic(GuiGraphicsExtractor g, Component label, int y, int color, int mx, int my) {
+        g.fill(leftPos + 288, topPos + y + 1, leftPos + 292, topPos + y + 5, color);
+        float scale = Math.min(1f, 82f / Math.max(1, font.width(label)));
+        if (scale >= .8f) {
+            CodexTheme.drawScaledText(g, font, label.getString(), leftPos + 296, topPos + y, scale, color);
+        } else {
+            line(g, label, 296, y, 82, color, mx, my);
+        }
     }
 
-    private static Component translated(String key, Object... arguments) {
-        return Component.translatable(GUI_KEY + key, arguments);
+    private void rule(GuiGraphicsExtractor g, int x, int y, int width) {
+        g.fill(leftPos + x, topPos + y, leftPos + x + width, topPos + y + 1, EDGE);
     }
 
-    private static int scaled(int value, int maximum, int width) {
-        return (int) ((long) Math.clamp(value, 0, maximum) * width / maximum);
+    private void drawHeater(GuiGraphicsExtractor g) {
+        text(g, Component.translatable(GUI_KEY + "heater_module"), 301, 201, MUTED);
+        if (menu.resistanceMilliOhms() <= 0) return;
+        value(g, "R  " + decimal(menu.resistanceMilliOhms() / 1000d) + " Ω", 11, 218, MUTED);
+        value(g, "U  " + decimal(menu.terminalMilliVolts() / 1000d) + " V", 11, 232, MUTED);
+        value(g, "I  " + decimal(menu.currentMilliAmps() / 1000d) + " A", 11, 246, MUTED);
+        value(g, "P  " + decimal(menu.powerMilliWatts() / 1000d) + " W", 11, 260, MUTED);
     }
 
-    private void meter(GuiGraphicsExtractor graphics, int x, int y, int width, int height,
-                       int value, int maximum, int color) {
-        box(graphics, x, y, width, height, DARK);
-        box(graphics, x + 1, y + 1, scaled(value, maximum, width - 2), height - 2, color);
-    }
-
-    private void panel(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int color) {
-        box(graphics, x, y, width, height, DARK);
-        box(graphics, x + 1, y + 1, width - 2, height - 2, EDGE);
-        box(graphics, x + 2, y + 2, width - 4, height - 4, color);
-    }
-
-    private void slotFrame(GuiGraphicsExtractor graphics, int x, int y) {
-        panel(graphics, x, y, 18, 18, STEEL);
-    }
-
-    private void center(GuiGraphicsExtractor graphics, Component text, int x, int y, int color) {
-        graphics.text(font, text, leftPos + x - font.width(text) / 2, topPos + y, color, false);
-    }
-
-    private void box(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int color) {
-        graphics.fill(leftPos + x, topPos + y, leftPos + x + width, topPos + y + height, color);
+    private void large(GuiGraphicsExtractor g, String label, int x, int y, float scale, int color) {
+        CodexTheme.drawScaledBoldText(g, font, label, leftPos + x, topPos + y, scale, color);
     }
 }

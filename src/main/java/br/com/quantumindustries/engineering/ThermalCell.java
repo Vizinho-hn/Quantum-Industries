@@ -45,7 +45,10 @@ final class ThermalCell {
         int produced = Math.min(total / ThermoelectricModel.POWER_SCALE, ThermoelectricGeneratorBlockEntity.CAPACITY - energy);
         energy += produced;
         remainder = energy == ThermoelectricGeneratorBlockEntity.CAPACITY ? 0 : total % ThermoelectricModel.POWER_SCALE;
-        if (coolant.finite()) absorbed = Math.min(coolant.maxHeat(), absorbed + ThermoelectricModel.heatFlow(hot, cold, coolant));
+        if (coolant.finite()) {
+            absorbed = Math.clamp(absorbed + ThermoelectricModel.heatFlow(hot, cold, coolant) - produced,
+                    coolant.minHeat(), coolant.maxHeat());
+        }
         return produced;
     }
 }

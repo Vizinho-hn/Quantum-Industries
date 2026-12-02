@@ -28,8 +28,7 @@ public final class SawmillInspectionHud {
         g.pose().pushMatrix();
         try{
             g.pose().translate(7,7).scale(scale);
-            g.fill(2,0,width-2,height,COPPER);g.fill(0,2,width,height-2,COPPER);
-            g.fill(2,2,width-2,height-2,0xED201C19);
+            br.com.quantumindustries.client.gui.QuiTheme.panel(g,0,0,width,height);
             g.fill(7,31,width-7,32,COPPER);g.fill(7,103,width-7,104,COPPER);g.fill(7,169,width-7,170,COPPER);
             g.fakeItem(new ItemStack(ModItems.BRONZE_GEAR.get()),12,9);
             g.text(game.font,title,36,13,PAPER,false);g.text(game.font,"QI ///",width-43,13,COPPER,false);

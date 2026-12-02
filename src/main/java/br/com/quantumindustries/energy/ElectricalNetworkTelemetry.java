@@ -14,7 +14,7 @@ public final class ElectricalNetworkTelemetry {
     public static final int RADIUS=16, MAX_NODES=128, TOP=6;
     private ElectricalNetworkTelemetry(){}
     public record MapNode(BlockPos pos,int utilization,boolean endpoint) {}
-    public record CableReading(BlockPos pos,int peak,int limit,int throughput) {}
+    public record CableReading(BlockPos pos,int peak,int limit,int throughput,CableLossReading loss) {}
     public record Snapshot(boolean connected,boolean partial,int cables,int endpoints,
             long stored,long capacity,int injected,int delivered,int losses,
             int saturated,List<CableReading> busiest,List<MapNode> nodes) {
@@ -38,10 +38,11 @@ public final class ElectricalNetworkTelemetry {
             injected+=sample.injected();delivered+=sample.delivered();losses+=sample.loss();
             int limit=be.capacity();
             if(limit>0&&sample.peakFlow()>=limit)saturated++;
-            readings.add(new CableReading(pos,sample.peakFlow(),limit,sample.throughput()));
+            readings.add(new CableReading(pos,sample.peakFlow(),limit,sample.throughput(),
+                    CableLossReading.completed(pos,time,sample)));
             nodes.add(new MapNode(pos,limit<=0?0:Math.clamp(100*sample.peakFlow()/limit,0,100),false));
             for(Direction side:Direction.values()){
-                var own=ConfigurableConduit.modeAt(level,pos,side);
+                var own=ConfigurableConduit.modeAt(level,pos,side,br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY);
                 if(!own.allowsInput()&&!own.allowsOutput())continue;
                 BlockPos next=pos.relative(side);
                 if(cables.contains(next)||endpoints.contains(next))continue;
@@ -50,7 +51,7 @@ public final class ElectricalNetworkTelemetry {
                 var target=level.getBlockEntity(next);
                 if(cable&&!(target instanceof CopperCableBlockEntity)){partial=true;continue;}
                 if(!cable&&(!(target instanceof EnergyInspectable)||!EnergyPorts.connects(level.getBlockState(next),side.getOpposite())))continue;
-                var other=ConfigurableConduit.modeAt(level,next,side.getOpposite());
+                var other=ConfigurableConduit.modeAt(level,next,side.getOpposite(),br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY);
                 if(!(own.allowsInput()&&other.allowsOutput()||own.allowsOutput()&&other.allowsInput()))continue;
                 if(next.distSqr(origin)>RADIUS*RADIUS||cables.size()+endpoints.size()>=MAX_NODES){partial=true;continue;}
                 if(cable){

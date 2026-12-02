@@ -35,7 +35,9 @@ import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 /** Seebeck conversion across opposing faces, retaining the existing front FE output. */
-public final class ThermoelectricGeneratorBlockEntity extends BlockEntity implements EnergyInspectable, MachineStatusInspectable, ThermalInspectable {
+public final class ThermoelectricGeneratorBlockEntity extends BlockEntity implements EnergyInspectable, MachineStatusInspectable, ThermalInspectable, br.com.quantumindustries.logistics.MachineFaces.Owner {
+    private final br.com.quantumindustries.logistics.MachineFaces faces=new br.com.quantumindustries.logistics.MachineFaces();
+    public br.com.quantumindustries.logistics.MachineFaces faces(){return faces;}
     public static final int CAPACITY=480,TRANSFER=32;
     private final SimpleEnergyHandler battery=new SimpleEnergyHandler(CAPACITY,TRANSFER,TRANSFER);
     private final TransferBudget budget=new TransferBudget(TRANSFER);
@@ -255,7 +257,7 @@ public final class ThermoelectricGeneratorBlockEntity extends BlockEntity implem
     @Override public State statusState(){return condition==Condition.GENERATING?State.WORKING:condition==Condition.FULL?State.READY:State.BLOCKED;}
     @Override public float statusProgress(){return (float)energy()/CAPACITY;}
     @Override protected void saveAdditional(ValueOutput out){
-        super.saveAdditional(out);
+        super.saveAdditional(out); faces.save(out);
         out.putInt("stored_fe",energy());out.putString("operator",operator);out.putInt("generation",generation);
         out.putInt("coolant_type",coolant.ordinal());out.putInt("coolant_heat",coolantHeat);
         out.putInt("power_remainder",powerRemainder);out.putInt("hot_contact",hot);out.putInt("cold_contact",cold);
@@ -271,7 +273,7 @@ public final class ThermoelectricGeneratorBlockEntity extends BlockEntity implem
         }
     }
     @Override protected void loadAdditional(ValueInput in){
-        super.loadAdditional(in);
+        super.loadAdditional(in); faces.load(in);
         ambient=Math.clamp(in.getIntOr("ambient",20),-60,80);heatInput=in.getIntOr("thermal_input",0);heatExchange=in.getIntOr("thermal_exchange",0);fanCost=in.getIntOr("fan_cost",0);
         syncedEfficiency=Math.clamp(in.getIntOr("efficiency_bp",0),0,10000);syncedNet=in.getIntOr("net_power",0);
         loadingModules=true;

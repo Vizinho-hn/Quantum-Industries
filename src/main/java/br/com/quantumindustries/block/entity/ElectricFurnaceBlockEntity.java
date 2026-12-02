@@ -39,7 +39,7 @@ import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 public final class ElectricFurnaceBlockEntity extends BlockEntity
-        implements EnergyInspectable, ThermalInspectable, ThermalParticipant, MachineStatusInspectable {
+        implements br.com.quantumindustries.logistics.MachineFaces.Owner, EnergyInspectable, ThermalInspectable, ThermalParticipant, MachineStatusInspectable {
     public static final int CAPACITY = 1600;
     public static final int MAX_RECEIVE = 64;
     public static final int HEATING_FE_PER_TICK = 8;
@@ -400,8 +400,12 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
     }
 
     @Override
-    protected void saveAdditional(ValueOutput out) {
+    public br.com.quantumindustries.logistics.MachineFaces faces() { return faces; }
+    private final br.com.quantumindustries.logistics.MachineFaces faces = new br.com.quantumindustries.logistics.MachineFaces();
+
+    @Override protected void saveAdditional(ValueOutput out) {
         super.saveAdditional(out);
+        faces.save(out);
         out.putInt("stored_fe", energy());
         out.putInt("progress", progress);
         out.putString("operator", operator);
@@ -419,6 +423,7 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
     @Override
     protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
+        faces.load(in);
         loading = true;
         try {
             inventory.setItem(INPUT_SLOT, in.read("input", ItemStack.CODEC).orElse(ItemStack.EMPTY));
@@ -444,6 +449,7 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
+        faces.writeDisplay(tag);
         tag.putInt(INSPECTION_STATE, stateCode());
         tag.putInt("progress", progress);
         tag.putInt("stored_fe", energy());
@@ -454,6 +460,7 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
 
     @Override
     public void handleUpdateTag(ValueInput in) {
+        faces.load(in);
         operatingState = OperatingState.fromCode(in.getIntOr(INSPECTION_STATE, 0));
         progress = in.getIntOr("progress", 0);
         battery.set(in.getIntOr("stored_fe", 0));
