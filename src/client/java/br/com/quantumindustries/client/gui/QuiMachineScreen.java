@@ -39,11 +39,7 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
     }
     boolean connectionControls(net.minecraft.core.BlockPos pos,boolean items) {
         position=pos;
-        tab("connections","⇄",390,72,20,18,()->connections,()->{
-            connections=!connections;
-            if(menu instanceof br.com.quantumindustries.menu.PortConfigurationMenu configurable)configurable.showingFaces=connections;
-            rebuildWidgets();
-        });
+        tab("connections","⇄",390,72,20,18,()->connections,()->showConnections(!connections));
         if(!connections)return false;
         tab("energy",null,12,32,86,16,()->medium==br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY,()->medium=br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY);
         if(items)tab("items",null,102,32,80,16,()->medium==br.com.quantumindustries.logistics.MachineFaces.Medium.ITEMS,()->medium=br.com.quantumindustries.logistics.MachineFaces.Medium.ITEMS);
@@ -53,6 +49,17 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
             tab("change","›",357,62+i*20,19,16,()->false,()->changeFace(side));
         }
         return true;
+    }
+    void showConnections(boolean showing) {
+        if (connections == showing) return;
+        connections = showing;
+        if (menu instanceof br.com.quantumindustries.menu.PortConfigurationMenu configurable) configurable.showingFaces = showing;
+        rebuildWidgets();
+    }
+
+    void openCodex() {
+        if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId,
+                br.com.quantumindustries.menu.PortConfigurationMenu.OPEN_CODEX);
     }
     void drawConnections(GuiGraphicsExtractor g){
         panelAt(g,5,27,380,162);
@@ -88,10 +95,7 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
         if(menu instanceof br.com.quantumindustries.menu.PortConfigurationMenu &&
                 icon.getItem() instanceof net.minecraft.world.item.BlockItem block &&
                 br.com.quantumindustries.item.QuantumGuidebookItem.chapterFor(block.getBlock())!=null)
-            tab("codex","book",390,94,20,18,()->false,()->{
-                if(minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,
-                        br.com.quantumindustries.menu.PortConfigurationMenu.OPEN_CODEX);
-            });
+            tab("codex","book",390,94,20,18,()->false,this::openCodex);
     }
     private float fit() {
         return Math.min(1f, Math.min((width-4f)/W,(height-4f)/H));

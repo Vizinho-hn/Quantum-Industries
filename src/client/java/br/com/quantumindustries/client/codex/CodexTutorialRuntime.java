@@ -1,10 +1,23 @@
 package br.com.quantumindustries.client.codex;
 
+import br.com.quantumindustries.block.entity.MediumWaterWheelBlockEntity;
+import br.com.quantumindustries.mechanical.HydraulicTorque;
 import br.com.quantumindustries.mechanical.KineticDynamics;
+import java.util.List;
+import net.minecraft.core.Direction;
 
 /** Client-only timeline for isolated 3D tutorials inside the Quantum Codex. */
 public final class CodexTutorialRuntime {
-    public static final int STEP_COUNT = 5;
+    public static final int STEP_COUNT = 4;
+    public static final int MAX_DEMO_RPM = 16;
+    private static final HydraulicTorque.RimResult WATER_INPUT = HydraulicTorque.evaluateRim(
+            Direction.Axis.Z,
+            List.of(
+                    new HydraulicTorque.Sample(-1, -1, 0, 1, 0, 0),
+                    new HydraulicTorque.Sample(0, -1, 0, 1, 0, 0),
+                    new HydraulicTorque.Sample(1, -1, 0, 1, 0, 0)),
+            MediumWaterWheelBlockEntity.RADIUS,
+            MediumWaterWheelBlockEntity.CAPACITY);
     private static final double STEP_SECONDS = 4.0;
     private static final double FIXED_STEP_SECONDS = 0.05;
 
@@ -14,6 +27,8 @@ public final class CodexTutorialRuntime {
     private double stepElapsed;
     private double accumulator;
     private long lastFrameNanos;
+    private int targetRpm = MAX_DEMO_RPM;
+    private boolean reversed;
     private KineticDynamics.State kinetic = KineticDynamics.State.atRest();
 
     public void start() {
@@ -22,6 +37,8 @@ public final class CodexTutorialRuntime {
         step = 0;
         stepElapsed = 0;
         accumulator = 0;
+        targetRpm = MAX_DEMO_RPM;
+        reversed = false;
         kinetic = KineticDynamics.State.atRest();
         lastFrameNanos = System.nanoTime();
     }
@@ -42,6 +59,8 @@ public final class CodexTutorialRuntime {
         step = 0;
         stepElapsed = 0;
         kinetic = KineticDynamics.State.atRest();
+        targetRpm = MAX_DEMO_RPM;
+        reversed = false;
     }
 
     public void previous() {
@@ -64,6 +83,14 @@ public final class CodexTutorialRuntime {
         lastFrameNanos = System.nanoTime();
     }
 
+    public void setTargetRpm(int rpm) {
+        targetRpm = Math.clamp(rpm, 0, MAX_DEMO_RPM);
+    }
+
+    public void toggleDirection() {
+        reversed = !reversed;
+    }
+
     public void tickFrame() {
         if (!active || !playing) return;
         long now = System.nanoTime();
@@ -73,15 +100,16 @@ public final class CodexTutorialRuntime {
         stepElapsed += delta;
         accumulator += delta;
 
-        boolean driven = step >= 2 && step <= 3;
         while (accumulator >= FIXED_STEP_SECONDS) {
             accumulator -= FIXED_STEP_SECONDS;
+            double drive = WATER_INPUT.torque() * targetRpm / MAX_DEMO_RPM;
+            if (reversed) drive = -drive;
             kinetic = KineticDynamics.advanceDetailed(kinetic,
-                    driven ? 2.5 : 0.0,
-                    driven ? 0.8 : 0.0,
-                    2.4,
-                    0.08,
-                    12.0,
+                    drive,
+                    0.0,
+                    MediumWaterWheelBlockEntity.INERTIA,
+                    MediumWaterWheelBlockEntity.WET_DRAG,
+                    MAX_DEMO_RPM * Math.PI / 30.0,
                     FIXED_STEP_SECONDS,
                     0.1).state();
         }
@@ -94,6 +122,9 @@ public final class CodexTutorialRuntime {
     public boolean active() { return active; }
     public boolean playing() { return playing; }
     public int step() { return step; }
+    public int targetRpm() { return targetRpm; }
+    public int inputCapacity() { return WATER_INPUT.capacity(); }
+    public boolean reversed() { return reversed; }
     public float stepProgress() { return (float) Math.clamp(stepElapsed / STEP_SECONDS, 0.0, 1.0); }
     public double angleRadians() { return kinetic.angleRadians(); }
     public double rpm() { return KineticDynamics.toRpm(kinetic.angularVelocityRadiansPerSecond()); }

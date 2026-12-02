@@ -16,29 +16,33 @@ class InteractiveTutorialContracts(unittest.TestCase):
         screen = SCREEN.read_text(encoding="utf-8")
 
         self.assertIn("KineticDynamics", runtime)
-        self.assertIn("STEP_COUNT = 5", runtime)
+        self.assertIn("HydraulicTorque.evaluateRim", runtime)
+        self.assertIn("MediumWaterWheelBlockEntity.INERTIA", runtime)
+        self.assertIn("MediumWaterWheelBlockEntity.WET_DRAG", runtime)
+        self.assertIn("STEP_COUNT = 4", runtime)
         self.assertIn("mechanicalPilot.close()", screen)
         for forbidden in (
             "ServerLevel",
-            "BlockEntity",
             "SimpleContainer",
             "setChanged",
             "FakePlayer",
             "PacketDistributor",
+            "new MediumWaterWheelBlockEntity(",
         ):
             self.assertNotIn(forbidden, runtime)
 
     def test_pilot_uses_existing_qks_models(self):
         renderer = (CLIENT_CODEX / "CodexMachinePreviewRenderer.java").read_text(encoding="utf-8")
-        self.assertIn('get("primitive_water_wheel")', renderer)
+        self.assertIn('get("medium_water_wheel")', renderer)
         self.assertIn('get("mechanical_shaft_block")', renderer)
-        self.assertIn('get("mechanical_sawmill")', renderer)
         self.assertIn("QksModelCache", renderer)
         self.assertIn("renderMechanicalPilot", renderer)
+        self.assertIn("tutorialReversed", renderer)
         self.assertIn("Blocks.BLUE_CONCRETE", renderer)
-        self.assertIn("pilotPlatform()", renderer)
+        self.assertIn("renderSimulationGrid", renderer)
+        self.assertIn("simulationFloor()", renderer)
+        self.assertIn("Blocks.LIGHT_BLUE_STAINED_GLASS", renderer)
         self.assertIn("collectPlacedQksBounds(shaft, 0.0f, 0.0f, 1.0f", renderer)
-        self.assertIn("collectPlacedQksBounds(sawmill, 0.0f, 0.0f, 2.0f", renderer)
         self.assertIn("tutorialStepProgress", renderer)
         code = re.sub(r"/\*.*?\*/|//[^\n]*", "", renderer, flags=re.S)
         self.assertNotRegex(code, r"\bBlockEntity\b")
@@ -53,10 +57,15 @@ class InteractiveTutorialContracts(unittest.TestCase):
             "gui.quantumindustries.codex.tutorial.isolated",
             "gui.quantumindustries.codex.tutorial.step_counter",
             "gui.quantumindustries.codex.tutorial.demo_rpm",
-            "gui.quantumindustries.codex.tutorial.scene_order",
+            "gui.quantumindustries.codex.tutorial.input_um",
+            "gui.quantumindustries.codex.tutorial.target_rpm",
+            "gui.quantumindustries.codex.tutorial.direction.forward",
+            "gui.quantumindustries.codex.tutorial.direction.reverse",
+            "gui.quantumindustries.codex.tutorial.reverse",
+            "gui.quantumindustries.codex.tutorial.reset_camera",
             "gui.quantumindustries.codex.tutorial.camera_hint",
             "gui.quantumindustries.codex.tutorial.pilot.0.title",
-            "gui.quantumindustries.codex.tutorial.pilot.4.body",
+            "gui.quantumindustries.codex.tutorial.pilot.3.body",
         ]
         for locale in ("pt_br.json", "en_us.json"):
             lang = json.loads((ASSETS / "lang" / locale).read_text(encoding="utf-8"))
@@ -71,6 +80,8 @@ class InteractiveTutorialContracts(unittest.TestCase):
             "mechanicalPilot.next()",
             "mechanicalPilot.restart()",
             "mechanicalPilot.goToStep(step)",
+            "mechanicalPilot.setTargetRpm",
+            "mechanicalPilot.toggleDirection()",
             "drawMechanicalSimulation(g, current, mouseX, mouseY)",
             "handleMechanicalTutorialClick(event)",
             "public void onClose()",
@@ -82,8 +93,8 @@ class InteractiveTutorialContracts(unittest.TestCase):
         renderer = (CLIENT_CODEX / "CodexMachinePreviewRenderer.java").read_text(encoding="utf-8")
         self.assertIn("int sx0 = pilot ? 0 :", screen)
         self.assertIn("int sx1 = pilot ? width :", screen)
-        self.assertIn("drawPerspectiveLine", screen)
-        self.assertIn("renderBlockStates(mc, pilotPlatform(), pose, false)", renderer)
+        self.assertIn("renderSimulationGrid", renderer)
+        self.assertIn("renderBlockStates(mc, PILOT_WATER_CHANNEL, pose, false)", renderer)
         code = re.sub(r"/\*.*?\*/|//[^\n]*", "", renderer, flags=re.S)
         self.assertNotRegex(code, r"\bBlockEntity\b")
         for forbidden in ("ServerLevel", "ClientLevel", "setBlock("):

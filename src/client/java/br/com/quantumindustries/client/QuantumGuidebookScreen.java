@@ -55,6 +55,7 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
     private float previewYaw = -28.0f;
     private float previewPitch = 26.0f;
     private boolean draggingPreview = false;
+    private boolean draggingRpm = false;
     private double lastDragX = 0;
     private double lastDragY = 0;
 
@@ -196,7 +197,7 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
             g.submitPictureInPictureRenderState(new CodexMachinePreviewState(
                     stack.getItem(), previewYaw, previewPitch, pilot,
                     mechanicalPilot.step(), (float) Math.toDegrees(mechanicalPilot.angleRadians()),
-                    (float) mechanicalPilot.rpm(), mechanicalPilot.stepProgress(),
+                    (float) mechanicalPilot.rpm(), mechanicalPilot.reversed(), mechanicalPilot.stepProgress(),
                     sx0, sy0, sx1, sy1, pipScale, scissor));
         } else {
             // Non-block items (e.g. copper wire, goggles, drive belt) rendered cleanly centered inside scissor
@@ -233,22 +234,16 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
         }
 
         int centerX = width / 2;
-        for (int i = -5; i <= 5; i++) {
-            int targetX = centerX + i * Math.max(8, width / 10);
-            drawPerspectiveLine(g, centerX, horizon, targetX, height, 0x664DD9FF);
-        }
-        for (int i = 1; i <= 14; i++) {
-            float depth = i / 14.0f;
-            int y = horizon + Math.round(floorHeight * depth * depth);
-            g.fill(0, y, width, y + 1, 0x554DD9FF);
-        }
-        g.fill(0, horizon, width, horizon + 1, 0xAA53DFFF);
 
         drawDarkButton(g, 14, 12, 118, 22, inside(mouseX, mouseY, 14, 12, 118, 22));
         clipped(g, "← " + tr("gui.quantumindustries.codex.tutorial.back"), 21, 19, 104, TEXT);
         centeredClipped(g, tr("gui.quantumindustries.codex.tutorial.isolated"),
-                width / 2, 13, Math.max(80, width - 300), CYAN_SOFT);
-        centeredClipped(g, tr(chapter.title()), width / 2, 27, Math.max(80, width - 100), TEXT);
+                width / 2, 13, Math.max(80, width - 360), CYAN_SOFT);
+        centeredClipped(g, tr(chapter.title()), width / 2, 27, Math.max(80, width - 180), TEXT);
+        int resetX = width - 88;
+        drawDarkButton(g, resetX, 12, 74, 22, inside(mouseX, mouseY, resetX, 12, 74, 22));
+        centeredClipped(g, tr("gui.quantumindustries.codex.tutorial.reset_camera"),
+                resetX + 37, 19, 68, TEXT);
 
         int markerWidth = Math.min(196, Math.max(100, width / 3));
         int markerStart = centerX - markerWidth / 2;
@@ -279,18 +274,32 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
         int rightX = splitX + 12;
         int rightWidth = width - rightX - 20;
         clipped(g, tr("gui.quantumindustries.codex.tutorial.demo_rpm",
-                String.format(Locale.ROOT, "%.1f", mechanicalPilot.rpm())),
+                String.format(Locale.ROOT, "%.0f", Math.abs(mechanicalPilot.rpm()))),
                 rightX, panelY + 12, rightWidth, CYAN);
-        clipped(g, tr("gui.quantumindustries.codex.tutorial.scene_order"),
-                rightX, panelY + 27, rightWidth, SUBTEXT);
+        clipped(g, tr("gui.quantumindustries.codex.tutorial.input_um", mechanicalPilot.inputCapacity())
+                        + " · " + tr(mechanicalPilot.reversed()
+                        ? "gui.quantumindustries.codex.tutorial.direction.reverse"
+                        : "gui.quantumindustries.codex.tutorial.direction.forward"),
+                rightX, panelY + 25, rightWidth, SUBTEXT);
+        clipped(g, tr("gui.quantumindustries.codex.tutorial.target_rpm", mechanicalPilot.targetRpm()),
+                rightX, panelY + 39, rightWidth, CYAN_SOFT);
+        int sliderX = tutorialSliderX();
+        int sliderY = tutorialSliderY();
+        int sliderWidth = tutorialSliderWidth();
+        g.fill(sliderX, sliderY, sliderX + sliderWidth, sliderY + 3, 0xFF183958);
+        int filled = sliderWidth * mechanicalPilot.targetRpm() / CodexTutorialRuntime.MAX_DEMO_RPM;
+        g.fill(sliderX, sliderY, sliderX + filled, sliderY + 3, CYAN);
+        int knobX = sliderX + filled;
+        g.fill(knobX - 3, sliderY - 3, knobX + 4, sliderY + 6, TEXT);
 
         int controlY = tutorialControlY();
         int previousX = tutorialControlsStartX();
-        int playX = previousX + scaledControl(34);
-        int nextX = playX + scaledControl(78);
-        int restartX = nextX + scaledControl(34);
-        int previousWidth = scaledControl(28), playWidth = scaledControl(72);
-        int nextWidth = scaledControl(28), restartWidth = scaledControl(30);
+        int playX = previousX + scaledControl(28);
+        int nextX = playX + scaledControl(72);
+        int restartX = nextX + scaledControl(28);
+        int reverseX = restartX + scaledControl(28);
+        int previousWidth = scaledControl(24), playWidth = scaledControl(64);
+        int nextWidth = scaledControl(24), restartWidth = scaledControl(24), reverseWidth = scaledControl(58);
         drawDarkButton(g, previousX, controlY, previousWidth, 20,
                 inside(mouseX, mouseY, previousX, controlY, previousWidth, 20));
         drawCyanButton(g, playX, controlY, playWidth, 20,
@@ -299,6 +308,8 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
                 inside(mouseX, mouseY, nextX, controlY, nextWidth, 20));
         drawDarkButton(g, restartX, controlY, restartWidth, 20,
                 inside(mouseX, mouseY, restartX, controlY, restartWidth, 20));
+        drawDarkButton(g, reverseX, controlY, reverseWidth, 20,
+                inside(mouseX, mouseY, reverseX, controlY, reverseWidth, 20));
         centeredClipped(g, "‹", previousX + previousWidth / 2, controlY + 6, previousWidth - 4, TEXT);
         centeredClipped(g, tr(mechanicalPilot.playing()
                         ? "gui.quantumindustries.codex.tutorial.pause"
@@ -306,6 +317,8 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
                 playX + playWidth / 2, controlY + 6, playWidth - 6, TEXT);
         centeredClipped(g, "›", nextX + nextWidth / 2, controlY + 6, nextWidth - 4, TEXT);
         centeredClipped(g, "↻", restartX + restartWidth / 2, controlY + 6, restartWidth - 4, TEXT);
+        centeredClipped(g, tr("gui.quantumindustries.codex.tutorial.reverse"),
+                reverseX + reverseWidth / 2, controlY + 6, reverseWidth - 6, TEXT);
 
         centeredClipped(g, tr("gui.quantumindustries.codex.tutorial.camera_hint"),
                 width / 2, horizon + 8, Math.min(width - 32, 300), CYAN_SOFT);
@@ -313,21 +326,33 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
 
     private int tutorialPanelY() {
         int horizon = Math.max(1, (int) (height * 0.56f));
-        int desiredHeight = width < 480 ? 136 : 108;
+        int desiredHeight = width < 480 ? 136 : 112;
         return Math.max(horizon + 12, height - desiredHeight - 12);
     }
 
     private int tutorialControlY() {
-        return tutorialPanelY() + 54;
+        return tutorialPanelY() + 72;
     }
 
     private int tutorialRightPanelStartX() {
         return 36 + Math.max(110, (width - 48) / 2);
     }
 
+    private int tutorialSliderX() {
+        return tutorialRightPanelStartX();
+    }
+
+    private int tutorialSliderY() {
+        return tutorialPanelY() + 55;
+    }
+
+    private int tutorialSliderWidth() {
+        return Math.max(50, width - tutorialSliderX() - 24);
+    }
+
     private int tutorialControlScale() {
         int available = width - 18 - tutorialRightPanelStartX();
-        return Math.clamp(available * 1000 / 176, 650, 1000);
+        return Math.clamp(available * 1000 / 210, 550, 1000);
     }
 
     private int scaledControl(int value) {
@@ -335,7 +360,7 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
     }
 
     private int tutorialControlsStartX() {
-        return Math.max(tutorialRightPanelStartX(), width - 18 - scaledControl(176));
+        return Math.max(tutorialRightPanelStartX(), width - 18 - scaledControl(210));
     }
 
     private static int blendColor(int from, int to, float amount) {
@@ -345,16 +370,6 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
         int g = Math.round(((from >>> 8) & 0xFF) * (1 - t) + ((to >>> 8) & 0xFF) * t);
         int b = Math.round((from & 0xFF) * (1 - t) + (to & 0xFF) * t);
         return a << 24 | r << 16 | g << 8 | b;
-    }
-
-    private static void drawPerspectiveLine(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int color) {
-        int segments = Math.max(1, Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / 12);
-        for (int i = 0; i <= segments; i++) {
-            float t = i / (float) segments;
-            int x = Math.round(x0 + (x1 - x0) * t);
-            int y = Math.round(y0 + (y1 - y0) * t);
-            g.fill(x, y, x + 1, y + 1, color);
-        }
     }
 
     private void drawEraArrow(GuiGraphicsExtractor g, int x, double mx, double my, int direction) {
@@ -1070,6 +1085,12 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
         if (inside(x, y, 14, 12, 118, 22)) {
             mechanicalPilot.close();
             draggingPreview = false;
+            draggingRpm = false;
+            return true;
+        }
+        if (inside(x, y, width - 88, 12, 74, 22)) {
+            previewYaw = -28.0f;
+            previewPitch = 26.0f;
             return true;
         }
 
@@ -1083,13 +1104,23 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
             return true;
         }
 
+        int sliderX = tutorialSliderX();
+        int sliderY = tutorialSliderY();
+        int sliderWidth = tutorialSliderWidth();
+        if (y >= sliderY - 5 && y <= sliderY + 8 && x >= sliderX - 4 && x <= sliderX + sliderWidth + 4) {
+            draggingRpm = true;
+            updateTutorialRpm(x);
+            return true;
+        }
+
         int controlY = tutorialControlY();
         int previousX = tutorialControlsStartX();
-        int playX = previousX + scaledControl(34);
-        int nextX = playX + scaledControl(78);
-        int restartX = nextX + scaledControl(34);
-        int previousWidth = scaledControl(28), playWidth = scaledControl(72);
-        int nextWidth = scaledControl(28), restartWidth = scaledControl(30);
+        int playX = previousX + scaledControl(28);
+        int nextX = playX + scaledControl(72);
+        int restartX = nextX + scaledControl(28);
+        int reverseX = restartX + scaledControl(28);
+        int previousWidth = scaledControl(24), playWidth = scaledControl(64);
+        int nextWidth = scaledControl(24), restartWidth = scaledControl(24), reverseWidth = scaledControl(58);
         if (inside(x, y, previousX, controlY, previousWidth, 20)) {
             mechanicalPilot.previous();
         } else if (inside(x, y, playX, controlY, playWidth, 20)) {
@@ -1098,6 +1129,8 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
             mechanicalPilot.next();
         } else if (inside(x, y, restartX, controlY, restartWidth, 20)) {
             mechanicalPilot.restart();
+        } else if (inside(x, y, reverseX, controlY, reverseWidth, 20)) {
+            mechanicalPilot.toggleDirection();
         } else {
             draggingPreview = true;
             lastDragX = event.x();
@@ -1106,8 +1139,17 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
         return true;
     }
 
+    private void updateTutorialRpm(double mouseX) {
+        double progress = Math.clamp((mouseX - tutorialSliderX()) / tutorialSliderWidth(), 0.0, 1.0);
+        mechanicalPilot.setTargetRpm((int) Math.round(progress * CodexTutorialRuntime.MAX_DEMO_RPM));
+    }
+
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (draggingRpm && event.button() == 0) {
+            updateTutorialRpm(event.x());
+            return true;
+        }
         if (draggingPreview && event.button() == 0) {
             previewYaw += (float) ((event.x() - lastDragX) * 0.9);
             previewPitch = Math.clamp(previewPitch + (float) ((event.y() - lastDragY) * 0.5), 5.0f, 55.0f);
@@ -1121,11 +1163,17 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
     @Override
     public void onClose() {
         mechanicalPilot.close();
+        draggingPreview = false;
+        draggingRpm = false;
         super.onClose();
     }
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (draggingRpm && event.button() == 0) {
+            draggingRpm = false;
+            return true;
+        }
         if (draggingPreview && event.button() == 0) {
             draggingPreview = false;
             return true;

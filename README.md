@@ -25,6 +25,7 @@ Implementação em revisão na branch `feat/electric-sawmill-era2`, sem merge au
 Veja [operação de máquinas, orçamento de cabos e análise instrumental Tier 2](docs/ERA2_STABILIZATION.md), incluindo uso e testes pendentes.
 
 Na Fornalha Elétrica, instale uma bobina de cobre ou constantan e alimente a máquina para comparar resistência, tensão nos terminais, corrente e potência. A bancada industrial mostra as propriedades dos materiais analisados no arquivo científico. A operação da fornalha está disponível desde a fabricação. Veja [propriedades, unidades e montagem do circuito](docs/MATERIAL_PROPERTIES_C1_C2.md).
+O painel da Fornalha reúne a prévia da máquina, a diferença entre temperatura atual e alvo, o consumo em FE/t, a reserva de energia e o andamento da receita. A barra lateral dá acesso ao Códice e à configuração de conexões.
 
 
 ## Visão do projeto
