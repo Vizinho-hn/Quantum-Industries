@@ -39,6 +39,7 @@ public final class CodexTheme {
     public static final Identifier BUTTON_DARK_HOVER = tex("button_dark_hover");
     public static final Identifier ERA_PILL = tex("era_pill");
     public static final Identifier PREVIEW_STAGE = tex("preview_stage");
+    public static final Identifier TUTORIAL_HORIZON = tex("tutorial_horizon");
     public static final Identifier LOGO_Q = tex("logo_q");
     public static final Identifier ICONS = tex("icons");
     public static final Identifier CHECKBOXES = tex("checkboxes");

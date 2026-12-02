@@ -33,16 +33,17 @@ class InteractiveTutorialContracts(unittest.TestCase):
 
     def test_pilot_uses_existing_qks_models(self):
         renderer = (CLIENT_CODEX / "CodexMachinePreviewRenderer.java").read_text(encoding="utf-8")
+        runtime = (CLIENT_CODEX / "CodexTutorialRuntime.java").read_text(encoding="utf-8")
         self.assertIn('get("medium_water_wheel")', renderer)
         self.assertIn('get("mechanical_shaft_block")', renderer)
         self.assertIn("QksModelCache", renderer)
         self.assertIn("renderMechanicalPilot", renderer)
         self.assertIn("tutorialReversed", renderer)
-        self.assertIn("Blocks.BLUE_CONCRETE", renderer)
-        self.assertIn("renderSimulationGrid", renderer)
-        self.assertIn("simulationFloor()", renderer)
-        self.assertIn("Blocks.LIGHT_BLUE_STAINED_GLASS", renderer)
-        self.assertIn("collectPlacedQksBounds(shaft, 0.0f, 0.0f, 1.0f", renderer)
+        self.assertIn("getFluidStateModelSet()", renderer)
+        self.assertIn("PILOT_MODEL_YAW", renderer)
+        self.assertIn("PILOT_SUPPORTS", renderer)
+        self.assertIn("for (int segment = 0; segment < 5; segment++)", renderer)
+        self.assertIn("Direction.Axis.X", runtime)
         self.assertIn("tutorialStepProgress", renderer)
         code = re.sub(r"/\*.*?\*/|//[^\n]*", "", renderer, flags=re.S)
         self.assertNotRegex(code, r"\bBlockEntity\b")
@@ -64,6 +65,7 @@ class InteractiveTutorialContracts(unittest.TestCase):
             "gui.quantumindustries.codex.tutorial.reverse",
             "gui.quantumindustries.codex.tutorial.reset_camera",
             "gui.quantumindustries.codex.tutorial.camera_hint",
+            "gui.quantumindustries.codex.tutorial.telemetry",
             "gui.quantumindustries.codex.tutorial.pilot.0.title",
             "gui.quantumindustries.codex.tutorial.pilot.3.body",
         ]
@@ -82,19 +84,28 @@ class InteractiveTutorialContracts(unittest.TestCase):
             "mechanicalPilot.goToStep(step)",
             "mechanicalPilot.setTargetRpm",
             "mechanicalPilot.toggleDirection()",
-            "drawMechanicalSimulation(g, current, mouseX, mouseY)",
+            "drawMechanicalSimulationBackground(g)",
+            "drawMechanicalSimulationOverlay(g, current, mouseX, mouseY)",
             "handleMechanicalTutorialClick(event)",
             "public void onClose()",
         ):
             self.assertIn(marker, screen)
+        background = screen.index("drawMechanicalSimulationBackground(g);")
+        scene = screen.index("submit3dPreview(g, current);", background)
+        overlay = screen.index("drawMechanicalSimulationOverlay(g, current, mouseX, mouseY);", scene)
+        self.assertLess(background, scene)
+        self.assertLess(scene, overlay)
 
     def test_tutorial_uses_full_screen_canvas_and_isolated_scene_geometry(self):
         screen = SCREEN.read_text(encoding="utf-8")
         renderer = (CLIENT_CODEX / "CodexMachinePreviewRenderer.java").read_text(encoding="utf-8")
         self.assertIn("int sx0 = pilot ? 0 :", screen)
         self.assertIn("int sx1 = pilot ? width :", screen)
-        self.assertIn("renderSimulationGrid", renderer)
-        self.assertIn("renderBlockStates(mc, PILOT_WATER_CHANNEL, pose, false)", renderer)
+        self.assertIn("TUTORIAL_HORIZON", screen)
+        self.assertTrue((ASSETS / "textures/gui/codex/tutorial_horizon.png").is_file())
+        self.assertIn("renderWaterFlow(mc, pose, reversed)", renderer)
+        self.assertIn("flowingMaterial()", renderer)
+        self.assertIn("renderStageFloor(pose)", renderer)
         code = re.sub(r"/\*.*?\*/|//[^\n]*", "", renderer, flags=re.S)
         self.assertNotRegex(code, r"\bBlockEntity\b")
         for forbidden in ("ServerLevel", "ClientLevel", "setBlock("):

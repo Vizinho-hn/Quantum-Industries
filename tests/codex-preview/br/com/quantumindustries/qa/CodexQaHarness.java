@@ -45,6 +45,10 @@ public final class CodexQaHarness {
                     player.setXRot(20.0f);
                     return;
                 }
+                if ("tutorial".equals(System.getProperty("quantumindustries.codexTag"))) {
+                    QuantumGuidebookMenu.open(player, "mechanical_transmission");
+                    return;
+                }
                 player.openMenu(new SimpleMenuProvider(
                         (id, inv, p) -> new QuantumGuidebookMenu(id, inv),
                         Component.translatable("item.quantumindustries.quantum_guidebook")));
@@ -101,6 +105,19 @@ public final class CodexQaHarness {
             String tag = System.getProperty("quantumindustries.codexTag", "default");
 
             ticks++;
+            if ("tutorial".equals(tag)) {
+                if (ticks == 15) {
+                    float scale = Math.min((screen.width - 8f) / 672, (screen.height - 8f) / 376);
+                    screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(
+                            screen.width / 2d + (400 - 336) * scale,
+                            screen.height / 2d + (322 - 188) * scale,
+                            new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+                }
+                if (ticks == 50 || ticks == 150 || ticks == 217 || ticks == 225 || ticks == 340)
+                    grab(game, tag + "-" + ticks + ".png");
+                if (ticks == 355) game.stop();
+                return;
+            }
             if (ticks == 1) {
                 originalGuiScale = game.options.guiScale().get();
                 game.options.guiScale().set(2);
