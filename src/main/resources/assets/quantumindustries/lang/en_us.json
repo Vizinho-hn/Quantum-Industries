@@ -1,4 +1,7 @@
 {
+  "block.quantumindustries.creative_energy_source": "Creative Energy Source",
+  "block.quantumindustries.creative_energy_source.idle": "Unlimited energy · no draw right now · up to %s FE/t",
+  "block.quantumindustries.creative_energy_source.output": "Unlimited energy · output: %s / %s FE/t",
   "gui.quantumindustries.engineering.recipe_loading": "Looking up recipes…",
   "gui.quantumindustries.engineering.recipe_not_listed": "No displayable crafting or furnace recipes. See the Codex or JEI for machine processes.",
   "gui.quantumindustries.engineering.recipe_output": "Recipe %s → %s× %s",

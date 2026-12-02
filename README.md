@@ -347,6 +347,8 @@ experimentais registradas no perfil do jogador.
 
 ## Dimensões e energia
 
+Para testes em modo Criativo, procure **Fonte Criativa de Energia** no inventário ou use `/give @s quantumindustries:creative_energy_source`. Coloque-a ao lado de uma máquina ou ligue-a por cabos. A fonte fornece até 256 FE/t sem se esgotar e respeita a vazão dos cabos e das máquinas.
+
 Overworld, Nether, End e futuras dimensões poderão apresentar recursos e fenômenos diferentes. A ideia é que máquinas de análise e coleta reconheçam o ambiente em que operam, em vez de tratar toda atmosfera, fluido ou fonte de energia como equivalente.
 
 Tecnologias dimensionais — como extração de energia de End Crystals sem consumi-los — são conceitos de gameplay ficcional e deverão ser equilibradas como sistemas próprios do mod.

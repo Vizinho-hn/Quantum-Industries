@@ -1,4 +1,7 @@
 {
+  "block.quantumindustries.creative_energy_source": "Fonte Criativa de Energia",
+  "block.quantumindustries.creative_energy_source.idle": "Energia infinita · sem consumo agora · até %s FE/t",
+  "block.quantumindustries.creative_energy_source.output": "Energia infinita · saída: %s / %s FE/t",
   "gui.quantumindustries.engineering.recipe_loading": "Consultando receitas…",
   "gui.quantumindustries.engineering.recipe_not_listed": "Sem receita de bancada ou de forno exibível. Consulte os processos no Códice ou no JEI.",
   "gui.quantumindustries.engineering.recipe_output": "Receita %s → %s× %s",
