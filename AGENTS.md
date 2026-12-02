@@ -176,3 +176,5 @@ Não faça commits, push, merge, force-push nem mudanças destrutivas sem autori
 - Ao revisar capítulos de equipamentos, confira os desbloqueios em FoundationRecipe e diferencie componentes de fabricação de blocos instaláveis. Se mudar custo em FE, use a mesma constante na máquina e na interface e revise as traduções e a documentação.
 
 - Equipamentos pessoais usam receitas comuns e Códice consultivo. Preserve a validação do servidor por bloco e mantenha inventários portáteis vinculados à pilha que abriu o menu. Veja docs/PERSONAL_ENGINEERING.md.
+
+- Para GUIs de máquinas, consulte docs/QUANTUM_UI_DESIGN_SYSTEM.md. Capture o menu pelo uso normal do bloco e valide os valores exibidos contra débitos e estoques do servidor.

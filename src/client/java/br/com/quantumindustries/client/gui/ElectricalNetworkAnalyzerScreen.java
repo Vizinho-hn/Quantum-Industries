@@ -19,8 +19,8 @@ public final class ElectricalNetworkAnalyzerScreen extends AbstractContainerScre
     }
     private void text(GuiGraphicsExtractor g,Component t,int x,int y,int c){g.text(font,t,leftPos+x,topPos+y,c,false);}
     private Component tr(String key,Object... args){return Component.translatable("gui.quantumindustries.network_analyzer."+key,args);}
-    private String rate(int perSecond){return String.format(Locale.ROOT,"%.2f",perSecond/20.0);}
-    private String compact(int value){return value>=100000?String.format(Locale.ROOT,"%.1fk",value/1000.0):Integer.toString(value);}
+    private String rate(int perSecond){return String.format(Locale.forLanguageTag(minecraft.getLanguageManager().getSelected().replace('_','-')),"%.2f",perSecond/20.0);}
+    private String compact(int value){return value>=100000?String.format(Locale.forLanguageTag(minecraft.getLanguageManager().getSelected().replace('_','-')),"%.1fk",value/1000.0):Integer.toString(value);}
     private int cableColor(int utilization){return utilization>=100?RED:utilization>=85?GOLD:utilization>0?COPPER:0xFF66717E;}
     private void plot(GuiGraphicsExtractor g,int channel,int max,int color){
         int lastX=0,lastY=0;

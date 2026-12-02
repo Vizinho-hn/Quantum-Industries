@@ -1,5 +1,7 @@
 # Roadmap — Quantum Industries
 
+- Gerador Térmico com carvão, lava, reserva e monitoramento de geração. Validação visual em andamento.
+
 - [x] Bússola com uma única ponta vermelha calibrada para indicar o lado para onde virar.
 - [x] Prospecção mineral inicial. Reservas finitas de carvão, cobre, ferro, estanho e zinco e bússola analógica sem pré-requisito científico. Detalhes em [prospecção mineral](docs/MINERAL_PROSPECTING.md).
 

@@ -87,6 +87,7 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.ENERGY_INSPECTION_GOGGLES.get());
                     output.accept(ModItems.MANUAL_DYNAMO.get());
                     output.accept(ModItems.VOLTAIC_PILE.get());
+                    output.accept(ModItems.THERMAL_GENERATOR.get());
                     output.accept(ModItems.CREATIVE_ENERGY_SOURCE.get());
                     output.accept(ModItems.LEAD_ACID_ACCUMULATOR.get());
                     output.accept(ModItems.ELECTROMECHANICAL_PRESS.get());

@@ -325,6 +325,7 @@ public final class GuidebookCatalog {
         machine("steam_boiler", "fluid_hydrostatics", 2, () -> new ItemStack(ModItems.STEAM_BOILER.get()), "thermal_annealing"),
         machine("steam_engine", "fluid_hydrostatics", 2, () -> new ItemStack(ModItems.STEAM_ENGINE.get()), "thermal_annealing"),
         chapter("steam_distribution", "industrial_gas_transport", 2, () -> new ItemStack(ModItems.STEAM_ENGINE.get())),
+        machine("thermal_generator", "electric_alloy_smelting", 2, () -> new ItemStack(ModItems.THERMAL_GENERATOR.get())),
         machine("thermoelectric_generator", "electric_alloy_smelting", 2, () -> new ItemStack(ModItems.THERMOELECTRIC_GENERATOR.get())),
         machine("voltaic_pile", "galvanic_storage", 2, () -> new ItemStack(ModItems.VOLTAIC_PILE.get())),
         machine("peristaltic_pump", "peristaltic_mechanics", 2, () -> new ItemStack(ModItems.PERISTALTIC_PUMP.get())),

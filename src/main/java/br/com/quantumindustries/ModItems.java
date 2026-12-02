@@ -163,6 +163,7 @@ public class ModItems {
     public static final DeferredItem<BlockItem> COPPER_BUSBAR = ITEMS.registerSimpleBlockItem(ModBlocks.COPPER_BUSBAR);
     public static final DeferredItem<BlockItem> INSULATED_CONDUIT = ITEMS.registerSimpleBlockItem(ModBlocks.INSULATED_CONDUIT);
     public static final DeferredItem<BlockItem> VOLTAIC_PILE = ITEMS.registerSimpleBlockItem(ModBlocks.VOLTAIC_PILE);
+    public static final DeferredItem<BlockItem> THERMAL_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.THERMAL_GENERATOR);
     public static final DeferredItem<BlockItem> CREATIVE_ENERGY_SOURCE = ITEMS.registerSimpleBlockItem(ModBlocks.CREATIVE_ENERGY_SOURCE);
     public static final DeferredItem<BlockItem> LEAD_ACID_ACCUMULATOR = ITEMS.registerSimpleBlockItem(ModBlocks.LEAD_ACID_ACCUMULATOR);
     public static final DeferredItem<BlockItem> ELECTROMECHANICAL_PRESS = ITEMS.registerSimpleBlockItem(ModBlocks.ELECTROMECHANICAL_PRESS);

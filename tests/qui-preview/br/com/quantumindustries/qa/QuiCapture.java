@@ -21,12 +21,12 @@ public final class QuiCapture {
     private static final BlockPos PRESS = new BlockPos(0,100,0), GEN = PRESS.east(2);
     private static volatile int stage;
     private static int serverTicks, clientTicks;
-    private static final String[] SCENES={"press-no-power","generator-no-coolant","sawmill","furnace","smelter","crusher","network","codex"};
+    private static final String[] SCENES={"press-no-power","generator-no-coolant","sawmill","furnace","smelter","crusher","network","codex","thermal-generator"};
     private static final Class<?>[] EXPECTED={
         br.com.quantumindustries.client.gui.PressScreen.class,br.com.quantumindustries.client.gui.ThermoelectricScreen.class,
         br.com.quantumindustries.client.gui.ElectricSawmillScreen.class,br.com.quantumindustries.client.gui.ElectricFurnaceScreen.class,
         br.com.quantumindustries.client.gui.MachineProcessingScreen.class,br.com.quantumindustries.client.gui.MachineProcessingScreen.class,
-        br.com.quantumindustries.client.gui.ElectricalNetworkAnalyzerScreen.class,br.com.quantumindustries.client.QuantumGuidebookScreen.class
+        br.com.quantumindustries.client.gui.ElectricalNetworkAnalyzerScreen.class,br.com.quantumindustries.client.QuantumGuidebookScreen.class,br.com.quantumindustries.client.gui.ThermalGeneratorScreen.class
     };
     @SubscribeEvent public static void server(PlayerTickEvent.Post event) {
         if (!Boolean.getBoolean("quantumindustries.quiPreview") || !(event.getEntity() instanceof ServerPlayer p)) return;
@@ -83,6 +83,7 @@ public final class QuiCapture {
                 case 3->ModBlocks.ELECTRIC_FURNACE.get();
                 case 4->ModBlocks.ELECTRIC_ALLOY_SMELTER.get();
                 case 5->ModBlocks.JAW_CRUSHER.get();
+                case 8->ModBlocks.THERMAL_GENERATOR.get();
                 case 6->ModBlocks.ELECTRICAL_NETWORK_ANALYZER.get();
                 default->ModBlocks.ELECTROMECHANICAL_PRESS.get();
             };
@@ -107,6 +108,15 @@ public final class QuiCapture {
                 ((ElectricAlloySmelterBlockEntity)level.getBlockEntity(PRESS)).receiveEnergy(64);
             }
             if(index==5)p.containerMenu.getSlot(0).set(new ItemStack(Items.RAW_COPPER,8));
+            if(index==8){
+                var gen=(ThermalGeneratorBlockEntity)level.getBlockEntity(PRESS);
+                gen.stock.setItem(1,new ItemStack(Items.LAVA_BUCKET));
+                gen.tick();
+                if(gen.energy()!=10 || gen.reading(1)!=999 || !gen.stock.getItem(1).is(Items.BUCKET))throw new AssertionError("Lava fuel accounting");
+                gen.stock.setItem(0,new ItemStack(Items.COAL,8));
+                for(int n=0;n<500;n++)gen.tick();
+                if(gen.energy()!=5010 || gen.reading(1)!=999 || gen.stock.getItem(0).getCount()!=4)throw new AssertionError("Solid fuel accounting");
+            }
             if(index==7 && !p.containerMenu.clickMenuButton(p,br.com.quantumindustries.menu.PortConfigurationMenu.OPEN_CODEX))
                 throw new AssertionError("Contextual Codex unavailable");
             stage++;

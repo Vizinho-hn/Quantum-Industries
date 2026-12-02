@@ -25,9 +25,7 @@ public final class EmpiricalAssayBenchScreen extends AbstractContainerScreen<Emp
         return addRenderableWidget(new Button(Button.builder(label,b->run.run()).bounds(leftPos+x,topPos+y,w,h)){
             @Override protected void extractDefaultLabel(net.minecraft.client.gui.ActiveTextCollector collector){}
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float partial){
-                int edge=isHoveredOrFocused()?0xFFBEC6AE:0xFF70746C;
-                g.fill(getX(),getY(),getX()+getWidth(),getY()+getHeight(),edge);
-                g.fill(getX()+1,getY()+1,getX()+getWidth()-1,getY()+getHeight()-1,active?0xFF343832:0xFF282C28);
+                br.com.quantumindustries.client.codex.CodexTheme.drawTab(g,getX(),getY(),getWidth(),getHeight(),active && isFocused(),active && isHoveredOrFocused());
                 g.pose().pushMatrix();g.pose().translate(getX()+getWidth()/2f,getY()+(getHeight()-6)/2f);g.pose().scale(.75f,.75f);
                 g.text(font,getMessage(),-font.width(getMessage())/2,0,active?LIGHT:0xFF777E73,false);g.pose().popMatrix();
             }

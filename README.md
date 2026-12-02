@@ -1,5 +1,7 @@
 # Quantum Industries
 
+O Gerador Térmico converte carvão ou lava em FE. Abra a máquina para abastecer e acompanhar o histórico. [Interface e funcionamento](docs/QUANTUM_UI_DESIGN_SYSTEM.md).
+
 A **Bússola de Prospecção** usa uma bússola vanilla, quatro lingotes de cobre e um ferro bruto. Ela aponta para reservas naturais em chunks carregados. Veja [prospecção mineral](docs/MINERAL_PROSPECTING.md) para os controles e a geração.
 
 **Um mod de Minecraft focado em ciência, engenharia e indústria avançada.**
