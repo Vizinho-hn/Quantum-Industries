@@ -44,6 +44,11 @@ repositories {
         }
     }
     maven {
+        name = 'CurseMavenBetterSearch'
+        url = 'https://www.cursemaven.com'
+        content { includeModule('curse.maven', 'bettersearch-1640741') }
+    }
+    maven {
         name = 'GeckoLib'
         url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
         content {
@@ -143,6 +148,11 @@ dependencies {
     compileOnly "mezz.jei:jei-26.1.2-neoforge-api:29.53.0.115"
     localRuntime "mezz.jei:jei-26.1.2-neoforge:29.53.0.115"
 
+    // Better Search 1.6.4 (NeoForge 26.1.2): local development only, not published or bundled.
+    if (!providers.gradleProperty('disableBetterSearch').isPresent()) {
+        localRuntime 'curse.maven:bettersearch-1640741:9605050'
+    }
+
     // Jade - In-game block & entity info HUD
     compileOnly "maven.modrinth:jade:26.1.12+neoforge"
     localRuntime "maven.modrinth:jade:26.1.12+neoforge"
@@ -204,6 +214,10 @@ publishing {
             url "file://${project.projectDir}/repo"
         }
     }
+}
+
+tasks.named('jar', Jar).configure {
+    from('THIRD_PARTY_NOTICES.md') { into 'META-INF' }
 }
 
 tasks.withType(JavaCompile).configureEach {
