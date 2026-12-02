@@ -148,9 +148,9 @@ dependencies {
     compileOnly "mezz.jei:jei-26.1.2-neoforge-api:29.53.0.115"
     localRuntime "mezz.jei:jei-26.1.2-neoforge:29.53.0.115"
 
-    // Better Search 1.6.4 (NeoForge 26.1.2): client development only, not published or bundled.
+    // Better Search 1.6.4 (NeoForge 26.1.2): local development only, not published or bundled.
     if (!providers.gradleProperty('disableBetterSearch').isPresent()) {
-        clientAdditionalRuntimeClasspath 'curse.maven:bettersearch-1640741:9605050'
+        localRuntime 'curse.maven:bettersearch-1640741:9605050'
     }
 
     // Jade - In-game block & entity info HUD
