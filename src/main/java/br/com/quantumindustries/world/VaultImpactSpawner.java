@@ -65,6 +65,8 @@ public final class VaultImpactSpawner {
             }
         }
 
+        server.setBlock(surface.offset(1, 0, 1), Blocks.FIRE.defaultBlockState(), Block.UPDATE_ALL);
+        server.setBlock(surface.offset(-1, 0, -1), Blocks.FIRE.defaultBlockState(), Block.UPDATE_ALL);
         server.setBlock(surface, ModBlocks.QUANTUM_VAULT.get().defaultBlockState().setValue(QuantumVaultBlock.OPEN, true), Block.UPDATE_ALL);
         if (server.getBlockEntity(surface) instanceof QuantumVaultBlockEntity vaultBe) {
             vaultBe.setInitialItem(new ItemStack(ModItems.QUANTUM_GUIDEBOOK.get()));
