@@ -81,6 +81,7 @@ public final class ElectromechanicalPressBlockEntity extends BlockEntity impleme
 
     @Override public int energy() { return (int) battery.getAmountAsLong(); }
     @Override public int capacity() { return CAPACITY; }
+    @Override public boolean acceptsBatteryDischarge() { return true; }
     @Override public Component inspectTitle() {
         return Component.translatable("block.quantumindustries.electromechanical_press");
     }

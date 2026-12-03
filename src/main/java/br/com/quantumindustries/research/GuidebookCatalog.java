@@ -327,6 +327,7 @@ public final class GuidebookCatalog {
         chapter("steam_distribution", "industrial_gas_transport", 2, () -> new ItemStack(ModItems.STEAM_ENGINE.get())),
         machine("thermal_generator", "electric_alloy_smelting", 2, () -> new ItemStack(ModItems.THERMAL_GENERATOR.get())),
         machine("thermoelectric_generator", "electric_alloy_smelting", 2, () -> new ItemStack(ModItems.THERMOELECTRIC_GENERATOR.get())),
+        machine("combustion_generator", "electromagnetic_induction", 2, () -> new ItemStack(ModItems.COMBUSTION_GENERATOR.get())),
         machine("voltaic_pile", "galvanic_storage", 2, () -> new ItemStack(ModItems.VOLTAIC_PILE.get())),
         machine("peristaltic_pump", "peristaltic_mechanics", 2, () -> new ItemStack(ModItems.PERISTALTIC_PUMP.get())),
         machine("piezo_switch", "piezoelectricity", 2, () -> new ItemStack(ModItems.PIEZO_SWITCH.get())),

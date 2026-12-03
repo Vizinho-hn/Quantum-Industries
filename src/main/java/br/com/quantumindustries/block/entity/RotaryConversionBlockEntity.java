@@ -94,6 +94,7 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
 
     @Override public int energy() { return kind()==Kind.STEAM_ENGINE ? 0 : (int)battery.getAmountAsLong(); }
     @Override public int capacity() { return kind()==Kind.STEAM_ENGINE ? 0 : BUFFER; }
+    @Override public boolean acceptsBatteryDischarge() { return isMotor() || needsExcitation(); }
     @Override public Component inspectTitle() { return Component.translatable("block.quantumindustries."+kind().id); }
     @Override public Component inspectDetail() { return statusDetail(); }
     @Override public int receiveEnergy(int offered) {

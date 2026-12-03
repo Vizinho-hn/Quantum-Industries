@@ -2,6 +2,7 @@ package br.com.quantumindustries.logistics;
 
 import br.com.quantumindustries.block.entity.BellowsAlloyKilnBlockEntity;
 import br.com.quantumindustries.block.entity.BellowsBrazierBlockEntity;
+import br.com.quantumindustries.block.entity.CombustionGeneratorBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricAlloySmelterBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity;
 import br.com.quantumindustries.block.entity.ElectromechanicalPressBlockEntity;
@@ -51,6 +52,7 @@ public final class ItemRouting {
                 || entity instanceof MechanicalSawmillBlockEntity
                 || entity instanceof ManualGrainMillBlockEntity
                 || entity instanceof SteamBoilerBlockEntity
+                || entity instanceof CombustionGeneratorBlockEntity
                 || entity instanceof SettlingVatBlockEntity
                 || entity instanceof Container;
     }
@@ -157,6 +159,9 @@ public final class ItemRouting {
                 } else if (target instanceof SteamBoilerBlockEntity boiler) {
                     foundSmelter = true;
                     if (boiler.canInsertFuel(candidate, side.getOpposite())) return true;
+                } else if (target instanceof CombustionGeneratorBlockEntity generator) {
+                    foundSmelter = true;
+                    if (generator.canInsertFuel(candidate)) return true;
                 } else if (target instanceof ElectricAlloySmelterBlockEntity smelter) {
                     foundSmelter = true;
                     if (smelter.canInsertIngredient(candidate)) return true;
@@ -266,6 +271,8 @@ public final class ItemRouting {
         if (entity instanceof SettlingVatBlockEntity vat) return insertLoop(packet, vat::addIngredient);
         if (entity instanceof SteamBoilerBlockEntity boiler)
             return insertLoop(packet, stack -> boiler.canInsertFuel(stack, from) && boiler.addFuel(stack));
+        if (entity instanceof CombustionGeneratorBlockEntity generator)
+            return insertLoop(packet, generator::insertFuel);
         if (entity instanceof Container container) {
             int before = packet.getCount();
             for (int i = 0; i < container.getContainerSize() && !packet.isEmpty(); i++) {

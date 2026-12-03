@@ -59,7 +59,7 @@ public final class TechnologyCatalog {
         group(nodes, Family.ELECTRICITY, 2, "copper_busbar:energy_transport", "insulated_conduit:energy_transport",
                 "electromagnetic_generator", "electric_motor", "electric_sawmill", "industrial_circuit_switch", "load_relay:load_protection",
                 "voltaic_pile", "piezo_switch");
-        group(nodes, Family.HEAT, 2, "thermoelectric_generator", "steam_boiler", "steam_engine", "electric_furnace", "bellows_brazier:thermal_annealing", "refractory_pipe:-", "closed_refractory_pipe:-");
+        group(nodes, Family.HEAT, 2, "thermoelectric_generator", "combustion_generator", "steam_boiler", "steam_engine", "electric_furnace", "bellows_brazier:thermal_annealing", "refractory_pipe:-", "closed_refractory_pipe:-");
         group(nodes, Family.METALLURGY, 1, "forming_bench:manual_forming", "bellows_alloy_kiln:alloy_metallurgy");
         group(nodes, Family.METALLURGY, 2, "electromechanical_press:electromechanical_forming",
                 "electric_alloy_smelter:electric_alloy_smelting", "wire_drawing_bench:wire_drawing");
@@ -85,7 +85,7 @@ public final class TechnologyCatalog {
                 "mechanical_shaft_block>compact_gearbox", "mechanical_shaft_block>mechanical_pulley");
         link(edges, Relation.CONVERSION, "mechanical_shaft_block>manual_dynamo", "mechanical_shaft_block>electromagnetic_generator");
         link(edges, Relation.POWER, "manual_dynamo>copper_busbar", "electromagnetic_generator>copper_busbar",
-                "thermoelectric_generator>copper_busbar", "voltaic_pile>copper_busbar", "piezo_switch>copper_busbar",
+                "thermoelectric_generator>copper_busbar", "combustion_generator>copper_busbar", "voltaic_pile>copper_busbar", "piezo_switch>copper_busbar",
                 "copper_busbar>electric_sawmill", "copper_busbar>electric_motor", "copper_busbar>electric_furnace",
                 "copper_busbar>electromechanical_press", "copper_busbar>electric_alloy_smelter",
                 "copper_busbar>industrial_circuit_switch", "insulated_conduit>electric_sawmill", "copper_busbar>peristaltic_pump");
@@ -93,11 +93,11 @@ public final class TechnologyCatalog {
                 "mechanical_shaft_block>mainspring_drum", "copper_busbar>lead_acid_accumulator");
         link(edges, Relation.DISCHARGE, "iron_flywheel>mechanical_shaft_block", "gravity_winch>mechanical_shaft_block",
                 "mainspring_drum>mechanical_shaft_block", "lead_acid_accumulator>insulated_conduit");
-        link(edges, Relation.FLUID, "peristaltic_pump>fluid_pipe", "peristaltic_pump>glass_pipe", "fluid_pipe>steam_boiler");
+        link(edges, Relation.FLUID, "peristaltic_pump>fluid_pipe", "peristaltic_pump>glass_pipe", "fluid_pipe>steam_boiler", "refractory_pipe>combustion_generator");
         link(edges, Relation.GAS, "steam_boiler>gas_pipe", "gas_pipe>steam_engine");
         link(edges, Relation.ENVIRONMENT, "minecraft/magma_block>thermoelectric_generator", "minecraft/ice>thermoelectric_generator");
         link(edges, Relation.ITEM, "bellows_ejector>pneumatic_tube", "pneumatic_tube>electric_alloy_smelter",
-                "pneumatic_tube>electric_sawmill", "pneumatic_tube>gravitational_sorter");
+                "pneumatic_tube>electric_sawmill", "pneumatic_tube>gravitational_sorter", "pneumatic_tube>combustion_generator");
         link(edges, Relation.PROCESS, "minecraft/oak_log>mechanical_sawmill", "mechanical_sawmill>minecraft/oak_planks",
                 "minecraft/oak_log>electric_sawmill", "electric_sawmill>minecraft/oak_planks",
                 "minecraft/wheat>manual_grain_mill", "manual_grain_mill>flour",
