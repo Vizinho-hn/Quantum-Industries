@@ -225,12 +225,18 @@ public final class ManualDynamoBlockEntity extends BlockEntity implements Energy
         br.com.quantumindustries.energy.CableNetwork.transfer(server, worldPosition,
                 this::energy, this::extractEnergy, MAX_EXTRACT);
         for (Direction dir : Direction.values()) {
-            if (!br.com.quantumindustries.energy.EnergyPorts.connects(getBlockState(), dir)) continue;
+            if (!br.com.quantumindustries.energy.EnergyPorts.connects(getBlockState(), dir)
+                    || !br.com.quantumindustries.logistics.MachineFaces.effective(this,
+                            br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY, dir).allowsOutput()) continue;
             if (energy() <= 0) break;
-            if (server.hasChunkAt(worldPosition.relative(dir))
-                    && br.com.quantumindustries.energy.EnergyPorts.connects(server.getBlockState(worldPosition.relative(dir)), dir.getOpposite())
-                    && server.getBlockEntity(worldPosition.relative(dir)) instanceof EnergyInspectable target
-                    && !(target instanceof ManualDynamoBlockEntity)) {
+            BlockPos next = worldPosition.relative(dir);
+            if (!server.hasChunkAt(next)
+                    || !br.com.quantumindustries.energy.EnergyPorts.connects(server.getBlockState(next), dir.getOpposite())) continue;
+            BlockEntity neighbor = server.getBlockEntity(next);
+            if (neighbor instanceof EnergyInspectable target
+                    && !(target instanceof ManualDynamoBlockEntity)
+                    && br.com.quantumindustries.logistics.MachineFaces.effective(neighbor,
+                            br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY, dir.getOpposite()).allowsInput()) {
                 int available = Math.min(MAX_EXTRACT, energy());
                 int accepted = target.receiveEnergy(available);
                 if (accepted > 0) extractEnergy(accepted);

@@ -20,6 +20,7 @@ public final class ModFluidCapabilities {
     public static void register(RegisterCapabilitiesEvent event) {
         registerEnergy(event, ModBlocks.MANUAL_DYNAMO_ENTITY.get(), ManualDynamoBlockEntity::energyPort);
         registerEnergy(event, ModBlocks.THERMOELECTRIC_GENERATOR_ENTITY.get(), ThermoelectricGeneratorBlockEntity::energyPort);
+        registerEnergy(event, ModBlocks.COMBUSTION_GENERATOR_ENTITY.get(), CombustionGeneratorBlockEntity::energyPort);
         registerEnergy(event, ModBlocks.ROTARY_CONVERSION_ENTITY.get(), RotaryConversionBlockEntity::energyPort);
         registerEnergy(event, ModBlocks.PIEZO_SWITCH_ENTITY.get(), PiezoSwitchBlockEntity::energyPort);
         registerEnergy(event, ModBlocks.LOAD_RELAY_ENTITY.get(), LoadRelayBlockEntity::energyPort);
@@ -31,6 +32,7 @@ public final class ModFluidCapabilities {
         registerEnergy(event, ModBlocks.BELLOWS_EJECTOR_ENTITY.get(), BellowsEjectorBlockEntity::energyPort);
         registerEnergy(event, ModBlocks.PERISTALTIC_PUMP_ENTITY.get(), PeristalticPumpBlockEntity::energyPort);
         registerEnergy(event, ModBlocks.ELECTRIC_SAWMILL_ENTITY.get(), ElectricSawmillBlockEntity::energyPort);
+        registerEnergy(event, ModBlocks.ELECTRIC_FURNACE_ENTITY.get(), ElectricFurnaceBlockEntity::energyPort);
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.GRAVITATIONAL_SORTER_ENTITY.get(),
                 (be, side) -> be.itemPort());
         event.registerBlock(Capabilities.Item.BLOCK, (level, pos, state, be, side) -> {
@@ -44,6 +46,8 @@ public final class ModFluidCapabilities {
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.ELECTRIC_ALLOY_SMELTER_ENTITY.get(), (be, side) -> br.com.quantumindustries.logistics.SidedMachinePort.items(be,side,be.itemPort()));
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.MECHANICAL_SAWMILL_ENTITY.get(), (be, side) -> be.itemPort());
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.ELECTRIC_SAWMILL_ENTITY.get(), (be, side) -> br.com.quantumindustries.logistics.SidedMachinePort.items(be,side,be.itemPort()));
+        event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.ELECTRIC_FURNACE_ENTITY.get(), (be, side) -> br.com.quantumindustries.logistics.SidedMachinePort.items(be,side,be.itemPort()));
+        event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.COMBUSTION_GENERATOR_ENTITY.get(), (be, side) -> br.com.quantumindustries.logistics.SidedMachinePort.items(be,side,be.itemPort()));
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.SETTLING_VAT_ENTITY.get(), (be, side) -> be.itemPort());
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.BELLOWS_ALLOY_KILN_ENTITY.get(), (be, side) -> be.itemPort());
         event.registerBlockEntity(Capabilities.Fluid.BLOCK, ModBlocks.PERISTALTIC_PUMP_ENTITY.get(),
@@ -54,5 +58,7 @@ public final class ModFluidCapabilities {
                 (be, side) -> be.tank());
         event.registerBlockEntity(Capabilities.Fluid.BLOCK, ModBlocks.STEAM_BOILER_ENTITY.get(),
                 (be, side) -> side == be.outlet() ? null : new BoilerWaterInlet(be, side));
+        event.registerBlockEntity(Capabilities.Fluid.BLOCK, ModBlocks.COMBUSTION_GENERATOR_ENTITY.get(),
+                (be, side) -> be.tank());
     }
 }

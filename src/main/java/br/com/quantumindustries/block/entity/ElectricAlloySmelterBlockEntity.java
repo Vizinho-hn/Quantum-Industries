@@ -94,6 +94,7 @@ public final class ElectricAlloySmelterBlockEntity extends BlockEntity implement
 
     @Override public int energy() { return (int) battery.getAmountAsLong(); }
     @Override public int capacity() { return CAPACITY; }
+    @Override public boolean acceptsBatteryDischarge() { return true; }
     @Override public Component inspectTitle() {
         return Component.translatable("block.quantumindustries.electric_alloy_smelter");
     }

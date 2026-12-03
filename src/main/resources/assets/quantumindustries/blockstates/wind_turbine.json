@@ -1,0 +1,9 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "quantumindustries:block/wind_turbine"
+      }
+    }
+  ]
+}

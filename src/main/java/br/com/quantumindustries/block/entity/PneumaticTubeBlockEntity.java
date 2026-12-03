@@ -87,6 +87,7 @@ public final class PneumaticTubeBlockEntity extends BlockEntity implements Confi
         for (Direction direction : Direction.values()) {
             if (direction == inlet || !connectionMode(direction).allowsOutput()) continue;
             BlockPos next = worldPosition.relative(direction);
+            if (!server.hasChunkAt(next)) continue;
             if (server.getBlockEntity(next) instanceof PneumaticTubeBlockEntity
                     && !ItemRouting.hasAcceptingRoute(server, next, direction.getOpposite(), packet)) continue;
             if (ItemRouting.insert(server, next, packet, direction.getOpposite())) {

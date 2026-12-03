@@ -31,6 +31,7 @@ public final class BellowsEjectorBlockEntity extends BlockEntity implements Ener
     public BellowsEjectorBlockEntity(BlockPos pos, BlockState state) { super(ModBlocks.BELLOWS_EJECTOR_ENTITY.get(),pos,state); }
     @Override public int energy() { return (int)battery.getAmountAsLong(); }
     @Override public int capacity() { return CAPACITY; }
+    @Override public boolean acceptsBatteryDischarge() { return true; }
     @Override public Component inspectTitle() { return Component.translatable("block.quantumindustries.bellows_ejector"); }
     @Override public Component inspectDetail() {
         return Component.translatable("message.quantumindustries.pneumatic.status",energy(),CAPACITY);

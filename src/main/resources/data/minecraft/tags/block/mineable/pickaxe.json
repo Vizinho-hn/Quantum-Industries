@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:radio_tower",
+    "quantumindustries:solar_panel",
+    "quantumindustries:wind_turbine",
     "quantumindustries:thermal_generator",
     "quantumindustries:lead_block",
     "quantumindustries:apatite_ore",
@@ -11,6 +14,7 @@
     "quantumindustries:cinnabar_ore",
     "quantumindustries:closed_refractory_pipe",
     "quantumindustries:cobaltite_ore",
+    "quantumindustries:combustion_generator",
     "quantumindustries:compact_gearbox",
     "quantumindustries:copper_busbar",
     "quantumindustries:creative_energy_source",

@@ -29,6 +29,22 @@ public class ModBlocks {
             BLOCKS.registerBlock("electrical_network_analyzer",br.com.quantumindustries.block.ElectricalNetworkAnalyzerBlock::new,props->props.strength(2.5F).noOcclusion());
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>,BlockEntityType<br.com.quantumindustries.block.entity.ElectricalNetworkAnalyzerBlockEntity>> ELECTRICAL_NETWORK_ANALYZER_ENTITY =
             BLOCK_ENTITIES.register("electrical_network_analyzer",()->new BlockEntityType<>(br.com.quantumindustries.block.entity.ElectricalNetworkAnalyzerBlockEntity::new,Set.of(ELECTRICAL_NETWORK_ANALYZER.get()),false));
+    public static final DeferredBlock<br.com.quantumindustries.block.WindTurbineBlock> WIND_TURBINE =
+            BLOCKS.registerBlock("wind_turbine", br.com.quantumindustries.block.WindTurbineBlock::new,
+                    props -> props.strength(3).noOcclusion());
+    public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.WindTurbineBlockEntity>> WIND_TURBINE_ENTITY =
+            BLOCK_ENTITIES.register("wind_turbine", () -> new BlockEntityType<>(
+                    br.com.quantumindustries.block.entity.WindTurbineBlockEntity::new, Set.of(WIND_TURBINE.get()), false));
+    public static final DeferredBlock<br.com.quantumindustries.block.SolarPanelBlock> SOLAR_PANEL =
+            BLOCKS.registerBlock("solar_panel", br.com.quantumindustries.block.SolarPanelBlock::new,
+                    props -> props.strength(2.5f).noOcclusion());
+    public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.SolarPanelBlockEntity>> SOLAR_PANEL_ENTITY =
+            BLOCK_ENTITIES.register("solar_panel", () -> new BlockEntityType<>(
+                    br.com.quantumindustries.block.entity.SolarPanelBlockEntity::new, Set.of(SOLAR_PANEL.get()), false));
+    public static final DeferredBlock<br.com.quantumindustries.block.RadioTowerBlock> RADIO_TOWER =
+            BLOCKS.registerBlock("radio_tower",br.com.quantumindustries.block.RadioTowerBlock::new,props->props.strength(2.5F).noOcclusion());
+    public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>,BlockEntityType<br.com.quantumindustries.block.entity.RadioTowerBlockEntity>> RADIO_TOWER_ENTITY =
+            BLOCK_ENTITIES.register("radio_tower",()->new BlockEntityType<>(br.com.quantumindustries.block.entity.RadioTowerBlockEntity::new,Set.of(RADIO_TOWER.get()),false));
     public static final DeferredBlock<br.com.quantumindustries.block.IndustrialConversionBlock> ELECTROMAGNETIC_GENERATOR =
             BLOCKS.registerBlock("electromagnetic_generator", props -> new br.com.quantumindustries.block.IndustrialConversionBlock(props, br.com.quantumindustries.block.IndustrialConversionBlock.Kind.GENERATOR), props -> props.strength(3.0F).noOcclusion());
     public static final DeferredBlock<br.com.quantumindustries.block.IndustrialConversionBlock> ELECTRIC_MOTOR =
@@ -45,12 +61,17 @@ public class ModBlocks {
             BLOCKS.registerBlock("steam_engine", props -> new br.com.quantumindustries.block.IndustrialConversionBlock(props, br.com.quantumindustries.block.IndustrialConversionBlock.Kind.STEAM_ENGINE), props -> props.strength(3.0F).noOcclusion());
     public static final DeferredBlock<br.com.quantumindustries.block.IndustrialConversionBlock> THERMOELECTRIC_GENERATOR =
             BLOCKS.registerBlock("thermoelectric_generator", props -> new br.com.quantumindustries.block.IndustrialConversionBlock(props, br.com.quantumindustries.block.IndustrialConversionBlock.Kind.THERMOELECTRIC), props -> props.strength(3.0F).noOcclusion());
+    public static final DeferredBlock<br.com.quantumindustries.block.CombustionGeneratorBlock> COMBUSTION_GENERATOR =
+            BLOCKS.registerBlock("combustion_generator", br.com.quantumindustries.block.CombustionGeneratorBlock::new,
+                    props -> props.strength(3.0F).noOcclusion().lightLevel(state -> state.getValueOrElse(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, false) ? 12 : 0));
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.RotaryConversionBlockEntity>> ROTARY_CONVERSION_ENTITY =
             BLOCK_ENTITIES.register("rotary_conversion", () -> new BlockEntityType<>(br.com.quantumindustries.block.entity.RotaryConversionBlockEntity::new, Set.of(ELECTROMAGNETIC_GENERATOR.get(), ELECTRIC_MOTOR.get(), STEAM_ENGINE.get()), false));
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.SteamBoilerBlockEntity>> STEAM_BOILER_ENTITY =
             BLOCK_ENTITIES.register("steam_boiler", () -> new BlockEntityType<>(br.com.quantumindustries.block.entity.SteamBoilerBlockEntity::new, Set.of(STEAM_BOILER.get()), false));
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.ThermoelectricGeneratorBlockEntity>> THERMOELECTRIC_GENERATOR_ENTITY =
             BLOCK_ENTITIES.register("thermoelectric_generator", () -> new BlockEntityType<>(br.com.quantumindustries.block.entity.ThermoelectricGeneratorBlockEntity::new, Set.of(THERMOELECTRIC_GENERATOR.get()), false));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.CombustionGeneratorBlockEntity>> COMBUSTION_GENERATOR_ENTITY =
+            BLOCK_ENTITIES.register("combustion_generator", () -> new BlockEntityType<>(br.com.quantumindustries.block.entity.CombustionGeneratorBlockEntity::new, Set.of(COMBUSTION_GENERATOR.get()), false));
 
     public static final DeferredBlock<br.com.quantumindustries.block.MechanicalConveyorBlock> MECHANICAL_CONVEYOR =
             BLOCKS.registerBlock("mechanical_conveyor", br.com.quantumindustries.block.MechanicalConveyorBlock::new,

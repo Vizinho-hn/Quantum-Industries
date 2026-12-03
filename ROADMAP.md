@@ -173,6 +173,7 @@ Uma fase não deve avançar apenas porque os blocos existem. Os sistemas centrai
 - [x] Exibir os requisitos de cada capítulo do Códice e reduzir os custos da bomba peristáltica (1 FE/t) e da serraria elétrica (3 FE/t).
 - [x] Introduzir transporte de vapor da Era II com dutos independentes, pressão, ramificações, pesquisa, craft e documentação no Códice.
 - [ ] Validar conversão da Era II: gerador eletromagnético, motor elétrico, caldeira, motor a vapor e gerador termoelétrico; verificar requisitos físicos, conservação, portas, persistência, modelos e uso em survival.
+- [x] Implementar **Gerador a Combustão (`combustion_generator`, Era II)**: queima combustíveis sólidos (6 FE/t), aceita lava em tanque interno de 4.000 mB via balde ou duto refratário (8 FE/t, 1 mB/2t), co-combustão dupla (10 FE/t), buffer de 2.400 FE / 32 FE/t, pausa automática quando cheio, modelo 3D da Era II (`.bbmodel` + JSON apagado/aceso), HUD QUI completa, receita, Códice, `TechnologyCatalog` e QA in-game em cliente isolado.
 
 - [x] Correção local dos registros ausentes das máquinas industriais, esteira, caixa de engrenagens e chave de circuito; build novamente funcional.
 

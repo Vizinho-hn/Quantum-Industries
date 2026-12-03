@@ -2,9 +2,11 @@ package br.com.quantumindustries.block.entity;
 
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.energy.MachineEnergyPort;
 import br.com.quantumindustries.energy.PhysicsEnergyContract;
 import br.com.quantumindustries.energy.TransferBudget;
 import br.com.quantumindustries.energy.qes.MaterialCircuitModel;
+import br.com.quantumindustries.logistics.MachineItemSlot;
 import br.com.quantumindustries.research.MaterialPropertyCatalog;
 import br.com.quantumindustries.research.ResearchIds;
 import br.com.quantumindustries.thermal.ThermalBody;
@@ -35,7 +37,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.transfer.CombinedResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 public final class ElectricFurnaceBlockEntity extends BlockEntity
@@ -87,6 +93,8 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
 
     private final SimpleEnergyHandler battery = new SimpleEnergyHandler(CAPACITY, MAX_RECEIVE, HEATING_FE_PER_TICK);
     private final TransferBudget transferBudget = new TransferBudget(MAX_RECEIVE);
+    private final MachineEnergyPort energyPort =
+            new MachineEnergyPort(this, battery, () -> true, () -> false, transferBudget, this::markChanged);
     private final ThermalBody thermal = new ThermalBody(INITIAL_TEMP_C, HEAT_CAPACITY, CONDUCTANCE_MILLI,
             INSULATION_PERMIL, MIN_TEMP_C, MAX_TEMP_C);
 
@@ -133,6 +141,33 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
             if (!loading) markChanged();
         }
     };
+
+    private final ResourceHandler<ItemResource> itemPort = new CombinedResourceHandler<>(
+            new MachineItemSlot(this, this::input, stack -> setAutomationSlot(INPUT_SLOT, stack),
+                    this::canAcceptAutomationInput, 64, before -> {
+                        if (!ItemStack.isSameItemSameComponents(before, input())) resetProgress();
+                        markChanged();
+                    }),
+            new MachineItemSlot(this, this::output, stack -> setAutomationSlot(OUTPUT_SLOT, stack),
+                    null, 64, before -> markChanged()));
+
+    public EnergyHandler energyPort() { return energyPort; }
+    public ResourceHandler<ItemResource> itemPort() { return itemPort; }
+
+    private void setAutomationSlot(int slot, ItemStack stack) {
+        boolean wasLoading = loading;
+        loading = true;
+        try {
+            inventory.setItem(slot, stack);
+        } finally {
+            loading = wasLoading;
+        }
+    }
+
+    private boolean canAcceptAutomationInput(ItemStack stack) {
+        return level instanceof ServerLevel server && !stack.isEmpty() && permitted()
+                && recipeFor(server, new SingleRecipeInput(stack)) != null;
+    }
 
     public ElectricFurnaceBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.ELECTRIC_FURNACE_ENTITY.get(), pos, state);
@@ -321,12 +356,9 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
     public int heaterLastDebitFe() { return heaterLastDebitFe; }
     public int heaterLastHeatFe() { return heaterLastHeatFe; }
 
-    private int heaterTransferDemand() {
-        String material = heaterMaterialId();
-        if (material == null) return MAX_RECEIVE;
-        double power = MaterialCircuitModel.operatingPoint(material, HEATING_FE_PER_TICK)
-                .network().extractedFePerTick();
-        return Math.clamp((int) Math.floor(power + heaterFeRemainder), 0, HEATING_FE_PER_TICK);
+    @Override
+    public boolean acceptsBatteryDischarge() {
+        return true;
     }
 
     @Override
@@ -334,13 +366,14 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
         if (!(level instanceof ServerLevel server) || maximum <= 0) return 0;
         long tick = server.getGameTime();
         int limit = Math.min(maximum, transferBudget.receiveRemaining(tick));
-        limit = Math.min(limit, Math.max(0, heaterTransferDemand() - energy()));
-        if (limit == 0) return 0;
+        if (limit <= 0) return 0;
         try (var transaction = Transaction.openRoot()) {
             int received = battery.insert(limit, transaction);
-            transaction.commit();
-            transferBudget.recordReceive(tick, received);
-            if (received > 0) markChanged();
+            if (received > 0) {
+                transaction.commit();
+                transferBudget.recordReceive(tick, received);
+                markChanged();
+            }
             return received;
         }
     }
