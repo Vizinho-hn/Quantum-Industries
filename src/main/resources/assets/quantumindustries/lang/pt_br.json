@@ -18,6 +18,7 @@
   "gui.quantumindustries.qui.thermal.thermal_energy": "Energia térmica",
   "gui.quantumindustries.qui.thermal.heat_input": "Calor de combustível",
   "gui.quantumindustries.qui.thermal.mode_auto": "Automático",
+  "gui.quantumindustries.qui.thermal.mode_auto_short": "Auto",
   "gui.quantumindustries.qui.thermal.mode_coal": "Carvão",
   "gui.quantumindustries.qui.thermal.mode_lava": "Lava",
   "gui.quantumindustries.qui.thermal.window_6": "30s",

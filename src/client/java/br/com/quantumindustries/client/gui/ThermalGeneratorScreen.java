@@ -34,16 +34,16 @@ public final class ThermalGeneratorScreen extends QuiMachineScreen<ThermalGenera
         tab("fuels",null,131,28,124,14,()->section==1,()->{section=1;rebuildWidgets();});
         tab("diagnostics",null,257,28,124,14,()->section==2,()->{section=2;rebuildWidgets();});
         if(section==0){
-            tab("thermal.graph", "›",214,143,18,11,()->false,()->graph=(graph+1)%GRAPHS.length);
+            tab("thermal.graph", "›",169,143,18,11,()->false,()->graph=(graph+1)%GRAPHS.length);
             for(int i=0;i<WINDOWS.length;i++){
                 int selected=WINDOWS[i];
-                tab("thermal.window_"+selected,null,235+i*17,143,17,11,
+                tab("thermal.window_"+selected,null,189+i*21,143,20,11,
                         ()->window==selected,()->window=selected);
             }
         }
         if(section==1)for(int i=0;i<3;i++){
             int mode=i;
-            tab(new String[]{"thermal.mode_auto","thermal.mode_coal","thermal.mode_lava"}[i],null,
+            tab(new String[]{"thermal.mode_auto_short","thermal.mode_coal","thermal.mode_lava"}[i],null,
                     105+i*51,60,48,14,()->menu.value(67)==mode,
                     ()->minecraft.gameMode.handleInventoryButtonClick(menu.containerId,121+mode));
         }
