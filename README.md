@@ -1,6 +1,6 @@
 # Quantum Industries
 
-O Gerador Térmico recebe carvão ou lava, armazena calor na câmara e converte esse calor em FE. Abra a máquina para escolher o combustível e acompanhar geração, reserva, eficiência e histórico. O modelo é editável no Blockbench. [Interface e funcionamento](docs/QUANTUM_UI_DESIGN_SYSTEM.md).
+O Gerador Térmico converte carvão ou lava em FE. Abra a máquina para abastecer e acompanhar o histórico. [Interface e funcionamento](docs/QUANTUM_UI_DESIGN_SYSTEM.md).
 
 A **Bússola de Prospecção** usa uma bússola vanilla, quatro lingotes de cobre e um ferro bruto. Ela aponta para reservas naturais em chunks carregados. Veja [prospecção mineral](docs/MINERAL_PROSPECTING.md) para os controles e a geração.
 
@@ -228,7 +228,9 @@ O **Relé de Carga** acompanha um acumulador galvânico diretamente adjacente. A
 
 Coloque o ejetor apontado do baú/fornalha/prensa para um tubo; sopre com **Fole Manual** ou use **Manivela** (1 item, Shift = até 1 pilha) ou forneça **10 FE por pulso** (modo automático com 1 item). Os tubos guardam pacotes individuais por segmento e exibem os itens viajando dentro do vidro. Os tubos descarregam em baús, fornalhas ou na entrada da prensa. Um classificador pode encaminhar itens em linha reta ou para a direita, com peneira alternável por clique com barras de ferro; as categorias são discretas (pós vs lingotes), não densidade contínua. Os modelos 3D são protótipos voxel com texturas vanilla e podem ser refinados no Blockbench.
 
-A rede transporta fluidos pela API NeoForge 26.1 `ResourceHandler<FluidResource>` sem usar `IFluidHandler` legado. Os dutos (250 mB de volume interno) escoam lateralmente/para baixo; a **Bomba Peristáltica** transfere até **50 mB/t** usando **2 FE por tick** ou uma manivela manual, e pressuriza trechos subsequentes para vencer desníveis. A entrada traseira tem prioridade; se não transferir fluido, a bomba tenta captar pela face inferior (fonte renovável 2×2, duto ou reservatório). A saída continua frontal; não soma vazões nem consome FE se não houver transferência. O modelo da bomba usa câmara industrial, tubulação de cobre, cintas de latão, textura própria da Era II e marcações de entrada e saída nas faces correspondentes.
+A rede transporta fluidos pela API NeoForge 26.1 `ResourceHandler<FluidResource>` sem usar `IFluidHandler` legado. Os dutos (250 mB de volume interno) escoam lateralmente/para baixo. A **Bomba Peristáltica** transfere até **50 mB/t** usando **1 FE por tick** ou uma manivela manual e pressuriza os trechos seguintes para vencer desníveis. Ela prioriza a sucção traseira e pode captar pela face inferior (fonte renovável 2×2, duto ou reservatório). Dois anéis de latão identificam a sucção traseira e o trecho de cobre mais largo identifica a descarga frontal.
+
+Nos dutos de vidro, o movimento do líquido acompanha as transferências na sucção e na descarga. Uma face em **Puxar** exposta ao ar interrompe a sucção. Ao fechar essa boca com a chave, a bomba volta a transferir líquido depois da escorva.
 
 Para lava, pesquise **Recozimento Térmico** e **Hidrostática e Vasos Comunicantes** para liberar os tubos temperados (**Tubo Fechado Temperado** ou **Tubo de Vidro Temperado**, feitos revestindo cada variante com dois tijolos refratários).
 
@@ -528,3 +530,17 @@ Veja o [manual de Engenharia Pessoal](docs/PERSONAL_ENGINEERING.md) para control
 O refinamento acrescenta prévias de área, prospecção por famílias, controles configuráveis para mochila e capacete, remoção segura da expansão e recarga da picareta pelo Tambor de Mola.
 
 A Serra Portátil agora tem corrente e transmissão animadas durante o corte. O Capacete de Mineração tem casco amarelo e lente que indica o estado da lâmpada.
+
+### Torre de rádio industrial (protótipo da Era III)
+
+Monte duas torres a até 32 blocos, em chunks carregados da mesma dimensão. Abra os consoles, selecione TX na origem e RX no destino e ajuste a mesma frequência. A intensidade de redstone na origem é reproduzida no receptor. O piloto opera sem custo de FE.
+
+Ajuste o azimute dos dois lados em passos de 22,5°. Norte corresponde a 0° e leste a 90°. Encoste um acumulador à torre transmissora para acompanhar a carga em FE e em porcentagem pelo console receptor. Com várias transmissoras no canal, a telemetria vem da que chega com o sinal mais forte.
+
+### Painel solar da Era III
+
+Fabrique o painel com vidro, ferro, um sensor de luz solar e fio de cobre. Instale-o sobre o acumulador da mina e deixe o céu livre acima das células. A saída inferior entrega até 24 FE/t sob sol direto. A geração varia com a iluminação e cessa à noite ou sob cobertura opaca. O receptor na base exibe a carga do acumulador pelo rádio.
+
+### Turbina eólica da Era II
+
+Monte a turbina com chapas de aço, ferro, cobre e uma caixa de transmissão compacta. Deixe céu aberto e espaço livre ao redor das três pás. A saída por eixo fica à direita de quem olha na direção para a qual a turbina aponta, na altura padrão de 8 unidades do QKS. Alinhe a porta mecânica do alternador com essa saída, forneça os 24 FE de excitação inicial e ligue o acumulador ao terminal elétrico. A turbina move o alternador de dia e de noite. O vento varia ao longo do tempo e do terreno, com rajadas e influência do clima. A cauda orienta o conjunto superior para o vento e a saída mecânica segue fixa na base. Reserve uma área livre de 5×5 blocos entre o terceiro e o sétimo bloco acima da base para a rotação das pás. Um obstáculo nessa área aciona o freio. Clique na base da turbina para consultar a velocidade do vento, a direção de origem, a rajada e a força motriz.

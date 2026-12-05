@@ -54,6 +54,7 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
     public PeristalticPumpBlockEntity(BlockPos pos,BlockState state){super(ModBlocks.PERISTALTIC_PUMP_ENTITY.get(),pos,state);}
     @Override public int energy(){return (int)battery.getAmountAsLong();}
     @Override public int capacity(){return CAPACITY;}
+    @Override public boolean acceptsBatteryDischarge() { return true; }
     @Override public Component inspectTitle(){return Component.translatable("block.quantumindustries.peristaltic_pump");}
     @Override public Component inspectDetail() {
         return Component.translatable("message.quantumindustries.pump.status", lastFlow, energy())
@@ -105,9 +106,12 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
         BlockPos outlet = worldPosition.relative(output);
         BlockPos inlet = worldPosition.relative(output.getOpposite());
         if (inletBuffer.getAmountAsInt(0) == 0) drainedSource = null;
-        boolean rearPipeConnected = server.getBlockEntity(inlet) instanceof FluidPipeBlockEntity first
+        boolean inletLoaded = server.hasChunkAt(inlet);
+        boolean outletLoaded = server.hasChunkAt(outlet);
+        BlockEntity inletEntity = inletLoaded ? server.getBlockEntity(inlet) : null;
+        boolean rearPipeConnected = inletEntity instanceof FluidPipeBlockEntity first
                 && first.connectionMode(output).allowsOutput();
-        var line = rearPipeConnected || !(server.getBlockEntity(inlet) instanceof FluidPipeBlockEntity)
+        var line = inletLoaded && (rearPipeConnected || !(inletEntity instanceof FluidPipeBlockEntity))
                 ? PumpSuction.inspect(server, inlet, output, outlet, drainedSource)
                 : new PumpSuction.Line(null, false, PumpSuction.Fault.NONE, null);
         if (line.fault() != PumpSuction.Fault.NONE) {
@@ -120,7 +124,7 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
             }
             return report(Status.valueOf(line.fault().name()), 0);
         }
-        var target = FluidTransfer.handler(server, outlet, output.getOpposite());
+        var target = outletLoaded ? FluidTransfer.handler(server, outlet, output.getOpposite()) : null;
         if (target == null) return report(Status.BLOCKED, 0);
 
         FluidResource stored = inletBuffer.getResource(0);
@@ -138,28 +142,39 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
         }
 
         int moved = FluidTransfer.move(inletBuffer, target, MAX_RATE);
-        if (moved == 0 && line.source() != null && inletBuffer.getAmountAsInt(0) == 0) {
+        if (moved == 0 && line.source() != null && inletBuffer.getAmountAsInt(0) == 0
+                && server.hasChunkAt(line.source().position())) {
             var source = line.source();
             if (source.renewable(server)) {
                 moved = FluidTransfer.drawRenewableWater(server, source.position(), target, MAX_RATE);
             } else if (captureSource(server, source, target)) {
                 moved = FluidTransfer.move(inletBuffer, target, MAX_RATE);
             }
+            if (moved > 0) {
+                for (var segment : line.path()) {
+                    if (server.hasChunkAt(segment.position())
+                            && server.getBlockEntity(segment.position()) instanceof FluidPipeBlockEntity pipe) {
+                        pipe.showTransfer(source.fluid(), moved, segment.inlet(), segment.outlet());
+                    }
+                }
+            }
         }
-        if (moved == 0 && line.source() == null && !(server.getBlockEntity(inlet) instanceof PeristalticPumpBlockEntity)) {
+        if (moved == 0 && line.source() == null && inletLoaded && !(inletEntity instanceof PeristalticPumpBlockEntity)) {
             var source = FluidTransfer.handler(server, inlet, output);
-            moved = FluidTransfer.move(new HeatSafeSource(source), target, MAX_RATE);
+            moved = transferFrom(server, inlet, output, source, target);
         }
         if (moved == 0) {
             BlockPos bottomPos = worldPosition.below();
-            var bottomSource = !(server.getBlockEntity(bottomPos) instanceof PeristalticPumpBlockEntity)
-                    ? FluidTransfer.handler(server, bottomPos, Direction.UP) : null;
-            moved = bottomSource == null
-                    ? FluidTransfer.drawRenewableWater(server, bottomPos, target, MAX_RATE)
-                    : FluidTransfer.move(new HeatSafeSource(bottomSource), target, MAX_RATE);
+            if (server.hasChunkAt(bottomPos)) {
+                var bottomSource = !(server.getBlockEntity(bottomPos) instanceof PeristalticPumpBlockEntity)
+                        ? FluidTransfer.handler(server, bottomPos, Direction.UP) : null;
+                moved = bottomSource == null
+                        ? FluidTransfer.drawRenewableWater(server, bottomPos, target, MAX_RATE)
+                        : transferFrom(server, bottomPos, Direction.UP, bottomSource, target);
+            }
         }
         if (moved == 0) {
-            if (!rearPipeConnected && server.getBlockEntity(inlet) instanceof FluidPipeBlockEntity) {
+            if (!rearPipeConnected && inletEntity instanceof FluidPipeBlockEntity) {
                 return report(Status.INCOMPLETE, 0);
             }
             return report(Status.BLOCKED, 0);
@@ -171,12 +186,26 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
                 tx.commit();
             }
         } else lastManual = time;
-        if (server.getBlockEntity(outlet) instanceof FluidPipeBlockEntity pipe) pipe.pressurize(20);
+        if (outletLoaded && server.getBlockEntity(outlet) instanceof FluidPipeBlockEntity pipe) {
+            pipe.showTransfer(pipe.tank().getResource(0), moved, output.getOpposite(), null);
+            pipe.pressurize(20);
+        }
         setChanged();
         return report(Status.RUNNING, moved);
     }
 
+    private int transferFrom(ServerLevel server, BlockPos position, Direction towardsPump,
+            ResourceHandler<FluidResource> source, ResourceHandler<FluidResource> target) {
+        if (!server.hasChunkAt(position)) return 0;
+        var pipe = server.getBlockEntity(position) instanceof FluidPipeBlockEntity entity ? entity : null;
+        var fluid = pipe == null ? FluidResource.EMPTY : pipe.tank().getResource(0);
+        int moved = FluidTransfer.move(new HeatSafeSource(source), target, MAX_RATE);
+        if (pipe != null) pipe.showTransfer(fluid, moved, null, towardsPump);
+        return moved;
+    }
+
     private boolean captureSource(ServerLevel server, PumpSuction.Source source, ResourceHandler<FluidResource> target) {
+        if (!server.hasChunkAt(source.position())) return false;
         // Simulate acceptance before consuming a finite world source, then store the
         // full bucket so subsequent ticks can discharge it at the normal rate.
         try (var tx = Transaction.openRoot()) {
@@ -215,7 +244,7 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
     public void tick() {
         if (!(level instanceof ServerLevel)) return;
         if (energy() >= FE_PER_TICK) pump(true);
-        else if (lastFlow != 0) report(Status.IDLE, 0);
+        else if (status != Status.IDLE) report(Status.IDLE, 0);
     }
     private void changed(){setChanged();if(level!=null)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),Block.UPDATE_CLIENTS);}
     @Override protected void saveAdditional(ValueOutput out){

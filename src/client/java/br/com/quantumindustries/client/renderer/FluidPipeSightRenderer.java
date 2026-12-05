@@ -12,8 +12,10 @@ import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -23,12 +25,17 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class FluidPipeSightRenderer implements BlockEntityRenderer<FluidPipeBlockEntity, FluidPipeSightRenderer.State> {
     private static final Identifier FLUID = Identifier.fromNamespaceAndPath("quantumindustries", "textures/block/pipe_fluid.png");
-    private static final int[][] FACES = {{0,1,3,2}, {5,4,6,7}, {4,0,2,6}, {1,5,7,3}, {2,3,7,6}, {4,5,1,0}};
+    private static final int[][] FACES = {{0,2,3,1}, {5,7,6,4}, {4,6,2,0}, {1,3,7,5}, {2,6,7,3}, {4,0,1,5}};
     private static final int[][] NORMALS = {{0,0,-1}, {0,0,1}, {-1,0,0}, {1,0,0}, {0,1,0}, {0,-1,0}};
+    private static final Direction[] SIDES = {Direction.NORTH, Direction.SOUTH, Direction.WEST,
+            Direction.EAST, Direction.UP, Direction.DOWN};
 
     public static final class State extends BlockEntityRenderState {
-        int amount, color, connections, reducers;
+        int amount, throughFlow, color, connections, reducers;
         boolean lava;
+        Direction inlet, outlet;
+        BlockPos position;
+        float phase;
     }
 
     @SubscribeEvent
@@ -42,11 +49,25 @@ public final class FluidPipeSightRenderer implements BlockEntityRenderer<FluidPi
                                              ModelFeatureRenderer.CrumblingOverlay overlay) {
         BlockEntityRenderer.super.extractRenderState(entity, state, partial, camera, overlay);
         var block = entity.getBlockState();
-        state.amount = ((FluidPipeBlock) block.getBlock()).hasWindow() ? entity.storedFluid() : 0;
+        boolean visible = ((FluidPipeBlock) block.getBlock()).hasWindow();
+        state.amount = visible ? entity.storedFluid() : 0;
+        var flow = visible ? entity.visualFlow() : null;
         var fluid = entity.tank().getResource(0);
+        if (flow != null && (fluid.isEmpty() || flow.fluid().equals(fluid))) {
+            fluid = flow.fluid();
+            state.throughFlow = flow.amount();
+            state.inlet = flow.inlet().orElse(null);
+            state.outlet = flow.outlet().orElse(null);
+        } else {
+            state.throughFlow = 0;
+            state.inlet = null;
+            state.outlet = null;
+        }
         state.lava = FluidTransfer.isLava(fluid);
-        state.color = state.lava ? 0xffff8b24 : fluid.is(net.minecraft.world.level.material.Fluids.WATER)
+        state.color = state.lava ? 0xffff8b24 : fluid.is(Fluids.WATER)
                 ? 0xff4099ee : 0xff8fcfb9;
+        state.position = entity.getBlockPos();
+        state.phase = entity.getLevel() == null ? 0 : (entity.getLevel().getGameTime() % 20 + partial) / 20f;
         state.connections = 0;
         state.reducers = 0;
         for (Direction direction : Direction.values()) {
@@ -55,25 +76,39 @@ public final class FluidPipeSightRenderer implements BlockEntityRenderer<FluidPi
             if (end != FluidPipeBlock.End.CLOSED) state.connections |= bit;
             if (end == FluidPipeBlock.End.REDUCED) state.reducers |= bit;
         }
+        if ((state.connections & bit(state.inlet)) == 0) state.inlet = null;
+        if ((state.connections & bit(state.outlet)) == 0) state.outlet = null;
+        if (state.inlet == null && state.outlet == null) state.throughFlow = 0;
     }
 
     @Override public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
-        if (state.amount <= 0) return;
+        if (state.amount <= 0 && state.throughFlow <= 0) return;
+        float bottom = state.amount > 0 ? .34f : .42f;
         float h = .36f + .24f * state.amount / FluidPipeBlockEntity.CAPACITY;
+        if (state.throughFlow > 0) h = Math.max(h, .49f + .06f * state.throughFlow / FluidPipeBlockEntity.MAX_RATE);
+        float top = h;
         int light = state.lava ? 0xf000f0 : state.lightCoords;
+        int arms = state.amount <= 0 ? bit(state.inlet) | bit(state.outlet) : state.connections;
+        if (state.inlet != Direction.UP && state.outlet != Direction.UP && state.amount < FluidPipeBlockEntity.CAPACITY) {
+            arms &= ~bit(Direction.UP);
+        }
+        int openFaces = arms;
         collector.submitCustomGeometry(pose, RenderTypes.entityCutout(FLUID), (transform, out) -> {
-            box(transform, out, state.color, light, .37f, .34f, .37f, .63f, h, .63f);
+            Direction centerFlow = state.outlet != null ? state.outlet
+                    : state.inlet == null ? null : state.inlet.getOpposite();
+            box(transform, out, state.color, light, .38f, bottom, .38f, .62f, top, .62f, openFaces, state, centerFlow);
             for (Direction dir : Direction.values()) {
-                int bit = 1 << dir.get3DDataValue();
-                if ((state.connections & bit) == 0) continue;
-                float end = (state.reducers & bit) == 0 ? .01f : .18f;
+                if ((openFaces & bit(dir)) == 0) continue;
+                float end = (state.reducers & bit(dir)) == 0 ? .01f : .18f;
+                int innerFace = bit(dir.getOpposite());
+                Direction flow = dir == state.outlet ? dir : dir == state.inlet ? dir.getOpposite() : null;
                 switch (dir) {
-                    case WEST -> box(transform, out, state.color, light, end, .34f, .39f, .37f, h, .61f);
-                    case EAST -> box(transform, out, state.color, light, .63f, .34f, .39f, 1 - end, h, .61f);
-                    case NORTH -> box(transform, out, state.color, light, .39f, .34f, end, .61f, h, .37f);
-                    case SOUTH -> box(transform, out, state.color, light, .39f, .34f, .63f, .61f, h, 1 - end);
-                    case DOWN -> box(transform, out, state.color, light, .4f, .01f, .4f, .6f, .34f, .6f);
-                    case UP -> box(transform, out, state.color, light, .4f, h, .4f, .6f, .99f, .6f);
+                    case WEST -> box(transform, out, state.color, light, end, bottom, .38f, .38f, top, .62f, innerFace, state, flow);
+                    case EAST -> box(transform, out, state.color, light, .62f, bottom, .38f, 1 - end, top, .62f, innerFace, state, flow);
+                    case NORTH -> box(transform, out, state.color, light, .38f, bottom, end, .62f, top, .38f, innerFace, state, flow);
+                    case SOUTH -> box(transform, out, state.color, light, .38f, bottom, .62f, .62f, top, 1 - end, innerFace, state, flow);
+                    case DOWN -> box(transform, out, state.color, light, .38f, .01f, .38f, .62f, bottom, .62f, innerFace, state, flow);
+                    case UP -> box(transform, out, state.color, light, .38f, top, .38f, .62f, .99f, .62f, innerFace, state, flow);
                 }
             }
         });
@@ -85,20 +120,40 @@ public final class FluidPipeSightRenderer implements BlockEntityRenderer<FluidPi
         var consumer = buffers.getBuffer(lava ? RenderTypes.entityCutout(FLUID) : RenderTypes.entityTranslucent(FLUID));
         float height = state.getFluidState().getOwnHeight();
         box(pose, consumer, lava ? 0xFFFF812B : 0xB0439CF0, 0xF000F0, .002f, .002f, .002f,
-                .998f, height, .998f);
+                .998f, height, .998f, 0, null, null);
+    }
+
+    private static int bit(Direction direction) {
+        return direction == null ? 0 : 1 << direction.get3DDataValue();
     }
 
     private static void box(PoseStack.Pose pose, VertexConsumer out, int color, int light,
-                            float x0, float y0, float z0, float x1, float y1, float z1) {
+                            float x0, float y0, float z0, float x1, float y1, float z1,
+                            int hidden, State state, Direction flow) {
         for (int face = 0; face < FACES.length; face++) {
+            if ((hidden & bit(SIDES[face])) != 0) continue;
             int[] normal = NORMALS[face];
             for (int vertex = 0; vertex < 4; vertex++) {
                 int corner = FACES[face][vertex];
-                out.addVertex(pose, (corner & 1) == 0 ? x0 : x1, (corner & 2) == 0 ? y0 : y1,
-                                   (corner & 4) == 0 ? z0 : z1)
-                        .setColor(color).setUv(vertex == 1 || vertex == 2 ? 1 : 0, vertex < 2 ? 1 : 0)
+                float x = (corner & 1) == 0 ? x0 : x1;
+                float y = (corner & 2) == 0 ? y0 : y1;
+                float z = (corner & 4) == 0 ? z0 : z1;
+                out.addVertex(pose, x, y, z)
+                        .setColor(flow == null ? color : flowColor(state, flow, x, y, z))
+                        .setUv(vertex >= 2 ? 1 : 0, vertex == 0 || vertex == 3 ? 1 : 0)
                         .setOverlay(655360).setLight(light).setNormal(pose, normal[0], normal[1], normal[2]);
             }
         }
+    }
+
+    private static int flowColor(State state, Direction flow, float x, float y, float z) {
+        float distance = ((state.position.getX() & 1) + x) * flow.getStepX()
+                + ((state.position.getY() & 1) + y) * flow.getStepY()
+                + ((state.position.getZ() & 1) + z) * flow.getStepZ();
+        float brightness = .86f + .14f * (float) Math.cos((distance * .5f - state.phase) * Math.TAU);
+        int red = (int) ((state.color >> 16 & 255) * brightness);
+        int green = (int) ((state.color >> 8 & 255) * brightness);
+        int blue = (int) ((state.color & 255) * brightness);
+        return 0xff000000 | red << 16 | green << 8 | blue;
     }
 }

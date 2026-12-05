@@ -19,4 +19,8 @@ public interface EnergyInspectable {
     default int extractEnergy(int maxExtract) {
         return 0;
     }
+
+    default boolean acceptsBatteryDischarge() {
+        return false;
+    }
 }

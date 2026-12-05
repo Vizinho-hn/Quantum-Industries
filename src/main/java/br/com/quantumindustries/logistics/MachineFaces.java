@@ -32,10 +32,9 @@ public final class MachineFaces {
     }
 
     public static ConnectionMode physical(BlockEntity machine,Medium medium,Direction face){
-        if(medium==Medium.ITEMS && machine instanceof ThermalGeneratorBlockEntity)return ConnectionMode.PULL;
-        if(medium==Medium.ITEMS)return (machine instanceof ElectromechanicalPressBlockEntity || machine instanceof ElectricSawmillBlockEntity || machine instanceof ElectricAlloySmelterBlockEntity || machine instanceof ElectricFurnaceBlockEntity)?ConnectionMode.AUTO:ConnectionMode.NONE;
+        if(medium==Medium.ITEMS)return (machine instanceof ElectromechanicalPressBlockEntity || machine instanceof ElectricSawmillBlockEntity || machine instanceof ElectricAlloySmelterBlockEntity || machine instanceof ElectricFurnaceBlockEntity || machine instanceof CombustionGeneratorBlockEntity)?ConnectionMode.AUTO:ConnectionMode.NONE;
         if(!EnergyPorts.connects(machine.getBlockState(),face))return ConnectionMode.NONE;
-        return (machine instanceof ThermoelectricGeneratorBlockEntity || machine instanceof ThermalGeneratorBlockEntity)?ConnectionMode.PUSH:ConnectionMode.PULL;
+        return (machine instanceof ThermoelectricGeneratorBlockEntity || machine instanceof CombustionGeneratorBlockEntity || machine instanceof ThermalGeneratorBlockEntity)?ConnectionMode.PUSH:ConnectionMode.PULL;
     }
     public static ConnectionMode effective(BlockEntity machine,Medium medium,Direction face){
         if(!(machine instanceof Owner owner)||face==null)return ConnectionMode.AUTO;

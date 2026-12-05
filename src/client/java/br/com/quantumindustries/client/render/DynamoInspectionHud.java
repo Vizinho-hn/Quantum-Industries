@@ -1,6 +1,7 @@
 package br.com.quantumindustries.client.render;
 
 import br.com.quantumindustries.ModItems;
+import br.com.quantumindustries.block.entity.CombustionGeneratorBlockEntity;
 import br.com.quantumindustries.block.entity.CopperCableBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricAlloySmelterBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity;
@@ -64,6 +65,27 @@ public final class DynamoInspectionHud {
         var blockEntity = minecraft.level.getBlockEntity(hit.getBlockPos());
         boolean hasGoggles = player.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.ENERGY_INSPECTION_GOGGLES.get());
 
+        if (blockEntity instanceof br.com.quantumindustries.block.entity.RotaryConversionBlockEntity rotor && rotor.isGenerator()) {
+            int bottom = AlternatorInspectionHud.draw(g, minecraft, rotor);
+            if (hasGoggles && player.isShiftKeyDown()) {
+                InspectionSnapshot snap = ClientInspectionCache.forPos(hit.getBlockPos());
+                if (snap != null && snap.kind() == InspectionSnapshot.Kind.MECHANICAL) {
+                    drawMechanical(g, minecraft, snap, bottom + 6, g.guiHeight() - PANEL_TOP, true);
+                }
+            }
+            return;
+        }
+        if (hasGoggles && blockEntity instanceof br.com.quantumindustries.block.entity.MechanicalSawmillBlockEntity saw) {
+            int bottom = SawmillInspectionHud.draw(g, minecraft, saw);
+            if (player.isShiftKeyDown()) {
+                InspectionSnapshot snap = ClientInspectionCache.forPos(hit.getBlockPos());
+                if (snap != null && snap.kind() == InspectionSnapshot.Kind.MECHANICAL) {
+                    drawMechanical(g, minecraft, snap, bottom + PANEL_GAP, g.guiHeight() - PANEL_TOP, true);
+                }
+            }
+            return;
+        }
+
         if (hasGoggles && blockEntity!=null && !player.isShiftKeyDown()) {
             var snap=ClientInspectionCache.forPos(hit.getBlockPos());
             List<Component> summary=new ArrayList<>();
@@ -93,27 +115,12 @@ public final class DynamoInspectionHud {
                 return;
             }
         }
-        if (blockEntity instanceof br.com.quantumindustries.block.entity.RotaryConversionBlockEntity rotor && rotor.isGenerator()) {
-            int bottom = AlternatorInspectionHud.draw(g, minecraft, rotor);
-            if (hasGoggles && player.isShiftKeyDown()) {
-                InspectionSnapshot snap = ClientInspectionCache.forPos(hit.getBlockPos());
-                if (snap != null && snap.kind() == InspectionSnapshot.Kind.MECHANICAL) {
-                    drawMechanical(g, minecraft, snap, bottom + 6, g.guiHeight() - PANEL_TOP, true);
-                }
-            }
-            return;
-        }
 
         if (hasGoggles) {
             int top = PANEL_TOP;
             boolean shift = player.isShiftKeyDown();
             InspectionSnapshot snap = ClientInspectionCache.forPos(hit.getBlockPos());
             boolean thermal = blockEntity instanceof ThermalInspectable || snap != null && snap.hasThermal();
-            if (blockEntity instanceof br.com.quantumindustries.block.entity.MechanicalSawmillBlockEntity saw) {
-                int bottom = SawmillInspectionHud.draw(g, minecraft, saw);
-                if (shift && snap != null && snap.kind() == InspectionSnapshot.Kind.MECHANICAL) drawMechanical(g, minecraft, snap, bottom + PANEL_GAP, g.guiHeight() - PANEL_TOP, true);
-                return;
-            }
             if (blockEntity instanceof GasTransporterBlockEntity pipe) {
                 top = drawGas(g, minecraft, pipe) + PANEL_GAP;
             } else if (blockEntity instanceof RotaryConversionBlockEntity engine && !engine.isMotor()) {
@@ -121,10 +128,10 @@ public final class DynamoInspectionHud {
                         Component.translatable("gui.quantumindustries.gas.inlet_pressure", engine.inletPressureKpa()),
                         Component.translatable("gui.quantumindustries.gas." + (!engine.isEnabled() ? "disabled"
                                 : engine.isSpinning() ? "active" : "idle")))) + PANEL_GAP;
-            } else if (blockEntity instanceof FluidInspectable fluid) {
-                top = drawFluid(g, minecraft, fluid, snap, shift) + PANEL_GAP;
             } else if (blockEntity instanceof EnergyInspectable target) {
                 top = drawEnergy(g, minecraft, target, snap, shift) + PANEL_GAP;
+            } else if (blockEntity instanceof FluidInspectable fluid) {
+                top = drawFluid(g, minecraft, fluid, snap, shift) + PANEL_GAP;
             } else if (blockEntity instanceof PneumaticTubeBlockEntity tube) {
                 top = drawPneumatic(g, minecraft, tube, snap, shift) + PANEL_GAP;
             }
@@ -143,7 +150,8 @@ public final class DynamoInspectionHud {
             }
             if (thermal) {
                 boolean legacy = !(blockEntity instanceof ThermalParticipant
-                        || blockEntity instanceof ThermoelectricGeneratorBlockEntity);
+                        || blockEntity instanceof ThermoelectricGeneratorBlockEntity
+                        || blockEntity instanceof CombustionGeneratorBlockEntity);
                 drawThermal(g, minecraft, snap, top, legacy);
                 return;
             }
@@ -202,10 +210,13 @@ public final class DynamoInspectionHud {
             case ElectricFurnaceBlockEntity furnace -> ElectricFurnaceBlockEntity.MAX_RECEIVE;
             case ElectricAlloySmelterBlockEntity smelter -> ElectricAlloySmelterBlockEntity.MAX_RECEIVE;
             case ThermoelectricGeneratorBlockEntity generator -> ThermoelectricGeneratorBlockEntity.TRANSFER;
+            case CombustionGeneratorBlockEntity generator -> CombustionGeneratorBlockEntity.TRANSFER;
             default -> 0;
         };
         if (transferLimit > 0) qesLines.add(Component.translatable(QES + "nominal_limit", transferLimit));
         int width = panelWidth(minecraft, qesLines, 168);
+        width = Math.max(width, minecraft.font.width(target.inspectTitle()) + 16);
+        if (detail != null) width = Math.max(width, minecraft.font.width(detail) + 16);
         if (netLine != null) width = Math.max(width, minecraft.font.width(netLine) + 16);
         int boxBottom = (detail == null ? 61 : 73) + (netLine == null ? 0 : 12)
                 + qesLines.size() * TELEMETRY_LINE_HEIGHT;
@@ -218,8 +229,9 @@ public final class DynamoInspectionHud {
         }
         int barTop = detail == null ? 48 : 60;
         int color = percent <= 20 ? 0xFFC16A4B : percent <= 70 ? 0xFFCEA457 : 0xFF83A276;
-        g.fill(14, barTop, 166, barTop + 6, 0xFF45382F);
-        if (energy > 0) g.fill(14, barTop, 14 + 152 * energy / max, barTop + 6, color);
+        int barWidth = width - 14;
+        g.fill(14, barTop, 14 + barWidth, barTop + 6, 0xFF45382F);
+        if (energy > 0) g.fill(14, barTop, 14 + barWidth * Math.clamp(energy, 0, max) / max, barTop + 6, color);
         if (netLine != null) {
             g.text(minecraft.font, netLine, 14, barTop + 10, 0xFFB4A99A, false);
         }

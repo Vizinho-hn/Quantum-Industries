@@ -3,7 +3,9 @@ package br.com.quantumindustries.client.jei;
 import br.com.quantumindustries.client.MechanicalRecipeCache;
 import br.com.quantumindustries.client.QuantumGuidebookScreen;
 import br.com.quantumindustries.client.codex.CodexJeiBridge;
+import br.com.quantumindustries.block.entity.ElectricSawmillBlockEntity;
 import br.com.quantumindustries.block.entity.WireDrawingBenchBlockEntity;
+import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.material.AlloyCatalog;
 import br.com.quantumindustries.material.CrushingCatalog;
 import br.com.quantumindustries.material.FormingMaterials;
@@ -14,6 +16,7 @@ import java.util.List;
 import java.util.function.Supplier;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -85,7 +88,7 @@ public final class QuantumJeiPlugin implements IModPlugin {
 
     @Override public void registerCategories(IRecipeCategoryRegistration registration) {
         registration.addRecipeCategories(new ThermoelectricCategory(registration.getJeiHelpers().getGuiHelper()));
-        registration.addRecipeCategories(new ThermalGeneratorCategory(registration.getJeiHelpers().getGuiHelper()));
+        registration.addRecipeCategories(new CombustionGeneratorCategory(registration.getJeiHelpers().getGuiHelper()));
         for (String name : MACHINES) {
             registration.addRecipeCategories(new Category(name, registration.getJeiHelpers().getGuiHelper()));
         }
@@ -93,7 +96,8 @@ public final class QuantumJeiPlugin implements IModPlugin {
 
     @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         registration.addCraftingStation(ThermoelectricCategory.TYPE, ModItems.THERMOELECTRIC_GENERATOR.get());
-        registration.addCraftingStation(ThermalGeneratorCategory.TYPE, ModItems.THERMAL_GENERATOR.get());
+        registration.addCraftingStation(CombustionGeneratorCategory.TYPE, ModBlocks.COMBUSTION_GENERATOR.get());
+        registration.addCraftingStation(RecipeTypes.SMELTING, ModBlocks.ELECTRIC_FURNACE.get());
         for (String name : MACHINES) registration.addCraftingStation(type(name), machine(name));
     }
 
@@ -102,12 +106,8 @@ public final class QuantumJeiPlugin implements IModPlugin {
     }
 
     @Override public void registerRecipes(IRecipeRegistration registration) {
-        registration.addIngredientInfo(new net.minecraft.world.item.ItemStack(br.com.quantumindustries.ModItems.THERMAL_GENERATOR.get()),
-                mezz.jei.api.constants.VanillaTypes.ITEM_STACK,
-                net.minecraft.network.chat.Component.translatable("guidebook.quantumindustries.thermal_generator.paragraph_0"),
-                net.minecraft.network.chat.Component.translatable("guidebook.quantumindustries.thermal_generator.paragraph_1"));
         registration.addRecipes(ThermoelectricCategory.TYPE, List.of(ThermoelectricCategory.Table.INSTANCE));
-        registration.addRecipes(ThermalGeneratorCategory.TYPE, List.of(ThermalGeneratorCategory.Table.INSTANCE));
+        registration.addRecipes(CombustionGeneratorCategory.TYPE, CombustionGeneratorCategory.profiles());
         registration.addRecipes(type("mechanical_sawmill"), MechanicalRecipeCache.all().stream()
                 .map(recipe -> new Process(List.of(recipe.inputs().stream().map(ItemStack::new).toList()), recipe.result()))
                 .toList());
@@ -171,7 +171,14 @@ public final class QuantumJeiPlugin implements IModPlugin {
         @Override public void createRecipeExtras(mezz.jei.api.gui.widgets.IRecipeExtrasBuilder builder,
                 Process recipe, IFocusGroup focuses) {
             builder.addDrawable(gui.getRecipeArrow()).setPosition(77, 10);
-            if(name.equals("electric_sawmill"))builder.addText(Component.literal("2 s | 160 FE | 4 FE/t"),146,10).setPosition(5,32);
+            if (name.equals("electric_sawmill")) {
+                int seconds = ElectricSawmillBlockEntity.WORK_TICKS / 20;
+                int totalFe = ElectricSawmillBlockEntity.WORK_TICKS * ElectricSawmillBlockEntity.FE_PER_TICK;
+                builder.addText(
+                        Component.translatable("jei.quantumindustries.electric_sawmill.energy",
+                                seconds, totalFe, ElectricSawmillBlockEntity.FE_PER_TICK),
+                        146, 10).setPosition(5, 32);
+            }
         }
         @Override public void setRecipe(IRecipeLayoutBuilder builder, Process recipe, IFocusGroup focuses) {
             for (int i = 0; i < recipe.inputs().size(); i++) {

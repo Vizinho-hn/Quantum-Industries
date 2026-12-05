@@ -34,6 +34,7 @@ public final class LoadRelayBlockEntity extends BlockEntity implements EnergyIns
     }
     @Override public int energy() { return (int) battery.getAmountAsLong(); }
     @Override public int capacity() { return CAPACITY; }
+    @Override public boolean acceptsBatteryDischarge() { return true; }
     @Override public Component inspectTitle() { return Component.translatable("block.quantumindustries.load_relay"); }
     @Override public Component inspectDetail() {
         return Component.translatable("message.quantumindustries.relay.status", enabled ? "ON" : "OFF", energy());
@@ -62,7 +63,9 @@ public final class LoadRelayBlockEntity extends BlockEntity implements EnergyIns
         if (!(level instanceof ServerLevel server)) return;
         boolean foundBattery = false, allowed = true, alarm = false;
         for (Direction direction : Direction.values()) {
-            var neighbor = server.getBlockEntity(worldPosition.relative(direction));
+            BlockPos adjacent = worldPosition.relative(direction);
+            if (!server.hasChunkAt(adjacent)) continue;
+            var neighbor = server.getBlockEntity(adjacent);
             if (!(neighbor instanceof VoltaicPileBlockEntity || neighbor instanceof LeadAcidAccumulatorBlockEntity)) continue;
             EnergyInspectable accumulator = (EnergyInspectable) neighbor;
             foundBattery = true;
@@ -78,25 +81,20 @@ public final class LoadRelayBlockEntity extends BlockEntity implements EnergyIns
         }
         if (!enabled || energy() <= 0) return;
         CableNetwork.transfer(server, worldPosition, this::energy, this::extractEnergy, TRANSFER,
-                target -> target instanceof ElectromechanicalPressBlockEntity
-                        || target instanceof WireDrawingBenchBlockEntity
-                        || target instanceof ElectricAlloySmelterBlockEntity
-                        || target instanceof BellowsEjectorBlockEntity
-                        || target instanceof PeristalticPumpBlockEntity
-                        || target instanceof ElectricSawmillBlockEntity
-                        || target instanceof RotaryConversionBlockEntity rotor && (rotor.isMotor() || rotor.needsExcitation()));
+                target -> target.acceptsBatteryDischarge() && !(target instanceof LoadRelayBlockEntity));
         for (Direction direction : Direction.values()) {
             if (energy() <= 0) break;
-            if (server.hasChunkAt(worldPosition.relative(direction))
-                    && br.com.quantumindustries.energy.EnergyPorts.connects(server.getBlockState(worldPosition.relative(direction)), direction.getOpposite())
-                    && server.getBlockEntity(worldPosition.relative(direction)) instanceof EnergyInspectable target
-                    && (target instanceof ElectromechanicalPressBlockEntity
-                        || target instanceof WireDrawingBenchBlockEntity
-                        || target instanceof ElectricAlloySmelterBlockEntity
-                        || target instanceof BellowsEjectorBlockEntity
-                        || target instanceof PeristalticPumpBlockEntity
-                        || target instanceof ElectricSawmillBlockEntity
-                        || target instanceof RotaryConversionBlockEntity rotor && (rotor.isMotor() || rotor.needsExcitation()))) {
+            if (!br.com.quantumindustries.logistics.MachineFaces.effective(this,
+                    br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY, direction).allowsOutput()) continue;
+            BlockPos next = worldPosition.relative(direction);
+            if (!server.hasChunkAt(next)
+                    || !br.com.quantumindustries.energy.EnergyPorts.connects(server.getBlockState(next), direction.getOpposite())) continue;
+            BlockEntity neighbor = server.getBlockEntity(next);
+            if (neighbor instanceof EnergyInspectable target
+                    && target.acceptsBatteryDischarge()
+                    && !(target instanceof LoadRelayBlockEntity)
+                    && br.com.quantumindustries.logistics.MachineFaces.effective(neighbor,
+                            br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY, direction.getOpposite()).allowsInput()) {
                 int accepted = target.receiveEnergy(Math.min(TRANSFER, energy()));
                 if (accepted > 0) extractEnergy(accepted);
             }

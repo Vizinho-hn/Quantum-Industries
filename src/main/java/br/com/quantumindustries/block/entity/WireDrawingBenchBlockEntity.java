@@ -65,6 +65,7 @@ public final class WireDrawingBenchBlockEntity extends BlockEntity implements En
     }
     @Override public int energy() { return (int) battery.getAmountAsLong(); }
     @Override public int capacity() { return CAPACITY; }
+    @Override public boolean acceptsBatteryDischarge() { return true; }
     @Override public Component inspectTitle() {
         return Component.translatable("block.quantumindustries.wire_drawing_bench");
     }

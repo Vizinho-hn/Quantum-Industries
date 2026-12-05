@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GGG",
+    "IDI",
+    "IWI"
+  ],
+  "key": {
+    "G": "minecraft:glass",
+    "I": "minecraft:iron_ingot",
+    "D": "minecraft:daylight_detector",
+    "W": "quantumindustries:copper_wire"
+  },
+  "result": {
+    "id": "quantumindustries:solar_panel",
+    "count": 1
+  }
+}

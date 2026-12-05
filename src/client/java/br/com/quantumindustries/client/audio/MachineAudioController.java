@@ -1,6 +1,7 @@
 package br.com.quantumindustries.client.audio;
 
 import br.com.quantumindustries.QuantumIndustries;
+import br.com.quantumindustries.block.entity.CombustionGeneratorBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricSawmillBlockEntity;
 import br.com.quantumindustries.block.entity.ElectromechanicalPressBlockEntity;
@@ -135,6 +136,12 @@ public final class MachineAudioController {
                     || furnace.isProcessing() || furnace.isHeating();
             float temp = furnace.thermalBody().temperatureC();
             float intensity = Math.clamp((temp - 20.0f) / 340.0f, 0.20f, 1.0f);
+            return new Observation(MachineAudioProfile.ELECTRIC_FURNACE, lit, intensity, false);
+        }
+        if (be instanceof CombustionGeneratorBlockEntity generator) {
+            boolean lit = generator.getBlockState().getValueOrElse(BlockStateProperties.LIT, false)
+                    || generator.generating();
+            float intensity = Math.clamp((generator.temperatureC() - 20.0f) / 915.0f, 0.30f, 1.0f);
             return new Observation(MachineAudioProfile.ELECTRIC_FURNACE, lit, intensity, false);
         }
         if (be instanceof ElectricSawmillBlockEntity sawmill) {

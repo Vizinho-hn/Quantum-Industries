@@ -95,6 +95,11 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
     return CAPACITY;
   }
 
+  @Override
+  public boolean acceptsBatteryDischarge() {
+    return true;
+  }
+
   public void invalidateActive(int slot) {
     if (level instanceof ServerLevel && slot == active) {
       progress = 0;
