@@ -1,53 +1,37 @@
-# Gerador Térmico — evidências de QA
+# Gerador Térmico — validação e evidências
 
-Capturas reais do cliente, obtidas com o harness `tests/qui-preview` em 1366×768, escala de GUI 2 e idioma `pt_br`. O harness abre a máquina, abastece carvão e lava, percorre as abas e fotografa o bloco ativo, a traseira e o estado desligado.
+## Estado desta versão
 
-## HUD
+O Gerador Térmico aceita carvão/carvão vegetal e lava (balde ou duto no tanque), conserva calor na câmara, gera FE conforme temperatura e fonte, armazena até 8.000 FE e exporta até 32 FE/t. A GUI QUI oferece monitoramento, combustíveis, diagnóstico e conexões; JEI, Códice, mapa tecnológico e óculos também têm integração.
 
-![Monitor com carvão e lava](qui/thermal-generator.png)
+## Capturas do cliente
 
-Monitor: preview do bloco, geração instantânea, reserva, histórico de cinco minutos, painéis de carvão e lava e eficiência.
+As imagens `thermal-generator*.png` (exceto `thermal-generator-before.png`) foram atualizadas em 04/12/2026 pelo harness `tests/qui-preview` com o cliente NeoForge 26.1.2, resolução 1366×768, GUI 2 e idioma PT-BR. São capturas reais do Minecraft. O cliente foi preparado em mundo isolado de QA; a tela principal inclui a sobreposição do JEI, e por isso o espaço útil fica menor que na referência conceitual. As vistas `front`, `rear` e `off` mostram o bloco colocado em mundo limpo. A vista `before` é apenas a linha de base antiga.
 
-![Aba de combustíveis](qui/thermal-generator-fuels.png)
+| Evidência | Captura |
+| --- | --- |
+| Monitoramento | [thermal-generator.png](qui/thermal-generator.png) |
+| Combustíveis | [thermal-generator-fuels.png](qui/thermal-generator-fuels.png) |
+| Diagnóstico | [thermal-generator-diagnostics.png](qui/thermal-generator-diagnostics.png) |
+| Conexões | [thermal-generator-connections.png](qui/thermal-generator-connections.png) |
+| Bloco ativo, vista frontal 3/4 | [thermal-generator-front.png](qui/thermal-generator-front.png) |
+| Bloco ativo, vista traseira 3/4 | [thermal-generator-rear.png](qui/thermal-generator-rear.png) |
+| Bloco desligado | [thermal-generator-off.png](qui/thermal-generator-off.png) |
+| Linha de base anterior | [thermal-generator-before.png](qui/thermal-generator-before.png) |
 
-Combustíveis: autonomia por carvão e por lava, prioridade do modo selecionado e avisos de calor residual e reserva cheia.
+A captura confirma carregamento do cliente, apresentação da tela, alternância de páginas do menu, processamento de combustível e aparência do bloco no cenário preparado. Não representa uma sessão completa de sobrevivência nem comprova todos os comportamentos de rede.
 
-![Aba de diagnóstico](qui/thermal-generator-diagnostics.png)
+## Verificações executadas
 
-Diagnóstico: estado, modo, geração, temperatura, energia térmica, dissipação, eficiência, autonomia, reserva e janela do histórico.
+- `./gradlew.bat --no-daemon --no-watch-fs --max-workers=2 build`: passou, incluindo `verifyThermalSystem`, `verifyThermalGeneratorModel`, `verifyGeneratorModel`, `verifyElectricalSystem`, `verifyTransferBudget` e outras verificações Gradle do projeto.
+- `runClient` com `tests/qui-preview.init.gradle`: passou após corrigir uma asserção obsoleta do harness. A validação agora confere os 1.000 mB no tanque, consumo do balde de lava e retorno do balde vazio no slot 2. A execução final produziu as capturas acima.
+- `git diff --check`: passou; apenas avisos de normalização CRLF do Windows.
+- `python -m unittest discover -s tests -v`: não iniciou porque o `python.exe` local aponta para o alias da Microsoft Store indisponível. Os testes Gradle continuam sendo executados.
 
-![Conexões do Gerador Térmico](qui/thermal-generator-connections.png)
+## Limites e pendências de validação
 
-Conexões: portas físicas de energia e itens. O tanque de lava aceita fluido apenas pela face superior.
-
-![HUD anterior, para comparação](qui/thermal-generator-before.png)
-
-HUD anterior preservada como referência de antes/depois.
-
-## Bloco
-
-![Face frontal ativa](qui/thermal-generator-front.png)
-
-Face frontal com a câmara de combustão acesa e o indicador de operação.
-
-![Face traseira ativa](qui/thermal-generator-rear.png)
-
-Face traseira com o soquete de energia, contatos e venezianas.
-
-![Bloco desligado](qui/thermal-generator-off.png)
-
-Mesmo bloco sem combustível: modelo inativo, sem brilho na câmara.
-
-## Validação
-
-- `./gradlew build` conclui com `BUILD SUCCESSFUL` e executa `verifyThermalSystem`, `verifyThermalGeneratorModel`, `verifyGeneratorModel` e `verifyElectricalSystem`.
-- `verifyThermalGeneratorModel` confere 50 elementos, 300 faces com quatro UVs dentro de 0..16, atlas de 128×128, oito variantes de blockstate, modelo de item e paridade das traduções.
-- `tools/generate-thermal-generator.ps1` é determinístico: duas execuções produzem os mesmos bytes para atlas, modelos e `design/thermal_generator.bbmodel`.
-- O harness valida a devolução do balde, a geração por lava e por carvão e o consumo de pilhas antes das capturas.
-- A paleta aprovada foi medida na captura do monitor: fundo, painel, secundário, borda, destaque, texto, calor e energia aparecem no HUD.
-
-## Limitações conhecidas
-
-- As imagens de referência visual não puderam ser abertas pelo agente durante a implementação; a fidelidade ao conceito depende de revisão humana das capturas acima.
-- O `runClient` do harness termina com código 1 após o desligamento limpo do cliente, apesar de `BUILD SUCCESSFUL` e de `capture-complete.txt`; as capturas são gravadas antes do encerramento.
-- No editor de Engenharia o Gerador Térmico é posicionado como elemento visual; a conversão de combustível em FE não é simulada nesse editor.
+- A referência QUI é um conceito mais largo, com composição mais densa e sem overlay do JEI; a implementação respeita a arquitetura real da GUI Minecraft e não é pixel a pixel idêntica. Os textos e controles foram ajustados para evitar sobreposição e corte nas dimensões de captura.
+- A captura do item no inventário e variações de escala/idioma ainda precisam de inspeção dedicada.
+- O harness não valida um ciclo de salvar e reabrir mundo, servidor dedicado/multiplayer, automação contínua de carvão e lava, nem exportação real para cabo em uma rede construída. Faça esses testes antes de declarar esses critérios aprovados.
+- `verifyThermalGeneratorModel` verifica UVs, atlas, variantes de blockstate, modelo de item e traduções; sozinho, não comprova aparência ou funcionamento em jogo.
+- O editor de Engenharia é uma visualização de montagem, não simula conversão de combustível em FE.

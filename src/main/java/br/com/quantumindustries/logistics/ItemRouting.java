@@ -16,6 +16,7 @@ import br.com.quantumindustries.block.entity.ElectricSawmillBlockEntity;
 import br.com.quantumindustries.block.entity.PneumaticTubeBlockEntity;
 import br.com.quantumindustries.block.entity.SettlingVatBlockEntity;
 import br.com.quantumindustries.block.entity.SteamBoilerBlockEntity;
+import br.com.quantumindustries.block.entity.ThermalGeneratorBlockEntity;
 import br.com.quantumindustries.block.entity.WireDrawingBenchBlockEntity;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
@@ -53,6 +54,7 @@ public final class ItemRouting {
                 || entity instanceof ManualGrainMillBlockEntity
                 || entity instanceof SteamBoilerBlockEntity
                 || entity instanceof CombustionGeneratorBlockEntity
+                || entity instanceof ThermalGeneratorBlockEntity
                 || entity instanceof SettlingVatBlockEntity
                 || entity instanceof Container;
     }
@@ -105,6 +107,7 @@ public final class ItemRouting {
         if (blockEntity instanceof SettlingVatBlockEntity vat) {
             return previewStack(vat.outputPreview(), maximum);
         }
+        if (blockEntity instanceof ThermalGeneratorBlockEntity generator) return generator.bucketPreview(maximum);
         if (blockEntity instanceof Container container) {
             for (int i = 0; i < container.getContainerSize(); i++) {
                 // Extract the furnace product, not its fuel or unprocessed ingredients.
@@ -162,6 +165,9 @@ public final class ItemRouting {
                 } else if (target instanceof CombustionGeneratorBlockEntity generator) {
                     foundSmelter = true;
                     if (generator.canInsertFuel(candidate)) return true;
+                } else if (target instanceof ThermalGeneratorBlockEntity generator) {
+                    foundSmelter = true;
+                    if (generator.acceptsFuel(candidate)) return true;
                 } else if (target instanceof ElectricAlloySmelterBlockEntity smelter) {
                     foundSmelter = true;
                     if (smelter.canInsertIngredient(candidate)) return true;
@@ -232,6 +238,7 @@ public final class ItemRouting {
         if (blockEntity instanceof BellowsBrazierBlockEntity brazier) return brazier.extractOutput(maximum);
         if (blockEntity instanceof ManualGrainMillBlockEntity mill) return mill.extractOutput(maximum);
         if (blockEntity instanceof SettlingVatBlockEntity vat) return vat.extractOutput(maximum);
+        if (blockEntity instanceof ThermalGeneratorBlockEntity generator) return generator.extractBucket(maximum);
         if (blockEntity instanceof Container container) {
             for (int i = 0; i < container.getContainerSize(); i++) {
                 if (blockEntity instanceof AbstractFurnaceBlockEntity && i != 2) continue;
@@ -273,6 +280,8 @@ public final class ItemRouting {
             return insertLoop(packet, stack -> boiler.canInsertFuel(stack, from) && boiler.addFuel(stack));
         if (entity instanceof CombustionGeneratorBlockEntity generator)
             return insertLoop(packet, generator::insertFuel);
+        if (entity instanceof ThermalGeneratorBlockEntity generator)
+            return insertLoop(packet, stack -> generator.acceptsFuel(stack) && generator.insertFuel(stack));
         if (entity instanceof Container container) {
             int before = packet.getCount();
             for (int i = 0; i < container.getContainerSize() && !packet.isEmpty(); i++) {

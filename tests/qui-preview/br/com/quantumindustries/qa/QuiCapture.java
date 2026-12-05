@@ -119,14 +119,19 @@ public final class QuiCapture {
                 var test=(ThermalGeneratorBlockEntity)level.getBlockEntity(testPos);
                 test.stock.setItem(1,new ItemStack(Items.LAVA_BUCKET));
                 test.tick();
-                if(test.reading(1)!=999 || !test.stock.getItem(1).is(Items.BUCKET))throw new AssertionError("Lava fuel accounting");
+                if(test.storedLavaMb()!=ThermalGeneratorBlockEntity.BUCKET_MB
+                        || !test.stock.getItem(2).is(Items.BUCKET)
+                        || !test.stock.getItem(1).isEmpty())
+                    throw new AssertionError("Lava bucket transfer, tank fill, and empty-bucket return");
                 int lavaGeneration=0;
                 for(int n=0;n<200;n++){test.tick();lavaGeneration+=test.reading(3);}
                 if(lavaGeneration<=0)throw new AssertionError("Lava generation");
+                test.selectMode(1);
                 test.stock.setItem(0,new ItemStack(Items.COAL,8));
                 int solidGeneration=0;
                 for(int n=0;n<500;n++){test.tick();solidGeneration+=test.reading(3);}
-                if(solidGeneration<=0 || test.stock.getItem(0).getCount()!=4)throw new AssertionError("Solid fuel accounting");
+                if(solidGeneration<=0 || test.stock.getItem(0).getCount()!=7)
+                    throw new AssertionError("Coal is consumed once and retains its configured 1,600-tick burn time");
                 level.setBlock(testPos,Blocks.AIR.defaultBlockState(),3);
                 var gen=(ThermalGeneratorBlockEntity)level.getBlockEntity(PRESS);
                 gen.stock.setItem(0,new ItemStack(Items.COAL,8));
@@ -139,10 +144,15 @@ public final class QuiCapture {
         }
         if(stage==50){
             p.closeContainer();
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    new AABB(-8,92,-8,9,110,9)).forEach(item->item.discard());
             p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,ItemStack.EMPTY);
             for(int x=-3;x<=4;x++)for(int z=-3;z<=4;z++){
                 level.setBlock(new BlockPos(x,99,z),Blocks.SMOOTH_STONE.defaultBlockState(),3);
-                if(z<0 || x<0)for(int y=100;y<105;y++)level.setBlock(new BlockPos(x,y,z),Blocks.AIR.defaultBlockState(),3);
+                for(int y=100;y<105;y++){
+                    BlockPos scenePos=new BlockPos(x,y,z);
+                    if(!scenePos.equals(PRESS))level.setBlock(scenePos,Blocks.AIR.defaultBlockState(),3);
+                }
             }
             level.setBlock(PRESS,ModBlocks.THERMAL_GENERATOR.get().defaultBlockState(),3);
             if(level.getBlockEntity(PRESS) instanceof ThermalGeneratorBlockEntity gen){
@@ -151,18 +161,20 @@ public final class QuiCapture {
             }
             level.getServer().getCommands().performPrefixedCommand(
                     level.getServer().createCommandSourceStack(), "time set day");
-            p.connection.teleport(0.5,100.2,-3.2,0f,10f);
+            p.connection.teleport(1.9,100.2,-2.2,40f,10f);
             stage=51;
         }
         if(stage==52){
-            p.connection.teleport(0.5,100.2,3.2,180f,10f);
+            p.connection.teleport(1.9,100.2,2.2,140f,10f);
             stage=53;
         }
         if(stage==54){
             p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,ItemStack.EMPTY);
             level.setBlock(PRESS,Blocks.AIR.defaultBlockState(),3);
             level.setBlock(PRESS,ModBlocks.THERMAL_GENERATOR.get().defaultBlockState(),3);
-            p.connection.teleport(0.5,100.2,-3.2,0f,10f);
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    new AABB(-8,92,-8,9,110,9)).forEach(item->item.discard());
+            p.connection.teleport(1.9,100.2,-2.2,40f,10f);
             stage=55;
         }
         if(stage==4) {
