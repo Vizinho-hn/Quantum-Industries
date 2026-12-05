@@ -1,6 +1,6 @@
 # Quantum Industries
 
-O Gerador Térmico converte carvão ou lava em FE. Abra a máquina para abastecer e acompanhar o histórico. [Interface e funcionamento](docs/QUANTUM_UI_DESIGN_SYSTEM.md).
+O Gerador Térmico recebe carvão ou lava, armazena calor na câmara e converte esse calor em FE. Abra a máquina para escolher o combustível e acompanhar geração, reserva, eficiência e histórico. O modelo é editável no Blockbench. [Interface e funcionamento](docs/QUANTUM_UI_DESIGN_SYSTEM.md).
 
 A **Bússola de Prospecção** usa uma bússola vanilla, quatro lingotes de cobre e um ferro bruto. Ela aponta para reservas naturais em chunks carregados. Veja [prospecção mineral](docs/MINERAL_PROSPECTING.md) para os controles e a geração.
 

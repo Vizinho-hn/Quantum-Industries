@@ -18,6 +18,8 @@ public final class ModFluidCapabilities {
     }
 
     public static void register(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.Fluid.BLOCK, ModBlocks.THERMAL_GENERATOR_ENTITY.get(), (be,side)->side==net.minecraft.core.Direction.UP?be.tank:null);
+        event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.THERMAL_GENERATOR_ENTITY.get(), (be,side)->br.com.quantumindustries.logistics.SidedMachinePort.items(be,side,be.fuelPort));
         registerEnergy(event, ModBlocks.MANUAL_DYNAMO_ENTITY.get(), ManualDynamoBlockEntity::energyPort);
         registerEnergy(event, ModBlocks.THERMOELECTRIC_GENERATOR_ENTITY.get(), ThermoelectricGeneratorBlockEntity::energyPort);
         registerEnergy(event, ModBlocks.ROTARY_CONVERSION_ENTITY.get(), RotaryConversionBlockEntity::energyPort);

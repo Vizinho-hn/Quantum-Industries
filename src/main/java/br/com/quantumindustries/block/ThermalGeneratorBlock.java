@@ -18,8 +18,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 public final class ThermalGeneratorBlock extends BaseEntityBlock {
-    public ThermalGeneratorBlock(Properties properties) { super(properties); }
+    public ThermalGeneratorBlock(Properties properties) { super(properties); registerDefaultState(defaultBlockState().setValue(FACING,net.minecraft.core.Direction.NORTH).setValue(LIT,false)); }
 
+    public static final net.minecraft.world.level.block.state.properties.EnumProperty<net.minecraft.core.Direction> FACING=net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty LIT=net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT;
+    @Override protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<net.minecraft.world.level.block.Block,BlockState> builder){builder.add(FACING,LIT);}
+    @Override public BlockState getStateForPlacement(BlockPlaceContext ctx){return defaultBlockState().setValue(FACING,ctx.getHorizontalDirection().getOpposite());}
     @Override protected MapCodec<? extends BaseEntityBlock> codec() { return simpleCodec(ThermalGeneratorBlock::new); }
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
 

@@ -4,6 +4,7 @@ import br.com.quantumindustries.block.entity.BellowsAlloyKilnBlockEntity;
 import br.com.quantumindustries.block.entity.BellowsBrazierBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricAlloySmelterBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity;
+import br.com.quantumindustries.block.entity.ThermalGeneratorBlockEntity;
 import br.com.quantumindustries.block.entity.ElectromechanicalPressBlockEntity;
 import br.com.quantumindustries.block.entity.GravitationalSorterBlockEntity;
 import br.com.quantumindustries.block.JawCrusherBlock;
@@ -45,6 +46,7 @@ public final class ItemRouting {
                 || entity instanceof JawCrusherBlockEntity
                 || entity instanceof WireDrawingBenchBlockEntity
                 || entity instanceof ElectricAlloySmelterBlockEntity
+                || entity instanceof ThermalGeneratorBlockEntity
                 || entity instanceof ElectricFurnaceBlockEntity
                 || entity instanceof BellowsAlloyKilnBlockEntity
                 || entity instanceof BellowsBrazierBlockEntity
@@ -154,6 +156,9 @@ public final class ItemRouting {
                 }
                 if (target instanceof PneumaticTubeBlockEntity nextTube) {
                     if (nextTube.connectionMode(side.getOpposite()).allowsInput()) queue.add(new Step(next, side.getOpposite()));
+                } else if (target instanceof ThermalGeneratorBlockEntity gen) {
+                    foundSmelter = true;
+                    if(gen.acceptsCoal(candidate))return true;
                 } else if (target instanceof SteamBoilerBlockEntity boiler) {
                     foundSmelter = true;
                     if (boiler.canInsertFuel(candidate, side.getOpposite())) return true;
@@ -258,6 +263,7 @@ public final class ItemRouting {
         if (entity instanceof JawCrusherBlockEntity crusher) return JawCrusherBlock.isInputPort(level.getBlockState(pos), from)
                 && insertLoop(packet, crusher::insert);
         if (entity instanceof WireDrawingBenchBlockEntity wireBench) return insertLoop(packet, wireBench::insert);
+        if (entity instanceof ThermalGeneratorBlockEntity gen)return insertLoop(packet, gen::insertCoal);
         if (entity instanceof ElectricFurnaceBlockEntity furnace) return insertLoop(packet, furnace::insert);
         if (entity instanceof ElectricAlloySmelterBlockEntity smelter) return insertLoop(packet, smelter::insertIngredient);
         if (entity instanceof BellowsAlloyKilnBlockEntity kiln) return insertLoop(packet, kiln::insert);

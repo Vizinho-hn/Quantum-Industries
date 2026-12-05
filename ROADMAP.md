@@ -1,6 +1,6 @@
 # Roadmap — Quantum Industries
 
-- Gerador Térmico com carvão, lava, reserva e monitoramento de geração. Validação visual em andamento.
+- Gerador Térmico com carvão, lava, reserva e monitoramento de geração. Modelo próprio editável no Blockbench, câmara QTS, seleção de combustível, alimentação industrial e HUD de três painéis. Validado por `verifyThermalSystem`, `verifyThermalGeneratorModel` e capturas reais do cliente.
 
 - [x] Bússola com uma única ponta vermelha calibrada para indicar o lado para onde virar.
 - [x] Prospecção mineral inicial. Reservas finitas de carvão, cobre, ferro, estanho e zinco e bússola analógica sem pré-requisito científico. Detalhes em [prospecção mineral](docs/MINERAL_PROSPECTING.md).

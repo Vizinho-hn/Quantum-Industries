@@ -85,6 +85,7 @@ public final class QuantumJeiPlugin implements IModPlugin {
 
     @Override public void registerCategories(IRecipeCategoryRegistration registration) {
         registration.addRecipeCategories(new ThermoelectricCategory(registration.getJeiHelpers().getGuiHelper()));
+        registration.addRecipeCategories(new ThermalGeneratorCategory(registration.getJeiHelpers().getGuiHelper()));
         for (String name : MACHINES) {
             registration.addRecipeCategories(new Category(name, registration.getJeiHelpers().getGuiHelper()));
         }
@@ -92,6 +93,7 @@ public final class QuantumJeiPlugin implements IModPlugin {
 
     @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         registration.addCraftingStation(ThermoelectricCategory.TYPE, ModItems.THERMOELECTRIC_GENERATOR.get());
+        registration.addCraftingStation(ThermalGeneratorCategory.TYPE, ModItems.THERMAL_GENERATOR.get());
         for (String name : MACHINES) registration.addCraftingStation(type(name), machine(name));
     }
 
@@ -100,7 +102,12 @@ public final class QuantumJeiPlugin implements IModPlugin {
     }
 
     @Override public void registerRecipes(IRecipeRegistration registration) {
+        registration.addIngredientInfo(new net.minecraft.world.item.ItemStack(br.com.quantumindustries.ModItems.THERMAL_GENERATOR.get()),
+                mezz.jei.api.constants.VanillaTypes.ITEM_STACK,
+                net.minecraft.network.chat.Component.translatable("guidebook.quantumindustries.thermal_generator.paragraph_0"),
+                net.minecraft.network.chat.Component.translatable("guidebook.quantumindustries.thermal_generator.paragraph_1"));
         registration.addRecipes(ThermoelectricCategory.TYPE, List.of(ThermoelectricCategory.Table.INSTANCE));
+        registration.addRecipes(ThermalGeneratorCategory.TYPE, List.of(ThermalGeneratorCategory.Table.INSTANCE));
         registration.addRecipes(type("mechanical_sawmill"), MechanicalRecipeCache.all().stream()
                 .map(recipe -> new Process(List.of(recipe.inputs().stream().map(ItemStack::new).toList()), recipe.result()))
                 .toList());
