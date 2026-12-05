@@ -244,6 +244,7 @@ sourceSets.test.java {
     include("**/ThermoelectricModelCheck.java")
     include("**/GeneratorModelCheck.java")
     include("**/ThermalSystemCheck.java")
+    include("**/ThermalGeneratorAssetCheck.java")
     include("**/ElectricalSystemCheck.java")
     include("**/MaterialBlueprintCheck.java")
 }
@@ -271,6 +272,7 @@ tasks.named("check") {
     dependsOn("verifyThermoelectricModel")
     dependsOn("verifyGeneratorModel")
     dependsOn("verifyThermalSystem")
+    dependsOn("verifyThermalGeneratorModel")
     dependsOn("verifyElectricalSystem")
 }
 
@@ -315,6 +317,12 @@ tasks.register("verifyThermalSystem", JavaExec) {
     dependsOn(tasks.named("testClasses"))
     classpath = sourceSets.test.runtimeClasspath
     mainClass = "br.com.quantumindustries.thermal.ThermalSystemCheck"
+}
+
+tasks.register("verifyThermalGeneratorModel", JavaExec) {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = "br.com.quantumindustries.thermal.ThermalGeneratorAssetCheck"
 }
 
 tasks.register("verifyElectricalSystem", JavaExec) {

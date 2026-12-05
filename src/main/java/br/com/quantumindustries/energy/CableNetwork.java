@@ -112,23 +112,24 @@ public final class CableNetwork {
         }
     }
 
-    public static void transfer(ServerLevel level, BlockPos source, IntSupplier stored,
+    public static int transfer(ServerLevel level, BlockPos source, IntSupplier stored,
                                 IntUnaryOperator extract, int senderLimit) {
-        transfer(level, source, stored, extract, senderLimit, target -> true);
+        return transfer(level, source, stored, extract, senderLimit, target -> true);
     }
 
-    public static void transfer(ServerLevel level, BlockPos source, IntSupplier stored,
+    public static int transfer(ServerLevel level, BlockPos source, IntSupplier stored,
                                 IntUnaryOperator extract, int senderLimit,
                                 Predicate<EnergyInspectable> acceptsTarget) {
         int remaining = Math.min(senderLimit, stored.getAsInt());
-        if (remaining <= 0) return;
+        if (remaining <= 0) return 0;
         Topology topology = discoveryCacheEnabled
                 ? discoverCached(level, source, acceptsTarget)
                 : discover(level, source, acceptsTarget);
-        if (topology == null || topology.destinations().isEmpty()) return;
+        if (topology == null || topology.destinations().isEmpty()) return 0;
         List<BlockPos> destinations = List.copyOf(topology.destinations().keySet());
         long time = level.getGameTime();
         int index = Math.floorMod(time, destinations.size());
+        int delivered = 0;
         for (int i = 0; i < destinations.size() && remaining > 0; i++) {
             BlockPos destination = destinations.get((index + i) % destinations.size());
             if (!level.hasChunkAt(destination)
@@ -160,10 +161,12 @@ public final class CableNetwork {
                     throw new IllegalStateException("Energy source violated extraction contract");
                 }
                 remaining -= taken;
+                delivered += transfer.delivered();
                 recordRoute(route, transfer, time);
                 if (accepted < offer || taken < budget) break;
             }
         }
+        return delivered;
     }
 
     private static Topology discover(ServerLevel level, BlockPos source, Predicate<EnergyInspectable> acceptsTarget) {

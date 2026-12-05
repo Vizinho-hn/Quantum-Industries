@@ -1,1 +1,17 @@
-{"type":"minecraft:crafting_shaped","pattern":["ICI","CFC","IRI"],"key":{"I":"minecraft:iron_ingot","C":"minecraft:copper_ingot","F":"minecraft:furnace","R":"minecraft:redstone"},"result":{"id":"quantumindustries:thermal_generator"}}
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IRI",
+    "CFC",
+    "IRI"
+  ],
+  "key": {
+    "I": "quantumindustries:iron_sheet",
+    "C": "quantumindustries:copper_coil",
+    "R": "quantumindustries:refractory_brick",
+    "F": "minecraft:furnace"
+  },
+  "result": {
+    "id": "quantumindustries:thermal_generator"
+  }
+}

@@ -1,1 +1,6 @@
-{"model":{"type":"minecraft:model","model":"quantumindustries:block/thermoelectric_generator"}}
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "quantumindustries:block/thermal_generator"
+  }
+}
