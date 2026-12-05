@@ -34,10 +34,10 @@ public final class ThermalGeneratorScreen extends QuiMachineScreen<ThermalGenera
         tab("fuels",null,131,28,124,14,()->section==1,()->{section=1;rebuildWidgets();});
         tab("diagnostics",null,257,28,124,14,()->section==2,()->{section=2;rebuildWidgets();});
         if(section==0){
-            tab("thermal.graph", "›",169,143,18,11,()->false,()->graph=(graph+1)%GRAPHS.length);
+            tab("thermal.graph", "›",153,143,16,11,()->false,()->graph=(graph+1)%GRAPHS.length);
             for(int i=0;i<WINDOWS.length;i++){
                 int selected=WINDOWS[i];
-                tab("thermal.window_"+selected,null,189+i*21,143,20,11,
+                tab("thermal.window_"+selected,null,172+i*19,143,18,11,
                         ()->window==selected,()->window=selected);
             }
         }
@@ -133,7 +133,7 @@ public final class ThermalGeneratorScreen extends QuiMachineScreen<ThermalGenera
                 leftPos+208,topPos+128,.55f,MUTED);
 
         panelAt(g,100,142,160,46);
-        scaled(g,tr("history",window*5,tr(GRAPHS[graph]).getString()).getString(),106,146,.55f,TEXT);
+        header(g,"thermal.history_short",106,146);
         if(count>0){
             int shown=Math.min(window,count);
             int maximum=graphMaximum(graph,count,cursor,shown);
@@ -154,7 +154,7 @@ public final class ThermalGeneratorScreen extends QuiMachineScreen<ThermalGenera
                 g.setTooltipForNextFrame(Component.literal(tr(GRAPHS[graph]).getString()+": "+formatGraph(
                         graph,graphSample(graph,physical))),mx,my);
             }
-            scaled(g,formatGraph(graph,maximum),106,153,.42f,MUTED);
+            scaled(g,tr(GRAPHS[graph]).getString(),106,153,.42f,MUTED);
         }else{
             scaled(g,tr("thermal.no_history").getString(),106,164,.6f,MUTED);
         }

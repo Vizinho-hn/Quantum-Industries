@@ -24,6 +24,7 @@
   "gui.quantumindustries.qui.thermal.window_6": "30s",
   "gui.quantumindustries.qui.thermal.window_12": "1m",
   "gui.quantumindustries.qui.thermal.window_60": "5m",
+  "gui.quantumindustries.qui.thermal.history_short": "History",
   "gui.quantumindustries.qui.thermal.status": "SYSTEM STATUS",
   "gui.quantumindustries.qui.thermal.mode": "Mode",
   "gui.quantumindustries.qui.thermal.autonomy": "Runtime",
