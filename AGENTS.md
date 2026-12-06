@@ -179,3 +179,4 @@ Não faça commits, push, merge, force-push nem mudanças destrutivas sem autori
 - Equipamentos pessoais usam receitas comuns e Códice consultivo. Preserve a validação do servidor por bloco e mantenha inventários portáteis vinculados à pilha que abriu o menu. Veja docs/PERSONAL_ENGINEERING.md.
 
 - Para GUIs de máquinas, consulte docs/QUANTUM_UI_DESIGN_SYSTEM.md. Capture o menu pelo uso normal do bloco e valide os valores exibidos contra débitos e estoques do servidor.
+- Na HUD do Gerador Térmico, use telemetria real do servidor: entrada de calor, FE gerada/exportada, temperatura, reserva e histórico não são intercambiáveis. Métrica de recuperação térmica é FE gerada dividida pelo calor removido da câmara; não a rotule como eficiência total do combustível. Ao ampliar os canais do menu, confira a faixa de sincronização de `ContainerData` e valide o painel no cliente, não apenas por compilação.

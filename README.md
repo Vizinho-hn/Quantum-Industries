@@ -1,6 +1,6 @@
 # Quantum Industries
 
-O Gerador Térmico converte carvão ou lava em FE. Abra a máquina para abastecer e acompanhar o histórico. [Interface e funcionamento](docs/QUANTUM_UI_DESIGN_SYSTEM.md).
+O Gerador Térmico da Era II converte carvão, lava ou ambos em FE usando a câmara QTS, com armazenamento de calor, buffer elétrico, modos selecionáveis, automação e histórico. Consulte os parâmetros e as evidências disponíveis em [Interface e funcionamento](docs/QUANTUM_UI_DESIGN_SYSTEM.md) e [QA do Gerador Térmico](docs/qa/thermal-generator.md).
 
 A **Bússola de Prospecção** usa uma bússola vanilla, quatro lingotes de cobre e um ferro bruto. Ela aponta para reservas naturais em chunks carregados. Veja [prospecção mineral](docs/MINERAL_PROSPECTING.md) para os controles e a geração.
 
@@ -485,9 +485,10 @@ O `industrial_circuit_switch` utiliza a rede de cabos existente, sem buffer de F
 - **Motor Elétrico:** recebe FE pelo terminal esquerdo e produz até 18 UM no eixo direito, pagando 24 FE/t antecipadamente. Shift + clique com mão vazia desativa ou reativa.
 - **Caldeira a Vapor:** água (4.000 mB) por balde ou tubulação e carvão/carvão vegetal; converte 10 mB/t em 10 unidades de vapor, com buffer de 2.000 unidades e 160 ticks úteis por combustível. A saída frontal entrega vapor a um Transportador de Gases de Cobre ou diretamente a um motor adjacente.
 - **Motor a Vapor:** entrada traseira conectada a um transportador de gases ou à saída da caldeira; consome 10 unidades de vapor/t antes de fornecer até 24 UM no eixo direito.
+- **Gerador Térmico:** carvão/carvão vegetal, lava ou co-combustão no modo automático. A câmara QTS converte calor útil em FE a 1 TU/FE, com ramp-up por temperatura, dissipação ambiental, 8.000 FE de armazenamento e exportação de até 32 FE/t. Carvão fornece 12 TU/t por 1.600 ticks (19.200 TU); lava fornece 24 TU/mB a cada 2 ticks (24.000 TU por balde). O tanque guarda 4.000 mB; baldes vazios são recuperáveis. O consumo pausa quando a reserva elétrica enche. Veja [parâmetros e testes](docs/qa/thermal-generator.md).
 - **Gerador Termoelétrico:** fontes quente e fria em faces opostas nos três eixos; até 6 FE/t conforme gradiente, reserva de 480 FE e saída frontal. Lava direta excede o limite térmico de 250 °C; magma e fogo são alternativas. Refrigerantes finitos aquecem e podem ser consumidos; apenas o melhor par é utilizado. Taxas são valores de balanceamento, não medidas termodinâmicas reais. Clique direito abre o painel térmico; Shift + clique mantém a inspeção. Quatro slots aceitam dissipadores de cobre/alumínio e ventiladores (1 FE/t ativo), renderizados no chassi. A temperatura ambiente depende do bioma; a troca térmica tem sinal e pode aquecer o refrigerante em ambientes quentes. Água parada também pode congelar. O painel registra 60 amostras de temperatura, eficiência bruta e produção líquida, em segundos de simulação; o histórico reinicia ao descarregar a entidade. A conversão entre unidade térmica e FE é uma convenção de gameplay.
 
-Os equipamentos usam pesquisas existentes, vínculo persistente de operador, a rede elétrica e o QKS. Não introduzem um sistema de energia paralelo. Os modelos são editáveis no Blockbench; revisão visual, testes de servidor e balanceamento permanecem necessários.
+Os equipamentos reutilizam os sistemas de energia e calor existentes e não introduzem uma rede de energia paralela. O Gerador Térmico é editável no Blockbench; a validação visual comparativa e testes em servidor dedicado devem ser registrados no QA antes de considerar a máquina finalizada.
 
 ### Códice Quantum Industries e Armazenamento Mecânico (Eras I e II)
 

@@ -1,6 +1,7 @@
 # Roadmap — Quantum Industries
 
-- Gerador Térmico com carvão, lava, reserva e monitoramento de geração. Validação visual em andamento.
+- [x] Gerador Térmico (Era II): carvão/carvão vegetal, lava, calor residual, buffer FE, saída por cabos, automação, HUD QUI, Códice, mapa tecnológico e categoria JEI.
+- [ ] Comparar capturas in-game atualizadas do Gerador Térmico com as duas referências aprovadas; validar cliente, multiplayer e servidor dedicado antes da revisão final.
 
 - [x] Bússola com uma única ponta vermelha calibrada para indicar o lado para onde virar.
 - [x] Prospecção mineral inicial. Reservas finitas de carvão, cobre, ferro, estanho e zinco e bússola analógica sem pré-requisito científico. Detalhes em [prospecção mineral](docs/MINERAL_PROSPECTING.md).

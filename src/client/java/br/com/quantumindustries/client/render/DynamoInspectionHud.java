@@ -211,6 +211,8 @@ public final class DynamoInspectionHud {
             case ElectricAlloySmelterBlockEntity smelter -> ElectricAlloySmelterBlockEntity.MAX_RECEIVE;
             case ThermoelectricGeneratorBlockEntity generator -> ThermoelectricGeneratorBlockEntity.TRANSFER;
             case CombustionGeneratorBlockEntity generator -> CombustionGeneratorBlockEntity.TRANSFER;
+            case br.com.quantumindustries.block.entity.ThermalGeneratorBlockEntity generator
+                    -> br.com.quantumindustries.block.entity.ThermalGeneratorBlockEntity.TRANSFER_RATE;
             default -> 0;
         };
         if (transferLimit > 0) qesLines.add(Component.translatable(QES + "nominal_limit", transferLimit));

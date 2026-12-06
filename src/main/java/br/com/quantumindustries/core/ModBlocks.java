@@ -274,7 +274,7 @@ public class ModBlocks {
 
     public static final DeferredBlock<VoltaicPileBlock> VOLTAIC_PILE = BLOCKS.registerBlock("voltaic_pile",
             VoltaicPileBlock::new, properties -> properties.strength(2.5F).noOcclusion());
-    public static final DeferredBlock<ThermalGeneratorBlock> THERMAL_GENERATOR = BLOCKS.registerBlock("thermal_generator", ThermalGeneratorBlock::new, p -> p.strength(3f).noOcclusion());
+    public static final DeferredBlock<ThermalGeneratorBlock> THERMAL_GENERATOR = BLOCKS.registerBlock("thermal_generator", ThermalGeneratorBlock::new, p -> p.strength(3f).noOcclusion().lightLevel(state -> state.getValueOrElse(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, false) ? 8 : 0));
     public static final DeferredBlock<CreativeEnergySourceBlock> CREATIVE_ENERGY_SOURCE = BLOCKS.registerBlock("creative_energy_source",
             CreativeEnergySourceBlock::new, properties -> properties.strength(2.5F).noOcclusion().lightLevel(state -> 8));
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<ThermalGeneratorBlockEntity>> THERMAL_GENERATOR_ENTITY = BLOCK_ENTITIES.register("thermal_generator", () -> new BlockEntityType<>(ThermalGeneratorBlockEntity::new, Set.of(THERMAL_GENERATOR.get()), false));

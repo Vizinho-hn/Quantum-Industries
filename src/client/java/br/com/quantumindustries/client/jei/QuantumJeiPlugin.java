@@ -89,6 +89,7 @@ public final class QuantumJeiPlugin implements IModPlugin {
     @Override public void registerCategories(IRecipeCategoryRegistration registration) {
         registration.addRecipeCategories(new ThermoelectricCategory(registration.getJeiHelpers().getGuiHelper()));
         registration.addRecipeCategories(new CombustionGeneratorCategory(registration.getJeiHelpers().getGuiHelper()));
+        registration.addRecipeCategories(new ThermalGeneratorCategory(registration.getJeiHelpers().getGuiHelper()));
         for (String name : MACHINES) {
             registration.addRecipeCategories(new Category(name, registration.getJeiHelpers().getGuiHelper()));
         }
@@ -97,6 +98,7 @@ public final class QuantumJeiPlugin implements IModPlugin {
     @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         registration.addCraftingStation(ThermoelectricCategory.TYPE, ModItems.THERMOELECTRIC_GENERATOR.get());
         registration.addCraftingStation(CombustionGeneratorCategory.TYPE, ModBlocks.COMBUSTION_GENERATOR.get());
+        registration.addCraftingStation(ThermalGeneratorCategory.TYPE, ModItems.THERMAL_GENERATOR.get());
         registration.addCraftingStation(RecipeTypes.SMELTING, ModBlocks.ELECTRIC_FURNACE.get());
         for (String name : MACHINES) registration.addCraftingStation(type(name), machine(name));
     }
@@ -108,6 +110,7 @@ public final class QuantumJeiPlugin implements IModPlugin {
     @Override public void registerRecipes(IRecipeRegistration registration) {
         registration.addRecipes(ThermoelectricCategory.TYPE, List.of(ThermoelectricCategory.Table.INSTANCE));
         registration.addRecipes(CombustionGeneratorCategory.TYPE, CombustionGeneratorCategory.profiles());
+        registration.addRecipes(ThermalGeneratorCategory.TYPE, ThermalGeneratorCategory.profiles());
         registration.addRecipes(type("mechanical_sawmill"), MechanicalRecipeCache.all().stream()
                 .map(recipe -> new Process(List.of(recipe.inputs().stream().map(ItemStack::new).toList()), recipe.result()))
                 .toList());
