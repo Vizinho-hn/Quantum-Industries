@@ -35,11 +35,12 @@ public final class SteamEngineMenu extends PortConfigurationMenu {
                     case 2 -> machine.isEnabled() ? 1 : 0;
                     case 3 -> machine.rotorHeat();
                     case 4 -> machine.field();
+                    case 5 -> machine.rpmMax();
                     default -> 0;
                 };
             }
             @Override public void set(int index, int value) {}
-            @Override public int getCount() { return 5; }
+            @Override public int getCount() { return 6; }
         };
         addDataSlots(data);
         for (int i = 0; i < 36; i++) {

@@ -16,6 +16,7 @@ import static br.com.quantumindustries.client.gui.QuiTheme.*;
  */
 public final class SteamEngineScreen extends QuiMachineScreen<SteamEngineMenu> {
     private static final int STEAM_RESERVE = 100;
+    private static final int RPM_MAX = 360;
     private static final int LAVA_ENERGY=0xFFFF9A4D;
     private int section;
 
@@ -33,46 +34,50 @@ public final class SteamEngineScreen extends QuiMachineScreen<SteamEngineMenu> {
 
     @Override public void extractContents(GuiGraphicsExtractor g, int mx, int my, float pt) {
         int steamReserve = menu.value(0), rpm = menu.value(1), enabled = menu.value(2),
-                rotorHeat = menu.value(3), field = menu.value(4);
+                rotorHeat = menu.value(3), field = menu.value(4), rpmMax = menu.value(5);
         boolean enabledB = enabled == 1;
-        String stateKey = enabledB && rpm > 0 ? "running"
-                : enabledB ? "thermal.idle" : "blocked";
-        int stateColor = "running".equals(stateKey) ? GOOD
-                : "blocked".equals(stateKey) ? HOT : MUTED;
+        String stateKey = enabledB && rpm > 0 ? "thermal.running"
+                : enabledB ? "thermal.idle" : "thermal.blocked";
+        boolean isRunning = stateKey.equals("thermal.running");
+        boolean isBlocked = stateKey.equals("thermal.blocked");
+        int stateColor = isRunning ? GOOD : isBlocked ? HOT : MUTED;
         frame(g, tr(stateKey), stateColor);
         if (connections) { drawConnections(g); finish(g, mx, my, pt); return; }
 
-        drawSidebar(g, stateKey, stateColor, steamReserve, rpm, rotorHeat, field);
-        drawModeFooter(g, steamReserve, rpm);
+        drawSidebar(g, stateKey, stateColor, steamReserve, rpm, rotorHeat, field, rpmMax);
+        drawModeFooter(g, steamReserve, rpm, rpmMax);
 
         if (section == 1) drawFuelTab(g, steamReserve);
-        else if (section == 2) drawDiagnostics(g, stateKey, stateColor, steamReserve, rpm, rotorHeat, field, enabledB);
+        else if (section == 2) drawDiagnostics(g, stateKey, stateColor, steamReserve, rpm, rotorHeat, field, rpmMax, enabledB);
         else drawMonitor(g, steamReserve, rpm, rotorHeat, mx, my);
         finish(g, mx, my, pt);
     }
 
     private void drawSidebar(GuiGraphicsExtractor g, String stateKey, int stateColor,
-                             int steamReserve, int rpm, int rotorHeat, int field) {
+                             int steamReserve, int rpm, int rotorHeat, int field, int rpmMax) {
         panelAt(g, 6, 44, 90, 144);
         header(g, "thermal.status", 12, 49);
-        row(g, 60, tr("status"), tr(stateKey).getString(), stateColor);
+        row(g, 60, tr("thermal.status"), tr(stateKey).getString(), stateColor);
         row(g, 71, tr("thermal.steam"), number(steamReserve) + " / " + number(STEAM_RESERVE) + " uV", LAVA_ENERGY);
         bar(g, 12, 82, 78, 6, steamReserve, STEAM_RESERVE, LAVA_ENERGY);
-        row(g, 93, tr("thermal.rpm"), rpm + " RPM", TEXT);
-        row(g, 104, tr("thermal.heat"), rotorHeat + " \u00b0C", rotorHeat >= 400 ? HOT : TEXT);
-        divider(g, 115);
-        header(g, "thermal.mechanical", 12, 128);
-        scaled(g, tr("thermal.output_shaft").getString(), 12, 139, .62f, TEXT);
-        scaled(g, tr("thermal.qks_network").getString(), 12, 148, .62f, TEXT);
+        row(g, 93, tr("thermal.rpm"), rpm + " / " + rpmMax + " RPM", TEXT);
+        bar(g, 12, 104, 78, 6, rpm, rpmMax, rpm >= rpmMax ? HOT : POWER);
+        row(g, 115, tr("thermal.heat"), rotorHeat + " \u00b0C", rotorHeat >= 400 ? HOT : TEXT);
+        divider(g, 126);
+        header(g, "thermal.mechanical", 12, 139);
+        scaled(g, tr("thermal.output_shaft").getString(), 12, 150, .62f, TEXT);
+        scaled(g, tr("thermal.qks_network").getString(), 12, 159, .62f, TEXT);
     }
 
-    private void drawModeFooter(GuiGraphicsExtractor g, int steamReserve, int rpm) {
+    private void drawModeFooter(GuiGraphicsExtractor g, int steamReserve, int rpm, int rpmMax) {
         panelAt(g, 264, 44, 120, 46);
         header(g, "thermal.output", 270, 49);
-        scaled(g, rpm > 0 ? tr("thermal.torque").getString() + ": " + rpm + " UM"
-                        : tr("thermal.no_steam").getString(),
+        boolean atLimit = rpm >= rpmMax;
+        scaled(g, atLimit ? tr("thermal.rpm_limit").getString()
+                        : tr("thermal.torque").getString() + ": " + rpm + " UM",
                 270, 64, .55f, rpm > 0 ? GOOD : MUTED);
         bar(g, 270, 82, 108, 4, steamReserve, STEAM_RESERVE, LAVA_ENERGY);
+        scaled(g, "RPM " + rpm + " / " + rpmMax, 270, 90, .50f, atLimit ? HOT : TEXT);
     }
 
     private void drawMonitor(GuiGraphicsExtractor g, int steamReserve, int rpm, int rotorHeat, int mx, int my) {
@@ -97,13 +102,13 @@ public final class SteamEngineScreen extends QuiMachineScreen<SteamEngineMenu> {
     }
 
     private void drawDiagnostics(GuiGraphicsExtractor g, String stateKey, int stateColor,
-                                 int steamReserve, int rpm, int rotorHeat, int field, boolean enabledB) {
+                                 int steamReserve, int rpm, int rotorHeat, int field, int rpmMax, boolean enabledB) {
         panelAt(g, 100, 44, 160, 144);
         header(g, "diagnostics", 106, 49);
         diag(g, 64, tr("status"), tr(stateKey).getString(), stateColor);
         diag(g, 75, tr("thermal.enabled"), enabledB ? tr("thermal.yes").getString() : tr("thermal.no").getString(), enabledB ? GOOD : MUTED);
         diag(g, 86, tr("thermal.steam"), number(steamReserve) + " / " + number(STEAM_RESERVE) + " uV", LAVA_ENERGY);
-        diag(g, 97, tr("thermal.rpm"), rpm + " RPM", POWER);
+        diag(g, 97, tr("thermal.rpm"), rpm + " / " + rpmMax + " RPM", POWER);
         diag(g, 108, tr("thermal.heat"), rotorHeat + " \u00b0C", rotorHeat >= 400 ? HOT : TEXT);
         diag(g, 119, tr("thermal.field"), field + " / 100", field > 0 ? GOOD : MUTED);
         diag(g, 130, tr("thermal.torque"), rpm > 0 ? rpm + " UM" : "\u2014", TEXT);

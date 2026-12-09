@@ -39,13 +39,14 @@ public final class SteamBoilerScreen extends QuiMachineScreen<SteamBoilerMenu> {
         String stateKey;
         switch (stateOrd) {
             case 0 -> stateKey = "thermal.idle";
-            case 1 -> stateKey = "running";
-            case 2 -> stateKey = "output_full";
-            default -> stateKey = "blocked";
+            case 1 -> stateKey = "thermal.running";
+            case 2 -> stateKey = "thermal.output_full";
+            default -> stateKey = "thermal.blocked";
         }
-        int stateColor = "running".equals(stateKey) ? GOOD
-                : "output_full".equals(stateKey) ? POWER
-                : "blocked".equals(stateKey) ? HOT : MUTED;
+        boolean isRunning = stateKey.equals("thermal.running");
+        boolean isFull = stateKey.equals("thermal.output_full");
+        boolean isBlocked = stateKey.equals("thermal.blocked");
+        int stateColor = isRunning ? GOOD : isFull ? POWER : isBlocked ? HOT : MUTED;
         frame(g, tr(stateKey), stateColor);
         if (connections) { drawConnections(g); finish(g, mx, my, pt); return; }
 
@@ -63,7 +64,7 @@ public final class SteamBoilerScreen extends QuiMachineScreen<SteamBoilerMenu> {
                              int water, int steam, int fuel, int burn, int pressure) {
         panelAt(g, 6, 44, 90, 144);
         header(g, "thermal.status", 12, 49);
-        row(g, 60, tr("status"), tr(stateKey).getString(), stateColor);
+        row(g, 60, tr("thermal.status"), tr(stateKey).getString(), stateColor);
         row(g, 71, tr("thermal.water"), number(water) + " / " + number(WATER_CAPACITY) + " mB", TEXT);
         bar(g, 12, 82, 78, 6, water, WATER_CAPACITY, POWER);
         row(g, 93, tr("thermal.steam"), number(steam) + " / " + number(STEAM_CAPACITY), LAVA_ENERGY);
@@ -78,7 +79,7 @@ public final class SteamBoilerScreen extends QuiMachineScreen<SteamBoilerMenu> {
 
     private void drawFuelColumn(GuiGraphicsExtractor g, int fuel, int burn) {
         panelAt(g, 264, 44, 120, 46);
-        header(g, "coal_fuel", 270, 49);
+        header(g, "thermal.coal_fuel", 270, 49);
         scaled(g, fuel + " \u00d7 " + number(160) + " ticks", 270, 64, .62f, TEXT);
         bar(g, 270, 82, 108, 4, burn, BURN_TICKS, HOT);
     }

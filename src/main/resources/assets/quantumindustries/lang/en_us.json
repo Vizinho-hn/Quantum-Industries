@@ -81,6 +81,8 @@
   "gui.quantumindustries.qui.thermal.output": "Output",
   "gui.quantumindustries.qui.thermal.resources": "Resources",
   "gui.quantumindustries.qui.thermal.no_steam": "No steam",
+  "gui.quantumindustries.qui.thermal.rpm_limit": "RPM limit reached",
+  "gui.quantumindustries.qui.thermal.coal_fuel": "Stored coal",
   "gui.quantumindustries.qui.burn": "Burn remaining",
   "jei.quantumindustries.thermal.profile.coal": "Coal and charcoal",
   "jei.quantumindustries.thermal.profile.lava": "Lava bucket",

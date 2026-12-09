@@ -81,6 +81,8 @@
   "gui.quantumindustries.qui.thermal.output": "Saída",
   "gui.quantumindustries.qui.thermal.resources": "Recursos",
   "gui.quantumindustries.qui.thermal.no_steam": "Sem vapor",
+  "gui.quantumindustries.qui.thermal.rpm_limit": "Limite de RPM atingido",
+  "gui.quantumindustries.qui.thermal.coal_fuel": "Carvão armazenado",
   "gui.quantumindustries.qui.burn": "Queima restante",
   "jei.quantumindustries.thermal.profile.coal": "Carvão e carvão vegetal",
   "jei.quantumindustries.thermal.profile.lava": "Balde de lava",

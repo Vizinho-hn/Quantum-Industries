@@ -41,6 +41,7 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
     private int lastGenerated;
     private int excitation, field, generationRemainder, rotorHeat;
     private boolean thermalTrip;
+    private int rpmMax = 360;
     private final br.com.quantumindustries.energy.MachineEnergyPort energyPort =
         new br.com.quantumindustries.energy.MachineEnergyPort(this, battery, this::isMotor, this::generator, budget, this::setChanged);
 
@@ -56,6 +57,7 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
     public boolean isThermalTrip() { return thermalTrip; }
     public int excitation() { return excitation; }
     public int field() { return field; }
+    public int rpmMax() { return rpmMax; }
     public int lastGenerated() { return lastGenerated; }
     public boolean needsExcitation() { return generator() && enabled && field==0 && excitation<GeneratorModel.FIELD_START && authorized(); }
     private boolean authorized() { return ConversionAuthorization.permitted(level,operator,kind()); }
@@ -164,19 +166,25 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
                     if(battery.extract(MOTOR_COST,tx)==MOTOR_COST){tx.commit();paidTick=server.getGameTime()+1;setChanged();}
                 }
             } else if (kind()==Kind.STEAM_ENGINE) {
-                Direction inlet=IndustrialConversionBlock.facing(getBlockState()).getOpposite();
-                BlockPos source=worldPosition.relative(inlet);
-                if (steamReserve >= STEAM_COST) {
-                    steamReserve -= STEAM_COST;
+                if (rpm() >= rpmMax) {
+                    // RPM limit reached: stop consuming steam
                     paidTick = server.getGameTime() + 1;
                     setChanged();
-                } else if (server.hasChunkAt(source) && server.getBlockEntity(source) instanceof SteamBoilerBlockEntity boiler
-                        && boiler.steam() >= STEAM_COST) {
-                    int pressure = boiler.outletPressureKpa();
-                    if (boiler.takeSteam(STEAM_COST, inlet.getOpposite()) == STEAM_COST) {
-                        recordSteamIntake(server, pressure);
+                } else {
+                    Direction inlet=IndustrialConversionBlock.facing(getBlockState()).getOpposite();
+                    BlockPos source=worldPosition.relative(inlet);
+                    if (steamReserve >= STEAM_COST) {
+                        steamReserve -= STEAM_COST;
                         paidTick = server.getGameTime() + 1;
                         setChanged();
+                    } else if (server.hasChunkAt(source) && server.getBlockEntity(source) instanceof SteamBoilerBlockEntity boiler
+                            && boiler.steam() >= STEAM_COST) {
+                        int pressure = boiler.outletPressureKpa();
+                        if (boiler.takeSteam(STEAM_COST, inlet.getOpposite()) == STEAM_COST) {
+                            recordSteamIntake(server, pressure);
+                            paidTick = server.getGameTime() + 1;
+                            setChanged();
+                        }
                     }
                 }
             }
