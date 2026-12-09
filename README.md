@@ -396,6 +396,13 @@ cd Quantum-Industries
 ./gradlew runServer
 ```
 
+**Nota sobre `runClient` com o harness QUI (`tests/qui-preview.init.gradle`):** o cliente de desenvolvimento pode encerrar com código de saída `1` após o desligamento limpo da janela do jogo. Isso é um artefato do harness de capturas (`QuiCapture`) e **não indica erro no mod** — `./gradlew build` segue verde, `capture-complete.txt` é gravado antes do encerramento e as screenshots em `docs/qa/qui/` são produzidas normalmente.
+
+**Verificadores aplicáveis ao Gerador Térmico:**
+- `./gradlew verifyThermalGeneratorModel` — confere 50 elementos, 300 faces com UVs válidas (0–16), atlas 128×128, 8 variantes de blockstate, modelo de item e paridade das traduções PT-BR/EN-US.
+- `./gradlew verifyThermalSystem` — valida modos, calor residual, tanque de 4.000 mB, eficiência ≤100%, devolução de baldes, persistência e servidor autoritativo.
+- Ambos estão incluídos na task `check` (executada por `./gradlew build`).
+
 **Requisitos:** JDK 25 e internet para baixar dependências Gradle/NeoForge na primeira execução.
 
 ## Quantum Kinetic System
