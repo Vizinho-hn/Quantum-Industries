@@ -394,6 +394,11 @@ public final class ThermalGeneratorBlockEntity extends BlockEntity
         out.putInt("burn", remaining);
         out.putInt("burn_total", burnTotal);
         out.putInt("lava_phase", lavaTickPhase);
+        for (int i = 0; i < history.length; i++) {
+            out.putIntArray("history_" + i, history[i]);
+        }
+        out.putInt("history_cursor", historyCursor);
+        out.putInt("history_count", historyCount);
         for (int i = 0; i < stock.getContainerSize(); i++) {
             ItemStack stack = stock.getItem(i);
             if (!stack.isEmpty()) out.store("slot" + i, ItemStack.CODEC, stack);
@@ -416,6 +421,12 @@ public final class ThermalGeneratorBlockEntity extends BlockEntity
         remaining = Math.clamp(in.getIntOr("burn", 0), 0, COAL_TICKS);
         burnTotal = Math.clamp(in.getIntOr("burn_total", remaining), remaining, COAL_TICKS);
         lavaTickPhase = Math.clamp(in.getIntOr("lava_phase", 0), 0, LAVA_TICKS_PER_MB - 1);
+        for (int i = 0; i < history.length; i++) {
+            int[] arr = in.getIntArray("history_" + i).orElse(null);
+            if (arr != null) System.arraycopy(arr, 0, history[i], 0, Math.min(arr.length, HISTORY));
+        }
+        historyCursor = Math.clamp(in.getIntOr("history_cursor", 0), 0, HISTORY - 1);
+        historyCount = Math.clamp(in.getIntOr("history_count", 0), 0, HISTORY);
     }
     @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         super.preRemoveSideEffects(pos, state);

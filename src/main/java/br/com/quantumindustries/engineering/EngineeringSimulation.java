@@ -7,6 +7,7 @@ import br.com.quantumindustries.block.entity.MediumWaterWheelBlockEntity;
 import br.com.quantumindustries.block.entity.LargeWaterWheelBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricSawmillBlockEntity;
 import br.com.quantumindustries.block.entity.CopperCableBlockEntity;
+import br.com.quantumindustries.block.entity.ThermalGeneratorBlockEntity;
 import br.com.quantumindustries.energy.CableNetwork;
 import br.com.quantumindustries.energy.EnergyPorts;
 import br.com.quantumindustries.energy.qes.ElectricalSolver;
@@ -48,6 +49,7 @@ public final class EngineeringSimulation {
         if (state.is(br.com.quantumindustries.core.ModBlocks.ELECTRIC_SAWMILL.get())
                 || state.is(br.com.quantumindustries.core.ModBlocks.LEAD_ACID_ACCUMULATOR.get())
                 || state.is(br.com.quantumindustries.core.ModBlocks.THERMOELECTRIC_GENERATOR.get())
+                || state.is(br.com.quantumindustries.core.ModBlocks.THERMAL_GENERATOR.get())
                 || state.getBlock() instanceof br.com.quantumindustries.block.CopperCableBlock) return Support.PARTIAL;
         return EngineeringCatalog.canPlace(state) ? Support.VISUAL_ONLY : Support.NONE;
     }
@@ -58,6 +60,7 @@ public final class EngineeringSimulation {
     private final Map<BlockPos, Map<String, String>> portModes;
     private final VirtualLiquids liquids;
     private final Map<BlockPos, ThermalCell> thermal = new LinkedHashMap<>();
+    private final Map<BlockPos, ThermalGeneratorCell> thermalGenerators = new LinkedHashMap<>();
     private final boolean placedWater;
     private final Map<BlockPos, ElectricUnit> electric = new LinkedHashMap<>();
     private final Map<BlockPos, Unit> units = new LinkedHashMap<>();
@@ -98,6 +101,8 @@ public final class EngineeringSimulation {
                 electric.put(entry.getKey(), new ElectricUnit(true, 0));
             if (state.is(br.com.quantumindustries.core.ModBlocks.THERMOELECTRIC_GENERATOR.get()))
                 thermal.put(entry.getKey(), new ThermalCell(entry.getKey(), liquids));
+            if (state.is(br.com.quantumindustries.core.ModBlocks.THERMAL_GENERATOR.get()))
+                thermalGenerators.put(entry.getKey(), new ThermalGeneratorCell(settings.stock(), 1000));
             if (EngineeringTopology.singleChest(state)) chests.put(entry.getKey(), 0);
         }
         for (var entry : units.entrySet()) {
@@ -192,6 +197,13 @@ public final class EngineeringSimulation {
             generatedFe += generator.tick();
             generator.energy -= supply(entry.getKey(), Math.min(generator.energy,
                     br.com.quantumindustries.block.entity.ThermoelectricGeneratorBlockEntity.TRANSFER));
+        }
+        for (var entry : thermalGenerators.entrySet()) {
+            var generator = entry.getValue();
+            generatedFe += generator.tick();
+            int budget = Math.min(generator.energy(), ThermalGeneratorBlockEntity.TRANSFER_RATE);
+            int extracted = supply(entry.getKey(), budget);
+            generator.extractEnergy(extracted);
         }
         for (var entry : electric.entrySet()) {
             var device = entry.getValue();
@@ -390,12 +402,18 @@ public final class EngineeringSimulation {
             diagnosticCell = entry.getKey();
             status = entry.getValue().diagnostic();
         }
+        if ("unsupported".equals(status) && !thermalGenerators.isEmpty()) {
+            var entry = thermalGenerators.entrySet().iterator().next();
+            diagnosticCell = entry.getKey();
+            status = entry.getValue().diagnostic();
+        }
         return new Telemetry(tick, stock, processed, produced, injected, capacity, load, status, Map.copyOf(angles),
                 chests.values().stream().mapToInt(Integer::intValue).sum(), List.copyOf(cargo),
                 net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(recipe.result().getItem()), generatedFe, consumedFe,
                 electric.values().stream().mapToInt(device -> device.energy).sum()
                         + units.values().stream().mapToInt(unit -> unit.energy).sum()
-                        + thermal.values().stream().mapToInt(unit -> unit.energy).sum(), lostFe, diagnosticCell);
+                        + thermal.values().stream().mapToInt(unit -> unit.energy).sum()
+                        + thermalGenerators.values().stream().mapToInt(ThermalGeneratorCell::energy).sum(), lostFe, diagnosticCell);
     }
 
     private String status(Unit saw, KineticNetworkManager.Motion motion) {
