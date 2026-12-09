@@ -94,8 +94,20 @@ public final class IndustrialConversionBlock extends BaseEntityBlock {
                     thermal.statusTitle()),pos);
                 return InteractionResult.SUCCESS;
             }
+            if(be instanceof SteamBoilerBlockEntity boiler && !operator.isShiftKeyDown() && boiler.bind(operator)){
+                operator.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                    (id, inv, p)->new br.com.quantumindustries.menu.SteamBoilerMenu(id,inv,pos),
+                    boiler.statusTitle()),pos);
+                return InteractionResult.SUCCESS;
+            }
             if (bind(be,operator) && operator.isShiftKeyDown() && be instanceof RotaryConversionBlockEntity rotor)
                 rotor.toggle(operator);
+            if(be instanceof RotaryConversionBlockEntity rotor && rotor.kind() == Kind.STEAM_ENGINE && !operator.isShiftKeyDown() && rotor.bind(operator)){
+                operator.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                    (id, inv, p)->new br.com.quantumindustries.menu.SteamEngineMenu(id,inv,pos),
+                    rotor.statusTitle()),pos);
+                return InteractionResult.SUCCESS;
+            }
             if (be instanceof MachineStatusInspectable machine) operator.sendOverlayMessage(machine.statusDetail());
         }
         return InteractionResult.SUCCESS;

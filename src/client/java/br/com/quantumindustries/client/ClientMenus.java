@@ -27,6 +27,8 @@ public final class ClientMenus {
         event.register(ModMenuTypes.THERMAL_GENERATOR.get(), br.com.quantumindustries.client.gui.ThermalGeneratorScreen::new);
         event.register(ModMenuTypes.THERMOELECTRIC_MENU.get(), br.com.quantumindustries.client.gui.ThermoelectricScreen::new);
         event.register(ModMenuTypes.COMBUSTION_GENERATOR_MENU.get(), br.com.quantumindustries.client.gui.CombustionGeneratorScreen::new);
+        event.register(ModMenuTypes.STEAM_BOILER_MENU.get(), br.com.quantumindustries.client.gui.SteamBoilerScreen::new);
+        event.register(ModMenuTypes.STEAM_ENGINE_MENU.get(), br.com.quantumindustries.client.gui.SteamEngineScreen::new);
         event.register(ModMenuTypes.ELECTRIC_SAWMILL_MENU.get(), br.com.quantumindustries.client.gui.ElectricSawmillScreen::new);
         event.register(ModMenuTypes.ELECTRIC_FURNACE_MENU.get(), br.com.quantumindustries.client.gui.ElectricFurnaceScreen::new);
         event.register(ModMenuTypes.ELECTRIC_ALLOY_SMELTER_MENU.get(), br.com.quantumindustries.client.gui.MachineProcessingScreen::new);

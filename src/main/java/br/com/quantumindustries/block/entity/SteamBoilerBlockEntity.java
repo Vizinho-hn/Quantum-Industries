@@ -66,6 +66,7 @@ public final class SteamBoilerBlockEntity extends BlockEntity implements FluidIn
         changed();return true;
     }
     public int steam(){return steam;}
+    public int burnTicks(){return burn;}
     public int outletPressureKpa() {
         if (steam == 0) return 0;
         // The boiler's outlet maintains a minimum pressure head while steam is present.
