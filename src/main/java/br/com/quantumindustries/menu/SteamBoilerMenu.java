@@ -40,9 +40,8 @@ public final class SteamBoilerMenu extends PortConfigurationMenu {
             addSlot(new Slot(inventory, (i + 9) % 36, 128 + i % 9 * 18,
                     i < 27 ? 200 + i / 9 * 18 : 258));
         }
-        data = new ContainerData() {
+        data = machine == null ? new SimpleContainerData(6) : new ContainerData() {
             @Override public int get(int index) {
-                if (machine == null) return 0;
                 return switch (index) {
                     case 0 -> machine.storedFluid();
                     case 1 -> machine.steam();

@@ -26,9 +26,8 @@ public final class SteamEngineMenu extends PortConfigurationMenu {
         var machine = !level.isClientSide() && level.getBlockEntity(pos) instanceof RotaryConversionBlockEntity e
                 ? e : null;
         engine = machine;
-        data = new ContainerData() {
+        data = machine == null ? new SimpleContainerData(6) : new ContainerData() {
             @Override public int get(int index) {
-                if (machine == null) return 0;
                 return switch (index) {
                     case 0 -> machine.steamReserve();
                     case 1 -> (int) Math.round(machine.rpm());
