@@ -4,6 +4,8 @@ import br.com.quantumindustries.block.entity.RotaryConversionBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.core.ModMenuTypes;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -14,6 +16,8 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
 
 public final class SteamEngineMenu extends PortConfigurationMenu {
+    public static final int RPM_DOWN = 121, RPM_UP = 122;
+    public static final int RPM_STEP = 10;
     private static final int PLAYER_START = 0;
     private final ContainerLevelAccess access;
     private final ContainerData data;
@@ -49,6 +53,15 @@ public final class SteamEngineMenu extends PortConfigurationMenu {
     }
 
     public int value(int index) { return data.get(index); }
+
+    @Override public boolean clickMenuButton(Player player, int id) {
+        if (id != RPM_DOWN && id != RPM_UP) return super.clickMenuButton(player, id);
+        if (!(player instanceof ServerPlayer operator) || player.containerMenu != this || !stillValid(player)) return false;
+        if (!(operator.level() instanceof ServerLevel level) || !level.mayInteract(operator, position)
+                || !(level.getBlockEntity(position) instanceof RotaryConversionBlockEntity steamEngine)) return false;
+        steamEngine.setRpmMax(steamEngine.rpmMax() + (id == RPM_UP ? RPM_STEP : -RPM_STEP));
+        return true;
+    }
 
     @Override public boolean stillValid(Player player) {
         return stillValid(access, player, ModBlocks.STEAM_ENGINE.get());

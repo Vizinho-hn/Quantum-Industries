@@ -41,7 +41,12 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
     private int lastGenerated;
     private int excitation, field, generationRemainder, rotorHeat;
     private boolean thermalTrip;
-    private int rpmMax = 360;
+    /** Steam engine governor: configured ceiling in RPM, persisted and editable in the QUI. */
+    public static final int RPM_FLOOR = 10, RPM_CEILING = 360;
+    private static final int RPM_HYSTERESIS = 10;
+    private static final double BASE_MAX_ANGULAR_SPEED = 12.0;
+    private boolean rpmThrottled;
+    private int rpmMax = RPM_CEILING;
     private final br.com.quantumindustries.energy.MachineEnergyPort energyPort =
         new br.com.quantumindustries.energy.MachineEnergyPort(this, battery, this::isMotor, this::generator, budget, this::setChanged);
 
@@ -58,6 +63,19 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
     public int excitation() { return excitation; }
     public int field() { return field; }
     public int rpmMax() { return rpmMax; }
+    /** Adjusts the steam engine governor within the safe band; ignored for other kinds. */
+    public void setRpmMax(int value) {
+        int clamped = Math.clamp(value, RPM_FLOOR, RPM_CEILING);
+        if (clamped == rpmMax) return;
+        rpmMax = clamped;
+        if (rpm() <= clamped - RPM_HYSTERESIS) rpmThrottled = false;
+        changed();
+    }
+    /** The steam engine can never spin past its configured governor speed. */
+    @Override public double maxAngularSpeed() {
+        if (kind() != Kind.STEAM_ENGINE) return BASE_MAX_ANGULAR_SPEED;
+        return Math.min(BASE_MAX_ANGULAR_SPEED, rpmMax * Math.PI / 30.0);
+    }
     public int lastGenerated() { return lastGenerated; }
     public boolean needsExcitation() { return generator() && enabled && field==0 && excitation<GeneratorModel.FIELD_START && authorized(); }
     private boolean authorized() { return ConversionAuthorization.permitted(level,operator,kind()); }
@@ -166,11 +184,11 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
                     if(battery.extract(MOTOR_COST,tx)==MOTOR_COST){tx.commit();paidTick=server.getGameTime()+1;setChanged();}
                 }
             } else if (kind()==Kind.STEAM_ENGINE) {
-                if (rpm() >= rpmMax) {
-                    // RPM limit reached: stop consuming steam
-                    paidTick = server.getGameTime() + 1;
-                    setChanged();
-                } else {
+                // Governor with hysteresis: stop admitting steam at the limit and only
+                // resume once the rotor has dropped clearly below it again.
+                if (rpm() >= rpmMax - 0.5) rpmThrottled = true;
+                else if (rpm() <= rpmMax - RPM_HYSTERESIS) rpmThrottled = false;
+                if (!rpmThrottled) {
                     Direction inlet=IndustrialConversionBlock.facing(getBlockState()).getOpposite();
                     BlockPos source=worldPosition.relative(inlet);
                     if (steamReserve >= STEAM_COST) {
@@ -233,6 +251,7 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
     @Override protected void saveAdditional(ValueOutput out){
         super.saveAdditional(out);out.putInt("steam_reserve",steamReserve);out.putInt("stored_fe",energy());out.putString("operator",operator);out.putBoolean("enabled",enabled);out.putInt("last_generated",lastGenerated);
         out.putInt("excitation",excitation);out.putInt("field",field);out.putInt("generation_remainder",generationRemainder);out.putInt("rotor_heat",rotorHeat);out.putBoolean("thermal_trip",thermalTrip);
+        if (kind() == Kind.STEAM_ENGINE) out.putInt("rpm_max", rpmMax);
     }
     @Override protected void loadAdditional(ValueInput in){
         super.loadAdditional(in);steamReserve=Math.clamp(in.getIntOr("steam_reserve",0),0,STEAM_RESERVE);inletPressureKpa=in.getIntOr("inlet_pressure",0);battery.set(Math.clamp(in.getIntOr("stored_fe",0),0,BUFFER));operator=in.getStringOr("operator","");
@@ -242,6 +261,7 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
         generationRemainder=Math.clamp(in.getIntOr("generation_remainder",0),0,GeneratorModel.SCALE-1);
         rotorHeat=Math.clamp(in.getIntOr("rotor_heat",0),0,GeneratorModel.MAX_HEAT);
         thermalTrip=in.getBooleanOr("thermal_trip",false);
+        rpmMax=Math.clamp(in.getIntOr("rpm_max",RPM_CEILING),RPM_FLOOR,RPM_CEILING);
     }
     @Override public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider lookups) {
         var tag = super.getUpdateTag(lookups);

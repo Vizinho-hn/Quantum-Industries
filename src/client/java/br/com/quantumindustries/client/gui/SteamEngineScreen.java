@@ -30,6 +30,14 @@ public final class SteamEngineScreen extends QuiMachineScreen<SteamEngineMenu> {
         tab("monitor", null, 5, 28, 124, 14, () -> section == 0, () -> { section = 0; rebuildWidgets(); });
         tab("fuels", null, 131, 28, 124, 14, () -> section == 1, () -> { section = 1; rebuildWidgets(); });
         tab("diagnostics", null, 257, 28, 124, 14, () -> section == 2, () -> { section = 2; rebuildWidgets(); });
+        if (section == 0) {
+            tab("rpm_down", "\u2212", 214, 152, 16, 14, () -> false, () -> adjustRpm(SteamEngineMenu.RPM_DOWN));
+            tab("rpm_up", "+", 234, 152, 16, 14, () -> false, () -> adjustRpm(SteamEngineMenu.RPM_UP));
+        }
+    }
+
+    private void adjustRpm(int action) {
+        if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, action);
     }
 
     @Override public void extractContents(GuiGraphicsExtractor g, int mx, int my, float pt) {
@@ -49,7 +57,7 @@ public final class SteamEngineScreen extends QuiMachineScreen<SteamEngineMenu> {
 
         if (section == 1) drawFuelTab(g, steamReserve);
         else if (section == 2) drawDiagnostics(g, stateKey, stateColor, steamReserve, rpm, rotorHeat, field, rpmMax, enabledB);
-        else drawMonitor(g, steamReserve, rpm, rotorHeat, mx, my);
+        else drawMonitor(g, steamReserve, rpm, rotorHeat, rpmMax, mx, my);
         finish(g, mx, my, pt);
     }
 
@@ -80,7 +88,7 @@ public final class SteamEngineScreen extends QuiMachineScreen<SteamEngineMenu> {
         scaled(g, "RPM " + rpm + " / " + rpmMax, 270, 90, .50f, atLimit ? HOT : TEXT);
     }
 
-    private void drawMonitor(GuiGraphicsExtractor g, int steamReserve, int rpm, int rotorHeat, int mx, int my) {
+    private void drawMonitor(GuiGraphicsExtractor g, int steamReserve, int rpm, int rotorHeat, int rpmMax, int mx, int my) {
         panelAt(g, 100, 44, 160, 64);
         modelAt(g, 106, 45, 148, 62);
 
@@ -88,6 +96,7 @@ public final class SteamEngineScreen extends QuiMachineScreen<SteamEngineMenu> {
         header(g, "thermal.resources", 106, 116);
         row(g, 126, tr("thermal.steam"), number(steamReserve) + " uV", LAVA_ENERGY);
         row(g, 142, tr("thermal.rpm"), rpm + " RPM", POWER);
+        scaled(g, tr("thermal.limit").getString() + ": " + rpmMax + " RPM", 106, 158, .62f, MUTED);
     }
 
     private void drawFuelTab(GuiGraphicsExtractor g, int steamReserve) {
