@@ -28,7 +28,7 @@ public final class SteamBoilerMenu extends PortConfigurationMenu {
         var machine = !level.isClientSide() && level.getBlockEntity(pos) instanceof SteamBoilerBlockEntity b
                 ? b : null;
         boiler = machine;
-        var fuel = machine == null ? new SimpleContainer(1) : null;
+        var fuel = machine == null ? new SimpleContainer(1) : machine.fuelContainer();
         addSlot(new Slot(fuel, FUEL_SLOT, 356, 47) {
             @Override public boolean isActive() { return !showingFaces; }
             @Override public boolean mayPlace(ItemStack stack) {

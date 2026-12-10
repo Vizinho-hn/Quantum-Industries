@@ -51,6 +51,36 @@ public final class SteamBoilerBlockEntity extends BlockEntity implements FluidIn
         return ConversionAuthorization.permitted(level,operator,Kind.BOILER);
     }
     public int fuelCount(){return fuel.getCount();}
+    /** One-slot view of the internal fuel stack so the QUI can move coal in and out. */
+    public net.minecraft.world.Container fuelContainer(){
+        return new net.minecraft.world.Container(){
+            @Override public int getContainerSize(){return 1;}
+            @Override public boolean isEmpty(){return fuel.isEmpty();}
+            @Override public ItemStack getItem(int slot){return slot==0?fuel:ItemStack.EMPTY;}
+            @Override public ItemStack removeItem(int slot,int amount){
+                if(slot!=0||amount<=0||fuel.isEmpty())return ItemStack.EMPTY;
+                ItemStack removed=fuel.split(amount);
+                if(fuel.isEmpty())fuel=ItemStack.EMPTY;
+                changed();
+                return removed;
+            }
+            @Override public ItemStack removeItemNoUpdate(int slot){
+                if(slot!=0)return ItemStack.EMPTY;
+                ItemStack removed=fuel;
+                fuel=ItemStack.EMPTY;
+                return removed;
+            }
+            @Override public void setItem(int slot,ItemStack stack){
+                if(slot!=0)return;
+                fuel=stack.isEmpty()?ItemStack.EMPTY:stack.copy();
+                changed();
+            }
+            @Override public void setChanged(){SteamBoilerBlockEntity.this.changed();}
+            @Override public boolean stillValid(Player player){return true;}
+            @Override public int getMaxStackSize(){return 64;}
+            @Override public void clearContent(){fuel=ItemStack.EMPTY;changed();}
+        };
+    }
     public boolean canInsertFuel(ItemStack stack, Direction side){
         return side!=outlet() && canAddFuel(stack);
     }
