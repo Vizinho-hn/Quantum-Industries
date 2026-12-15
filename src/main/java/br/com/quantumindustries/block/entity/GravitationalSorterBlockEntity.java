@@ -35,8 +35,9 @@ public final class GravitationalSorterBlockEntity extends BlockEntity {
     public GravitationalSorterBlockEntity(BlockPos pos,BlockState state){
         super(ModBlocks.GRAVITATIONAL_SORTER_ENTITY.get(),pos,state);
     }
+    public boolean canInsert() { return packet.isEmpty(); }
     public boolean accept(ItemStack stack,Direction from){
-        if(!(level instanceof ServerLevel)||!packet.isEmpty()||stack.isEmpty())return false;
+        if(!(level instanceof ServerLevel)||!canInsert()||stack.isEmpty())return false;
         packet=stack.copy();stack.setCount(0);progress=0;changed();return true;
     }
     public void toggleSieve(){if(level instanceof ServerLevel){reversed=!reversed;changed();}}

@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "quantumindustries:block/electromechanical_press"
+    "model": "quantumindustries:item/electromechanical_press"
   }
 }

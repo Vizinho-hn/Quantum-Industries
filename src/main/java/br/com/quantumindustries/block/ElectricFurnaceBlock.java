@@ -72,9 +72,9 @@ public final class ElectricFurnaceBlock extends BaseEntityBlock {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (!state.getValue(BlockStateProperties.LIT) || random.nextInt(6) != 0) return;
-        Direction face = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
-        level.addParticle(ParticleTypes.SMALL_FLAME, pos.getX() + 0.5 + face.getStepX() * 0.53,
-                pos.getY() + 0.48, pos.getZ() + 0.5 + face.getStepZ() * 0.53, 0, 0.015, 0);
+        if (!level.getBlockState(pos.above()).isAir()) return;
+        level.addParticle(ParticleTypes.SMOKE, pos.getX() + .36 + random.nextDouble() * .28,
+                pos.getY() + 1.02, pos.getZ() + .36 + random.nextDouble() * .28, 0, .025, 0);
     }
 
     @Override

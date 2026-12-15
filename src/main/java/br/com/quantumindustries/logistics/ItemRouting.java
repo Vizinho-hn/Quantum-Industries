@@ -7,6 +7,8 @@ import br.com.quantumindustries.block.entity.ElectricAlloySmelterBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity;
 import br.com.quantumindustries.block.entity.ElectromechanicalPressBlockEntity;
 import br.com.quantumindustries.block.entity.GravitationalSorterBlockEntity;
+import br.com.quantumindustries.block.BiofuelMachineBlock;
+import br.com.quantumindustries.block.entity.BiofuelMachineBlockEntity;
 import br.com.quantumindustries.block.JawCrusherBlock;
 import br.com.quantumindustries.block.entity.JawCrusherBlockEntity;
 import br.com.quantumindustries.block.entity.ManualGrainMillBlockEntity;
@@ -40,7 +42,10 @@ public final class ItemRouting {
     }
 
     public static boolean isEndpoint(BlockGetter level, BlockPos pos) {
-        BlockEntity entity = endpointEntity(level, pos);
+        return isEndpoint(endpointEntity(level, pos));
+    }
+
+    private static boolean isEndpoint(BlockEntity entity) {
         return entity instanceof MechanicalConveyorBlockEntity || entity instanceof ElectricSawmillBlockEntity || entity instanceof PneumaticTubeBlockEntity
                 || entity instanceof GravitationalSorterBlockEntity
                 || entity instanceof ElectromechanicalPressBlockEntity
@@ -55,13 +60,18 @@ public final class ItemRouting {
                 || entity instanceof SteamBoilerBlockEntity
                 || entity instanceof CombustionGeneratorBlockEntity
                 || entity instanceof ThermalGeneratorBlockEntity
+                || entity instanceof BiofuelMachineBlockEntity machine && !machine.generator()
                 || entity instanceof SettlingVatBlockEntity
                 || entity instanceof Container;
     }
 
     public static boolean canExtractFrom(BlockGetter level, BlockPos pos, Direction face) {
         var state = level.getBlockState(pos);
-        return MachineFaces.effective(endpointEntity(level,pos),MachineFaces.Medium.ITEMS,face).allowsOutput()
+        var endpoint = endpointEntity(level, pos);
+        if (endpoint instanceof BiofuelMachineBlockEntity machine) {
+            return !machine.generator() && face == BiofuelMachineBlock.front(state);
+        }
+        return MachineFaces.effective(endpoint, MachineFaces.Medium.ITEMS, face).allowsOutput()
                 && (!(state.getBlock() instanceof JawCrusherBlock) || JawCrusherBlock.isOutputPort(state, face));
     }
 
@@ -104,6 +114,7 @@ public final class ItemRouting {
         if (blockEntity instanceof ManualGrainMillBlockEntity mill) {
             return previewStack(mill.output(), maximum);
         }
+        if (blockEntity instanceof BiofuelMachineBlockEntity vat) return previewStack(vat.residue(), maximum);
         if (blockEntity instanceof SettlingVatBlockEntity vat) {
             return previewStack(vat.outputPreview(), maximum);
         }
@@ -123,11 +134,17 @@ public final class ItemRouting {
     public static ItemStack extractMatching(ServerLevel level, BlockPos pos, int maximum, Predicate<ItemStack> accepted) {
         if (!level.hasChunkAt(pos) || maximum <= 0) return ItemStack.EMPTY;
         var entity = endpointEntity(level, pos);
+        if (entity instanceof ElectricSawmillBlockEntity sawmill) return sawmill.extractMatchingOutput(maximum, accepted);
         if (entity instanceof Container container) {
+            ItemStack lastRejected = ItemStack.EMPTY;
             for (int i = 0; i < container.getContainerSize(); i++) {
                 if (entity instanceof AbstractFurnaceBlockEntity && i != 2) continue;
                 ItemStack candidate = previewStack(container.getItem(i), maximum);
-                if (candidate.isEmpty() || !accepted.test(candidate)) continue;
+                if (candidate.isEmpty() || ItemStack.matches(candidate, lastRejected)) continue;
+                if (!accepted.test(candidate)) {
+                    lastRejected = candidate;
+                    continue;
+                }
                 ItemStack taken = container.removeItem(i, candidate.getCount());
                 container.setChanged();
                 return taken;
@@ -138,72 +155,119 @@ public final class ItemRouting {
         return !candidate.isEmpty() && accepted.test(candidate) ? extract(level, pos, maximum) : ItemStack.EMPTY;
     }
 
-    /** Bounded, non-mutating look-ahead; occupied tubes do not hide a downstream smelter. */
+    private static final Direction[] SIDES = Direction.values();
+    private static final int MAX_TUBES = 256;
+
+    public enum Blockage { NONE, NO_EXIT, REJECTED, OCCUPIED, LIMIT }
+
+    /** A line with its outlet closed can still stage one packet per tube. */
+    public record Route(Direction next, Blockage blockage) {
+        private static final Route WAIT = new Route(null, Blockage.NO_EXIT);
+        private static final Route REJECTED = new Route(null, Blockage.REJECTED);
+        private static final Route LIMIT = new Route(null, Blockage.LIMIT);
+        public boolean rejected() { return blockage == Blockage.REJECTED; }
+    }
+
     public static boolean hasAcceptingRoute(ServerLevel level, BlockPos start, Direction inlet, ItemStack candidate) {
-        record Step(BlockPos pos, Direction inlet) {}
+        return route(level, start, inlet, candidate, 0).next() != null;
+    }
+
+    /** One BFS per routing decision. Prefer the closest accepting endpoint, rotating equal-length exits. */
+    public static Route route(ServerLevel level, BlockPos start, Direction inlet, ItemStack candidate, int cursor) {
+        if (candidate.isEmpty() || !level.hasChunkAt(start)
+                || !(level.getBlockEntity(start) instanceof PneumaticTubeBlockEntity first)) return Route.WAIT;
+        record Step(PneumaticTubeBlockEntity tube, Direction inlet, Direction exit, boolean occupied) {}
         var queue = new java.util.ArrayDeque<Step>();
-        var seen = new java.util.HashSet<Step>();
-        queue.add(new Step(start, inlet));
-        boolean foundSmelter = false;
-        while (!queue.isEmpty() && seen.size() < 256) {
+        var seen = new java.util.HashSet<BlockPos>();
+        queue.add(new Step(first, inlet, null, false));
+        seen.add(start);
+        boolean foundEndpoint = false;
+        boolean truncated = false;
+        Direction staging = null;
+        Direction waiting = null;
+        while (!queue.isEmpty()) {
             var step = queue.removeFirst();
-            if (!seen.add(step) || !(level.getBlockEntity(step.pos()) instanceof PneumaticTubeBlockEntity tube)) continue;
-            for (Direction side : Direction.values()) {
+            var tube = step.tube();
+            boolean deadEnd = true;
+            for (int i = 0; i < SIDES.length; i++) {
+                Direction side = SIDES[Math.floorMod(cursor + i, SIDES.length)];
                 if (side == step.inlet() || !tube.connectionMode(side).allowsOutput()) continue;
-                BlockPos next = step.pos().relative(side);
+                BlockPos next = tube.getBlockPos().relative(side);
                 if (!level.hasChunkAt(next)) continue;
+                Direction from = side.getOpposite();
+                Direction exit = step.exit() == null ? side : step.exit();
                 var target = endpointEntity(level, next);
-                if (!MachineFaces.effective(target,MachineFaces.Medium.ITEMS,side.getOpposite()).allowsInput()) {
-                    foundSmelter=true;
-                    continue;
-                }
-                if (target instanceof PneumaticTubeBlockEntity nextTube) {
-                    if (nextTube.connectionMode(side.getOpposite()).allowsInput()) queue.add(new Step(next, side.getOpposite()));
-                } else if (target instanceof SteamBoilerBlockEntity boiler) {
-                    foundSmelter = true;
-                    if (boiler.canInsertFuel(candidate, side.getOpposite())) return true;
-                } else if (target instanceof CombustionGeneratorBlockEntity generator) {
-                    foundSmelter = true;
-                    if (generator.canInsertFuel(candidate)) return true;
-                } else if (target instanceof ThermalGeneratorBlockEntity generator) {
-                    foundSmelter = true;
-                    if (generator.acceptsFuel(candidate)) return true;
-                } else if (target instanceof ElectricAlloySmelterBlockEntity smelter) {
-                    foundSmelter = true;
-                    if (smelter.canInsertIngredient(candidate)) return true;
-                } else if (target instanceof ElectricFurnaceBlockEntity furnace) {
-                    foundSmelter = true;
-                    if (furnace.canInsert(candidate)) return true;
-                } else if (target instanceof ElectricSawmillBlockEntity saw) {
-                    foundSmelter = true;
-                    if (saw.canInsert(candidate)) return true;
-                } else if (target instanceof MechanicalSawmillBlockEntity saw) {
-                    foundSmelter = true;
-                    if (saw.canInsertAutomated(candidate)) return true;
-                } else if (target instanceof ElectromechanicalPressBlockEntity press && !press.automationAuthorized()
-                        || target instanceof JawCrusherBlockEntity crusher && !crusher.automationAuthorized()
-                        || target instanceof WireDrawingBenchBlockEntity wire && !wire.automationAuthorized()
-                        || target instanceof BellowsAlloyKilnBlockEntity kiln && !kiln.automationAuthorized()
-                        || target instanceof BellowsBrazierBlockEntity brazier && !brazier.automationAuthorized()
-                        || target instanceof ManualGrainMillBlockEntity mill && !mill.automationAuthorized()
-                        || target instanceof SettlingVatBlockEntity vat && !vat.automationAuthorized()) {
-                    foundSmelter = true;
-                } else if (isEndpoint(level, next)) {
-                    // Preserve existing transport rules for other machine types.
-                    return true;
+                if (target instanceof PneumaticTubeBlockEntity neighbor) {
+                    if (!neighbor.connectionMode(from).allowsInput()) continue;
+                    deadEnd = false;
+                    if (seen.contains(next)) continue;
+                    if (seen.size() >= MAX_TUBES) {
+                        truncated = true;
+                        continue;
+                    }
+                    seen.add(next);
+                    // Occupancy is temporary. Do not send a packet around a loop to bypass its own queue.
+                    boolean occupied = step.occupied() || (step.exit() == null && !neighbor.packet().isEmpty());
+                    queue.addLast(new Step(neighbor, from, exit, occupied));
+                } else if (target != null && isEndpoint(target)) {
+                    foundEndpoint = true;
+                    if (MachineFaces.effective(target, MachineFaces.Medium.ITEMS, from).allowsInput()
+                            && accepts(level, next, target, from, candidate)) {
+                        if (!step.occupied()) return new Route(exit, Blockage.NONE);
+                        if (waiting == null) waiting = exit;
+                    }
                 }
             }
+            if (deadEnd && staging == null) staging = step.exit();
         }
-        return !foundSmelter;
+        if (waiting != null) return new Route(waiting, Blockage.OCCUPIED);
+        if (truncated) return Route.LIMIT;
+        if (foundEndpoint) return Route.REJECTED;
+        return staging == null ? Route.WAIT : new Route(staging, Blockage.NONE);
+    }
+
+    private static boolean accepts(ServerLevel level, BlockPos pos, BlockEntity target, Direction from, ItemStack stack) {
+        if (target instanceof SteamBoilerBlockEntity boiler) return boiler.canInsertFuel(stack, from);
+        if (target instanceof CombustionGeneratorBlockEntity generator) return generator.canInsertFuel(stack);
+        if (target instanceof ThermalGeneratorBlockEntity generator) return generator.acceptsFuel(stack);
+        if (target instanceof ElectricAlloySmelterBlockEntity smelter) return smelter.canInsertIngredient(stack);
+        if (target instanceof ElectricFurnaceBlockEntity furnace) return furnace.canInsert(stack);
+        if (target instanceof ElectricSawmillBlockEntity saw) return saw.canInsert(stack);
+        if (target instanceof MechanicalSawmillBlockEntity saw) return saw.canInsertAutomated(stack);
+        if (target instanceof ElectromechanicalPressBlockEntity press) return press.canInsert(stack);
+        if (target instanceof JawCrusherBlockEntity crusher)
+            return JawCrusherBlock.isInputPort(level.getBlockState(pos), from) && crusher.canInsert(stack);
+        if (target instanceof WireDrawingBenchBlockEntity bench) return bench.canInsert(stack);
+        if (target instanceof BellowsAlloyKilnBlockEntity kiln) return kiln.canInsert(stack);
+        if (target instanceof BellowsBrazierBlockEntity brazier) return brazier.canInsert(stack);
+        if (target instanceof ManualGrainMillBlockEntity mill) return mill.canInsert(stack);
+        if (target instanceof BiofuelMachineBlockEntity vat) return vat.canInsertBiomass(stack, from);
+        if (target instanceof SettlingVatBlockEntity vat) return vat.canInsert(stack);
+        if (target instanceof GravitationalSorterBlockEntity sorter) return sorter.canInsert();
+        if (target instanceof MechanicalConveyorBlockEntity belt) return belt.canAccept(stack, from);
+        if (target instanceof Container container) {
+            for (int i = 0; i < container.getContainerSize(); i++) {
+                if (room(container, i, stack) > 0) return true;
+            }
+        }
+        return false;
+    }
+
+    private static int room(Container container, int index, ItemStack stack) {
+        if (!container.canPlaceItem(index, stack)) return 0;
+        ItemStack slot = container.getItem(index);
+        if (!slot.isEmpty() && !ItemStack.isSameItemSameComponents(slot, stack)) return 0;
+        return Math.min(container.getMaxStackSize(), stack.getMaxStackSize()) - slot.getCount();
     }
 
     /** Return rejected in-flight material to a reachable pull inventory; never drop or delete it. */
     public static boolean returnToSource(ServerLevel level, BlockPos start, Direction inlet, ItemStack packet) {
+        if (!level.hasChunkAt(start)) return false;
         record Step(BlockPos pos, Direction side) {}
         var queue = new java.util.ArrayDeque<Step>();
         var seen = new java.util.HashSet<BlockPos>();
         queue.add(new Step(start, inlet));
-        while (!queue.isEmpty() && seen.size() < 256) {
+        while (!queue.isEmpty() && seen.size() < MAX_TUBES) {
             var step = queue.removeFirst();
             if (!seen.add(step.pos()) || !(level.getBlockEntity(step.pos()) instanceof PneumaticTubeBlockEntity tube)) continue;
             for (Direction side : Direction.values()) {
@@ -223,6 +287,13 @@ public final class ItemRouting {
         return false;
     }
 
+    /** A source callback may have changed the tube after the preflight. Keep any unreturnable remainder. */
+    public static void restoreExtraction(ServerLevel level, BlockPos source, Direction side, BlockPos outlet,
+                                         ItemStack remainder) {
+        insert(level, source, remainder, side);
+        if (!remainder.isEmpty()) net.minecraft.world.level.block.Block.popResource(level, outlet, remainder);
+    }
+
     public static ItemStack extract(ServerLevel level, BlockPos pos, int maximum) {
         if (!level.hasChunkAt(pos) || maximum <= 0) return ItemStack.EMPTY;
         BlockEntity blockEntity = endpointEntity(level, pos);
@@ -237,6 +308,7 @@ public final class ItemRouting {
         if (blockEntity instanceof BellowsAlloyKilnBlockEntity kiln) return kiln.extractOutput(maximum);
         if (blockEntity instanceof BellowsBrazierBlockEntity brazier) return brazier.extractOutput(maximum);
         if (blockEntity instanceof ManualGrainMillBlockEntity mill) return mill.extractOutput(maximum);
+        if (blockEntity instanceof BiofuelMachineBlockEntity vat) return vat.takeResidue(maximum);
         if (blockEntity instanceof SettlingVatBlockEntity vat) return vat.extractOutput(maximum);
         if (blockEntity instanceof ThermalGeneratorBlockEntity generator) return generator.extractBucket(maximum);
         if (blockEntity instanceof Container container) {
@@ -275,6 +347,8 @@ public final class ItemRouting {
         if (entity instanceof BellowsAlloyKilnBlockEntity kiln) return insertLoop(packet, kiln::insert);
         if (entity instanceof BellowsBrazierBlockEntity brazier) return insertLoop(packet, brazier::insert);
         if (entity instanceof ManualGrainMillBlockEntity mill) return insertLoop(packet, mill::insert);
+        if (entity instanceof BiofuelMachineBlockEntity vat)
+            return vat.canInsertBiomass(packet, from) && vat.insertBiomass(packet);
         if (entity instanceof SettlingVatBlockEntity vat) return insertLoop(packet, vat::addIngredient);
         if (entity instanceof SteamBoilerBlockEntity boiler)
             return insertLoop(packet, stack -> boiler.canInsertFuel(stack, from) && boiler.addFuel(stack));
@@ -285,11 +359,8 @@ public final class ItemRouting {
         if (entity instanceof Container container) {
             int before = packet.getCount();
             for (int i = 0; i < container.getContainerSize() && !packet.isEmpty(); i++) {
-                if (!container.canPlaceItem(i, packet)) continue;
+                int transfer = Math.min(room(container, i, packet), packet.getCount());
                 ItemStack slot = container.getItem(i);
-                if (!slot.isEmpty() && !ItemStack.isSameItemSameComponents(slot, packet)) continue;
-                int room = Math.min(container.getMaxStackSize(), packet.getMaxStackSize()) - slot.getCount();
-                int transfer = Math.min(room, packet.getCount());
                 if (transfer <= 0) continue;
                 if (slot.isEmpty()) container.setItem(i, packet.copyWithCount(transfer));
                 else slot.grow(transfer);

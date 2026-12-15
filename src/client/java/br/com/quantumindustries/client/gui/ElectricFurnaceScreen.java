@@ -8,7 +8,7 @@ import net.minecraft.world.entity.player.Inventory;
 
 import static br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity.CAPACITY;
 import static br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity.GUI_KEY;
-import static br.com.quantumindustries.client.gui.QuiTheme.*;
+import static br.com.quantumindustries.client.gui.WorkshopTheme.*;
 
 public final class ElectricFurnaceScreen extends QuiProcessScreen<ElectricFurnaceMenu> {
     private enum Page { PROCESS, UPGRADES, INFORMATION }
@@ -23,10 +23,7 @@ public final class ElectricFurnaceScreen extends QuiProcessScreen<ElectricFurnac
         super.init();
         boolean configuring = connectionControls(menu.position, true);
         menu.showingFaces = configuring || page != Page.PROCESS;
-        if (configuring) {
-            tab("process", null, 12, 170, 110, 15, () -> false, () -> showConnections(false));
-            return;
-        }
+        if (configuring) return;
         tab("process", null, 8, 30, 93, 17, () -> page == Page.PROCESS, () -> select(Page.PROCESS));
         tab("configuration", null, 105, 30, 93, 17, () -> false, () -> showConnections(true));
         tab("upgrades", null, 202, 30, 93, 17, () -> page == Page.UPGRADES, () -> select(Page.UPGRADES));
@@ -41,12 +38,24 @@ public final class ElectricFurnaceScreen extends QuiProcessScreen<ElectricFurnac
     @Override
     public void extractContents(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
         var state = menu.operatingState();
-        int tint = state.processing() ? GOOD : menu.isHeating() ? HOT : IDLE;
-        frame(g, connections ? tr("connections") : state.processing() ? tr("running") : state.label(), tint);
+        int tint = switch (state) {
+            case PROCESSING, RESIDUAL -> GOOD;
+            case OUTPUT_FULL, NO_ENERGY -> POWER;
+            case HEATING -> HOT;
+            case COOLING -> COLD;
+            default -> IDLE;
+        };
+        Component summary = switch (state) {
+            case PROCESSING, RESIDUAL -> tr("running");
+            case OUTPUT_FULL -> tr("output_full");
+            case NO_ENERGY -> tr("no_power");
+            default -> state.label();
+        };
+        frame(g, connections ? tr("connections") : summary, connections ? ACCENT : tint);
         if (connections) {
             drawConnections(g);
         } else if (page == Page.PROCESS) {
-            drawProcess(g, mx, my, tint);
+            drawProcess(g, tint);
         } else {
             drawDetails(g);
         }
@@ -54,15 +63,15 @@ public final class ElectricFurnaceScreen extends QuiProcessScreen<ElectricFurnac
         finish(g, mx, my, partialTick);
     }
 
-    private void drawProcess(GuiGraphicsExtractor g, int mx, int my, int tint) {
+    private void drawProcess(GuiGraphicsExtractor g, int tint) {
         panelAt(g, 7, 50, 378, 138);
         panelAt(g, 13, 55, 112, 65);
         panelAt(g, 265, 55, 114, 65);
         text(g, tr("input"), 21, 61, MUTED);
         text(g, tr("output"), 273, 61, MUTED);
         modelAt(g, 141, 55, 108, 65);
-        value(g, "»", 130, 86, CYAN);
-        value(g, "»", 253, 86, CYAN);
+        value(g, "»", 130, 86, ACCENT);
+        value(g, "»", 253, 86, ACCENT);
         String temperature = menu.temperatureC() + " °C";
         int x = 245 - font.width(temperature);
         panelAt(g, x - 3, 104, font.width(temperature) + 6, 14);
@@ -73,21 +82,21 @@ public final class ElectricFurnaceScreen extends QuiProcessScreen<ElectricFurnac
         int percent = duration > 0 ? Math.clamp(progress * 100 / duration, 0, 100) : 0;
         panelAt(g, 13, 123, 366, 29);
         text(g, tr("progress"), 20, 127, TEXT);
-        bar(g, 20, 139, 234, 8, progress, duration, CYAN);
+        bar(g, 20, 139, 234, 8, progress, duration, ACCENT);
         value(g, percent + "%", 259, 139, TEXT);
-        text(g, tr("cycle", seconds(duration)), 287, 127, MUTED);
-        text(g, tr("remaining", menu.operatingState().processing() ? seconds(duration - progress) : "—"), 287, 139, MUTED);
+        fitted(g, tr("cycle", duration > 0 ? seconds(duration) : "—"), 287, 127, 86, 1f, MUTED);
+        fitted(g, tr("remaining", menu.operatingState().processing() ? seconds(duration - progress) : "—"), 287, 139, 86, 1f, MUTED);
 
         panelAt(g, 13, 155, 157, 29);
         panelAt(g, 173, 155, 97, 29);
         panelAt(g, 273, 155, 106, 29);
         text(g, tr("energy"), 20, 159, MUTED);
-        bar(g, 20, 172, 68, 8, menu.energy(), CAPACITY, CYAN);
-        value(g, menu.energy() + " / " + CAPACITY + " FE", 92, 171, POWER);
-        text(g, tr("production"), 180, 159, MUTED);
+        bar(g, 20, 172, 68, 8, menu.energy(), CAPACITY, ACCENT);
+        fitted(g, Component.literal(menu.energy() + " / " + CAPACITY + " FE"), 92, 171, 72, 1f, POWER);
+        fitted(g, tr("production"), 180, 159, 84, 1f, MUTED);
         value(g, duration > 0 ? decimal(1200d / duration) + " / min" : "—", 180, 171, POWER);
         text(g, tr("status"), 280, 159, MUTED);
-        line(g, menu.operatingState().label(), 280, 171, 92, tint, mx, my);
+        fitted(g, menu.operatingState().label(), 280, 171, 92, 1f, tint);
     }
 
     private void drawDetails(GuiGraphicsExtractor g) {

@@ -4,14 +4,17 @@ import br.com.quantumindustries.block.FluidPipeBlock;
 import br.com.quantumindustries.block.entity.FluidPipeBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.fluid.FluidTransfer;
+import br.com.quantumindustries.fluid.Biofuel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
@@ -21,9 +24,19 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
+import net.neoforged.neoforge.client.fluid.FluidTintSource;
 
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class FluidPipeSightRenderer implements BlockEntityRenderer<FluidPipeBlockEntity, FluidPipeSightRenderer.State> {
+    private static final int BIOFUEL_COLOR = 0xff9baf49;
+
+    @SubscribeEvent
+    public static void registerFluidModels(RegisterFluidModelsEvent event) {
+        Material liquid = new Material(Identifier.fromNamespaceAndPath("quantumindustries", "block/pipe_fluid"));
+        FluidTintSource tint = state -> BIOFUEL_COLOR;
+        event.register(new FluidModel.Unbaked(liquid, liquid, null, tint), Biofuel.SOURCE, Biofuel.FLOWING);
+    }
     private static final Identifier FLUID = Identifier.fromNamespaceAndPath("quantumindustries", "textures/block/pipe_fluid.png");
     private static final int[][] FACES = {{0,2,3,1}, {5,7,6,4}, {4,6,2,0}, {1,3,7,5}, {2,6,7,3}, {4,0,1,5}};
     private static final int[][] NORMALS = {{0,0,-1}, {0,0,1}, {-1,0,0}, {1,0,0}, {0,1,0}, {0,-1,0}};
@@ -65,7 +78,7 @@ public final class FluidPipeSightRenderer implements BlockEntityRenderer<FluidPi
         }
         state.lava = FluidTransfer.isLava(fluid);
         state.color = state.lava ? 0xffff8b24 : fluid.is(Fluids.WATER)
-                ? 0xff4099ee : 0xff8fcfb9;
+                ? 0xff4099ee : fluid.is(Biofuel.SOURCE.get()) ? BIOFUEL_COLOR : 0xff8fcfb9;
         state.position = entity.getBlockPos();
         state.phase = entity.getLevel() == null ? 0 : (entity.getLevel().getGameTime() % 20 + partial) / 20f;
         state.connections = 0;
@@ -121,6 +134,18 @@ public final class FluidPipeSightRenderer implements BlockEntityRenderer<FluidPi
         float height = state.getFluidState().getOwnHeight();
         box(pose, consumer, lava ? 0xFFFF812B : 0xB0439CF0, 0xF000F0, .002f, .002f, .002f,
                 .998f, height, .998f, 0, null, null);
+    }
+
+    static void submitLavaBox(PoseStack pose, SubmitNodeCollector collector,
+                              float x0, float y0, float z0, float x1, float y1, float z1) {
+        collector.submitCustomGeometry(pose, RenderTypes.entityCutout(FLUID), (transform, out) ->
+                box(transform, out, 0xFFFF8B24, 0xF000F0, x0, y0, z0, x1, y1, z1, 0, null, null));
+    }
+
+    static void submitBiofuelBox(PoseStack pose, SubmitNodeCollector collector, int light,
+                                 float x0, float y0, float z0, float x1, float y1, float z1) {
+        collector.submitCustomGeometry(pose, RenderTypes.entityCutout(FLUID), (transform, out) ->
+                box(transform, out, BIOFUEL_COLOR, light, x0, y0, z0, x1, y1, z1, 0, null, null));
     }
 
     private static int bit(Direction direction) {

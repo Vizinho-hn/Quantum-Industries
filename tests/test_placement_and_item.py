@@ -18,11 +18,24 @@ class PlacementAndItemTest(unittest.TestCase):
         return json.loads((ASSETS / relative).read_text(encoding="utf-8"))
 
     def test_research_analyzers_have_all_directional_models(self):
-        for name in ("scientific_analyzer", "scientific_analyzer_tier_1", "voltaic_pile", "electromechanical_press"):
+        for name in ("scientific_analyzer", "scientific_analyzer_tier_1", "electromechanical_press"):
             variants = self.load(f"blockstates/{name}.json")["variants"]
             self.assertEqual(set(variants), {f"facing={direction}" for direction in ANGLES})
             for direction, angle in ANGLES.items():
                 self.assertEqual(variants[f"facing={direction}"].get("y", 0), angle)
+
+    def test_voltaic_pile_charge_stages_use_the_same_geometry(self):
+        stages = ("voltaic_pile_depleted", "voltaic_pile_partial", "voltaic_pile")
+        variants = self.load("blockstates/voltaic_pile.json")["variants"]
+        self.assertEqual(len(variants), len(stages))
+        for index, name in enumerate(stages):
+            self.assertEqual(variants[f"charge_stage={index}"]["model"], f"quantumindustries:block/{name}")
+            model = self.load(f"models/block/{name}.json")
+            self.assertEqual(model["textures"]["0"], f"quantumindustries:block/{name}")
+            if index < 2:
+                self.assertEqual(model["parent"], "quantumindustries:block/voltaic_pile")
+            with (ASSETS / f"textures/block/{name}.png").open("rb") as texture:
+                self.assertEqual(struct.unpack(">II", texture.read(24)[16:24]), (64, 64))
 
     def test_empirical_analyzer_rotates_both_block_halves(self):
         variants = self.load("blockstates/empirical_assay_bench.json")["variants"]

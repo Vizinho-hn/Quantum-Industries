@@ -28,6 +28,10 @@ public final class ModSounds {
             SOUNDS.register("electric_sawmill.stop", SoundEvent::createVariableRangeEvent);
     public static final DeferredHolder<SoundEvent, SoundEvent> PRESS_LOOP =
             SOUNDS.register("electromechanical_press.loop", SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> BIOMASS_VAT_LOOP =
+            SOUNDS.register("biomass_vat.loop", SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> BIOFUEL_GENERATOR_LOOP =
+            SOUNDS.register("biofuel_generator.loop", SoundEvent::createVariableRangeEvent);
 
     private ModSounds() {}
 

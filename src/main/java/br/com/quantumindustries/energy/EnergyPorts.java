@@ -10,6 +10,13 @@ public final class EnergyPorts {
     private EnergyPorts() {}
 
     public static boolean connects(BlockState state, Direction face) {
+        if (state.getBlock() instanceof br.com.quantumindustries.block.VoltaicPileBlock) {
+            return face == Direction.DOWN;
+        }
+        if (state.getBlock() instanceof br.com.quantumindustries.block.BiofuelMachineBlock) {
+            return state.is(br.com.quantumindustries.core.ModBlocks.BIOFUEL_GENERATOR.get())
+                    && face == br.com.quantumindustries.block.BiofuelMachineBlock.output(state);
+        }
         if (state.getBlock() instanceof ManualDynamoBlock) {
             return face == state.getValue(BlockStateProperties.HORIZONTAL_FACING).getCounterClockWise();
         }

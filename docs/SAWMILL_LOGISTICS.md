@@ -6,15 +6,13 @@ A ponte `ItemRouting` reconhece a Serraria Mecânica como destino e origem. A in
 
 Na origem, configure Puxar para retirar itens do baú e Empurrar na direção da serraria. Na saída da serraria, a ponta do tubo voltada para a máquina deve estar em Puxar; a outra segue para o baú de produtos. A seleção inteligente ignora materiais não aceitos pela serraria e respeita as mesmas conexões/chunks dos tubos existentes.
 
-## Pesquisa por jogador e persistência
+## Persistência e automação
 
-`automation_operator` guarda o UUID do jogador autorizado que colocou a máquina ou estabeleceu seu primeiro vínculo. Para máquinas antigas sem vínculo, interaja com ela depois de pesquisar Transmissão Mecânica. O primeiro vínculo não é substituído por outros jogadores. A pesquisa exigida pela receita é consultada no `WorldResearchData` desse jogador; estar offline não apaga conhecimento. Limpar a pesquisa bloqueia novas inserções, e o lote em processamento continua obedecendo à autorização original. Remover a última tora não apaga o vínculo de automação.
-
-Os IDs, receitas, operador do lote, progresso, pilhas e comportamento manual preexistentes são preservados. Nenhuma pesquisa global é concedida para permitir automação.
+`automation_operator` preserva o identificador do jogador que colocou a máquina ou fez a primeira interação válida. Os saves antigos preservam esse vínculo e os dados do lote. A inserção automatizada usa a receita, a compatibilidade da pilha, o espaço disponível e as conexões de transporte. Os estudos permanecem no arquivo científico e são independentes do funcionamento da fila.
 
 ## Painel dos óculos
 
-A arte segue a referência industrial em cobre e fundo escuro. Os estados e estoques vêm do update tag da Block Entity no servidor. A duração vem da receita real. Cortando exige receita permitida, espaço na saída e acionamento QKS; giro por inércia não equivale a corte. Recebendo/Enviando indicam transferências automáticas reais nos últimos 20 ticks, enquanto Aguardando, Bloqueado ou Sem conexão identificam outras situações. Retirada/inserção manual não simula atividade dos tubos.
+A arte segue a referência industrial em cobre e fundo escuro. Os estados e estoques vêm do update tag da Block Entity no servidor. A duração vem da receita real. O estado **Cortando** exige receita válida, espaço na saída e acionamento QKS com trabalho disponível. Recebendo/Enviando indicam transferências automáticas reais nos últimos 20 ticks, enquanto Aguardando, Bloqueado ou Sem conexão identificam outras situações. Retirada/inserção manual não simula atividade dos tubos.
 
 Shift preserva o painel QKS abaixo da ficha da serraria. Óculos removidos ou mudança de alvo ocultam o painel pelo mesmo teste de alvo/equipamento da inspeção existente.
 
@@ -26,11 +24,11 @@ A coleta não carrega chunks, respeita as portas e os modos e visita no máximo 
 
 ## Verificação
 
-`tests/sawmill-logistics.init.gradle` executa servidor dedicado em duas fases sobre o mesmo mundo isolado: seleção de materiais no baú, autorização individual, produção real de duas toras para doze tábuas, coleta, pilhas e vínculo após reinício, update tag e reserva dos dois tipos de cabo. `tests/sawmill-preview.init.gradle` abre um mundo isolado em segundo plano para conferir o HUD da serraria, saída desativada e leitura dos dois cabos.
+`tests/sawmill-logistics.init.gradle` executa servidor dedicado em duas fases sobre o mesmo mundo isolado: seleção de materiais no baú, automação após limpar os estudos, produção de doze tábuas a partir de duas toras, coleta, persistência após reinício, update tag e reserva dos dois tipos de cabo. `tests/sawmill-preview.init.gradle` abre um mundo isolado em segundo plano para conferir o HUD da serraria, saída desativada e leitura dos dois cabos.
 
 As fixtures fornecem água controlada e energia a equipamentos reais, sem substituir o transporte ou as receitas por mocks. Fontes de QA ficam fora do JAR de produção. Capturas e resultados são documentados após a execução; não representam todas as resoluções ou topologias possíveis.
 
-### Evidências desta entrega
+### Evidências da entrega original
 
 - Servidor dedicado: 26 verificações write e 6 após reinício; nenhuma classe client-only carregada.
 - Regressão dos transportes existentes: 541 verificações e 11 após reinício (itens, fluidos, energia e fundidora).

@@ -72,10 +72,13 @@ public final class IndustrialConversionBlock extends BaseEntityBlock {
     }
     @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level,pos,state,placer,stack);
-        if (placer instanceof Player player) bind(level.getBlockEntity(pos),player);
+        if (placer instanceof Player player && bind(level.getBlockEntity(pos), player)
+                && kind.steam() && !player.isShiftKeyDown() && level instanceof net.minecraft.server.level.ServerLevel server)
+            SteamHeadBlock.setExtended(server, pos, player, true);
     }
     @Override protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(br.com.quantumindustries.ModItems.CONFIGURATION_WRENCH.get())) return InteractionResult.PASS;
         if (kind != Kind.BOILER) return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (!(player instanceof ServerPlayer operator)) return InteractionResult.SUCCESS;
         if (!(level.getBlockEntity(pos) instanceof SteamBoilerBlockEntity boiler) || !boiler.bind(operator))
@@ -100,13 +103,17 @@ public final class IndustrialConversionBlock extends BaseEntityBlock {
                     boiler.statusTitle()),pos);
                 return InteractionResult.SUCCESS;
             }
-            if (bind(be,operator) && operator.isShiftKeyDown() && be instanceof RotaryConversionBlockEntity rotor)
-                rotor.toggle(operator);
-            if(be instanceof RotaryConversionBlockEntity rotor && rotor.kind() == Kind.STEAM_ENGINE && !operator.isShiftKeyDown() && rotor.bind(operator)){
-                operator.openMenu(new net.minecraft.world.SimpleMenuProvider(
-                    (id, inv, p)->new br.com.quantumindustries.menu.SteamEngineMenu(id,inv,pos),
-                    rotor.statusTitle()),pos);
-                return InteractionResult.SUCCESS;
+            if (be instanceof RotaryConversionBlockEntity rotor && rotor.bind(operator)) {
+                if (operator.isShiftKeyDown()) {
+                    rotor.toggle(operator);
+                } else {
+                    operator.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                            (id, inv, p) -> rotor.kind() == Kind.STEAM_ENGINE
+                                    ? new br.com.quantumindustries.menu.SteamEngineMenu(id, inv, pos)
+                                    : new br.com.quantumindustries.menu.RotaryConversionMenu(id, inv, pos),
+                            rotor.statusTitle()), pos);
+                    return InteractionResult.SUCCESS;
+                }
             }
             if (be instanceof MachineStatusInspectable machine) operator.sendOverlayMessage(machine.statusDetail());
         }

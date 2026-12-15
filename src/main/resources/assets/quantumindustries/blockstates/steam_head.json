@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "boiler=false,facing=north": {
+      "model": "quantumindustries:block/steam_engine_head"
+    },
+    "boiler=false,facing=east": {
+      "model": "quantumindustries:block/steam_engine_head",
+      "y": 90
+    },
+    "boiler=false,facing=south": {
+      "model": "quantumindustries:block/steam_engine_head",
+      "y": 180
+    },
+    "boiler=false,facing=west": {
+      "model": "quantumindustries:block/steam_engine_head",
+      "y": 270
+    },
+    "boiler=true,facing=north": {
+      "model": "quantumindustries:block/steam_boiler_head"
+    },
+    "boiler=true,facing=east": {
+      "model": "quantumindustries:block/steam_boiler_head",
+      "y": 90
+    },
+    "boiler=true,facing=south": {
+      "model": "quantumindustries:block/steam_boiler_head",
+      "y": 180
+    },
+    "boiler=true,facing=west": {
+      "model": "quantumindustries:block/steam_boiler_head",
+      "y": 270
+    }
+  }
+}

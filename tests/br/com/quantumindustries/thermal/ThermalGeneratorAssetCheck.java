@@ -66,7 +66,7 @@ public final class ThermalGeneratorAssetCheck {
     private static void blockbench() throws Exception {
         JsonObject model = json(BLOCKBENCH);
         JsonObject resolution = object(model, "resolution");
-        check(resolution.get("width").getAsInt() == 128 && resolution.get("height").getAsInt() == 128,
+        check(resolution.get("width").getAsInt() == 64 && resolution.get("height").getAsInt() == 64,
                 BLOCKBENCH + ": resolution");
         JsonArray elements = array(model, "elements");
         check(elements.size() == ELEMENTS, BLOCKBENCH + ": expected " + ELEMENTS + " elements");
@@ -82,7 +82,7 @@ public final class ThermalGeneratorAssetCheck {
                 check(uv.size() == 4, BLOCKBENCH + ": face " + face + " must have 4 UV values");
                 for (JsonElement value : uv) {
                     double v = value.getAsDouble();
-                    check(v >= 0 && v <= 128, BLOCKBENCH + ": UV outside 0..128: " + v);
+                    check(v >= 0 && v <= 64, BLOCKBENCH + ": UV outside 0..64: " + v);
                 }
             }
         }
@@ -93,8 +93,18 @@ public final class ThermalGeneratorAssetCheck {
             Path path = ASSETS.resolve("textures/block/" + name);
             check(Files.isRegularFile(path), "missing texture " + path);
             BufferedImage image = ImageIO.read(path.toFile());
-            check(image != null && image.getWidth() == 128 && image.getHeight() == 128,
-                    path + ": expected 128x128 atlas");
+            boolean active = name.endsWith("_active.png");
+            check(image != null && image.getWidth() == 64 && image.getHeight() == (active ? 512 : 64),
+                    path + ": expected 64x64 per frame");
+            Path metadata = path.resolveSibling(name + ".mcmeta");
+            check(active == Files.isRegularFile(metadata), path + ": only the running variant should animate");
+            if (active) {
+                check(object(json(metadata), "animation").get("frametime").getAsInt() == 2, path + ": frame timing");
+                boolean changes = false;
+                for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++)
+                    changes |= image.getRGB(x, y) != image.getRGB(x, y + 64);
+                check(changes, path + ": repeated static texture");
+            }
         }
     }
 

@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""Export the workshop's Blockbench projects with optional one-axis cube rotations. Run with --check in CI."""
+import argparse
+import base64
+import json
+import math
+import re
+import struct
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / "src/main/resources/assets/quantumindustries"
+# Groups in this list are submitted by the block entity renderer only, never baked twice.
+PROJECTS = {
+    "industrial/steam_boiler_head": (),
+    "industrial/steam_engine_head": ("governor",),
+    "industrial/thermoelectric_generator": ("indicator", "output", "copper", "aluminum", "cooler"),
+    "mechanical/combustion_generator": ("high", "low"),
+    "thermal_generator": (),
+    "industrial/electromagnetic_generator": ("rotor",),
+    "industrial/electric_motor": ("rotor",),
+    "models/electric_sawmill": ("rotor", "carriage"),
+    "mechanical/electric_alloy_smelter": ("agitator",),
+    "mechanical/electromechanical_press": ("ram",),
+    "mechanical/wire_drawing_bench": ("feed", "takeup"),
+    "mechanical/electric_furnace": ("fan",),
+    "mechanical/manual_grain_mill": ("runner",),
+    "mechanical/hand_crank": (),
+    "mechanical/manual_hammer": (),
+    "industrial/steam_engine": ("flywheel", "crosshead", "crankpin"),
+    "industrial/steam_boiler": ("needle", "water", "embers"),
+}
+# Static baked parts use Minecraft's animation clock while the machine is running.
+LIT_TEXTURES = {"electric_sawmill", "electric_furnace", "electric_alloy_smelter", "wire_drawing_bench"}
+# An inventory item has no consumables, installed modules or running lights.
+ACTIVE_ONLY = {
+    "industrial/steam_boiler": {"water", "embers"},
+    "industrial/thermoelectric_generator": {"indicator", "output", "copper", "aluminum", "cooler"},
+}
+
+
+def encode(obj):
+    """Keep individual cubes on one line so small geometry edits stay reviewable."""
+    def pack(value):
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+    if "elements" not in obj:
+        return (json.dumps(obj, indent=2, ensure_ascii=False) + "\n").encode()
+    fields = [f'  "{k}": {pack(v)}' for k, v in obj.items() if k != "elements"]
+    fields.append('  "elements": [\n    ' + ',\n    '.join(map(pack, obj['elements'])) + '\n  ]')
+    return ("{\n" + ",\n".join(fields) + "\n}\n").encode()
+
+
+def local(point):
+    # QksGeoModelLoader reflects X and measures horizontal coordinates from the centre.
+    x, y, z = point
+    return [8 - x, y, z - 8]
+
+
+def moving_cube(box):
+    x, y, z = box["from"]
+    X, Y, Z = box["to"]
+    faces = {}
+    for side, face in box["faces"].items():
+        u, v, U, V = face["uv"]
+        if side in ("up", "down"):
+            u, v, U, V = U, V, u, v
+        name = {"west": "east", "east": "west"}.get(side, side)
+        faces[name] = {"uv": [u, v], "uv_size": [U - u, V - v]}
+    cube = {"origin": local((X, y, z)), "size": [X - x, Y - y, Z - z], "uv": faces}
+    if any(box.get("rotation", ())):
+        # Changing handedness around X reverses rotations about Y and Z.
+        ax, ay, az = box["rotation"]
+        cube.update(pivot=local(box["origin"]), rotation=[ax, -ay, -az])
+    return cube
+
+
+def export(project, animated):
+    source = ROOT / "design" / (project + ".bbmodel")
+    model = json.loads(source.read_text(encoding="utf-8"))
+    name = source.stem
+    texture, = model["textures"]
+    folder = texture["folder"]
+    filename = texture["name"]
+    side_px = model["resolution"]["width"]
+    if (folder not in ("item", "block") or Path(filename).name != filename
+            or not re.fullmatch(r"[a-z0-9_]+\.png", filename) or side_px not in (64, 128)
+            or model["resolution"]["height"] != side_px or texture.get("path") or texture.get("relative_path")):
+        raise ValueError(f"{project}: expected an embedded 64² or 128² workshop atlas")
+    if not texture["source"].startswith("data:image/png;base64,"):
+        raise ValueError(f"{project}: missing embedded PNG")
+    png = base64.b64decode(texture["source"].split(",", 1)[1], validate=True)
+    if (png[:8] != b"\x89PNG\r\n\x1a\n" or struct.unpack(">II", png[16:24]) != (side_px, side_px)
+            or any(texture.get(k, side_px) != side_px for k in ("width", "height", "uv_width", "uv_height"))):
+        raise ValueError(f"{project}: PNG, texture and project dimensions differ")
+    yield f"textures/{folder}/{filename}", png
+    atlas = f"quantumindustries:{folder}/{filename[:-4]}"
+    groups = {g["uuid"]: g for g in model["groups"]}
+    ids = [entry["uuid"] for entry in model["groups"] + model["elements"] + model["textures"]]
+    if len(ids) != len(set(ids)):
+        raise ValueError(f"{project}: duplicate UUID")
+    if (len({g["name"] for g in groups.values()}) != len(groups)
+            or sorted(entry["uuid"] for entry in model["outliner"]) != sorted(groups)):
+        raise ValueError(f"{project}: group names and outliner must be unique and complete")
+    bones = {}
+    membership = {}
+    for entry in model["outliner"]:
+        group = groups[entry["uuid"]]
+        if any(group.get("rotation", [])):
+            raise ValueError(f"{project}: bake group rotations first")
+        for child in entry["children"]:
+            if child in membership:
+                raise ValueError(f"{project}: duplicate cube {child}")
+            membership[child] = group["name"]
+        if group["name"] in animated:
+            bones[group["name"]] = {"name": group["name"], "pivot": local(group["origin"]), "cubes": []}
+    full, fixed = [], []
+    for e in model["elements"]:
+        if (e["type"] != "cube" or e["uuid"] not in membership
+                or set(e["faces"]) != {"north", "east", "south", "west", "up", "down"}
+                or len(e["from"]) != 3 or not e.get("export", True)
+                or any(not 0 <= a < b <= 16 for a, b in zip(e["from"], e["to"], strict=True))
+                or any(f.get("rotation", 0) or f["texture"] != 0 or len(f["uv"]) != 4
+                       or f["uv"][0] == f["uv"][2] or f["uv"][1] == f["uv"][3]
+                       or not all(0 <= v <= side_px for v in f["uv"])
+                       for f in e["faces"].values())):
+            raise ValueError(f"{project}: unsupported cube, bounds or UV in {e['name']}")
+        box = {key: e[key] for key in ("name", "from", "to")}
+        angles = e.get("rotation", [0, 0, 0])
+        if (len(angles) != 3 or not all(math.isfinite(a) for a in angles)
+                or sum(a != 0 for a in angles) > 1 or any(angles) and (
+                    len(e["origin"]) != 3 or not all(0 <= n <= 16 for n in e["origin"]))):
+            raise ValueError(f"{project}: invalid single-axis rotation in {e['name']}")
+        if any(angles):
+            i = next(i for i, value in enumerate(angles) if value)
+            box["rotation"] = {"angle": angles[i], "axis": "xyz"[i], "origin": e["origin"]}
+        box["faces"] = {side: {"uv": [n * 16 / side_px for n in face["uv"]], "texture": "#atlas"}
+                        for side, face in e["faces"].items()}
+        group_name = membership.pop(e["uuid"])
+        if group_name not in ACTIVE_ONLY.get(project, ()):
+            full.append(box)
+        if group_name in bones:
+            bones[group_name]["cubes"].append(moving_cube(e))
+        else:
+            fixed.append(box)
+    if membership or any(not bones.get(n, {}).get("cubes") for n in animated):
+        raise ValueError(f"{project}: check the outliner and animated groups")
+    common = {"parent": "minecraft:block/block", "textures": {"atlas": atlas, "particle": atlas},
+              "display": model["display"]}
+    # These two blocks historically use their cold block as the item. Keep the complete
+    # assembly in the cold mesh and submit the two pistons only while fuel is burning.
+    if name in ("combustion_generator", "thermal_generator"):
+        suffix, texture = ("lit", "running") if name == "combustion_generator" else ("active", "active")
+        live = atlas + "_" + texture
+        yield f"models/block/{name}.json", encode(dict(common, elements=full))
+        yield f"models/block/{name}_{suffix}.json", encode(dict(common, elements=fixed,
+                textures={"atlas": live, "particle": live}))
+    else:
+        yield f"models/{folder}/{name}.json", encode(dict(common, elements=fixed))
+    if name in LIT_TEXTURES:
+        yield f"models/block/{name}_lit.json", encode({
+            "parent": f"quantumindustries:block/{name}", "textures": {"atlas": atlas + "_running"}})
+    if animated and name not in ("combustion_generator", "steam_engine_head"):
+        # Inventory, JEI and the Codex have no block entity to draw the moving assembly.
+        yield f"models/item/{name}.json", encode(dict(common, elements=full))
+        yield f"items/{name}.json", encode({
+            "model": {"type": "minecraft:model", "model": f"quantumindustries:item/{name}"}})
+    if animated:
+        desc = {"identifier": "geometry." + name, "texture_width": side_px, "texture_height": side_px}
+        geometry = {"description": desc, "bones": list(bones.values())}
+        yield f"geckolib/models/block/{name}.geo.json", encode({
+            "format_version": "1.12.0", "minecraft:geometry": [geometry]})
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--project", choices=sorted(PROJECTS))
+    parser.add_argument("--textures-only", action="store_true")
+    args = parser.parse_args()
+    stale = []
+    generated = {}
+    for project, animated in PROJECTS.items():
+        if args.project and args.project != project:
+            continue
+        for relative, data in export(project, animated):
+            if args.textures_only and not relative.startswith("textures/"):
+                continue
+            # The crank and hammer intentionally embed the same sheet.
+            owner, previous = generated.setdefault(relative, (project, data))
+            if previous != data:
+                raise ValueError(f"{project} and {owner} export different data for {relative}")
+    for relative, (_, data) in generated.items():
+        path = ASSETS / relative
+        if path.is_file() and path.read_bytes() == data:
+            continue
+        if args.check:
+            stale.append(relative)
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+    if stale:
+        raise SystemExit("Re-export workshop models: " + ", ".join(stale))
+
+
+if __name__ == "__main__":
+    main()

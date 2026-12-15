@@ -46,4 +46,3 @@ public final class ThermalGeneratorBlock extends BaseEntityBlock {
                 : createTickerHelper(type, ModBlocks.THERMAL_GENERATOR_ENTITY.get(), (l, p, s, source) -> source.tick());
     }
 }
-

@@ -173,7 +173,7 @@ public final class QuantumJeiPlugin implements IModPlugin {
         @Override public IDrawable getIcon() { return gui.createDrawableItemLike(machine(name)); }
         @Override public void createRecipeExtras(mezz.jei.api.gui.widgets.IRecipeExtrasBuilder builder,
                 Process recipe, IFocusGroup focuses) {
-            builder.addDrawable(gui.getRecipeArrow()).setPosition(77, 10);
+            builder.addRecipeArrowWidget().setPosition(77, 10);
             if (name.equals("electric_sawmill")) {
                 int seconds = ElectricSawmillBlockEntity.WORK_TICKS / 20;
                 int totalFe = ElectricSawmillBlockEntity.WORK_TICKS * ElectricSawmillBlockEntity.FE_PER_TICK;
@@ -188,6 +188,9 @@ public final class QuantumJeiPlugin implements IModPlugin {
                 builder.addSlot(RecipeIngredientRole.INPUT, 5 + i * 24, 10).addItemStacks(recipe.inputs().get(i));
             }
             builder.addSlot(RecipeIngredientRole.OUTPUT, 107, 10).add(recipe.output());
+            if (name.equals("electric_sawmill")) {
+                builder.addSlot(RecipeIngredientRole.OUTPUT, 131, 10).add(ModItems.WOOD_PULP.get());
+            }
             if (name.equals("settling_vat")) {
                 builder.addSlot(RecipeIngredientRole.INPUT, 53, 10).add(Fluids.WATER, 1000);
                 builder.addSlot(RecipeIngredientRole.OUTPUT, 131, 10).add(ModItems.PIGMENT_SEDIMENT.get());

@@ -25,9 +25,13 @@ public class ModMenuTypes {
     public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.CombustionGeneratorMenu>> COMBUSTION_GENERATOR_MENU = MENU_TYPES.register("combustion_generator", () -> IMenuTypeExtension.create((id, inv, buf) -> new br.com.quantumindustries.menu.CombustionGeneratorMenu(id, inv, buf.readBlockPos())));
     public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.SteamBoilerMenu>> STEAM_BOILER_MENU = MENU_TYPES.register("steam_boiler", () -> IMenuTypeExtension.create((id, inv, buf) -> new br.com.quantumindustries.menu.SteamBoilerMenu(id, inv, buf.readBlockPos())));
     public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.SteamEngineMenu>> STEAM_ENGINE_MENU = MENU_TYPES.register("steam_engine", () -> IMenuTypeExtension.create((id, inv, buf) -> new br.com.quantumindustries.menu.SteamEngineMenu(id, inv, buf.readBlockPos())));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.RotaryConversionMenu>> ROTARY_CONVERSION = MENU_TYPES.register("rotary_conversion", () -> IMenuTypeExtension.create((id, inv, buf) -> new br.com.quantumindustries.menu.RotaryConversionMenu(id, inv, buf.readBlockPos())));
     public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.PressMenu>> PRESS_MENU =
             MENU_TYPES.register("electromechanical_press", () -> IMenuTypeExtension.create(
                     (id, inv, buf) -> new br.com.quantumindustries.menu.PressMenu(id, inv, buf.readBlockPos())));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.WireDrawingMenu>> WIRE_DRAWING_MENU =
+            MENU_TYPES.register("wire_drawing_bench", () -> IMenuTypeExtension.create(
+                    (id, inv, buf) -> new br.com.quantumindustries.menu.WireDrawingMenu(id, inv, buf.readBlockPos())));
     static {
         JAW_CRUSHER_MENU = MENU_TYPES.register("jaw_crusher", () -> IMenuTypeExtension.create((id, inv, buf) -> new br.com.quantumindustries.menu.MachineProcessingMenu(id, inv, buf.readBlockPos(), true)));
         ELECTRIC_ALLOY_SMELTER_MENU = MENU_TYPES.register("electric_alloy_smelter", () -> IMenuTypeExtension.create((id, inv, buf) -> new br.com.quantumindustries.menu.MachineProcessingMenu(id, inv, buf.readBlockPos(), false)));

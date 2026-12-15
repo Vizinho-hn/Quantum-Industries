@@ -26,6 +26,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
@@ -57,6 +58,7 @@ public final class ConnectionVerification {
         restart = Files.exists(Path.of("../restart-ready.txt"));
         try {
             if (restart) {
+                VoltaicPileVerification.verifyRestart(level);
                 check(smartSmelter().automationAuthorized(), "smelter authorization survives full server restart");
                 check(conduit(ITEMS.east(2)).connectionMode(Direction.EAST) == ConnectionMode.NONE, "item exit mode survives full server restart");
                 check(tube(2).packet().getCount() == 1, "item packet survives full server restart");
@@ -64,6 +66,9 @@ public final class ConnectionVerification {
                 check(conduit(FLUID.east(2)).connectionMode(Direction.EAST) == ConnectionMode.NONE, "fluid exit mode survives full server restart");
                 check(conduit(ENERGY.east(2)).connectionMode(Direction.EAST) == ConnectionMode.NONE, "energy exit mode survives full server restart");
             } else {
+                verifyItemBranches();
+                verifyEjector();
+                verifyInputLimits(false);
                 setup();
                 verifyGravityAndPressure();
                 verifyPumpBottomIntake();
@@ -72,6 +77,10 @@ public final class ConnectionVerification {
                 verifyInstrumentalAnalysis();
                 verifyProcessingAuthorization();
                 verifyLossBudget();
+                VoltaicPileVerification.verify(level, player);
+                VoltaicPileVerification.prepareChunkReload(level);
+                verifySharedEnergyLimits();
+                verifyTubeRouting();
                 setupSmartSmelter();
             }
             active = true;
@@ -103,6 +112,125 @@ public final class ConnectionVerification {
         try (var transaction = Transaction.openRoot()) {
             check(vat(offset).tank().insert(FluidResource.of(Fluids.WATER), amount, transaction) == amount, "stage real water");
             transaction.commit();
+        }
+    }
+
+    private static PneumaticTubeBlockEntity placeTube(BlockPos pos) {
+        level.setBlock(pos, ModBlocks.PNEUMATIC_TUBE.get().defaultBlockState(), 3);
+        return (PneumaticTubeBlockEntity) level.getBlockEntity(pos);
+    }
+
+    private static final BlockPos BRANCH = new BlockPos(5, 127, 5);
+    private static final BlockPos RING = new BlockPos(10, 127, 5);
+    private static boolean sawFirstHop;
+
+    private static void verifyItemBranches() {
+        BlockPos origin = BRANCH;
+        var root = placeTube(origin);
+        placeTube(origin.below());
+        placeTube(origin.above());
+        placeTube(origin.east());
+        level.setBlock(origin.above(2), Blocks.CHEST.defaultBlockState(), 3);
+        level.setBlock(origin.east(2), Blocks.CHEST.defaultBlockState(), 3);
+        var full = (ChestBlockEntity) level.getBlockEntity(origin.above(2));
+        for (int i = 0; i < full.getContainerSize(); i++) full.setItem(i, new ItemStack(Items.STONE, 64));
+        var packet = new ItemStack(Items.IRON_INGOT, 3);
+        check(!ItemRouting.hasAcceptingRoute(level, origin.above(), Direction.DOWN, packet),
+                "full chest is not an accepting endpoint");
+        check(root.accept(packet, Direction.WEST) && packet.isEmpty(), "one packet enters the fork");
+
+        // A cycle through the inlet must not become its own destination.
+        BlockPos ring = RING;
+        var first = placeTube(ring);
+        placeTube(ring.east());
+        placeTube(ring.east().south());
+        placeTube(ring.south());
+        var test = new ItemStack(Items.GOLD_INGOT);
+        check(!ItemRouting.hasAcceptingRoute(level, ring, Direction.WEST, test), "closed tube ring rejects new packets");
+        check(first.accept(test, Direction.WEST), "stage existing packet before a route appears");
+    }
+
+    // Transfers use game time to prevent a packet crossing two tubes in the same tick.
+    private static void checkItemBranches() {
+        int hop = PneumaticTubeBlockEntity.HOP_TICKS;
+        if (!sawFirstHop && ticks <= 4 * hop) {
+            var root = (PneumaticTubeBlockEntity) level.getBlockEntity(BRANCH);
+            var blind = (PneumaticTubeBlockEntity) level.getBlockEntity(BRANCH.below());
+            var fullPath = (PneumaticTubeBlockEntity) level.getBlockEntity(BRANCH.above());
+            var freePath = (PneumaticTubeBlockEntity) level.getBlockEntity(BRANCH.east());
+            check(blind.packet().isEmpty() && fullPath.packet().isEmpty(),
+                    "a real inventory outranks a blind branch and a full inventory");
+            check(root.packet().getCount() + freePath.packet().getCount() == 3, "first hop conserves all three ingots");
+            check(((ChestBlockEntity) level.getBlockEntity(BRANCH.east(2))).isEmpty(), "routing does not skip a physical tube");
+            sawFirstHop = freePath.packet().getCount() == 3;
+        }
+        if (ticks == 4 * hop) {
+            check(sawFirstHop, "a packet must be observed in the free tube before delivery");
+            var dest = (ChestBlockEntity) level.getBlockEntity(BRANCH.east(2));
+            var freePath = (PneumaticTubeBlockEntity) level.getBlockEntity(BRANCH.east());
+            check(dest.getItem(0).getCount() == 3 && freePath.packet().isEmpty(), "branch delivers exactly once");
+            var first = (PneumaticTubeBlockEntity) level.getBlockEntity(RING);
+            check(first.destinationBlocked() && first.packet().getCount() == 1, "ring holds in-flight material without cycling");
+            level.setBlock(RING.east(2), Blocks.CHEST.defaultBlockState(), 3);
+        }
+        if (ticks == 9 * hop) {
+            check(((ChestBlockEntity) level.getBlockEntity(RING.east(2))).getItem(0).getCount() == 1,
+                    "ring resumes after a destination appears");
+        }
+    }
+
+    private static void verifyEjector() {
+        BlockPos pos = new BlockPos(5, 127, 10);
+        level.setBlock(pos, ModBlocks.BELLOWS_EJECTOR.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.EAST), 3);
+        level.setBlock(pos.west(), ModBlocks.ELECTRIC_SAWMILL.get().defaultBlockState(), 3);
+        var machine = (ElectricSawmillBlockEntity) level.getBlockEntity(pos.west());
+        var ejector = (BellowsEjectorBlockEntity) level.getBlockEntity(pos);
+        var tube = placeTube(pos.east());
+        level.setBlock(pos.east(2), Blocks.CHEST.defaultBlockState(), 3);
+        machine.inventory().setItem(4, new ItemStack(Items.OAK_PLANKS, 8));
+        mode(pos.east(), Direction.WEST, ConnectionMode.NONE);
+        check(ejector.receiveEnergy(10) == 10 && !ejector.pulse(2, true), "closed entry rejects powered pulse");
+        check(machine.inventory().getItem(4).getCount() == 8 && tube.packet().isEmpty() && ejector.energy() == 10,
+                "refused ejection preserves machine output and power");
+        mode(pos.east(), Direction.WEST, ConnectionMode.PULL);
+        check(ejector.pulse(2, true) && machine.inventory().getItem(4).getCount() == 6
+                && tube.packet().getCount() == 2 && ejector.energy() == 0, "reopened ejector pays for exactly one pulse");
+    }
+
+    private static void verifyInputLimits(boolean nextTick) {
+        var machines = new net.minecraft.world.level.block.Block[]{
+                ModBlocks.ELECTROMECHANICAL_PRESS.get(), ModBlocks.WIRE_DRAWING_BENCH.get(),
+                ModBlocks.ELECTRIC_ALLOY_SMELTER.get(), ModBlocks.PERISTALTIC_PUMP.get(), ModBlocks.BELLOWS_EJECTOR.get()};
+        int[] limits = {48, 32, 64, 32, 32};
+        for (int i = 0; i < machines.length; i++) {
+            var pos = new BlockPos(2 + 2 * i, 131, 6);
+            if (!nextTick) level.setBlock(pos, machines[i].defaultBlockState(), 3);
+            var entity = level.getBlockEntity(pos);
+            var machine = (EnergyInspectable) entity;
+            int limit = limits[i];
+            if (nextTick) {
+                check(machine.receiveEnergy(limit + 1) == limit, "budget resets on next tick " + machines[i]);
+                continue;
+            }
+            var port = switch (entity) {
+                case ElectromechanicalPressBlockEntity press -> press.energyPort();
+                case WireDrawingBenchBlockEntity bench -> bench.energyPort();
+                case ElectricAlloySmelterBlockEntity smelter -> smelter.energyPort();
+                case PeristalticPumpBlockEntity pump -> pump.energyPort();
+                case BellowsEjectorBlockEntity ejector -> ejector.energyPort();
+                default -> throw new AssertionError("missing energy port " + entity);
+            };
+            check(machine.receiveEnergy(7) == 7, "first direct offer " + machines[i]);
+            try (var tx = Transaction.openRoot()) {
+                check(port.insert(128, tx) == limit - 7, "simulation shares input budget " + machines[i]);
+            }
+            check(machine.energy() == 7, "aborted simulation did not insert " + machines[i]);
+            try (var tx = Transaction.openRoot()) {
+                check(port.insert(128, tx) == limit - 7, "rollback restores input budget " + machines[i]);
+                tx.commit();
+            }
+            check(machine.receiveEnergy(1) == 0 && machine.energy() == limit, "one allowance per device and tick " + machines[i]);
         }
     }
 
@@ -250,7 +378,7 @@ public final class ConnectionVerification {
     private static void setupPiezo(){
         level.setBlock(PIEZO,ModBlocks.PIEZO_SWITCH.get().defaultBlockState(),3);
         level.setBlock(PIEZO.east(),ModBlocks.INSULATED_CONDUIT.get().defaultBlockState(),3);
-        level.setBlock(PIEZO.east(2),ModBlocks.VOLTAIC_PILE.get().defaultBlockState(),3);
+        level.setBlock(PIEZO.east(2),ModBlocks.LEAD_ACID_ACCUMULATOR.get().defaultBlockState(),3);
         for(Direction side:Direction.values())mode(PIEZO.east(),side,ConnectionMode.NONE);
         mode(PIEZO.east(),Direction.WEST,ConnectionMode.PULL);
         mode(PIEZO.east(),Direction.EAST,ConnectionMode.PUSH);
@@ -262,13 +390,13 @@ public final class ConnectionVerification {
         plate.impact(player);
         check(plate.energy()==40,"repeated callback cannot double a pulse");
         plate.tick();
-        check(plate.energy()==0&&((VoltaicPileBlockEntity)level.getBlockEntity(PIEZO.east(2))).energy()==40,
+        check(plate.energy()==0&&((LeadAcidAccumulatorBlockEntity)level.getBlockEntity(PIEZO.east(2))).energy()==40,
                 "pulse transfers through insulated cable to battery");
     }
     private static void verifyPiezoContact(){
         if(ticks>31)return;
         var plate=(PiezoSwitchBlockEntity)level.getBlockEntity(PIEZO);
-        var pile=(VoltaicPileBlockEntity)level.getBlockEntity(PIEZO.east(2));
+        var pile=(LeadAcidAccumulatorBlockEntity)level.getBlockEntity(PIEZO.east(2));
         player.setPos(PIEZO.getX()+(ticks==31?.65:.30),PIEZO.getY()+.125,PIEZO.getZ()+.5);
         player.setDeltaMovement(Vec3.ZERO);
         plate.impact(player);
@@ -374,10 +502,130 @@ public final class ConnectionVerification {
         }
     }
 
+    private static void verifySharedEnergyLimits() {
+        var pos = new BlockPos(7, 130, 7);
+        record Device(net.minecraft.world.level.block.Block block, int limit) {}
+        for (var device : java.util.List.of(
+                new Device(ModBlocks.ELECTROMECHANICAL_PRESS.get(), 48),
+                new Device(ModBlocks.ELECTRIC_ALLOY_SMELTER.get(), 64),
+                new Device(ModBlocks.WIRE_DRAWING_BENCH.get(), 32),
+                new Device(ModBlocks.BELLOWS_EJECTOR.get(), 32),
+                new Device(ModBlocks.PERISTALTIC_PUMP.get(), 32),
+                new Device(ModBlocks.LOAD_RELAY.get(), 48))) {
+            level.setBlock(pos, device.block().defaultBlockState(), 3);
+            var machine = (EnergyInspectable) level.getBlockEntity(pos);
+            var top = level.getCapability(Capabilities.Energy.BLOCK, pos, Direction.UP);
+            var bottom = level.getCapability(Capabilities.Energy.BLOCK, pos, Direction.DOWN);
+            int limit = device.limit();
+            try (var tx = Transaction.openRoot()) {
+                check(top.insert(limit - 5, tx) == limit - 5 && bottom.insert(9, tx) == 5,
+                        "sided ports share one input allowance " + device);
+            }
+            check(machine.energy() == 0 && machine.receiveEnergy(7) == 7, "simulation leaves battery unchanged");
+            try (var tx = Transaction.openRoot()) {
+                check(bottom.insert(999, tx) == limit - 7, "rollback restores budget, direct input consumes it");
+                tx.commit();
+            }
+            check(machine.receiveEnergy(1) == 0 && machine.energy() == limit, "no second input budget " + device);
+            if (machine instanceof LoadRelayBlockEntity relay) {
+                level.setBlock(pos.west(), ModBlocks.VOLTAIC_PILE.get().defaultBlockState(), 3);
+                var pile = (VoltaicPileBlockEntity) level.getBlockEntity(pos.west());
+                int cutoff = (pile.capacity() + 9) / 10;
+                pile.setStoredEnergy(cutoff - 1);
+                try (var tx = Transaction.openRoot()) {
+                    check(top.extract(48, tx) == 0, "cached capability observes low battery before relay tick");
+                }
+                check(relay.extractEnergy(1) == 0, "direct output respects cutoff");
+                pile.setStoredEnergy(cutoff);
+                try (var tx = Transaction.openRoot()) {
+                    check(top.extract(12, tx) == 12, "relay resumes at exactly ten percent");
+                    tx.commit();
+                }
+                level.setBlock(pos.east(), ModBlocks.INSULATED_CONDUIT.get().defaultBlockState(), 3);
+                level.setBlock(pos.east(2), ModBlocks.PERISTALTIC_PUMP.get().defaultBlockState(), 3);
+                level.setBlock(pos.south(), ModBlocks.ELECTROMECHANICAL_PRESS.get().defaultBlockState(), 3);
+                relay.tick();
+                check(((EnergyInspectable) level.getBlockEntity(pos.east(2))).energy() == 32
+                        && ((EnergyInspectable) level.getBlockEntity(pos.south())).energy() == 4 && relay.energy() == 0,
+                        "relay divides remaining 36 FE between cable and adjacent press");
+                for (var p : java.util.List.of(pos.west(), pos.east(), pos.east(2), pos.south()))
+                    level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+            }
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        }
+
+        level.setBlock(pos, ModBlocks.MANUAL_DYNAMO.get().defaultBlockState(), 3);
+        var dynamo = (ManualDynamoBlockEntity) level.getBlockEntity(pos);
+        var data = dynamo.saveWithoutMetadata(level.registryAccess());
+        data.putInt("stored_fe", 60);
+        dynamo.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), data));
+        var port = dynamo.energyPort();
+        try (var tx = Transaction.openRoot()) {
+            check(port.extract(10, tx) == 10, "dynamo permits external extraction");
+            tx.commit();
+        }
+        check(dynamo.extractEnergy(60) == 14 && dynamo.extractEnergy(1) == 0 && dynamo.energy() == 36,
+                "manual dynamo shares its 24 FE output limit");
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+    }
+
+    private static final BlockPos FORK = new BlockPos(7, 140, 7);
+
+    private static void verifyTubeRouting() {
+        var pos = FORK;
+        for (var p : java.util.List.of(pos, pos.north(), pos.north().east(), pos.east())) {
+            level.setBlock(p, ModBlocks.PNEUMATIC_TUBE.get().defaultBlockState(), 3);
+        }
+        var seed = new ItemStack(Items.COPPER_INGOT, 7);
+        check(!ItemRouting.hasAcceptingRoute(level, pos, Direction.WEST, seed), "closed loop cannot absorb items");
+        level.setBlock(pos.east(2), Blocks.BARREL.defaultBlockState(), 3);
+        check(ItemRouting.route(level, pos, Direction.WEST, seed, 0).next() == Direction.EAST,
+                "short exit wins over the long loop");
+        var barrel = (net.minecraft.world.Container) level.getBlockEntity(pos.east(2));
+        for (int i = 0; i < barrel.getContainerSize(); i++) barrel.setItem(i, new ItemStack(Items.STONE, 64));
+        check(!ItemRouting.hasAcceptingRoute(level, pos, Direction.WEST, seed), "full inventory is not a destination");
+        barrel.setItem(0, new ItemStack(Items.COPPER_INGOT, 62));
+        check(ItemRouting.hasAcceptingRoute(level, pos, Direction.WEST, seed)
+                && seed.getCount() == 7 && barrel.getItem(0).getCount() == 62, "route query is read-only");
+        check(ItemRouting.insert(level, pos.east(2), seed, Direction.WEST)
+                && seed.getCount() == 5 && barrel.getItem(0).getCount() == 64, "partial insert conserves remainder");
+        for (var p : java.util.List.of(pos.north(), pos.north().east(), pos.east(), pos.east(2)))
+            level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+
+        level.setBlock(pos.west(), ModBlocks.BELLOWS_EJECTOR.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.EAST), 3);
+        level.setBlock(pos.west(2), Blocks.BARREL.defaultBlockState(), 3);
+        level.setBlock(pos.east(), ModBlocks.ELECTROMECHANICAL_PRESS.get().defaultBlockState(), 3);
+        var source = (net.minecraft.world.Container) level.getBlockEntity(pos.west(2));
+        source.setItem(0, new ItemStack(Items.DIRT, 3));
+        source.setItem(1, new ItemStack(Items.COPPER_INGOT, 6));
+        var ejector = (BellowsEjectorBlockEntity) level.getBlockEntity(pos.west());
+        ejector.receiveEnergy(10);
+        mode(pos, Direction.WEST, ConnectionMode.NONE);
+        check(!ejector.pulse(1, true) && source.getItem(0).getCount() == 3 && source.getItem(1).getCount() == 6
+                && ejector.energy() == 10, "closed tube costs no items or FE");
+        mode(pos, Direction.WEST, ConnectionMode.AUTO);
+        check(ejector.pulse(1, true) && source.getItem(0).getCount() == 3 && source.getItem(1).getCount() == 5
+                && ejector.energy() == 0, "ejector skips incompatible items and pays exactly once");
+        level.setBlock(pos.west(), Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(pos.east(), Blocks.BARREL.defaultBlockState(), 3);
+        level.setBlock(pos.north(), Blocks.BARREL.defaultBlockState(), 3);
+        mode(pos, Direction.WEST, ConnectionMode.PULL);
+        level.setBlock(pos.west(), Blocks.BARREL.defaultBlockState(), 3);
+        ((net.minecraft.world.Container) level.getBlockEntity(pos.west())).setItem(0, new ItemStack(Items.COPPER_INGOT, 9));
+    }
+
+    private static void verifyFork() {
+        var east = (net.minecraft.world.Container) level.getBlockEntity(FORK.east());
+        var north = (net.minecraft.world.Container) level.getBlockEntity(FORK.north());
+        check(east.getItem(0).getCount() == 5 && north.getItem(0).getCount() == 5,
+                "equal exits each receive five of ten items");
+    }
+
     private static void verifyLossBudget() {
         var origin = new BlockPos(1, 110, 2);
         level.setBlock(origin, ModBlocks.LEAD_ACID_ACCUMULATOR.get().defaultBlockState(), 3);
-        level.setBlock(origin.east(5), ModBlocks.VOLTAIC_PILE.get().defaultBlockState(), 3);
+        level.setBlock(origin.east(5), ModBlocks.LEAD_ACID_ACCUMULATOR.get().defaultBlockState(), 3);
         for (int x = 1; x <= 4; x++) {
             level.setBlock(origin.east(x), ModBlocks.COPPER_BUSBAR.get().defaultBlockState(), 3);
             for (Direction side : Direction.values()) mode(origin.east(x), side, ConnectionMode.NONE);
@@ -385,7 +633,7 @@ public final class ConnectionVerification {
             mode(origin.east(x), Direction.EAST, ConnectionMode.PUSH);
         }
         var source = (LeadAcidAccumulatorBlockEntity) level.getBlockEntity(origin);
-        var target = (VoltaicPileBlockEntity) level.getBlockEntity(origin.east(5));
+        var target = (LeadAcidAccumulatorBlockEntity) level.getBlockEntity(origin.east(5));
         source.setStoredEnergy(64);
         br.com.quantumindustries.energy.CableNetwork.transfer(level, origin, source::energy, source::extractEnergy, 64);
         check(source.energy() == 32 && target.energy() == 31, "lossy route conserves FE: 32 extracted = 31 delivered + 1 lost");
@@ -485,6 +733,8 @@ public final class ConnectionVerification {
                 return;
             }
             verifyPiezoContact();
+            checkItemBranches();
+            if (ticks == 2) verifyInputLimits(true);
             check(itemTotal() == (ticks <= 200 ? 10 : 11), "item conservation on every server tick");
             check(fluidTotal() == (ticks <= 200 ? 1000 : 1200), "fluid conservation on every server tick");
             if (ticks == 30) {
@@ -508,6 +758,8 @@ public final class ConnectionVerification {
                 // The separate three-hop line pulls aligned to world time and can
                 // miss a pull interval depending on the order of block entity ticks.
                 verifySmartSmelter();
+                VoltaicPileVerification.verifyChunkReload(level);
+                verifyFork();
                 check(tube(2).packet().getCount() == 1 && pipe(2).storedFluid() == 200, "blocked endpoints retain contents for restart");
                 Files.writeString(Path.of("../restart-ready.txt"), "PASS: " + checks + " checks\n");
                 finish(null);

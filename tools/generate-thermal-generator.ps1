@@ -1,15 +1,24 @@
 param(
-    [switch]$TexturesOnly
+    [switch]$TexturesOnly,
+    [switch]$LegacyPreview
 )
 
-# Regenerates the Thermal Generator block atlas, Java block models and the
-# editable Blockbench source. Run from the repository root:
+# Export the editable workshop project. -LegacyPreview generates a separate
+# snapshot of the original 128px design under build/ for comparison.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools/generate-thermal-generator.ps1
 
 $ErrorActionPreference = 'Stop'
+if (-not $LegacyPreview) {
+    $python = Get-Command -Name python3, python -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $python) { throw 'Python 3 is required by tools/export-workshop.py.' }
+    $arguments = @((Join-Path $PSScriptRoot 'export-workshop.py'), '--project', 'thermal_generator')
+    if ($TexturesOnly) { $arguments += '--textures-only' }
+    & $python.Source @arguments
+    if ($LASTEXITCODE -ne 0) { throw 'Could not export the thermal generator.' }
+    return
+}
 Add-Type -AssemblyName System.Drawing
-
-$root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
+$root = Join-Path (Split-Path -Parent $PSScriptRoot) 'build/thermal-legacy-preview'
 $blockDir = Join-Path $root 'src/main/resources/assets/quantumindustries/textures/block'
 $modelDir = Join-Path $root 'src/main/resources/assets/quantumindustries/models/block'
 $designDir = Join-Path $root 'design'

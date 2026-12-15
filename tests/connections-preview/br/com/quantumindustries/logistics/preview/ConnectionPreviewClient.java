@@ -35,9 +35,31 @@ public final class ConnectionPreviewClient {
                 return;
             }
             Screenshot.grab(game.gameDirectory, "connection-" + expected.name().toLowerCase() + ".png", game.getMainRenderTarget(), 1, message -> {});
-            if (index < 4) ConnectionPreviewSetup.stage++;
-            else Files.writeString(game.gameDirectory.toPath().resolve("preview-result.txt"), "PASS: client observed all four synchronized endpoint modes and East hit selection\n");
+            ConnectionPreviewSetup.stage++;
         }
-        if (ticks == 310) game.stop();
+        if (ticks >= 320 && ticks <= 400 && ticks % 40 == 0) {
+            var pos = ConnectionPreviewSetup.target();
+            int stage = ConnectionPreviewSetup.stage;
+            var target = game.level.getBlockEntity(pos);
+            var hit = game.player.pick(6, 0, false);
+            boolean valid = hit instanceof BlockHitResult block && block.getBlockPos().equals(pos);
+            if (stage < 7) {
+                var expected = stage == 5 ? br.com.quantumindustries.logistics.ItemRouting.Blockage.NO_EXIT
+                        : br.com.quantumindustries.logistics.ItemRouting.Blockage.REJECTED;
+                valid &= target instanceof br.com.quantumindustries.block.entity.PneumaticTubeBlockEntity tube
+                        && tube.packet().getCount() == 3 && tube.blockage() == expected;
+            } else {
+                valid &= target instanceof br.com.quantumindustries.block.entity.LoadRelayBlockEntity relay
+                        && relay.energy() == 32 && relay.outputPaused();
+            }
+            Screenshot.grab(game.gameDirectory, "inspection-" + stage + ".png", game.getMainRenderTarget(), 1, message -> {});
+            if (!valid || stage == 7) {
+                Files.writeString(game.gameDirectory.toPath().resolve("preview-result.txt"), valid
+                        ? "PASS: four face modes, two tube diagnostics and low-battery cutoff"
+                        : "FAIL: inspection stage " + stage);
+                if (!valid) game.stop();
+            } else ConnectionPreviewSetup.stage++;
+        }
+        if (ticks == 430) game.stop();
     }
 }

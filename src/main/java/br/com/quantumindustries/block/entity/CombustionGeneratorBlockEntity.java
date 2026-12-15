@@ -341,7 +341,9 @@ public final class CombustionGeneratorBlockEntity extends BlockEntity
 
     @Override
     public Component inspectDetail() {
-        return statusDetail();
+        return Component.translatable("message.quantumindustries.combustion_generator.status",
+                energy(), CAPACITY, generation, storedFluid(), LAVA_CAPACITY, temperatureC,
+                Component.translatable("message.quantumindustries.combustion_generator." + condition.name().toLowerCase(Locale.ROOT)));
     }
 
     @Override
@@ -351,8 +353,7 @@ public final class CombustionGeneratorBlockEntity extends BlockEntity
 
     @Override
     public Component statusDetail() {
-        return Component.translatable("message.quantumindustries.combustion_generator.status",
-                energy(), CAPACITY, generation, storedFluid(), LAVA_CAPACITY, temperatureC,
+        return Component.translatable("gui.quantumindustries.combustion.compact", generation, temperatureC,
                 Component.translatable("message.quantumindustries.combustion_generator." + condition.name().toLowerCase(Locale.ROOT)));
     }
 

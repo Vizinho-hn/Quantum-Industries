@@ -44,7 +44,7 @@ public final class ElectricSawmillBlock extends BaseEntityBlock {
 
   @Override
   protected RenderShape getRenderShape(BlockState state) {
-    return RenderShape.INVISIBLE;
+    return RenderShape.MODEL;
   }
 
   @Override

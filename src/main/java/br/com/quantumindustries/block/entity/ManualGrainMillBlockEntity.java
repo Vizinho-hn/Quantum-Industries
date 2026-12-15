@@ -10,6 +10,8 @@ import br.com.quantumindustries.core.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -23,7 +25,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 
-/** A simple hand-driven mill: four strokes convert one wheat into one flour. */
+/** Four accepted strokes grind one item. The handle keeps its position when the hopper is emptied. */
 public final class ManualGrainMillBlockEntity extends BlockEntity implements MachineStatusInspectable {
     private String automationOperator = "";
     public boolean automationAuthorized() {
@@ -42,7 +44,14 @@ public final class ManualGrainMillBlockEntity extends BlockEntity implements Mac
     private ItemStack input = ItemStack.EMPTY;
     private ItemStack output = ItemStack.EMPTY;
     private int progress;
-    private long lastStroke = -10;
+    public static final int STROKE_TICKS = 6;
+    private int quarterTurns;
+    private long lastStroke = -STROKE_TICKS;
+
+    public ItemStack input() { return input; }
+    public int progress() { return progress; }
+    public int quarterTurns() { return quarterTurns; }
+    public long lastStroke() { return lastStroke; }
 
     private final ResourceHandler<ItemResource> itemPort = new CombinedResourceHandler<>(
             new MachineItemSlot(this, () -> input, stack -> input = stack,
@@ -70,11 +79,16 @@ public final class ManualGrainMillBlockEntity extends BlockEntity implements Mac
         return !millResult(stack).isEmpty();
     }
 
-    public boolean insert(ItemStack held) {
+    public boolean canInsert(ItemStack held) {
         if (!automationAuthorized()) return false;
         if (!(level instanceof ServerLevel) || !isValidInput(held)) return false;
         if (!input.isEmpty() && (!ItemStack.isSameItemSameComponents(input, held)
                 || input.getCount() >= held.getMaxStackSize())) return false;
+        return true;
+    }
+
+    public boolean insert(ItemStack held) {
+        if (!canInsert(held)) return false;
         if (input.isEmpty()) input = held.copyWithCount(1);
         else input.grow(1);
         held.shrink(1);
@@ -82,16 +96,29 @@ public final class ManualGrainMillBlockEntity extends BlockEntity implements Mac
         return true;
     }
 
+    public Component insertionHint(ItemStack held) {
+        if (!input.isEmpty() && !ItemStack.isSameItemSameComponents(input, held))
+            return Component.translatable("gui.quantumindustries.grain_mill.mixed", input.getHoverName());
+        if (!input.isEmpty() && input.getCount() >= input.getMaxStackSize())
+            return Component.translatable("gui.quantumindustries.grain_mill.full");
+        return status();
+    }
+
+    private boolean outputBlocked(ItemStack result) {
+        return !output.isEmpty() && (!ItemStack.isSameItemSameComponents(output, result)
+                || output.getCount() >= output.getMaxStackSize());
+    }
+
     public boolean stroke() {
         if (!automationAuthorized()) return false;
         if (!(level instanceof ServerLevel server) || input.isEmpty()
-                || server.getGameTime() - lastStroke < 6) return false;
+                || server.getGameTime() - lastStroke < STROKE_TICKS) return false;
         ItemStack result = millResult(input);
         if (result.isEmpty()) return false;
-        if (!output.isEmpty() && (!ItemStack.isSameItemSameComponents(output, result)
-                || output.getCount() >= output.getMaxStackSize())) return false;
+        if (outputBlocked(result)) return false;
 
         lastStroke = server.getGameTime();
+        quarterTurns = (quarterTurns + 1) % STROKES;
         progress++;
         if (progress >= STROKES) {
             progress = 0;
@@ -99,6 +126,8 @@ public final class ManualGrainMillBlockEntity extends BlockEntity implements Mac
             if (output.isEmpty()) output = result;
             else output.grow(1);
         }
+        server.playSound(null, worldPosition, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS,
+                .32f, progress == 0 ? 1.35f : .82f + progress * .06f);
         changed();
         return true;
     }
@@ -113,7 +142,7 @@ public final class ManualGrainMillBlockEntity extends BlockEntity implements Mac
         return result;
     }
 
-    /** Sneak-click takes all flour, or returns unused grain if flour is empty. */
+    /** Sneak-click takes the product before returning any unused input. */
     public ItemStack take() {
         if (!(level instanceof ServerLevel)) return ItemStack.EMPTY;
         ItemStack result;
@@ -130,6 +159,10 @@ public final class ManualGrainMillBlockEntity extends BlockEntity implements Mac
     }
 
     public Component status() {
+        if (input.isEmpty() && output.isEmpty())
+            return Component.translatable("gui.quantumindustries.grain_mill.help");
+        if (!input.isEmpty() && outputBlocked(millResult(input)))
+            return Component.translatable("gui.quantumindustries.grain_mill.collect", output.getHoverName());
         return Component.translatable("gui.quantumindustries.grain_mill.status",
                 input.getCount(), output.getCount(), progress, STROKES);
     }
@@ -137,9 +170,10 @@ public final class ManualGrainMillBlockEntity extends BlockEntity implements Mac
     @Override public Component statusTitle() { return Component.translatable("block.quantumindustries.manual_grain_mill"); }
     @Override public Component statusDetail() { return status(); }
     @Override public State statusState() {
+        if (!input.isEmpty() && outputBlocked(millResult(input))) return State.BLOCKED;
         if (progress > 0 && !input.isEmpty()) return State.WORKING;
         if (!output.isEmpty()) return State.READY;
-        if (!input.isEmpty()) return State.BLOCKED;
+
         return State.IDLE;
     }
     @Override public float statusProgress() {
@@ -147,7 +181,11 @@ public final class ManualGrainMillBlockEntity extends BlockEntity implements Mac
         return !output.isEmpty() ? 1.0f : 0.0f;
     }
 
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) { return saveCustomOnly(registries); }
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        var tag = saveCustomOnly(registries);
+        tag.putLong("last_stroke", lastStroke);
+        return tag;
+    }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
 
     private void changed() {
@@ -160,13 +198,16 @@ public final class ManualGrainMillBlockEntity extends BlockEntity implements Mac
         if (!input.isEmpty()) out.store("input", ItemStack.CODEC, input);
         if (!output.isEmpty()) out.store("output", ItemStack.CODEC, output);
         out.putInt("progress", progress);
+        out.putInt("quarter_turns", quarterTurns);
     }
 
     @Override protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in); automationOperator = in.getStringOr("automation_operator", "");
         input = in.read("input", ItemStack.CODEC).orElse(ItemStack.EMPTY);
         output = in.read("output", ItemStack.CODEC).orElse(ItemStack.EMPTY);
-        progress = Math.clamp(in.getIntOr("progress", 0), 0, STROKES - 1);
+        progress = input.isEmpty() ? 0 : Math.clamp(in.getIntOr("progress", 0), 0, STROKES - 1);
+        quarterTurns = Math.floorMod(in.getIntOr("quarter_turns", progress), STROKES);
+        lastStroke = in.getLongOr("last_stroke", -STROKE_TICKS);
     }
 
     @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {

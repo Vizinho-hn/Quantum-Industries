@@ -111,18 +111,38 @@ public final class SettlingVatBlockEntity extends BlockEntity implements FluidIn
                 ||(ModItems.CHEMICAL_PRODUCTS.containsKey("sulfur")&&stack.is(ModItems.CHEMICAL_PRODUCTS.get("sulfur").get()))
                 ||(ModItems.CHEMICAL_PRODUCTS.containsKey("halite")&&stack.is(ModItems.CHEMICAL_PRODUCTS.get("halite").get()));
     }
-    public boolean addIngredient(ItemStack stack){
-        if (!automationAuthorized()) return false;
-        if(!(level instanceof ServerLevel))return false;
-        boolean isLapis=stack.is(Items.LAPIS_LAZULI);
-        boolean isSulfur=ModItems.CHEMICAL_PRODUCTS.containsKey("sulfur")&&stack.is(ModItems.CHEMICAL_PRODUCTS.get("sulfur").get());
-        boolean isHaliteReagent=ModItems.CHEMICAL_PRODUCTS.containsKey("halite")&&stack.is(ModItems.CHEMICAL_PRODUCTS.get("halite").get());
-        if(isLapis&&halite==0&&lapis+sulfur<64){lapis++;stack.shrink(1);changed();return true;}
-        if(isSulfur&&halite==0&&lapis+sulfur<64){sulfur++;stack.shrink(1);changed();return true;}
-        if(isHaliteReagent&&lapis==0&&sulfur==0&&halite<64){halite++;stack.shrink(1);changed();return true;}
-        if(stack.is(Items.GLASS_BOTTLE)&&bottles<64){bottles++;stack.shrink(1);changed();return true;}
-        return false;
+    private enum Intake { LAPIS, SULFUR, HALITE, BOTTLE, REJECT }
+
+    private Intake intake(ItemStack stack) {
+        if (!(level instanceof ServerLevel) || !automationAuthorized()) return Intake.REJECT;
+        if (halite == 0 && lapis + sulfur < 64) {
+            if (stack.is(Items.LAPIS_LAZULI)) return Intake.LAPIS;
+            var reagent = ModItems.CHEMICAL_PRODUCTS.get("sulfur");
+            if (reagent != null && stack.is(reagent.get())) return Intake.SULFUR;
+        }
+        var salt = ModItems.CHEMICAL_PRODUCTS.get("halite");
+        if (lapis == 0 && sulfur == 0 && halite < 64 && salt != null && stack.is(salt.get())) return Intake.HALITE;
+        if (stack.is(Items.GLASS_BOTTLE) && bottles < 64) return Intake.BOTTLE;
+        return Intake.REJECT;
     }
+
+    public boolean canInsert(ItemStack stack) {
+        return intake(stack) != Intake.REJECT;
+    }
+
+    public boolean addIngredient(ItemStack stack) {
+        switch (intake(stack)) {
+            case REJECT -> { return false; }
+            case LAPIS -> lapis++;
+            case SULFUR -> sulfur++;
+            case HALITE -> halite++;
+            case BOTTLE -> bottles++;
+        }
+        stack.shrink(1);
+        changed();
+        return true;
+    }
+
     public ItemStack collect(){
         if(!(level instanceof ServerLevel))return ItemStack.EMPTY;
         if(!concentrate.isEmpty()){ItemStack taken=concentrate.copy();concentrate=ItemStack.EMPTY;changed();return taken;}

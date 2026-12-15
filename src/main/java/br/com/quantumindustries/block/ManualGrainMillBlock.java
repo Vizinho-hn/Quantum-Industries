@@ -5,7 +5,6 @@ import br.com.quantumindustries.block.entity.ManualGrainMillBlockEntity;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -73,9 +72,12 @@ public final class ManualGrainMillBlock extends BaseEntityBlock {
         }
         if (server.getBlockEntity(pos) instanceof ManualGrainMillBlockEntity mill) {
             if (!mill.bindAutomation(player)) return InteractionResult.SUCCESS;
-            boolean ok = validInput ? mill.insert(stack) : mill.stroke();
-            operator.sendOverlayMessage(ok ? mill.status()
-                    : Component.translatable("gui.quantumindustries.grain_mill.help"));
+            if (validInput && !mill.insert(stack)) {
+                operator.sendOverlayMessage(mill.insertionHint(stack));
+            } else {
+                if (!validInput) mill.stroke();
+                operator.sendOverlayMessage(mill.status());
+            }
         }
         return InteractionResult.SUCCESS;
     }
@@ -84,11 +86,11 @@ public final class ManualGrainMillBlock extends BaseEntityBlock {
             Player player, BlockHitResult hit) {
         if (level instanceof ServerLevel server && player instanceof ServerPlayer operator
                 && server.getBlockEntity(pos) instanceof ManualGrainMillBlockEntity mill) {
-            mill.bindAutomation(player);
+            if (!mill.bindAutomation(player)) return InteractionResult.SUCCESS;
             if (player.isShiftKeyDown()) {
                 ItemStack taken = mill.take();
                 if (!taken.isEmpty()) player.getInventory().placeItemBackInInventory(taken);
-            } else if (mill.bindAutomation(player)) {
+            } else {
                 mill.stroke();
             }
             operator.sendOverlayMessage(mill.status());

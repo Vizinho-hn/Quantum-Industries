@@ -52,7 +52,7 @@ record ThermalGeneratorCategory(IGuiHelper gui) implements IRecipeCategory<Therm
 
     @Override public void createRecipeExtras(IRecipeExtrasBuilder builder, FuelProfile recipe, IFocusGroup focuses) {
         builder.addText(text("profile." + recipe.key()), 168, 12).setPosition(4, 2);
-        if (recipe.output() != null) builder.addDrawable(gui.getRecipeArrow()).setPosition(82, 22);
+        if (recipe.output() != null) builder.addRecipeArrowWidget().setPosition(82, 22);
         builder.addText(text("heat_profile", recipe.heatTu(), recipe.ticks() / 20), 142, 20).setPosition(27, 19);
         builder.addText(text("conversion_profile"), 168, 12).setPosition(4, 44);
     }

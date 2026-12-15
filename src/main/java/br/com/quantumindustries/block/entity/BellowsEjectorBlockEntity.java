@@ -1,6 +1,8 @@
 package br.com.quantumindustries.block.entity;
 
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.energy.MachineEnergyPort;
+import br.com.quantumindustries.energy.TransferBudget;
 import br.com.quantumindustries.logistics.ItemRouting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -21,10 +23,12 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 public final class BellowsEjectorBlockEntity extends BlockEntity implements EnergyInspectable {
     public static final int CAPACITY = 100, PULSE_FE = 10;
-    private final SimpleEnergyHandler battery = new SimpleEnergyHandler(CAPACITY, 32, PULSE_FE);
+    public static final int MAX_RECEIVE = 32;
+    private final SimpleEnergyHandler battery = new SimpleEnergyHandler(CAPACITY, MAX_RECEIVE, PULSE_FE);
     private long lastPulse = -10;
-    private final br.com.quantumindustries.energy.MachineEnergyPort energyPort =
-        new br.com.quantumindustries.energy.MachineEnergyPort(this, battery, () -> true, () -> false, null, this::changed);
+    private final TransferBudget transferBudget = new TransferBudget(MAX_RECEIVE);
+    private final MachineEnergyPort energyPort =
+        new MachineEnergyPort(this, battery, () -> true, () -> false, transferBudget, this::changed);
 
     public net.neoforged.neoforge.transfer.energy.EnergyHandler energyPort() { return energyPort; }
 
@@ -36,14 +40,8 @@ public final class BellowsEjectorBlockEntity extends BlockEntity implements Ener
     @Override public Component inspectDetail() {
         return Component.translatable("message.quantumindustries.pneumatic.status",energy(),CAPACITY);
     }
-    @Override public int receiveEnergy(int max) {
-        if (!(level instanceof ServerLevel)) return 0;
-        int got;
-        try (var tx=Transaction.openRoot()) {
-            got=battery.insert(Math.min(32,Math.max(0,max)),tx);if(got>0)tx.commit();
-        }
-        if(got>0)changed();
-        return got;
+    @Override public int receiveEnergy(int amount) {
+        return energyPort.receiveNow(amount);
     }
     public boolean pulse(int count, boolean powered) {
         if (!(level instanceof ServerLevel server) || server.getGameTime()-lastPulse<10
@@ -52,16 +50,12 @@ public final class BellowsEjectorBlockEntity extends BlockEntity implements Ener
         BlockPos from=worldPosition.relative(output.getOpposite()), to=worldPosition.relative(output);
         if (!server.hasChunkAt(from) || !server.hasChunkAt(to)
                 || !(server.getBlockEntity(to) instanceof PneumaticTubeBlockEntity tube)
-                || !tube.packet().isEmpty()) return false;
-        if (!ItemRouting.canExtractFrom(server, from, output)) return false;
-        ItemStack peek=ItemRouting.preview(server,from,count);
-        if(peek.isEmpty()) return false;
-        ItemStack extracted=ItemRouting.extract(server,from,peek.getCount());
-        if(extracted.isEmpty()) return false;
-        ItemStack packet=extracted.copy();
-        if(!tube.accept(packet,output.getOpposite())) {
-            // Server operations are synchronous; failed route returns every extracted item.
-            ItemRouting.insert(server,from,extracted,output);
+                || !tube.canAccept(output.getOpposite()) || !ItemRouting.canExtractFrom(server, from, output)) return false;
+        ItemStack extracted = ItemRouting.extractMatching(server, from, count,
+                candidate -> !ItemRouting.route(server, to, output.getOpposite(), candidate, 0).rejected());
+        if (extracted.isEmpty()) return false;
+        if (!tube.accept(extracted, output.getOpposite())) {
+            ItemRouting.restoreExtraction(server, from, output, worldPosition, extracted);
             return false;
         }
         if(powered) {

@@ -11,9 +11,11 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 public final class MachineProcessingMenu extends PortConfigurationMenu {
     private final boolean crusher;
+    private final BlockEntity bound;
     private final ContainerLevelAccess access;
     private final ContainerData data;
 
@@ -25,6 +27,7 @@ public final class MachineProcessingMenu extends PortConfigurationMenu {
         var entity = player.level().getBlockEntity(pos);
         var smelter = !player.level().isClientSide() && entity instanceof ElectricAlloySmelterBlockEntity machine ? machine : null;
         var jaw = !player.level().isClientSide() && entity instanceof br.com.quantumindustries.block.entity.JawCrusherBlockEntity machine ? machine : null;
+        bound = crusher ? jaw : smelter;
         var items = jaw != null ? jaw.menuInventory() : smelter == null ? new SimpleContainer(crusher ? 2 : 3) : smelter.menuInventory();
         data = smelter == null && jaw == null ? new SimpleContainerData(5) : new ContainerData() {
             @Override public int get(int index) {
@@ -85,7 +88,10 @@ public final class MachineProcessingMenu extends PortConfigurationMenu {
         return crusher ? br.com.quantumindustries.material.CrushingCatalog.resultFor(getSlot(0).getItem())
                 : recipe() == null ? ItemStack.EMPTY : recipe().assemble();
     }
-    @Override public boolean stillValid(Player player) { return stillValid(access, player, crusher ? ModBlocks.JAW_CRUSHER.get() : ModBlocks.ELECTRIC_ALLOY_SMELTER.get()); }
+    @Override public boolean stillValid(Player player) {
+        return canUseMachine(player, bound) && stillValid(access, player,
+                crusher ? ModBlocks.JAW_CRUSHER.get() : ModBlocks.ELECTRIC_ALLOY_SMELTER.get());
+    }
     @Override public boolean clickMenuButton(Player player, int button) {
         if (!crusher || button == OPEN_CODEX) return super.clickMenuButton(player, button);
         if (button != 0 || !player.isAlive() || player.containerMenu != this || !stillValid(player)
@@ -95,7 +101,7 @@ public final class MachineProcessingMenu extends PortConfigurationMenu {
     }
 
     @Override public ItemStack quickMoveStack(Player player, int index) {
-        if (index < 0 || index >= slots.size()) return ItemStack.EMPTY;
+        if (index < 0 || index >= slots.size() || !stillValid(player)) return ItemStack.EMPTY;
         var slot = slots.get(index);
         if (!slot.hasItem()) return ItemStack.EMPTY;
         var stack = slot.getItem();

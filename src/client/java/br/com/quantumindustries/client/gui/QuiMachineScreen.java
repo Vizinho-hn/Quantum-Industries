@@ -1,5 +1,6 @@
 package br.com.quantumindustries.client.gui;
 
+import br.com.quantumindustries.client.render.MachinePose;
 import br.com.quantumindustries.client.codex.CodexTheme;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -12,11 +13,12 @@ import net.minecraft.world.item.ItemStack;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
 
-import static br.com.quantumindustries.client.gui.QuiTheme.*;
+import static br.com.quantumindustries.client.gui.WorkshopTheme.*;
 
 abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends AbstractContainerScreen<M> {
     static final int W=416,H=282;
     private final ItemStack icon;
+    private MachinePose preview = MachinePose.IDLE;
     boolean connections;
     private boolean sync;
     private br.com.quantumindustries.logistics.MachineFaces.Medium medium=br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY;
@@ -76,11 +78,11 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
             int y=66+i*20;
             var label=tr(relative[i]).copy();
             if(face.getAxis().isHorizontal())label.append(" · ").append(Component.translatable("gui.quantumindustries.connection.face."+face.getName()));
-            text(g,label,14,y,TEXT);
-            text(g,fixed==br.com.quantumindustries.logistics.ConnectionMode.NONE?tr("fixed"):switch(current){case PULL->tr("input");case PUSH->tr("output");default->current.label();},135,y,fixed==br.com.quantumindustries.logistics.ConnectionMode.NONE?IDLE:CYAN);
+            fitted(g, label, 14, y, 116, 1f, TEXT);
+            text(g,fixed==br.com.quantumindustries.logistics.ConnectionMode.NONE?tr("fixed"):switch(current){case PULL->tr("input");case PUSH->tr("output");default->current.label();},135,y,fixed==br.com.quantumindustries.logistics.ConnectionMode.NONE?IDLE:ACCENT);
             if(br.com.quantumindustries.logistics.MachineFaces.compatible(neighbor,medium)){
                 var conduit=(br.com.quantumindustries.logistics.ConfigurableConduit)neighbor;
-                text(g,conduit.connectionMode(face.getOpposite()).label(),249,y,MUTED);
+                fitted(g, conduit.connectionMode(face.getOpposite()).label(), 249, y, 103, 1f, MUTED);
             }else value(g,"—",249,y,IDLE);
         }
     }
@@ -107,6 +109,13 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
         return new net.minecraft.client.input.MouseButtonEvent(logical(event.x(),width),logical(event.y(),height),event.buttonInfo());
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float partial) {
+        preview = MachinePose.IDLE;
+        if (menu instanceof br.com.quantumindustries.menu.PortConfigurationMenu ports
+                && minecraft.level != null && minecraft.level.hasChunkAt(ports.position)
+                && icon.getItem() instanceof net.minecraft.world.item.BlockItem block
+                && minecraft.level.getBlockState(ports.position).is(block.getBlock())) {
+            preview = MachinePose.capture(minecraft.level.getBlockEntity(ports.position), partial);
+        }
         float scale=fit();
         if(scale>=1f){super.extractRenderState(g,mx,my,partial);return;}
         var pose=g.pose();
@@ -131,42 +140,48 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
     String decimal(double number){return String.format(Locale.forLanguageTag(minecraft.getLanguageManager().getSelected().replace('_','-')),"%.1f",number);}
     void text(GuiGraphicsExtractor g,Component label,int x,int y,int color){g.text(font,label,leftPos+x,topPos+y,color,false);}
     void value(GuiGraphicsExtractor g,String label,int x,int y,int color){text(g,Component.literal(label),x,y,color);}
+    void fitted(GuiGraphicsExtractor g, Component label, int x, int y, int width, float maxScale, int color) {
+        float scale = Math.min(maxScale, width / (float) Math.max(1, font.width(label)));
+        CodexTheme.drawScaledText(g, font, label.getString(), leftPos + x,
+                topPos + y + Math.round((maxScale - scale) * 4), scale, color);
+    }
+
     void panelAt(GuiGraphicsExtractor g,int x,int y,int w,int h){panel(g,leftPos+x,topPos+y,w,h);}
-    void modelAt(GuiGraphicsExtractor g,int x,int y,int w,int h){model(g,icon,leftPos+x,topPos+y,w,h);}
+    void modelAt(GuiGraphicsExtractor g,int x,int y,int w,int h){modelAt(g, x, y, w, h, 25, 22);}
+    void modelAt(GuiGraphicsExtractor g, int x, int y, int w, int h, float yaw, float pitch) {
+        model(g, icon, leftPos + x, topPos + y, w, h, yaw, pitch, preview);
+    }
     void bar(GuiGraphicsExtractor g,int x,int y,int w,int h,int current,int max,int color){meter(g,leftPos+x,topPos+y,w,h,current,max,color);}
-    void tab(String key,String symbol,int x,int y,int w,int h,BooleanSupplier selected,Runnable click) {
+    Button tab(String key,String symbol,int x,int y,int w,int h,BooleanSupplier selected,Runnable click) {
         Component label=tr(key);
         var widget=new Button(Button.builder(label,b->click.run()).bounds(leftPos+x,topPos+y,w,h)) {
             @Override protected void extractDefaultLabel(net.minecraft.client.gui.ActiveTextCollector collector){}
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float pt) {
-                CodexTheme.drawTab(g,getX(),getY(),getWidth(),getHeight(),selected.getAsBoolean(),isHoveredOrFocused());
+                int ink = WorkshopTheme.button(g, getX(), getY(), getWidth(), getHeight(),
+                        active, selected.getAsBoolean(), isHoveredOrFocused());
                 if("book".equals(symbol)){
-                    CodexTheme.drawIcon(g,CodexTheme.ICON_BOOK,getX()+4,getY()+3,12);
+                    book(g, getX() + 3, getY() + 3);
                     return;
                 }
                 Component caption=symbol==null?label:Component.literal(symbol);
-                g.text(font,caption,getX()+(getWidth()-font.width(caption))/2,getY()+(getHeight()-8)/2,TEXT,false);
+                int width = font.width(caption);
+                float scale = Math.min(1f, (getWidth() - 6f) / Math.max(1, width));
+                CodexTheme.drawScaledText(g, font, caption.getString(),
+                        getX() + (getWidth() - Math.round(width * scale)) / 2,
+                        getY() + (getHeight() - Math.round(8 * scale)) / 2, scale, ink);
             }
         };
         widget.setTooltip(Tooltip.create(label));
-        addRenderableWidget(widget);
+        return addRenderableWidget(widget);
     }
     void frame(GuiGraphicsExtractor g,Component status,int stateColor) {
-        panelAt(g,0,0,W,H);
-        panelAt(g,2,2,W-4,24);
-        g.fill(leftPos+8,topPos+11,leftPos+13,topPos+16,CYAN);
-        g.fill(leftPos+15,topPos+6,leftPos+20,topPos+11,POWER);
-        g.fill(leftPos+15,topPos+17,leftPos+20,topPos+22,CYAN);
-        CodexTheme.drawScaledText(g,font,"QUANTUM INDUSTRIES",leftPos+25,topPos+10,.85f,MUTED);
-        CodexTheme.drawEraPill(g,leftPos+120,topPos+4,184,20);
-        g.item(icon,leftPos+124,topPos+6);
-        float titleScale=Math.min(1f,151f/Math.max(1,font.width(title)));
-        CodexTheme.drawScaledText(g,font,title.getString(),leftPos+146,topPos+10,titleScale,TEXT);
-        panelAt(g,308,4,100,20);
-        g.fill(leftPos+314,topPos+11,leftPos+318,topPos+15,stateColor);
-        text(g,status,322,10,stateColor);
-        panelAt(g,3,191,410,88);
-        text(g,playerInventoryTitle,11,199,MUTED);
+        console(g, leftPos, topPos);
+        CodexTheme.drawScaledText(g, font, "QUANTUM INDUSTRIES", leftPos + 30, topPos + 10, .79f, TEXT);
+        g.item(icon, leftPos + 124, topPos + 6);
+        fitted(g, title, 144, 10, 144, 1f, TEXT);
+        lamp(g, leftPos + 311, topPos + 9, stateColor);
+        fitted(g, status, 324, 10, 79, 1f, stateColor);
+        fitted(g, playerInventoryTitle, 16, 200, 100, .9f, TEXT);
     }
     void finish(GuiGraphicsExtractor g,int mx,int my,float pt) {
         for(var slot:menu.slots) if(slot.isActive()) slot(g,leftPos+slot.x,topPos+slot.y);

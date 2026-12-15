@@ -9,13 +9,13 @@ Use **Contexto** para manter nós intermediários visíveis, **Limpar filtros** 
 Clique em **Ver receita** para consultar a bancada ou o forno do RecipeManager do servidor. A consulta é por produto e limita a resposta a 12 receitas com exibição suportada. As alternativas de uma mesma entrada aparecem juntas. Use botão direito em **Ver receita** para abrir no JEI. Os processos de máquinas com catálogos próprios continuam disponíveis onde há integração específica. O mapa ainda não expande recursivamente todas as receitas e não audita automaticamente equipamentos sem capítulo no Códice.
 
 
-As conexões de geração elétrica, vapor e redução são exemplos de instalações. O grafo diferencia movimento, eletricidade, itens, líquidos, gases, calor, conversão, fabricação, processamento e alternativas. As eras organizam a navegação. As relações não são requisitos de pesquisa.
+As conexões de geração elétrica, vapor e redução são exemplos de instalações. O grafo diferencia movimento, eletricidade, itens, líquidos, gases, calor, conversão, fabricação, processamento e alternativas. O filtro de eras reúne categorias legadas do catálogo. A progressão industrial segue os recursos, componentes e condições de operação.
 
 As cadeias de produção incluídas são tábuas de carvalho, farinha, bronze e bobina de cobre. O exemplo da serraria mecânica usa a receita ativa no servidor para carvalho. A fundição usa o catálogo metalúrgico e a serraria elétrica usa os limites da máquina. O mapa não enumera automaticamente todas as receitas de datapacks. Use o JEI para ver as opções disponíveis. Os nós informam quais máquinas têm adaptador virtual no simulador atual.
 
 ## Integração da Fase B
 
-A integração parte da Fase A da [Issue #72](https://github.com/Vizinho-hn/Quantum-Industries/issues/72) e do editor validado no PR #85. A [Issue #25](https://github.com/Vizinho-hn/Quantum-Industries/issues/25) orienta a evolução dos instrumentos. Os registros empíricos continuam sendo observações opcionais, e a caracterização material avançada fica para o planejamento entre as Eras III e IV.
+A integração parte da Fase A da [Issue #72](https://github.com/Vizinho-hn/Quantum-Industries/issues/72) e do editor validado no PR #85. A [Issue #25](https://github.com/Vizinho-hn/Quantum-Industries/issues/25) orienta a evolução dos instrumentos. As estações mostram os registros empíricos legados na aba Materiais. O [piloto de caracterização de quartzo](MATERIAL_BLUEPRINTS.md) está no arquivo científico.
 
 A abertura direta reutiliza o editor e as Block Entities existentes. O servidor valida o acesso à estação e sincroniza as observações empíricas apenas com o próprio jogador. As relações do mapa descrevem conexões de uma instalação de exemplo. O manual continua no Códice e os relatórios existentes continuam no arquivo científico.
 
@@ -23,7 +23,7 @@ A instalação virtual atual cobre rodas-d’água, eixos, serraria mecânica, e
 
 ## Etapa 1 — Projetos compartilhados
 
-Aponte para qualquer Analisador Científico existente, ao alcance, e abra o chat. Os comandos funcionam em survival e respeitam as permissões normais do servidor.
+Aponte para a Bancada de Engenharia Mecânica ou a Estação de Engenharia Industrial ao alcance e abra o chat. Os comandos funcionam em survival e respeitam as permissões normais do servidor.
 
     /quantum:engenharia novo 8 4 8 Oficina Hidráulica
 
@@ -49,8 +49,8 @@ Os comandos continuam disponíveis para administrar e compartilhar projetos. Os 
 - Use as vistas superior, frontal e lateral e ajuste a camada com **−** e **+**. Use a roda para zoom e arraste com o botão central para deslocar a planta. Clicar com o botão direito cancela a ferramenta atual.
 - A barra inferior traz remoção, giro, movimento, duplicação e histórico de até 32 operações na sessão. Limpar e excluir pedem um segundo clique. No 3D, clique na face superior para empilhar ou use **+** no seletor de camadas. Arraste o fundo fora da grade com o botão esquerdo para mover a câmera. O botão central gira a visão 3D. Use **Grade −** e **Grade +** para mudar a área horizontal do projeto em quatro blocos por eixo. O servidor recusa reduções que deixariam peças fora da planta. A lista de materiais compara estoque e quantidades necessárias. Clique em um item para abrir a receita no JEI quando disponível.
 - No Tier 2, a vista **3D** usa os modelos reais e mantém o mesmo documento. Arraste com o botão central para orbitar, segure Shift para deslocar e use a roda para zoom. A seleção usa um raio por célula. Para colocar um bloco, clique em uma face ou na camada selecionada.
-- **Mapa Tecnológico** apresenta um grafo pesquisável com 72 nós e 70 relações tipadas. Arraste o fundo, use a roda do mouse para aproximar e passe o cursor sobre as linhas para ler o tipo de relação. Alterne entre visão tecnológica, fluxo e produção. Use os filtros de família, era e suporte à simulação. O painel de inspeção abre o Códice, consulta a receita no JEI e prepara a colocação do bloco no projeto. **Materiais** mostra apenas observações que o jogador registrou em ensaios. **Documentos** mostra plantas, fichas e relatórios do inventário.
-- **Planta** exporta um item usando 1 papel no inventário em survival. Dê a planta a outro jogador e use-a em um Analisador para importar uma cópia privada. O item referencia o projeto original no mesmo mundo. Excluir o original invalida as plantas que ainda não foram importadas.
+- **Mapa Tecnológico** apresenta um grafo pesquisável de tecnologias e conexões físicas. Arraste o fundo, use a roda do mouse para aproximar e passe o cursor sobre as linhas para ler o tipo de relação. Alterne entre visão tecnológica, fluxo e produção. Use os filtros de família, categoria de era legada e suporte à simulação. O painel de inspeção abre o Códice, consulta a receita no JEI e prepara a colocação do bloco no projeto. **Materiais** mostra apenas observações que o jogador registrou em ensaios. **Documentos** mostra plantas, fichas e relatórios do inventário.
+- **Planta** exporta um item usando 1 papel no inventário em survival. Entregue a planta a outro jogador para que ele a use em uma das estações de engenharia e importe uma cópia privada. O item referencia o projeto original no mesmo mundo. Excluir o original invalida as plantas que ainda não foram importadas.
 
 ## Simulação inicial do Tier 2
 
@@ -79,11 +79,11 @@ O contorno verde indica o bloco certo, o ciano mostra um bloco faltante, o verme
 - **Eletricidade.** Reutilizar TransferBudget e as regras de resolução da rede. Adaptar os pontos em que a implementação consulta Block Entities e capacidades NeoForge.
 - **Transporte e processamento.** Reutilizar receitas e limites de transferência. ItemRouting e os transportes de fluido e gás consultam chunks ou handlers reais. Use handlers virtuais isolados. Redes térmicas, gás e fluido serão avaliadas após mecânica, eletricidade e itens.
 
-## Eras futuras
+## Expansões planejadas
 
-- **Era III.** Terminal digital, sensores, RF e QWS, monitoramento remoto, gêmeos digitais, histórico, gráficos e diagnóstico.
-- **Era IV.** Projeções holográficas, maquetes compartilhadas, simulação avançada, comparação de cenários, otimização e construção semiautomatizada.
-- **Era V.** Núcleo autônomo, geração de projetos por objetivo, dimensionamento, manutenção, robôs construtores e execução com recursos reais.
+- **Sinais e monitoramento.** Terminal digital, sensores, RF e QWS, monitoramento remoto, gêmeos digitais, histórico, gráficos e diagnóstico.
+- **Engenharia avançada.** Projeções holográficas, maquetes compartilhadas, simulação avançada, comparação de cenários, otimização e construção semiautomatizada.
+- **Automação autônoma.** Núcleo autônomo, geração de projetos por objetivo, dimensionamento, manutenção, robôs construtores e execução com recursos reais.
 
 ## Validação
 

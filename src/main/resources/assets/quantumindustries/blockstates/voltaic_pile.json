@@ -1,19 +1,13 @@
 {
   "variants": {
-    "facing=north": {
+    "charge_stage=0": {
+      "model": "quantumindustries:block/voltaic_pile_depleted"
+    },
+    "charge_stage=1": {
+      "model": "quantumindustries:block/voltaic_pile_partial"
+    },
+    "charge_stage=2": {
       "model": "quantumindustries:block/voltaic_pile"
-    },
-    "facing=east": {
-      "model": "quantumindustries:block/voltaic_pile",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "quantumindustries:block/voltaic_pile",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "quantumindustries:block/voltaic_pile",
-      "y": 270
     }
   }
 }

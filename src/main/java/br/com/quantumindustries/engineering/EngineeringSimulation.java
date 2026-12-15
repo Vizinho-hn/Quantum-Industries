@@ -69,6 +69,7 @@ public final class EngineeringSimulation {
     private final Settings settings;
     private final MechanicalProcessingRecipe recipe;
     private final int outputLimit;
+    private final int pulpLimit;
     private int tick;
     private int flow;
     private int processed;
@@ -83,6 +84,7 @@ public final class EngineeringSimulation {
     public EngineeringSimulation(IndustrialProject project, MechanicalProcessingRecipe recipe, Settings settings) {
         this.recipe = recipe;
         outputLimit = recipe.result().getMaxStackSize();
+        pulpLimit = br.com.quantumindustries.ModItems.WOOD_PULP.get().getDefaultInstance().getMaxStackSize();
         this.settings = settings;
         flow = settings.flow();
         blocks = EngineeringTopology.blocks(project);
@@ -297,9 +299,16 @@ public final class EngineeringSimulation {
         return initial - budget;
     }
 
+    private boolean canOutput(ElectricUnit saw) {
+        // The virtual saw retains both products. Planks and pulp cannot share a slot.
+        int plankSlots = Math.ceilDiv(saw.output + ElectricSawmillBlockEntity.YIELD, outputLimit);
+        int pulpSlots = Math.ceilDiv(saw.pulp + 1, pulpLimit);
+        return plankSlots + pulpSlots <= ElectricSawmillBlockEntity.OUTPUT_SLOTS;
+    }
+
     private void workElectric(ElectricUnit saw) {
         int cost = ElectricSawmillBlockEntity.FE_PER_TICK;
-        if (saw.output + ElectricSawmillBlockEntity.YIELD > outputLimit * ElectricSawmillBlockEntity.OUTPUT_SLOTS) return;
+        if (!canOutput(saw)) return;
         if (saw.input == 0 && settings.continuous()) {
             saw.input++;
             injected++;
@@ -311,6 +320,7 @@ public final class EngineeringSimulation {
         saw.progress = 0;
         saw.input--;
         saw.output += ElectricSawmillBlockEntity.YIELD;
+        saw.pulp++;
         processed++;
         produced += ElectricSawmillBlockEntity.YIELD;
     }
@@ -378,7 +388,7 @@ public final class EngineeringSimulation {
             if (device.battery) continue;
             stock += device.input;
             if ("unsupported".equals(status)) {
-                status = device.output + ElectricSawmillBlockEntity.YIELD > outputLimit * ElectricSawmillBlockEntity.OUTPUT_SLOTS ? "output_full"
+                status = !canOutput(device) ? "output_full"
                         : device.input == 0 ? "no_input" : device.energy < ElectricSawmillBlockEntity.FE_PER_TICK
                         ? "no_energy" : "working";
                 diagnosticCell = entry.getKey();
@@ -473,6 +483,7 @@ public final class EngineeringSimulation {
     }
 
     private static final class ElectricUnit {
+        private int pulp;
         private final boolean battery;
         private int energy, receiveTick, received, input, output, progress;
 

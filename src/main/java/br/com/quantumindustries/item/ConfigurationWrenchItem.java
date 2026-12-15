@@ -11,6 +11,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import br.com.quantumindustries.block.IndustrialConversionBlock;
+import br.com.quantumindustries.block.SteamHeadBlock;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -59,6 +61,23 @@ public final class ConfigurationWrenchItem extends Item {
         }
 
         BlockState state = level.getBlockState(pos);
+        boolean upper = state.getBlock() instanceof SteamHeadBlock;
+        if (upper) {
+            pos = pos.below();
+            if (player.distanceToSqr(pos.getCenter()) > 64 || !level.mayInteract(player, pos)
+                    || !SteamHeadBlock.hasHead(level, pos)) return InteractionResult.FAIL;
+            state = level.getBlockState(pos);
+        }
+        if (player.isShiftKeyDown() && (upper || context.getClickedFace() == net.minecraft.core.Direction.UP)
+                && state.getBlock() instanceof IndustrialConversionBlock machine && machine.kind().steam()) {
+            if (level instanceof ServerLevel server && player instanceof ServerPlayer operator) {
+                boolean raise = !SteamHeadBlock.hasHead(level, pos);
+                boolean changed = SteamHeadBlock.setExtended(server, pos, operator, raise);
+                operator.sendOverlayMessage(Component.translatable("gui.quantumindustries.wrench.steam."
+                        + (!changed ? "blocked" : raise ? "raised" : "folded")));
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (state.getBlock() instanceof MechanicalConveyorBlock) {
             if (level instanceof ServerLevel server && player instanceof ServerPlayer operator) {
                 return handleConveyorClick(server, operator, context.getItemInHand(), pos, state);
@@ -201,6 +220,7 @@ public final class ConfigurationWrenchItem extends Item {
         tooltip.accept(Component.translatable("tooltip.quantumindustries.configuration_wrench.use"));
         tooltip.accept(Component.translatable("tooltip.quantumindustries.configuration_wrench.reset"));
         tooltip.accept(Component.translatable("tooltip.quantumindustries.configuration_wrench.rotate"));
+        tooltip.accept(Component.translatable("tooltip.quantumindustries.configuration_wrench.steam"));
         super.appendHoverText(stack, context, display, tooltip, flag);
     }
 }

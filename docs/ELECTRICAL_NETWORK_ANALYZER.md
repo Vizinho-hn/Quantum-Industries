@@ -1,8 +1,8 @@
-# Analisador de Rede Elétrica MK1 — Era II
+# Analisador de Rede Elétrica MK1
 
 ## Uso
-Pesquisa Controle de Carga (load_protection). Coloque o bloco diretamente em uma face de um cabo;
-o conector traseiro aponta para o cabo selecionado. Clique direito para abrir o painel.
+O analisador mede redes elétricas. O [Analisador de Materiais](design/bancada-de-ensaio/README.md) é o equipamento de ensaios empíricos. **Controle de Carga** (`load_protection`) é o estudo opcional associado. Coloque o bloco diretamente em uma face de um cabo para orientar a sonda.
+O conector traseiro aponta para o cabo selecionado. Clique com o botão direito e a mão vazia para abrir o painel.
 O aparelho não recebe, produz, armazena ou encaminha FE. A conexão visual da sonda não é uma porta de energia.
 O alcance é uma esfera de raio 16 blocos centrada no analisador, até 128 nós (cabos e equipamentos).
 
@@ -26,9 +26,9 @@ O alcance é uma esfera de raio 16 blocos centrada no analisador, até 128 nós 
   sem inventar volts/ampères antes de existir modelo físico.
 
 ## Evolução
-MK2 (Era III): publicação de snapshots autenticados por antenas, alcance e canais; sem transmissão de FE.
-MK3 (Era IV): comandos remotos autorizados, limites de distribuição, regras e estados de segurança.
-Era V: otimização inteligente. Nenhuma dessas etapas altera a rede nesta entrega.
+O MK2 planejado publica snapshots autenticados por antenas, com alcance e canais próprios. A transmissão é de dados.
+O MK3 planejado acrescenta comandos remotos autorizados, limites de distribuição, regras e estados de segurança.
+A otimização inteligente segue como expansão planejada.
 
 ## Verificação
 Executar ./gradlew verifyCableTelemetryWindow check build e bash tools/verify-cables.sh com JDK 25.

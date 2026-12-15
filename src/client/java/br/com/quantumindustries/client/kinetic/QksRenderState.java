@@ -16,8 +16,6 @@ public final class QksRenderState extends BlockEntityRenderState {
     public float angleDegrees;
     public boolean crankVisible = true;
     public boolean baseVisible = true;
-    public boolean cutting;
-    public float carriageOffsetZ;
     SawmillCargoRenderer.State sawmillCargo;
     public float worldAxisSign = 1.0f;
     public float shaftNegativeTipReach;

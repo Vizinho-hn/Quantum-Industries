@@ -55,12 +55,27 @@ public class ModBlocks {
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.GasTransporterBlockEntity>> GAS_TRANSPORTER_ENTITY =
             BLOCK_ENTITIES.register("gas_pipe", () -> new BlockEntityType<>(
                     br.com.quantumindustries.block.entity.GasTransporterBlockEntity::new, Set.of(GAS_TRANSPORTER.get()), false));
+    public static final DeferredBlock<br.com.quantumindustries.block.SteamHeadBlock> STEAM_HEAD =
+            BLOCKS.registerBlock("steam_head", br.com.quantumindustries.block.SteamHeadBlock::new,
+                    props -> props.strength(3).noOcclusion().noLootTable()
+                            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
     public static final DeferredBlock<br.com.quantumindustries.block.IndustrialConversionBlock> STEAM_BOILER =
             BLOCKS.registerBlock("steam_boiler", props -> new br.com.quantumindustries.block.IndustrialConversionBlock(props, br.com.quantumindustries.block.IndustrialConversionBlock.Kind.BOILER), props -> props.strength(3.0F).noOcclusion());
     public static final DeferredBlock<br.com.quantumindustries.block.IndustrialConversionBlock> STEAM_ENGINE =
             BLOCKS.registerBlock("steam_engine", props -> new br.com.quantumindustries.block.IndustrialConversionBlock(props, br.com.quantumindustries.block.IndustrialConversionBlock.Kind.STEAM_ENGINE), props -> props.strength(3.0F).noOcclusion());
     public static final DeferredBlock<br.com.quantumindustries.block.IndustrialConversionBlock> THERMOELECTRIC_GENERATOR =
             BLOCKS.registerBlock("thermoelectric_generator", props -> new br.com.quantumindustries.block.IndustrialConversionBlock(props, br.com.quantumindustries.block.IndustrialConversionBlock.Kind.THERMOELECTRIC), props -> props.strength(3.0F).noOcclusion());
+    public static final DeferredBlock<br.com.quantumindustries.block.BiofuelMachineBlock> BIOMASS_VAT =
+            BLOCKS.registerBlock("biomass_vat", br.com.quantumindustries.block.BiofuelMachineBlock::new,
+                    props -> props.strength(3.0F).noOcclusion());
+    public static final DeferredBlock<br.com.quantumindustries.block.BiofuelMachineBlock> BIOFUEL_GENERATOR =
+            BLOCKS.registerBlock("biofuel_generator", br.com.quantumindustries.block.BiofuelMachineBlock::new,
+                    props -> props.strength(3.0F).noOcclusion());
+    public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.BiofuelMachineBlockEntity>> BIOFUEL_MACHINE_ENTITY =
+            BLOCK_ENTITIES.register("biofuel_machine", () -> new BlockEntityType<>(
+                    br.com.quantumindustries.block.entity.BiofuelMachineBlockEntity::new,
+                    Set.of(BIOMASS_VAT.get(), BIOFUEL_GENERATOR.get()), false));
+
     public static final DeferredBlock<br.com.quantumindustries.block.CombustionGeneratorBlock> COMBUSTION_GENERATOR =
             BLOCKS.registerBlock("combustion_generator", br.com.quantumindustries.block.CombustionGeneratorBlock::new,
                     props -> props.strength(3.0F).noOcclusion().lightLevel(state -> state.getValueOrElse(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, false) ? 12 : 0));

@@ -1,6 +1,11 @@
 package br.com.quantumindustries.block.entity;
 
+import br.com.quantumindustries.block.VoltaicPileBlock;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.energy.CableNetwork;
+import br.com.quantumindustries.energy.MachineEnergyPort;
+import br.com.quantumindustries.energy.TransferBudget;
+import br.com.quantumindustries.energy.VoltaicCharge;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -13,106 +18,86 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
-/** Era II ionic battery tank (2,400 FE) using copper plates and lapis lazuli electrolyte suspension. */
 public final class VoltaicPileBlockEntity extends BlockEntity implements EnergyInspectable {
-    public static final int CAPACITY = 2400;
-    public static final int MAX_TRANSFER = 48;
-
-    private final br.com.quantumindustries.energy.TransferBudget transferBudget = new br.com.quantumindustries.energy.TransferBudget(MAX_TRANSFER);
-    private final SimpleEnergyHandler battery = new SimpleEnergyHandler(CAPACITY, MAX_TRANSFER, MAX_TRANSFER);
-
-    private final br.com.quantumindustries.energy.MachineEnergyPort energyPort =
-        new br.com.quantumindustries.energy.MachineEnergyPort(this, battery, () -> true, () -> true, transferBudget, this::changed);
-
-    public net.neoforged.neoforge.transfer.energy.EnergyHandler energyPort() { return energyPort; }
+    private final TransferBudget transferBudget = new TransferBudget(VoltaicCharge.MAX_OUTPUT);
+    private final SimpleEnergyHandler battery = new SimpleEnergyHandler(VoltaicCharge.CAPACITY, 0, VoltaicCharge.MAX_OUTPUT);
+    private final MachineEnergyPort energyPort =
+            new MachineEnergyPort(this, battery, () -> false, () -> true, transferBudget, this::changed);
 
     public VoltaicPileBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.VOLTAIC_PILE_ENTITY.get(), pos, state);
     }
 
-    @Override public int energy() { return (int) battery.getAmountAsLong(); }
-    @Override public int capacity() { return CAPACITY; }
+    public EnergyHandler energyPort() { return energyPort; }
+    @Override public int energy() { return battery.getAmountAsInt(); }
+    @Override public int capacity() { return VoltaicCharge.CAPACITY; }
+
     @Override public Component inspectTitle() {
-        return Component.translatable("block.quantumindustries.voltaic_pile");
+        return Component.translatable(energy() == 0
+                ? "item.quantumindustries.depleted_voltaic_pile" : "block.quantumindustries.voltaic_pile");
     }
 
-    @Override public int receiveEnergy(int maxReceive) {
-        if (!(level instanceof ServerLevel) || maxReceive <= 0 || energy() >= CAPACITY) return 0;
-        int allowance = transferBudget.receiveRemaining(level.getGameTime());
-        if (allowance <= 0) return 0;
-        int inserted;
+    @Override public int extractEnergy(int maxExtract) {
+        if (maxExtract <= 0) return 0;
         try (var transaction = Transaction.openRoot()) {
-            inserted = battery.insert(Math.min(allowance, maxReceive), transaction);
-            if (inserted > 0) transaction.commit();
-        }
-        if (inserted > 0) {
-            transferBudget.recordReceive(level.getGameTime(), inserted);
-            changed();
-        }
-        return inserted;
-    }
-
-    public int extractEnergy(int maxExtract) {
-        if (!(level instanceof ServerLevel) || maxExtract <= 0 || energy() <= 0) return 0;
-        int allowance = transferBudget.extractRemaining(level.getGameTime());
-        if (allowance <= 0) return 0;
-        int extracted;
-        try (var transaction = Transaction.openRoot()) {
-            extracted = battery.extract(Math.min(allowance, maxExtract), transaction);
+            int extracted = energyPort.extract(maxExtract, transaction);
             if (extracted > 0) transaction.commit();
+            return extracted;
         }
-        if (extracted > 0) {
-            transferBudget.recordExtract(level.getGameTime(), extracted);
-            changed();
-        }
-        return extracted;
     }
 
     public void setStoredEnergy(int amount) {
-        battery.set(Math.clamp(amount, 0, CAPACITY));
+        battery.set(VoltaicCharge.clamp(amount));
         changed();
     }
 
     public void tick() {
-        if (!(level instanceof ServerLevel server) || energy() <= 0) return;
-        br.com.quantumindustries.energy.CableNetwork.transfer(server, worldPosition,
-                this::energy, this::extractEnergy, transferBudget.extractRemaining(server.getGameTime()),
-                EnergyInspectable::acceptsBatteryDischarge);
-        for (Direction dir : Direction.values()) {
-            if (energy() <= 0 || transferBudget.extractRemaining(server.getGameTime()) <= 0) break;
-            if (!br.com.quantumindustries.logistics.MachineFaces.effective(this,
-                    br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY, dir).allowsOutput()) continue;
-            BlockPos next = worldPosition.relative(dir);
-            if (!server.hasChunkAt(next)
-                    || !br.com.quantumindustries.energy.EnergyPorts.connects(server.getBlockState(next), dir.getOpposite())) continue;
-            BlockEntity neighbor = server.getBlockEntity(next);
-            if (neighbor instanceof EnergyInspectable target
-                    && target.acceptsBatteryDischarge()
-                    && br.com.quantumindustries.logistics.MachineFaces.effective(neighbor,
-                            br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY, dir.getOpposite()).allowsInput()) {
-                int available = Math.min(transferBudget.extractRemaining(server.getGameTime()), energy());
-                int accepted = target.receiveEnergy(available);
-                if (accepted > 0) extractEnergy(accepted);
-            }
+        if (!(level instanceof ServerLevel server)) return;
+        updateStage(server);
+        if (energy() == 0) return;
+
+        CableNetwork.transfer(server, worldPosition, this::energy, this::extractEnergy,
+                transferBudget.extractRemaining(server.getGameTime()));
+
+        int available = Math.min(energy(), transferBudget.extractRemaining(server.getGameTime()));
+        if (available <= 0) return;
+        BlockPos next = worldPosition.below();
+        if (!server.hasChunkAt(next)) return;
+        var receiver = server.getCapability(Capabilities.Energy.BLOCK, next, Direction.UP);
+        if (receiver == null) return;
+        try (var transaction = Transaction.openRoot()) {
+            int accepted = receiver.insert(available, transaction);
+            if (accepted > 0 && energyPort.extract(accepted, transaction) == accepted) transaction.commit();
         }
     }
 
     private void changed() {
         setChanged();
-        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        if (level instanceof ServerLevel server && !updateStage(server)) {
+            server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    private boolean updateStage(ServerLevel server) {
+        var state = getBlockState();
+        int stage = VoltaicCharge.stage(energy());
+        if (state.getValue(VoltaicPileBlock.CHARGE_STAGE) == stage) return false;
+        return server.setBlock(worldPosition, state.setValue(VoltaicPileBlock.CHARGE_STAGE, stage), Block.UPDATE_CLIENTS);
     }
 
     @Override protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
-        output.putInt("stored_fe", energy());
+        output.putInt(VoltaicCharge.STORAGE_KEY, energy());
     }
 
     @Override protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
-        battery.set(Math.clamp(input.getIntOr("stored_fe", 0), 0, CAPACITY));
+        battery.set(VoltaicCharge.clamp(input.getIntOr(VoltaicCharge.STORAGE_KEY, 0)));
     }
 
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) { return saveCustomOnly(registries); }

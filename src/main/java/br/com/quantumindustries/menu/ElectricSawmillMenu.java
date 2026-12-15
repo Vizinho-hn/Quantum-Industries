@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 public final class ElectricSawmillMenu extends PortConfigurationMenu {
   private final ContainerLevelAccess access;
   private final ContainerData data;
+  private final ElectricSawmillBlockEntity bound;
 
   public ElectricSawmillMenu(int id, Inventory inv, BlockPos pos) {
     super(ModMenuTypes.ELECTRIC_SAWMILL_MENU.get(), id, pos);
@@ -20,6 +21,7 @@ public final class ElectricSawmillMenu extends PortConfigurationMenu {
     var be = inv.player.level().getBlockEntity(pos);
     var saw =
         be instanceof ElectricSawmillBlockEntity s && !inv.player.level().isClientSide() ? s : null;
+    bound = saw;
     Container items = saw == null ? new SimpleContainer(8) : saw.inventory();
     data =
         saw == null
@@ -46,7 +48,7 @@ public final class ElectricSawmillMenu extends PortConfigurationMenu {
     for (int i = 0; i < 8; i++) {
       final int slot = i;
       addSlot(
-          new Slot(items, i, (i < 4 ? 48 : 301) + (i % 2) * 20, 59 + (i % 4 / 2) * 20) {
+          new Slot(items, i, (i < 4 ? 48 : 301) + (i % 2) * 20, 62 + (i % 4 / 2) * 19) {
                 @Override public boolean isActive() { return !showingFaces; }
 
             public boolean mayPlace(ItemStack stack) {
@@ -91,11 +93,11 @@ public final class ElectricSawmillMenu extends PortConfigurationMenu {
   }
 
   public boolean stillValid(Player p) {
-    return stillValid(access, p, ModBlocks.ELECTRIC_SAWMILL.get());
+    return canUseMachine(p, bound) && stillValid(access, p, ModBlocks.ELECTRIC_SAWMILL.get());
   }
 
   public ItemStack quickMoveStack(Player p, int index) {
-    if (index < 0 || index >= slots.size() || !slots.get(index).hasItem()) return ItemStack.EMPTY;
+    if (index < 0 || index >= slots.size() || !stillValid(p) || !slots.get(index).hasItem()) return ItemStack.EMPTY;
     var slot = slots.get(index);
     var stack = slot.getItem();
     var copy = stack.copy();

@@ -6,7 +6,7 @@ Implementação do piloto nativo aplicada, sem dependência do Create/Ponder. O 
 
 Decisão recomendada: criar um sistema nativo, pequeno e orientado a dados, integrado ao Códice, em vez de portar ou depender do Ponder do Create.
 
-O piloto visual segue a referência mais recente: roda-d'água média e eixo mecânico da Era I. A serraria fica fora desta composição e pode ser demonstrada em uma cena posterior.
+O piloto visual segue a referência mais recente: roda-d'água média e eixo mecânico. A serraria fica fora desta composição e pode ser demonstrada em uma cena posterior.
 
 ## 1. Objetivo
 
@@ -267,8 +267,8 @@ O Códice ganha uma integração na aba atual de fichas:
 - uma aba ou filtro adicional “Tutoriais” pode listar cenas disponíveis;
 - uma ficha de máquina mostra os tutoriais associados;
 - o botão “Abrir tutorial” abre a cena correspondente;
-- cenas bloqueadas por pesquisa continuam lendo o mesmo contrato do catálogo;
-- tutoriais opcionais não bloqueiam receitas ou desbloqueios.
+- a ficha e a disponibilidade de cada cena vêm do catálogo do Códice;
+- os tutoriais são opcionais e a fabricação segue as receitas do jogo.
 
 A relação inicial é:
 

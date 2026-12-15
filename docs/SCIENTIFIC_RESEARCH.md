@@ -1,57 +1,54 @@
-# Integração científica da Era I e transição para a Era II
+# Estudos, evidências e relatórios
 
-A Mesa de Pesquisa Tier 1 é fabricável com recursos vanilla. Observação dos
-Materiais é a única pesquisa inicial e libera a receita do Analisador de
-Materiais, que mantém o ID `empirical_assay_bench`.
+Os estudos fazem parte do [sistema opcional de pesquisa](RESEARCH_SYSTEM.md). Abra **Documentos → Abrir arquivo científico** em uma das estações de engenharia. A Bancada de Engenharia Mecânica aceita os estudos de fundamentos que a interface agrupa em **Era I**. A Estação de Engenharia Industrial permite acessar também as categorias de estudos avançados. Os dois blocos podem ser fabricados antes de iniciar os estudos. O Analisador de Materiais e seus ensaios descritos nas evidências abaixo ainda existem como [compatibilidade do sistema legado](design/bancada-de-ensaio/README.md).
 
 ## Evidências utilizadas
 
-| Pesquisa | Evidência científica exigida |
+**Observação dos Materiais** é o primeiro estudo e pede apenas uma tábua, um material de pedra aceito na fabricação e um lingote de cobre. Outros estudos podem exigir, além de recursos, uma combinação de estudos prévios e evidências. A tabela reúne estudos que fundamentam a oficina mecânica e a geração elétrica. O arquivo científico mostra a lista completa.
+
+| Estudo | Evidência exigida |
 |---|---|
 | Observação dos Materiais | Nenhuma |
-| Maleabilidade | Prensa de parafuso de Cobre ou de Ouro (`AnyOf`) |
-| Condutividade | Inspeção com lupa de Cobre |
-| Fabricação de Fios | Prensa de parafuso de Cobre |
-| Conformação Manual | Conhecimento anterior |
-| Chapas Metálicas | Prensa de parafuso de Ferro |
-| Isolamento | Inspeção com lupa de Carvão ou de Quartzo (`AnyOf`) |
-| Mecânica Fundamental | Prensa de parafuso de Ferro |
-| Transmissão Mecânica | Conhecimento anterior |
-| Magnetismo | Inspeção com lupa de Ferro |
-| Bobinagem | Prensa de parafuso de Cobre |
-| Estrutura Eletromecânica | Aquecimento com fole de Ferro ou de Cobre (`AnyOf`) |
-| Projeto do Dínamo | Conhecimentos anteriores |
-| Indução Eletromagnética (Era II) | Reação em frasco de Redstone e de Cobre ou Lápis-lazúli (`AnyOf`) |
-| Acumulação Galvânica (Era II) | Reação em frasco de Lápis-lazúli e de Cobre |
-| Conformação Eletromecânica (Era II) | Prensa de parafuso de Ferro e Reação em frasco de Redstone |
+| Maleabilidade | Prensa mecânica de cobre, ouro ou ferro |
+| Condutividade | Inspeção de cobre |
+| Fabricação de Fios | Prensa mecânica de cobre |
+| Conformação Manual | Requer Maleabilidade, sem evidência adicional |
+| Chapas Metálicas | Prensa mecânica de ferro |
+| Isolamento | Inspeção de carvão ou quartzo |
+| Mecânica Fundamental | Prensa mecânica de ferro |
+| Transmissão Mecânica | Requer Mecânica Fundamental, sem evidência adicional |
+| Magnetismo | Inspeção de ferro |
+| Bobinagem | Prensa mecânica de cobre |
+| Estrutura Eletromecânica | Aquecimento de ferro ou cobre |
+| Projeto do Dínamo | Requer Isolamento e Estrutura Eletromecânica, sem evidência adicional |
+| Indução Eletromagnética | Geração real no Dínamo Manual, reação de redstone e reação de cobre ou lápis-lazúli |
+| Acumulação Galvânica | Reação de chumbo ou lápis-lazúli e reação de cobre |
+| Conformação Eletromecânica | Prensa mecânica de ferro e reação de redstone |
+| Geração Eletromagnética Industrial | Registros instrumentais de cobre e ferro |
+| Caracterização Atômica | Prensa mecânica de quartzo e inspeção de diamante |
 
-As descobertas persistem por jogador e são consultadas sem consumo. Uma única
-descoberta mecânica do cobre atende Maleabilidade, Fabricação de Fios e Bobinagem.
-Os quatro métodos da bancada (inspeção, prensa mecânica, aquecimento e reação)
-participam diretamente da árvore de pesquisa.
+Uma descoberta mecânica do cobre pode servir a **Maleabilidade**, **Fabricação de Fios** e **Bobinagem**. A consulta a uma evidência preserva o registro individual. Os quatro métodos da bancada são usados na árvore.
 
 ## Validação e interface
 
-O servidor valida conhecimentos anteriores e todas as evidências em
-`WorldResearchData.canLearn`/`learn`. O menu só debita materiais após essa
-validação e mantém o rollback transacional existente. Relatórios exigem as
-mesmas evidências e só são consumidos quando a pesquisa é aprendida.
+O servidor verifica **Observação dos Materiais**, os pré-requisitos por ID e as evidências em `WorldResearchData.canLearn` e `learn`, com exceção do próprio estudo inicial. O menu valida e debita os recursos. Se o registro falhar depois do débito, os materiais são devolvidos. Na árvore, o estado pendente por falta de evidência é distinto da falta de materiais. Passe o mouse sobre o painel de detalhes para consultar requisitos, ensaio e amostra.
 
-O catálogo permite requisitos específicos, listas cumulativas e alternativas (`AnyOf`).
-Na árvore, o estado de falta de evidência se distingue da falta de materiais.
-Os detalhes mostram o ensaio e a amostra. Passe o mouse sobre o painel de
-detalhes para consultar os requisitos completos.
+A aba **Receitas e Processos** relaciona exemplos e procedimentos aos estudos. O livro de receitas do Minecraft recebe todas as receitas de fabricação do mod na sincronização. Nos registros de crafting, referências aos estudos servem para apresentar receitas no arquivo científico.
 
-O analisador aparece nas Receitas Desbloqueadas e no livro vanilla após
-Observação. O servidor também impede a fabricação manual antes do desbloqueio.
+## Compartilhamento
+
+O **Relatório de Pesquisa** é um item de **Dados de pesquisa** com o ID de um estudo conhecido pelo autor. Para escrevê-lo, deposite papel, pena e corante preto na aba de relatório. Outro jogador usa o item para aprender o estudo se cumprir os pré-requisitos e apresentar as evidências exigidas. O relatório substitui o pagamento dos materiais do estudo e é consumido quando o leitor aprende. Os relatórios legados que guardavam um índice numérico continuam legíveis pela ordem fixa de `LegacyResearch`.
+
+A **Ficha de Observação** transmite os quatro ensaios de um material. Depois de registrar os quatro, use uma pena em uma estação de engenharia com uma amostra na mão secundária e papel no inventário. Em sobrevivência, escrever gasta a pena e o papel e preserva a amostra. O destinatário usa a ficha para registrar os quatro métodos do material. Esse registro pode então servir de evidência para estudos.
 
 ## Saves e administração
 
-IDs e dados persistidos das pesquisas e dos ensaios são preservados.
-Pesquisas concluídas anteriormente continuam válidas sem repetir experimentos.
-Antes de aprender novos estudos, jogadores de saves antigos também precisam
-ter concluído Observação dos Materiais.
-O histórico `galvanic` permanece preservado e não equivale a `reaction`.
+Os estudos concluídos ficam em `completed_research`, por UUID de jogador. `LegacyResearch` preserva a ordem dos bits antigos, e o armazenamento mantém o mapa legado e IDs válidos desconhecidos. A entrada moderna prevalece, mesmo vazia. O progresso global antigo só é atribuído ao anfitrião single-player identificável. Jogadores de saves antigos preservam os estudos conhecidos e também precisam de **Observação dos Materiais** para aprender novos estudos.
 
-`/quantum:desbloquear_pesquisas` concede estudos com privilégio administrativo.
-`/quantum:clear_conhecimento` limpa pesquisas e mantém o perfil experimental.
+As descobertas empíricas, análises instrumentais e a caracterização de quartzo ficam em registros individuais separados. O resultado empírico antigo `galvanic` é preservado no histórico, enquanto `reaction` tem seu próprio registro.
+
+`/quantum:desbloquear_pesquisas` concede estudos com privilégio administrativo. `/quantum:clear_conhecimento` limpa os estudos e preserva o perfil experimental.
+
+## Histórico de design
+
+O primeiro protótipo explorava uma amostra de cobre, um registro de condutividade e uma receita liberada pela pesquisa. Os esboços de relatórios previam categorias observacionais, experimentais e tecnológicas, com possível autoria, colaborações, metodologia, data e confiabilidade. O fluxo atual usa as Fichas de Observação e os Relatórios de Pesquisa descritos acima.

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "quantumindustries:block/biofuel_generator"
+    },
+    "facing=west": {
+      "model": "quantumindustries:block/biofuel_generator",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "quantumindustries:block/biofuel_generator",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "quantumindustries:block/biofuel_generator",
+      "y": 270
+    }
+  }
+}

@@ -1,76 +1,82 @@
 # Quantum Industries
 
-O Gerador Térmico da Era II converte carvão, lava ou ambos em FE usando a câmara QTS, com armazenamento de calor, buffer elétrico, modos selecionáveis, automação e histórico. Consulte os parâmetros e as evidências disponíveis em [Interface e funcionamento](docs/QUANTUM_UI_DESIGN_SYSTEM.md) e [QA do Gerador Térmico](docs/qa/thermal-generator.md).
+**Um mod de Minecraft sobre ciência, engenharia e indústria.** Monte uma oficina, transforme minérios e madeira em componentes e ligue máquinas por eixos, cabos e tubos. O protótipo jogável inclui processamento mecânico, geração e armazenamento de energia, transporte industrial e análise de materiais.
 
-A **Bússola de Prospecção** usa uma bússola vanilla, quatro lingotes de cobre e um ferro bruto. Ela aponta para reservas naturais em chunks carregados. Veja [prospecção mineral](docs/MINERAL_PROSPECTING.md) para os controles e a geração.
+## Como começar
 
-**Um mod de Minecraft focado em ciência, engenharia e indústria avançada.**
+A progressão industrial por eras foi encerrada. Hoje você avança ao reunir recursos, montar processos e construir a infraestrutura para sustentá-los. Use o livro de receitas do Minecraft para consultar a fabricação. Desative o filtro de itens fabricáveis para ver também as receitas que ainda precisam de ingredientes. Com JEI instalado, consulte insumos e produtos dos processos de cada máquina.
 
-Quantum Industries pretende levar o jogador de processos industriais básicos até química, ciência dos materiais, engenharia nuclear, computação quântica e tecnologias dimensionais. A progressão é guiada por investigação: observar, analisar, experimentar, documentar e transformar conhecimento em tecnologia.
+1. **Faça as primeiras peças.** Com madeira e ferro, fabrique o Martelo Manual e a Bancada de Conformação. Prense lingotes de ferro para fazer chapas. Use ferro para fabricar a engrenagem e o eixo, que também entram na receita da manivela.
+2. **Monte uma oficina mecânica.** Use chapas, engrenagem e eixo para fabricar a Serraria Mecânica. Instale a manivela e acione a máquina para obter seis tábuas por tora. Para manter a produção, passe o movimento de uma roda-d’água por eixos alinhados à entrada lateral da serraria. Uma linha de esteiras pode levar toras pela frente e recolher tábuas pela traseira. [Montagem da oficina e controles](docs/ERA1_MECHANICAL.md) · [Padrão de encaixe dos eixos](docs/MECHANICAL_CONNECTION_STANDARD.md).
+3. **Estenda a oficina com metalurgia e energia.** No Forno de Ligas a Fole, funda cobre e estanho para fazer bronze. Com engrenagens de bronze, bobina de cobre e componentes eletromecânicos, use uma Serraria Mecânica como parte da receita da Serraria Elétrica. Para começar a gerar FE, fabrique um Dínamo Manual, instale a manivela ou ligue uma roda-d’água ao eixo e leve energia à máquina por cabo de cobre. [Montagem do dínamo](docs/MANUAL_DYNAMO.md).
 
-> **Status:** protótipo jogável em desenvolvimento. A Era I (Mecânica Clássica e Ciência Empírica, governada pelo **QKS**) tem 16 pesquisas, inclui a oficina mecânica, o Forno de Ligas a Fole, o Britador de Mandíbulas (beneficiamento 2×) e termina no Dínamo Manual. A Era II (**Industrialização Científica**, dividida entre **Ciências Térmicas / QTS** e **Eletricidade e Eletromagnetismo / QES**) conta com Indução Eletromagnética, Pilha Voltaica (2.400 FE), Acumulador de Chumbo-Ácido (50.000 FE), Prensa Eletromecânica, Fundidora de Ligas Elétrica (Alloy Smelter), **Fornalha Elétrica (`electric_furnace`)**, **Analisador de Rede Elétrica MK1** e Química Mineral Aplicada.
+A **Bússola de Prospecção** ajuda a encontrar reservas naturais em chunks carregados. Fabrique-a com uma bússola vanilla, quatro lingotes de cobre e um ferro bruto. [Prospecção mineral e controles](docs/MINERAL_PROSPECTING.md).
 
-Os motores físicos compartilhados governam a simulação no servidor:
+## Estações de engenharia e análise de materiais
+
+O **Analisador de Materiais** (*Material Analyzer* no jogo em inglês, também chamado *Material Analyser*) permanece na versão atual como o bloco legado da **Bancada de Ensaio Empírico**, com o ID `empirical_assay_bench`. O plano é remodelar e reposicionar o analisador para a **Era 3**. O bloco legado fica fora da jornada inicial.
+
+A **Bancada de Engenharia Mecânica** (`scientific_analyzer_tier_1`) e a **Estação de Engenharia Industrial** (`scientific_analyzer`) mantêm os IDs dos antigos Analisadores Científicos. Ambas abrem em **Projetos**. No **Mapa Tecnológico**, explore relações entre máquinas e consulte receitas de bancada ou forno. Em **Materiais**, leia as observações. Em **Documentos**, abra o arquivo científico com estudos, base de conhecimento, receitas e processos e relatórios. A bancada usa o visual do caderno artesanal, com tampo inclinado, diagramas, livros e uma esfera armilar. A estação usa o visual do tablet do Códice e permite testar circuitos compatíveis, inclusive com água e lava na vista 3D. [Guia das estações de engenharia](docs/ENGINEERING_B1.md) · [Modelo editável da bancada](design/research_table_drafting_desk.bbmodel).
+
+A **análise instrumental** fica na **Base de Conhecimento** da Estação de Engenharia Industrial. Para o **piloto de caracterização do quartzo**, abra **Projetos → Documentos → Abrir arquivo científico → Relatório de Pesquisa → Análise de quartzo**. O **MK1** registra um resultado inconclusivo tanto na bancada quanto na estação. O **MK2** identifica o quartzo e o **MK3** registra a fórmula SiO₂ e a estrutura trigonal, com pureza desconhecida. O MK2 e o MK3 usam a Estação de Engenharia Industrial. O MK3 e a exportação do blueprint material exigem **Caracterização Atômica**. A planta industrial documenta uma instalação, enquanto o blueprint material descreve a matéria-prima. [Caracterização e blueprints de materiais](docs/MATERIAL_BLUEPRINTS.md).
+
+## Pesquisa e produção
+
+A fabricação e a operação da oficina seguem as receitas e as condições de cada máquina. Estudos e relatórios compõem um percurso opcional, com evidências, conhecimentos prévios, custos e registros individuais. O Dínamo Manual, por exemplo, registra evidência de geração para o estudo de Indução Eletromagnética quando você o aciona. Os filtros por era ainda aparecem no caderno e no Códice como categorias herdadas. A Bancada de Engenharia Mecânica ainda limita a conclusão de estudos aos que o catálogo classifica como Era I. A Estação de Engenharia Industrial recebe os demais estudos. [Sistema de pesquisa](docs/RESEARCH_SYSTEM.md).
+
+A mecânica, a distribuição elétrica, a química mineral e a caracterização de materiais já têm sistemas jogáveis. Engenharia nuclear e quântica, computação avançada, automação autônoma e tecnologias dimensionais fazem parte do planejamento. [Roadmap de desenvolvimento](ROADMAP.md).
+
+## Sistemas físicos
+
+Os motores físicos compartilhados governam a simulação no servidor.
 - **QKS** — Quantum Kinetic System ([arquitetura](docs/KINETIC_ENGINE_ARCHITECTURE.md)): núcleo cinético, solver de rede, sincronização de chunks, renderer nativo e telemetria nos óculos (`bash tools/verify-qks.sh`).
 - **QES** — Quantum Electrical System ([arquitetura](docs/ELECTRICAL_ENGINE_ARCHITECTURE.md)): aproximação DC resistiva com circuito de retorno implícito, solver determinístico para fontes/cargas/gargalos, perdas Joule, integração FE e telemetria no [Analisador MK1](docs/ELECTRICAL_NETWORK_ANALYZER.md).
 - **QTS** — Quantum Thermal System ([arquitetura](docs/THERMAL_ENGINE_ARCHITECTURE.md)): temperatura vs. energia térmica armazenada (`TU`), capacidade térmica, condução sem overshoot numérico, dissipação passiva/ativa e inércia térmica.
 - **Visão Integrada** — [PHYSICS_SYSTEMS_ARCHITECTURE.md](docs/PHYSICS_SYSTEMS_ARCHITECTURE.md): contrato de conservação `PhysicsEnergyContract` (`1 FE = 1 TU` em aquecimento resistivo puro) e integração nos Óculos de Inspeção.
 
-## Serraria Elétrica — Era II
+## Biocombustível
 
-Nova `electric_sawmill`: quatro entradas e quatro saídas reais (2×2), uma câmara com seleção circular, **1 tora → 8 tábuas em 40 ticks**, consumindo **120 FE** (3 FE/t). Buffer de 1.200 FE, recebimento limitado a 64 FE por tick. Integra cabos, tubos, óculos, JEI e Códice. A pesquisa **Processamento Eletromecânico de Madeira** exige Transmissão Mecânica, Indução Eletromagnética, Conformação Eletromecânica e os ensaios indicados no caderno. A Serraria Mecânica permanece disponível.
+A Cuba de Biomassa recebe sementes ou polpa da Serraria Elétrica pelo topo e água pelo lado esquerdo. Ajuste o duto de vidro na saída direita para **Puxar** e leve o líquido ao Gerador a Biocombustível. A saída elétrica do gerador fica à direita e pode alimentar um Acumulador de Chumbo-Ácido por cabo de cobre.
 
-Implementação em revisão na branch `feat/electric-sawmill-era2`, sem merge automático. Veja [arquitetura, reprodução e evidências](docs/ELECTRIC_SAWMILL.md).
+## Serraria Elétrica
 
-## Estabilização das Eras I e II
+A Serraria Elétrica (`electric_sawmill`) alterna entre quatro entradas e possui quatro saídas. Cada tora rende **8 tábuas e 1 polpa de madeira em 40 ticks** e consome **120 FE** (3 FE/t). A reserva armazena 1.200 FE e recebe até 64 FE por tick. A receita usa a Serraria Mecânica, uma engrenagem de bronze, uma bobina de cobre e outros componentes da oficina.
 
-Veja [operação de máquinas, orçamento de cabos e análise instrumental Tier 2](docs/ERA2_STABILIZATION.md), incluindo uso e testes pendentes.
+O JEI mostra as duas saídas. Um tubo ligado ao topo da Cuba de Biomassa pode retirar só a polpa. Sem retirar nada, 24 toras de carvalho enchem as quatro saídas com 192 tábuas e 24 polpas. Tanto no mundo quanto na simulação da Estação de Engenharia, a serraria para antes de cobrar energia pelo próximo corte.
 
-Na Fornalha Elétrica, instale uma bobina de cobre ou constantan e alimente a máquina para comparar resistência, tensão nos terminais, corrente e potência. A bancada industrial mostra as propriedades dos materiais analisados no arquivo científico. A operação da fornalha está disponível desde a fabricação. Veja [propriedades, unidades e montagem do circuito](docs/MATERIAL_PROPERTIES_C1_C2.md).
+[Arquitetura, reprodução e evidências](docs/ELECTRIC_SAWMILL.md).
+
+## Operação e diagnóstico de máquinas
+
+### Energia e transporte na oficina
+
+**Energia por tick.** Duas fontes ligadas à mesma prensa entregam, juntas, até 48 FE por tick. Cabos, blocos vizinhos e portas de outros mods usam o mesmo limite por máquina. Entrada e saída têm contadores independentes. Simular uma transferência e cancelá-la devolve o limite reservado. Segure Shift com os óculos para consultar a taxa nominal.
+
+| Equipamento | Entrada em FE/t | Saída em FE/t |
+| --- | ---: | ---: |
+| Bomba peristáltica, ejetor e trefiladora | 32 | — |
+| Prensa eletromecânica | 48 | — |
+| Fundidora de ligas elétrica | 64 | — |
+| Dínamo manual | — | 24 |
+| Relé de carga | 48 | 48 |
+
+**Exemplo de automação.** Ligue um barril a um tubo em **Puxar** e crie duas saídas de mesmo comprimento para duas prensas. Misture terra e lingotes de cobre no barril. O tubo escolhe os lingotes, deixa a terra na origem e alterna as entregas entre as prensas disponíveis. Se uma encher, a outra continua recebendo. Em cada salto a busca prefere o destino compatível mais próximo e visita até 256 tubos em chunks carregados. As prioridades de entrada e saída sobrevivem ao recarregar o mundo.
+
+**Diagnóstico.** Os óculos distinguem uma saída ausente, um trecho ocupado, um destino incompatível ou cheio e o limite de busca. Confira as faces com a chave de configuração. Um trecho sem saída pode guardar um pacote até a reconexão. Se um destino recusar material em trânsito, a linha tenta devolver o excedente a um inventário de origem em **Puxar**. Quando não há espaço para devolução, o pacote permanece no tubo. Tubos parados repetem a busca a cada cinco ticks.
+
+Para reproduzir os testes de integração, rode `bash tools/verify-connections.sh` e `bash tools/verify-cables.sh` com JDK 25.
+
+Veja [operação de máquinas, orçamento de cabos e análise instrumental](docs/ERA2_STABILIZATION.md), incluindo uso e testes pendentes.
+
+![Fornalha Elétrica em repouso e em funcionamento](docs/images/blocks/electric_furnace.png)
+
+A resistência e o indicador acendem enquanto a Fornalha Elétrica aquece ou processa um item. O brilho indica atividade, sem medir o calor residual.
+
+Na Fornalha Elétrica, instale uma bobina de cobre ou constantan e alimente a máquina para comparar resistência, tensão nos terminais, corrente e potência. Na Estação de Engenharia Industrial, o arquivo científico exibe as propriedades dos materiais analisados. Veja [propriedades, unidades e montagem do circuito](docs/MATERIAL_PROPERTIES_C1_C2.md).
 O painel da Fornalha reúne entrada, prévia da máquina, saída, progresso da receita e reserva de energia. As guias dão acesso à configuração de conexões, às leituras da bobina e ao diagnóstico térmico.
 
 
-## Visão do projeto
-
-A Bancada de Engenharia Mecânica usa o tema artesanal do caderno de pesquisas. A Estação de Engenharia Industrial usa o tema visual do tablet do Códice. Interaja com a Bancada de Engenharia Mecânica ou com a Estação de Engenharia Industrial para abrir **Projetos**, explorar o grafo do **Mapa Tecnológico** com busca, filtros, cadeias e consulta de receitas de bancada e forno, ler observações em **Materiais** e acessar registros em **Documentos**. O Tier 2 testa os circuitos suportados com água e lava posicionáveis na vista 3D. Veja o [guia da Bancada de Engenharia](docs/ENGINEERING_B1.md).
-
-O códice, o caderno de pesquisas, os nomes e descrições dos itens e os relatórios acompanham o idioma do Minecraft: português em `pt_br` e inglês em `en_us`. As traduções ficam em `assets/quantumindustries/lang/`. A troca de idioma é verificada com `bash tools/verify-localization.sh`, em servidor isolado.
-
-As cinco eras seguem a progressão: **Engenharia Mecânica e Ciência Empírica**,
-**Revolução Elétrica**, **Ondas Eletromagnéticas e Tecnologia Moderna**,
-**Engenharia Quântica** e **Inteligência Artificial e Automação Autônoma**.
-As eras agrupam tecnologias por tema. Receitas e máquinas estão acessíveis desde o início, com progressão pelos materiais, componentes, processos e condições de operação. Estudos, ensaios e relatórios continuam opcionais. A geração pelo Dínamo continua registrando a evidência individual para Indução Eletromagnética.
-
-### Pesquisas independentes e melhorias de rendimento
-
-- **Ramos fundamentais:** habilitam uma técnica realmente necessária à máquina pretendida, não a passagem global de era.
-- **Ramos opcionais de utilidade:** podem oferecer mais produção, menos desperdício, transporte de itens/fluidos ou conforto (ex.: roda-d'água, recozimento, trefilação e, futuramente, moagem de trigo e panificação).
-- **Ramos de eletricidade:** preservam a cadeia própria de geração → indução → acumulação → proteção; continuam exigindo seus conhecimentos e evidências.
-- **Pesquisa não concluída:** um estudo de outra era pode ficar visível e bloqueado por dependência específica, sem que a era inteira esteja inacessível.
-- **Compatibilidade:** os registros científicos existentes permanecem nos saves.
-
-
-Nesta branch, a oficina mecânica traz serraria manual, transmissão por eixos
-e roda-d'água, independente de FE. A integração na main depende da revisão do PR.
-[Auditoria, funcionamento e validação](docs/ERA1_MECHANICAL.md).
-Os eixos ajustam cada ponta à porta mecânica vizinha. Veja o [padrão de encaixe](docs/MECHANICAL_CONNECTION_STANDARD.md).
-
-O objetivo não é apenas adicionar máquinas cada vez mais caras. O jogador deve descobrir como o mundo funciona e usar esse conhecimento para criar novas soluções industriais.
-
-Pilares:
-- **Pesquisa científica:** analisar materiais, formular hipóteses e realizar experimentos.
-- **Progressão industrial:** avance com materiais, processos produtivos, energia e infraestrutura.
-- **Indústria em camadas:** processamento mecânico, energia, química, materiais, nuclear, quântica e dimensional.
-- **Multiplayer com progresso individual:** cada jogador mantém seu próprio conhecimento, mesmo quando compartilha máquinas e instalações.
-- **Minecraft como laboratório:** dimensões, criaturas, blocos e fenômenos do jogo inspiram sistemas próprios do mod.
-
-## Progressão planejada
-
-1. **Era I — Mecânica Clássica e Ciência Empírica (QKS):** materiais, metalurgia, mecanismos e aproveitamento hidráulico. O dínamo encerra a era.
-2. **Era II — Industrialização Científica (QTS + QES):** dividida em Ramo A (Termometria e Termodinâmica) e Ramo B (Eletrostática e Eletrodinâmica), com geração, distribuição, armazenamento, motores, processos térmicos integrados e Fornalha Elétrica.
-3. **Era III — Ondas Eletromagnéticas e Tecnologia Moderna (planejamento QWS/QPS):** eletrônica, sinais, pneumática avançada, sensores, comunicação e controle programável.
-4. **Era IV — Engenharia Quântica (planejamento):** materiais avançados, precisão e processamento sofisticado.
-5. **Era V — Inteligência Artificial e Automação Autônoma (planejamento):** planejamento e coordenação inteligente das instalações.
+O Códice, o caderno de pesquisas, os nomes e as descrições dos itens e os relatórios acompanham o idioma do Minecraft, em português (`pt_br`) e inglês (`en_us`). As traduções ficam em `assets/quantumindustries/lang/`. Para verificar a troca de idioma em um servidor isolado, use `bash tools/verify-localization.sh`.
 
 ## 🖼️ Galeria Visual de Itens e Equipamentos
 
@@ -78,121 +84,55 @@ O Quantum Industries conta com um catálogo visual completo com ilustrações em
 
 > 👉 **[Consulte o Catálogo Completo com Todos os Itens e Máquinas Detalhados (docs/ITEMS.md)](docs/ITEMS.md)**
 
-### Destaques das Eras I & II
+### Destaques do catálogo
 
 | Instrumentos Científicos | Metalurgia & Conformação | Oficina & Transmissão | Geração & Eletricidade | Hidráulica & Fluidos |
 | :---: | :---: | :---: | :---: | :---: |
 | <img src="docs/images/items/magnifying_glass.png" width="48" height="48" /><br><sub>**Lupa de Vidro**</sub> | <img src="docs/images/items/manual_hammer.png" width="48" height="48" /><br><sub>**Martelo Manual**</sub> | <img src="docs/images/blocks/mechanical_sawmill.png" width="48" height="48" /><br><sub>**Serraria Mecânica**</sub> | <img src="docs/images/blocks/manual_dynamo.png" width="48" height="48" /><br><sub>**Dínamo Manual**</sub> | <img src="docs/images/blocks/settling_vat.png" width="48" height="48" /><br><sub>**Cuba Decantação**</sub> |
-| <img src="docs/images/items/assay_flask.png" width="48" height="48" /><br><sub>**Frasco de Ensaio**</sub> | <img src="docs/images/items/iron_sheet.png" width="48" height="48" /><br><sub>**Chapa de Ferro**</sub> | <img src="docs/images/blocks/primitive_water_wheel.png" width="48" height="48" /><br><sub>**Roda-d'Água**</sub> | <img src="docs/images/blocks/galvanic_accumulator.png" width="48" height="48" /><br><sub>**Acumulador (2.4k)**</sub> | <img src="docs/images/blocks/peristaltic_pump.png" width="48" height="48" /><br><sub>**Bomba Peristáltica**</sub> |
+| <img src="docs/images/items/assay_flask.png" width="48" height="48" /><br><sub>**Frasco de Ensaio**</sub> | <img src="docs/images/items/iron_sheet.png" width="48" height="48" /><br><sub>**Chapa de Ferro**</sub> | <img src="docs/images/blocks/primitive_water_wheel.png" width="48" height="48" /><br><sub>**Roda-d'Água**</sub> | <img src="docs/images/blocks/galvanic_accumulator.png" width="48" height="48" /><br><sub>**Pilha de Volta**</sub> | <img src="docs/images/blocks/peristaltic_pump.png" width="48" height="48" /><br><sub>**Bomba Peristáltica**</sub> |
 | <img src="docs/images/items/flame_test_kit.png" width="48" height="48" /><br><sub>**Kit de Chama**</sub> | <img src="docs/images/items/copper_coil.png" width="48" height="48" /><br><sub>**Bobina de Cobre**</sub> | <img src="docs/images/blocks/forming_bench.png" width="48" height="48" /><br><sub>**Bancada Conformação**</sub> | <img src="docs/images/blocks/electromechanical_press.png" width="48" height="48" /><br><sub>**Prensa (FE)**</sub> | <img src="docs/images/items/galvanic_electrolyte.png" width="48" height="48" /><br><sub>**Eletrólito**</sub> |
-| <img src="docs/images/items/energy_inspection_goggles.png" width="48" height="48" /><br><sub>**Óculos Inspeção**</sub> | <img src="docs/images/items/primitive_mechanical_core.png" width="48" height="48" /><br><sub>**Núcleo Mecânico**</sub> | <img src="docs/images/blocks/empirical_assay_bench.png" width="48" height="48" /><br><sub>**Analisador Materiais**</sub> | <img src="docs/images/blocks/wire_drawing_bench.png" width="48" height="48" /><br><sub>**Trefiladora**</sub> | <img src="docs/images/items/pigment_sediment.png" width="48" height="48" /><br><sub>**Sedimento**</sub> |
+| <img src="docs/images/items/energy_inspection_goggles.png" width="48" height="48" /><br><sub>**Óculos Inspeção**</sub> | <img src="docs/images/items/primitive_mechanical_core.png" width="48" height="48" /><br><sub>**Núcleo Mecânico**</sub> | <img src="docs/images/items/mechanical_shaft.png" width="48" height="48" /><br><sub>**Eixo de Transmissão**</sub> | <img src="docs/images/blocks/wire_drawing_bench.png" width="48" height="48" /><br><sub>**Trefiladora**</sub> | <img src="docs/images/items/pigment_sediment.png" width="48" height="48" /><br><sub>**Sedimento**</sub> |
 
 ---
 
-## Protótipo jogável atual
+## Oficina, metalurgia e processamento
 
-Coloque o volante de inércia da Era I na segunda camada, com um bloco livre
-abaixo para o suporte alcançar o piso. O eixo fica na mesma camada do volante
-e sua ponta de 4×4 entra no rebaixo do cubo.
+Coloque o volante de inércia na segunda camada, com um bloco livre abaixo para o suporte alcançar o piso. O eixo fica na mesma camada do volante e sua ponta de 4×4 entra no rebaixo do cubo.
 
-Com JEI instalado, os processos da serraria, britador, fornos de ligas, bancada de
-conformação, prensa elétrica, trefiladora, braseiro, cuba de decantação e moedor
-manual aparecem em categorias próprias, associadas às respectivas máquinas.
-A consulta mostra insumos e produtos; pesquisas e operação continuam validadas
-pelo servidor. Combustível, acionamento manual e energia continuam necessários
-conforme as regras de cada equipamento.
+Com JEI instalado, os processos da serraria, britador, fornos de ligas, bancada de conformação, prensa elétrica, trefiladora, braseiro, cuba de decantação e moedor manual aparecem em categorias próprias. Para executar os processos, alimente cada máquina conforme a montagem pede, com combustível, acionamento manual, movimento ou energia elétrica.
 
-Comece pela Mesa de Pesquisa Tier 1 e conclua **Observação dos Materiais**.
-Essa é a entrada da Era I e libera o **Analisador de Materiais**, que reutiliza
-o bloco da Bancada de Ensaio Empírico.
+A lâmina da Serraria Mecânica segue a rotação do QKS e o avanço da madeira acompanha o progresso do corte. Os Óculos de Inspeção mostram o estado das máquinas e das redes conectadas.
 
-O analisador permite investigar **treze materiais** (cobre, ferro, ouro, carvão,
-diamante, quartzo, redstone, lápis-lazúli, esmeralda, ametista, **estanho, zinco
-e chumbo**) e quatro métodos, totalizando **52 descobertas individuais**.
-Inspeção usa a lupa, aquecimento usa o fole manual e carvão, reação usa o frasco
-de ensaio e o método mecânico usa a prensa. Cada ensaio dura 10 segundos. O
-equipamento continua trabalhando quando a interface é fechada. As ferramentas e
-os resultados pertencem ao sistema persistente da bancada e do jogador.
-
-Os quatro métodos empíricos (inspeção, aquecimento, reação e prensa mecânica)
-fornecem evidências científicas diretas e alternativas (`AnyOf`) para destravar
-as pesquisas da Era I e a transição para a Era II. Descobertas persistem no
-perfil individual e são reutilizadas sem consumo, enquanto cada pesquisa exige
-seus materiais e conhecimentos anteriores.
-
-[Regras científicas e compatibilidade](docs/SCIENTIFIC_RESEARCH.md).
-[Materiais, métodos e instrumentos](docs/design/bancada-de-ensaio/README.md).
-
-### Visual da Mesa de Pesquisa Tier 1
-
-A Mesa de Pesquisa Tier 1 tem tampo inclinado, gavetas decorativas e um
-caderno aberto com diagramas de engrenagem e roda-d’água. A prateleira reúne
-livros, uma esfera armilar de latão, uma vela decorativa e um vaso. O modelo
-cabe em um bloco e acompanha a orientação da mesa no mundo e no inventário.
-
-[Modelo editável no Blockbench](design/research_table_drafting_desk.bbmodel).
-
-### Pesquisa e fabricação
-
-- **Oficina mecânica:** Fabrique a Serraria Mecânica com os componentes
-  indicados no livro de receitas. Uma tora
-  rende seis tábuas da espécie correta em cinco segundos de movimento.
-  Instale a manivela existente para começar sem eletricidade. A roda-d’água transmite movimento por eixos alinhados.
-  A serraria compacta recebe toras pela frente e entrega tábuas pela traseira
-  em uma linha de esteiras. A lâmina segue a rotação do QKS, e o avanço da
-  madeira acompanha o progresso real do corte.
-  Crafts e processos aparecem na mesma aba Receitas e Processos.
-  [Montagem, controles, limite de carga e testes](docs/ERA1_MECHANICAL.md).
-
-- Os Analisadores Científicos Tier 1 e Tier 2 dão acesso à árvore de pesquisa,
-  à Base de Conhecimento, às Receitas e Processos e aos Relatórios. Os
-  ícones na árvore identificam os itens relacionados a cada estudo.
-- As receitas aparecem no caderno e no livro da bancada de trabalho do
-  Minecraft desde o início. No livro do Minecraft, clicar
-  na receita posiciona os ingredientes disponíveis. Desligue o filtro de
-  fabricação para ver também as receitas para as quais faltam materiais.
-- Produza as chapas na Bancada de Conformação com o martelo. Estrutura
-  Eletromecânica libera a estrutura e o Núcleo Mecânico Primitivo, ambos em
-  3D. Projeto do Dínamo libera o dínamo e habilita a linha elétrica baseada em Indução. Indução
-  Eletromagnética é um estudo da Era II.
-- Fabrique a manivela separadamente, instale-a e gire. O dínamo armazena até
-  240 FE, gera 12 FE por giro, aceita um giro a cada 10 ticks e transfere energia
-  para blocos elétricos adjacentes. Na Era II, o **Acumulador Galvânico** (bateria chumbo-ácido construída com **Chapas de Chumbo**, **Chapa de Cobre** e **Concentrado de Eletrólito Galvânico**) estoca
-  até 2.400 FE e alimenta a **Prensa Eletromecânica**, que prensa lingotes em
-  chapas consumindo 60 FE por ciclo sem gastar martelos. Os Óculos de Inspeção
-  Energética exibem a carga e o estado ao mirar em qualquer bloco elétrico.
-
-[Roteiro de sobrevivência e detalhes do dínamo](docs/MANUAL_DYNAMO.md)
-
-### Fundição de Ligas (Era I & Era II)
+### Fundição de ligas
 
 O Forno a Fole exibe os ingredientes no cadinho e a liga pronta no molde. O fole lateral acompanha os acionamentos aceitos pelo servidor, e as brasas acompanham o calor interno.
 
-- **Forno de Ligas a Fole (`bellows_alloy_kiln` — Era I):** liberado por Metalurgia de Ligas, fabricado com fogueira vanilla, tijolos, terracota, chapa, pedra lisa e fornalha. Produz bronze (3 cobre + 1 estanho → 4), latão (3 cobre + 1 zinco → 4), invar (2 ferro + 1 níquel → 3), electrum (1 ouro + 1 prata → 2), constantan (1 cobre + 1 níquel → 2) e aço (1 ferro + 2 carvão ou grafite → 1). Usa carvão/carvão vegetal e Fole Manual. Ligas complexas exigem calor relativo 160 (aço 240), o dobro do tempo elétrico e maior consumo durante a fusão. O britador pode ser fabricado somente com componentes mecânicos e vanilla.
-- **Fundidora de Ligas Elétrica (`electric_alloy_smelter` — Era II):** liberada pela pesquisa **Fundição Eletrotérmica de Ligas**. Opera com energia elétrica (capacidade de 600 FE, consumo de 4 FE/t) e funde tanto as ligas da Era I quanto ligas refratárias e de precisão da Era II: **Invar** (`2 Ferro + 1 Níquel → 3 Invar`), **Electrum** (`1 Ouro + 1 Prata → 2 Electrum`), **Constantan** (`1 Cobre + 1 Níquel → 2 Constantan`) e **Aço** (`1 Ferro + 1 Pó de Grafite → 1 Aço`).
+- **Forno de Ligas a Fole (`bellows_alloy_kiln`):** fabricado com fogueira vanilla, tijolos, terracota, chapa, pedra lisa e fornalha. Produz bronze (3 cobre + 1 estanho → 4), latão (3 cobre + 1 zinco → 4), invar (2 ferro + 1 níquel → 3), electrum (1 ouro + 1 prata → 2), constantan (1 cobre + 1 níquel → 2) e aço (1 ferro + 2 carvão ou grafite → 1). Usa carvão/carvão vegetal e Fole Manual. Ligas complexas exigem calor relativo 160 (aço 240), o dobro do tempo elétrico e maior consumo durante a fusão. O britador pode ser fabricado somente com componentes mecânicos e vanilla.
+- **Fundidora de Ligas Elétrica (`electric_alloy_smelter`):** opera com energia elétrica (capacidade de 600 FE, consumo de 4 FE/t) e trabalha com bronze, latão e ligas como **Invar** (`2 Ferro + 1 Níquel → 3 Invar`), **Electrum** (`1 Ouro + 1 Prata → 2 Electrum`), **Constantan** (`1 Cobre + 1 Níquel → 2 Constantan`) e **Aço** (`1 Ferro + 1 Pó de Grafite → 1 Aço`).
 - **Chapas de Novos Metais e Ligas:** Chumbo, Estanho, Zinco e todas as seis ligas podem ser prensados em chapas na Bancada de Conformação Manual ou na Prensa Eletromecânica, com suporte a Common Tags (`#c:ingots/*`, `#c:nuggets/*`, `#c:plates/*`). Tanto o Forno a Fole quanto a Fundidora Elétrica aceitam **Lingotes** ou **Pós Minerais Purificados (`*_dust`)**.
 
 ### Beneficiamento Mineral 2× e Britador de Mandíbulas (`jaw_crusher`)
 
 O britador usa o **A compacto (1×1×1)** em novas colocações. Posicione o hopper diretamente acima da cuba. A saída aceita extração pela frente da calha ou por um hopper abaixo dela. Clique com matéria prima para inserir e agache com a mão vazia para recolher. Britadores já instalados, incluindo o B de teste, mantêm a montagem e o inventário ao carregar o mundo.
 
-- Liberado pela pesquisa **Beneficiamento e Cominuição Mineral** (`mineral_beneficiation` — Era I), o **Britador de Mandíbulas** processa cada receita com **três giros da manivela** ou com **torque do QKS**. No compacto A, ligue um eixo horizontal na face oposta ao volante. Quando há material e espaço na saída, o britador solicita **6 UM** e avança de acordo com o trabalho mecânico entregue.
-- **Duplicação de Minérios (1 Bruto → 2 Pós):** tritura `raw_copper`, `raw_iron`, `raw_gold`, `raw_tin`, `raw_zinc`, `raw_lead`, `raw_nickel` e `raw_silver` em **2× Pós Purificados (`*_dust`)**. Cada pó pode ser fundido 1:1 em lingote na fornalha/alto-forno, usado diretamente nos fornos de liga ou analisado na Bancada de Ensaio Empírico.
+- O **Britador de Mandíbulas** processa cada receita com **três giros da manivela** ou com **torque do QKS**. No compacto A, ligue um eixo horizontal na face oposta ao volante. Quando há material e espaço na saída, o britador solicita **6 UM** e avança de acordo com o trabalho mecânico entregue.
+- **Duplicação de Minérios (1 Bruto → 2 Pós):** tritura `raw_copper`, `raw_iron`, `raw_gold`, `raw_tin`, `raw_zinc`, `raw_lead`, `raw_nickel` e `raw_silver` em **2× Pós Purificados (`*_dust`)**. Cada pó pode ser fundido 1:1 em lingote na fornalha/alto-forno ou usado diretamente nos fornos de liga.
 - **Moagem Mecanizada, Polpa Celulósica e Carvão:** também mói **1 Trigo → 2 Farinhas** (dobrando o rendimento do Moedor Manual), processa toras/tábuas/bambu em **Polpa de Madeira (`wood_pulp`)** para fabricação industrial de **Papel** (na Bancada de Conformação ou Prensa Eletromecânica) e tritura **Carvão ou Carvão Vegetal → Pó de Grafite (`graphite_dust`)** (também suportado no Moedor Manual), permitindo produzir **Corante Preto** industrialmente além de Tijolos Refratários. Carne Podre também pode ser curtida em **Couro** (`leather_from_tanning`), e receitas fundamentais/custos de pesquisa aceitam qualquer variante via tags (`#minecraft:planks`, `#minecraft:logs`, `#minecraft:stone_crafting_materials`, `#minecraft:coals`).
 
 ### Química Mineral Aplicada (Fluorita, Halita, Grafite e Apatita)
 
-- A pesquisa **Reagentes Ácidos e Química Mineral** (`chemical_leaching` — Era II) e o beneficiamento mineral dão função prática aos minerais não-metálicos do mod:
-  - **Sal Gema / Halita (`salt_rock`) → Ácido Clorídrico Diluído (abstração de gameplay) (`hydrochloric_acid`):** processado na **Cuba de Decantação** com 1.000 mB de água e frasco de vidro, gerando um reagente engarrafado e sedimento mineral. Essa receita é uma abstração de gameplay; dissolver halita em água não produz HCl.
-  - **Fluorita (`fluorite_gem`) como Fluxo Metalúrgico:** no Forno a Fole, uma unidade opcional reduz em 40 o limiar de calor relativo de um lote complexo, sem adicionar combustível nem calor. O Braseiro usa fontes térmicas externas e não consome fluorita.
-  - **Grafite (`graphite_dust`) → Tijolo Refratário (`refractory_brick`):** usado na construção da Fundidora de Ligas Elétrica e como núcleo isolante da **Bobina Térmica de Constantan**.
-  - **Apatita (`apatite_gem`) + Enxofre (`sulfur_dust`) → Fertilizante Fosfatado (`phosphate_fertilizer`):** fertilizante químico de alta eficiência que acelera o crescimento de plantações ao clicar com o botão direito.
+A cuba, o forno e as receitas de química mineral dão usos distintos aos minerais não metálicos do mod.
 
-### Moagem manual e panificação (Era I — implementação proposta neste PR)
+- **Sal Gema / Halita (`salt_rock`) → Ácido Clorídrico Diluído (abstração de gameplay) (`hydrochloric_acid`):** processado na **Cuba de Decantação** com 1.000 mB de água e frasco de vidro, gerando um reagente engarrafado e sedimento mineral. Essa receita é uma abstração de gameplay; dissolver halita em água não produz HCl.
+- **Fluorita (`fluorite_gem`) como Fluxo Metalúrgico:** no Forno a Fole, uma unidade opcional reduz em 40 o limiar de calor relativo de um lote complexo, sem adicionar combustível nem calor. O Braseiro usa fontes térmicas externas e não consome fluorita.
+- **Grafite (`graphite_dust`) → Tijolo Refratário (`refractory_brick`):** usado na construção da Fundidora de Ligas Elétrica e como núcleo isolante da **Bobina Térmica de Constantan**.
+- **Apatita (`apatite_gem`) + Enxofre (`sulfur_dust`) → Fertilizante Fosfatado (`phosphate_fertilizer`):** fertilizante químico de alta eficiência que acelera o crescimento de plantações ao clicar com o botão direito.
 
-A primeira cadeia de **Ciência Aplicada ao Cotidiano** é opcional: não constitui pré-requisito para a Era II nem altera a receita vanilla de pão.
+### Moagem manual e panificação
 
-- **Moedor Manual de Grãos**: receita ligada a `Observação dos Materiais` (usa madeira, pedra e ferro). Coloque trigo com clique direito; com a mão vazia clique para girar **quatro vezes** (intervalo mínimo de seis ticks). Segure a manivela do mod para girar da mesma forma; agache e clique sem item para retirar a farinha ou recuperar trigo ainda não moído. A máquina tem slots internos de entrada/saída persistentes e devolve os conteúdos ao ser quebrada.
+O Pão Rústico é uma alternativa ao pão da receita vanilla.
+
+- **Moedor Manual de Grãos** usa madeira, pedra e ferro para a fabricação. Coloque trigo com clique direito; com a mão vazia clique para girar **quatro vezes** (intervalo mínimo de seis ticks). Segure a manivela do mod para girar da mesma forma; agache e clique sem item para retirar a farinha ou recuperar trigo ainda não moído. A máquina tem slots internos de entrada/saída persistentes e devolve os conteúdos ao ser quebrada.
 - **Rendimento**: 1 trigo → 1 farinha; 2 farinhas + 1 balde de água → 1 massa (o balde deve retornar pelo comportamento vanilla de crafting); 1 massa assada na fornalha → 1 **Pão Rústico**.
 - **Benefício**: 2 trigos por pão, em vez dos 3 da receita vanilla, mantendo **5 pontos de fome e saturação vanilla-equivalente**. O custo extra é a moagem, a água e o combustível do forno.
 - **Sprites provisórios**: o moedor usa geometria voxel em madeira/pedra/ferro; os ícones de farinha, massa e pão referenciam texturas vanilla até os sprites finais em 32×32.
@@ -200,31 +140,33 @@ A primeira cadeia de **Ciência Aplicada ao Cotidiano** é opcional: não consti
 
 Os tubos de vidro de fluidos e os tubos pneumáticos usam paredes translúcidas azuladas e conexões ocas de cobre. O tubo pneumático se distingue pelo reforço central e mantém a visualização dos itens em trânsito.
 
-### Distribuição elétrica inicial da Era II
+### Distribuição elétrica
 
 Barramentos de Cobre Nu e Conduítes Isolados levam FE do dínamo e do acumulador até consumidores carregados por rede. O barramento admite até 32 FE/t e dissipa 1 FE por quatro segmentos nus no trajeto; o conduíte admite 64 FE/t, sem perda. A rede percorre somente chunks carregados, não cria FE e informa o fluxo nos Óculos de Inspeção. Os barramentos nus sob carga podem dar choque leve em entidades sem botas.
 
 Ambos conectam-se a cabos e máquinas adjacentes nas seis direções, inclusive diretamente acima e abaixo. Modelo e hitbox acompanham cada conexão; vizinhos diagonais não se conectam. As conexões dos cabos salvos são recalculadas ao carregar. Verificação em servidor isolado: `bash tools/verify-cables.sh`.
 
-O **Dínamo** aceita manivela ou movimento da roda-d'água pelo Eixo de Transmissão Mecânica. Retire a manivela com Shift + botão direito e conecte o eixo ao encaixe lateral. A geração automática consome **6 UM** da rede e produz **12 FE a cada 8 ticks** (1,5 FE/t). A porta elétrica fica no lado oposto e alimenta cabos ou máquinas adjacentes. Eixo desconectado, água sem movimento ou sobrecarga interrompem a geração. O bloco mantém o ID `manual_dynamo` e a capacidade de 240 FE.
+O **Dínamo** aceita manivela ou movimento da roda-d'água pelo Eixo de Transmissão Mecânica. Retire a manivela com Shift + botão direito e conecte o eixo ao encaixe lateral. Com acionamento pela rede mecânica, o dínamo solicita **6 UM** e gera até **1,5 FE/t**, conforme a rotação e o trabalho recebido. A porta elétrica fica no lado oposto e alimenta cabos ou máquinas adjacentes. Eixo desconectado, água sem movimento ou sobrecarga interrompem a geração. O bloco mantém o ID `manual_dynamo` e a capacidade de 240 FE.
 
 ### Trefiladora de bancada
 
-Após pesquisar **Trefilação de Fios** (com observações mecânicas de cobre e ouro), o jogador constrói a trefiladora. Uma chapa de **cobre, ouro, electrum ou constantan** rende 4 fios do respectivo metal (`copper_wire`, `gold_wire`, `electrum_wire`, `constantan_wire`). O equipamento funciona manualmente com a Manivela na mão ou alimentado por FE, consumindo 60 FE por operação automatizada. Fios de Constantan e Tijolos Refratários permitem fabricar a **Bobina Térmica de Constantan (`constantan_coil`)**, utilizada no aquecimento resistivo da Fundidora de Ligas Elétrica.
+O [modelo editável](design/mechanical/wire_drawing_bench.bbmodel) separa o chassi, o motor, a matriz, os dois carretéis e o fio. A chapa ou o produto pronto fica na borda da bancada. Durante a operação elétrica, as três janelas acendem e a textura dos carretéis e do fio entra em movimento. A manivela mantém o comportamento manual original.
+
+Uma chapa de **cobre, ouro, electrum ou constantan** rende 4 fios do respectivo metal (`copper_wire`, `gold_wire`, `electrum_wire`, `constantan_wire`). O equipamento funciona manualmente com a Manivela na mão ou alimentado por FE, consumindo 60 FE por operação automatizada. Fios de Constantan e Tijolos Refratários permitem fabricar a **Bobina Térmica de Constantan (`constantan_coil`)**, utilizada no aquecimento resistivo da Fundidora de Ligas Elétrica.
 
 ### Recozimento térmico
 
 A Forja de Recozimento utiliza uma fonte térmica válida abaixo do bloco e recebe um lingote de **ferro, cobre, bronze, latão ou aço**, e utiliza o Fole Manual para sustentar o calor. Após 60 ticks quentes, o material fica trabalhável por um prazo definido pela estabilidade térmica do material (`heated_*_ingot`). Cobre permanece quente por 460 ticks, ferro por 540 e aço por 580. Se ainda quente, a Bancada de Conformação produz chapa com um golpe e a Prensa completa o ciclo em 10 ticks (30 FE), mantendo o rendimento de 1 chapa/lingote. O calor não cria itens nem energia elétrica.
 
-### Instrumentação da Era II
+### Instrumentação elétrica
 
-- **Analisador de Rede Elétrica MK1 (`electrical_network_analyzer`):** coloque em uma face de um cabo e abra o painel com clique direito após Controle de Carga. Instrumento passivo, sem buffer, limitado a 16 blocos e 128 nós conectados carregados. Mostra injeção/entrega FE/t, perdas, reserva real dos equipamentos, histórico de 60 segundos de simulação, mapa XZ e seis maiores picos de utilização dos cabos. Escopos incompletos são sinalizados; os fluxos medidos são transferências da rede de cabos, não produção/consumo interno de cada máquina. Veja [telemetria elétrica](docs/ELECTRICAL_NETWORK_ANALYZER.md).
+- **Analisador de Rede Elétrica MK1 (`electrical_network_analyzer`):** coloque em uma face de um cabo e abra o painel com clique direito. Instrumento passivo, sem buffer, limitado a 16 blocos e 128 nós conectados carregados. Mostra injeção/entrega FE/t, perdas, reserva real dos equipamentos, histórico de 60 segundos de simulação, mapa XZ e seis maiores picos de utilização dos cabos. Escopos incompletos são sinalizados; os fluxos medidos são transferências da rede de cabos, não produção/consumo interno de cada máquina. Veja [telemetria elétrica](docs/ELECTRICAL_NETWORK_ANALYZER.md).
 
 O **Transdutor Piezoelétrico** transforma impactos discretos em pulsos de 40 FE, com intervalo mínimo por entidade e proteção contra geração AFK imóvel. Ele mantém um buffer interno de 200 FE e pode carregar máquinas adjacentes ou pelos cabos. O contato inicial e o deslocamento real dos pés sobre a placa são detectados no servidor, inclusive quando a velocidade informada pelo jogador é zero. Uma entidade parada não gera pulsos repetidos; a saída total por placa é limitada a 40 FE/t.
 
-O **Relé de Carga** acompanha um acumulador galvânico diretamente adjacente. Abaixo de 10% ele interrompe o fornecimento a máquinas; acima de 80% emite sinal de redstone de intensidade 15. O relé armazena até 96 FE para encaminhamento, sem geração própria.
+O **Relé de Carga** acompanha pilhas voltaicas e acumuladores de chumbo-ácido diretamente adjacentes. Se qualquer bateria estiver abaixo de 10%, ele interrompe o fornecimento a máquinas e portas externas. Se alguma atingir 80% ou mais, emite sinal de redstone de intensidade 15. O relé armazena até 96 FE para encaminhamento, sem geração própria.
 
-### Pneumática, hidráulica e decantação (protótipo Era II)
+### Pneumática, hidráulica e decantação
 
 Coloque o ejetor apontado do baú/fornalha/prensa para um tubo; sopre com **Fole Manual** ou use **Manivela** (1 item, Shift = até 1 pilha) ou forneça **10 FE por pulso** (modo automático com 1 item). Os tubos guardam pacotes individuais por segmento e exibem os itens viajando dentro do vidro. Os tubos descarregam em baús, fornalhas ou na entrada da prensa. Um classificador pode encaminhar itens em linha reta ou para a direita, com peneira alternável por clique com barras de ferro; as categorias são discretas (pós vs lingotes), não densidade contínua. Os modelos 3D são protótipos voxel com texturas vanilla e podem ser refinados no Blockbench.
 
@@ -232,18 +174,15 @@ A rede transporta fluidos pela API NeoForge 26.1 `ResourceHandler<FluidResource>
 
 Nos dutos de vidro, o movimento do líquido acompanha as transferências na sucção e na descarga. Uma face em **Puxar** exposta ao ar interrompe a sucção. Ao fechar essa boca com a chave, a bomba volta a transferir líquido depois da escorva.
 
-Para lava, pesquise **Recozimento Térmico** e **Hidrostática e Vasos Comunicantes** para liberar os tubos temperados (**Tubo Fechado Temperado** ou **Tubo de Vidro Temperado**, feitos revestindo cada variante com dois tijolos refratários).
+Nos dutos de vidro, o movimento do líquido acompanha as transferências na sucção e na descarga. Uma face em **Puxar** exposta ao ar interrompe a sucção. Ao fechar essa boca com a chave, a bomba volta a transferir líquido depois da escorva.
 
-A cuba tem 8.000 mB de capacidade. Com **1.000 mB de água + 1 pó de enxofre (ou lápis-lazúli) + 1 frasco de vidro**, após decantação controlada produz **1 Concentrado de Eletrólito Galvânico** (item engarrafado, usado na fabricação do Acumulador Galvânico chumbo-ácido) e **1 Sedimento de Pigmento**. Com **Sal Gema (`salt_rock`)**, produz **1 Ácido Clorídrico Diluído (`hydrochloric_acid`)** e **1 Sedimento de Pigmento**, por uma abstração de gameplay, não uma reação química real.
+Para transportar lava, use um **Tubo Fechado Temperado** ou um **Tubo de Vidro Temperado**. As receitas revestem cada variante com dois tijolos refratários.
+
+A cuba tem 8.000 mB de capacidade. Com **1.000 mB de água + 1 pó de enxofre (ou lápis-lazúli) + 1 frasco de vidro**, após decantação controlada produz **1 Concentrado de Eletrólito Galvânico** (reagente engarrafado usado na fabricação do Acumulador de Chumbo-Ácido) e **1 Sedimento de Pigmento**. Com **Sal Gema (`salt_rock`)**, produz **1 Ácido Clorídrico Diluído (`hydrochloric_acid`)** e **1 Sedimento de Pigmento**, por uma abstração de gameplay, não uma reação química real.
 
 ## Serraria automática e reserva elétrica nos óculos
 
-A Serraria Mecânica recebe toras e entrega tábuas pelos tubos de itens. Um tubo
-com a ponta voltada à máquina em **Empurrar** alimenta a entrada; outro em
-**Puxar** recolhe somente os produtos. Máquinas novas vinculam a automação ao
-jogador pesquisado que as coloca. Nas antigas sem vínculo, interaja com a
-serraria após concluir Transmissão Mecânica. O vínculo persiste entre lotes e
-reinícios, e as permissões continuam individuais.
+A Serraria Mecânica recebe toras e entrega tábuas pelos tubos de itens. Um tubo com a ponta voltada à máquina em **Empurrar** alimenta a entrada. Outro em **Puxar** recolhe apenas os produtos. A inserção aceita toras compatíveis enquanto há espaço no estoque.
 
 Os óculos mostram entrada, corte, saída, toras armazenadas, tábuas prontas e
 progresso em painel industrial. **Shift** mantém o diagnóstico QKS abaixo.
@@ -272,15 +211,13 @@ guardados ao fechar a interface.
 
 O **Britador de Mandíbulas** usa a mesma organização, com uma entrada, saída,
 mandíbulas ilustradas, progresso e nome do material em britagem. O botão
-**Acionar manivela** usa a manivela presente no inventário, respeitando a
-pesquisa e o intervalo entre giros. O acionamento com a ferramenta na mão
+**Acionar manivela** usa a manivela presente no inventário, respeitando o intervalo entre giros. O acionamento com a ferramenta na mão
 também continua disponível. Shift + clique transfere itens entre os slots e
-o inventário, e o servidor valida os ingredientes e as pesquisas.
+o inventário, e o servidor valida os ingredientes e as permissões de interação.
 
 ## Chave de Configuração e pontas dos tubos
 
-A **Chave de Configuração** é liberada por Mecânica Fundamental e aparece no
-caderno e na aba criativa. Sua receita usa dois lingotes de ferro nos cantos
+A **Chave de Configuração** aparece no caderno e na aba criativa. A receita usa dois lingotes de ferro nos cantos
 superiores, uma engrenagem de ferro no centro e um graveto abaixo dela.
 
 Clique na ponta de um tubo de itens, duto de cobre/vidro ou cabo elétrico para
@@ -311,34 +248,17 @@ de energia ou fluido do segmento. Os quatro estados são traduzidos em PT-BR
 e EN-US. Testes dedicados: `bash tools/verify-connections.sh`, em dois
 carregamentos de um mundo isolado, incluindo conservação, bloqueios e retomada.
 
-## Imagens do protótipo
-
-![Bancada com amostra e ferramentas armazenadas](docs/design/bancada-de-ensaio/images/bancada-ferro.png)
-
-![HUD da bancada de ensaio](docs/design/bancada-de-ensaio/images/hud-inicial.png)
-
-Mais imagens, receitas e regras estão no
-[guia da Bancada de Ensaio](docs/design/bancada-de-ensaio/README.md).
 Cada componente tem sua documentação no [índice de componentes](docs/design/README.md).
 
-## Sistema de conhecimento
+## Descobertas, estudos e relatórios
 
-O projeto distingue três conceitos:
+- **Descoberta** é uma observação obtida por análise ou experimento. O perfil guarda a evidência para consultas e estudos posteriores.
+- **Pesquisa** é um estudo individual que pode pedir descobertas, estudos anteriores, evidências de operação e materiais.
+- **Relatório de pesquisa** compartilha um estudo concluído. Em **Documentos**, abra o arquivo e entre em **Relatório de Pesquisa**. Deposite corante preto, pena e papel, selecione um estudo concluído e clique em **Escrever relatório**. A escrita consome uma unidade de cada insumo. Os insumos restantes ficam no bloco. Quem recebe o relatório pode usá-lo com o botão direito se já tiver os estudos anteriores e as evidências exigidas.
 
-- **Descoberta:** conhecimento obtido por observação, análise ou experimento.
-- **Pesquisa:** desenvolvimento de uma aplicação ou tecnologia que utiliza conhecimentos e recursos.
-- **Pesquisa:** registro individual opcional que pode ser compartilhado por relatório.
+As fichas de observação existentes compartilham as descobertas do ensaio empírico legado. [Registros e compatibilidade](docs/RESEARCH_SYSTEM.md).
 
-O conhecimento é individual e persistente. Na aba **Relatório de pesquisa**,
-guarde tinta preta, pena e papel no analisador. Selecione uma pesquisa concluída
-e clique em **Escrever relatório** para gastar uma unidade de cada material.
-Os insumos guardados permanecem no bloco. Outro jogador pode usar o relatório
-com o botão direito para aprender a pesquisa se já tiver os conhecimentos
-anteriores e as evidências científicas exigidas.
-
-Para compartilhar as quatro observações de um material, conclua os ensaios 4/4, segure uma pena na mão principal e uma amostra do material na mão secundária, leve um papel no inventário e clique com o botão direito no Analisador Científico. Isso gera uma Ficha de Observação, que outro jogador pode consumir para adquirir somente aquelas quatro descobertas, sem desbloquear pesquisas automaticamente.
-
-Em multiplayer, os estudos são individuais, inclusive em bancadas compartilhadas.
+O compartilhamento de máquinas e instalações em multiplayer preserva o conhecimento individual e os registros existentes nos saves. [Sistema de pesquisa](docs/RESEARCH_SYSTEM.md) · [Regras científicas e compatibilidade](docs/SCIENTIFIC_RESEARCH.md).
 
 ### Comandos administrativos
 
@@ -371,10 +291,13 @@ As versões usadas pelo projeto estão fixadas em `gradle.properties`, `build.gr
 ## Documentação
 
 - [Roadmap](ROADMAP.md)
+- [Mapa de progressão industrial](docs/atlas-industrial/index.html)
+- [Roteiro industrial detalhado](docs/atlas-industrial/ROTEIRO.md)
 - [Contribuição e fluxo Git](CONTRIBUTING.md)
 - [Arquitetura inicial](docs/ARCHITECTURE.md)
 - [Sistema de pesquisa](docs/RESEARCH_SYSTEM.md)
-- [Bancada de ensaio: materiais, métodos e caderno](docs/design/bancada-de-ensaio/README.md)
+- [Caracterização e blueprints de materiais](docs/MATERIAL_BLUEPRINTS.md)
+- [Referência da bancada empírica legada](docs/design/bancada-de-ensaio/README.md)
 
 ## Como rodar o projeto
 
@@ -432,7 +355,7 @@ python3 -m unittest discover -s tests -v
 # Integração da Bancada de Ensaio em um mundo isolado
 ./tools/verify-assay.sh
 
-# Integração da Era I, receitas, relatórios, comandos e dínamo
+# Integração de receitas, relatórios, comandos e dínamo
 ./gradlew --init-script tests/dynamo.init.gradle runServer
 
 # Compilação normal
@@ -473,50 +396,50 @@ instância do cliente do projeto. `./Jogar.sh --check` verifica os pré-requisit
 sem abrir o Minecraft. Feche e reabra o jogo para carregar alterações no código.
 
 
-### Interruptor Elétrico Industrial (Era II)
+### Interruptor Elétrico Industrial e armazenamento elétrico
 
-O `industrial_circuit_switch` utiliza a rede de cabos existente, sem buffer de FE, com dois terminais horizontais e limite de 64 FE por tick. Clique com a mão vazia para abrir/fechar; Shift + clique alterna entre controle manual e redstone (sinal fecha o circuito). A chave gira o eixo horizontal. Rotas alternativas de cabos continuam independentes. Pilha Voltaica (2.400 FE) e Acumulador Chumbo-Ácido (50.000 FE) possuem orçamentos agregados de carga e descarga de 48 e 256 FE/t, respectivamente, compartilhados entre conexões diretas e cabos. Integração em validação; ainda não é uma entrega final da Era II.
+O `industrial_circuit_switch` utiliza a rede de cabos existente, sem buffer de FE, com dois terminais horizontais e limite de 64 FE por tick. Clique com a mão vazia para abrir/fechar; Shift + clique alterna entre controle manual e redstone (sinal fecha o circuito). A chave gira o eixo horizontal. Rotas alternativas de cabos continuam independentes. A Pilha de Volta sai da fabricação com 5.000 FE e fornece até 4 FE/t pelo terminal inferior. Use Shift + botão direito com a pilha na mão para carregar itens com suporte a energia no inventário. A pilha esgotada volta à carga completa na bancada de trabalho com uma chapa de zinco e eletrólito galvânico. O Acumulador Chumbo-Ácido armazena 50.000 FE e tem limites agregados de carga e descarga de 256 FE/t.
 
 
-### Caixa de Transmissão Compacta (Era I)
+### Caixa de Transmissão Compacta
 
-`compact_gearbox` conecta dois eixos perpendiculares (quatro faces) em relação de módulo 1:1. O eixo indicado na colocação/chave é o eixo excluído; os outros dois são ligados por engrenagens cônicas internas. O QKS mantém um único rotor, com inversão de sinal entre eixos, inércia própria e eficiência de porta de 98% (aproximadamente 96% em uma passagem entre duas portas). Não fornece UM nem FE. Requer Transmissão Mecânica e Chapas Metálicas. A carcaça aberta ocupa o bloco inteiro e deixa os dois conjuntos de bronze e aço visíveis, com encaixes embutidos nas faces. As engrenagens e eixos usam a fase sincronizada do QKS e os óculos mostram RPM por eixo e perda nominal.
+`compact_gearbox` conecta dois eixos perpendiculares (quatro faces) em relação de módulo 1:1. O eixo indicado na colocação/chave é o eixo excluído; os outros dois são ligados por engrenagens cônicas internas. O QKS mantém um único rotor, com inversão de sinal entre eixos, inércia própria e eficiência de porta de 98% (aproximadamente 96% em uma passagem entre duas portas). Não fornece UM nem FE. A carcaça aberta ocupa o bloco inteiro e deixa os dois conjuntos de bronze e aço visíveis, com encaixes embutidos nas faces. As engrenagens e eixos usam a fase sincronizada do QKS e os óculos mostram RPM por eixo e perda nominal.
 
-### Esteira Mecânica (Era I)
+### Esteira Mecânica
 
-`mechanical_conveyor` transporta uma unidade de item por segmento, movida pelo QKS. Ligue um eixo perpendicular à direção da esteira e alinhe segmentos horizontalmente; para vencer desnível de um bloco, clique com a **Chave de Configuração** na primeira esteira e depois na esteira adjacente superior/inferior para vinculá-las em rampa. A rotação define velocidade e sentido; uma saída obstruída retém a carga. A interação vincula um operador com Transmissão Mecânica; clique com o item para inserir e agache com a mão vazia para retirar. Baús, barris, funis e máquinas compatíveis podem servir de entrada/saída, respeitando pesquisas. A carga e sua posição são persistidas; o renderizador mostra o item em trânsito.
+`mechanical_conveyor` transporta uma unidade de item por segmento, movida pelo QKS. Ligue um eixo perpendicular à direção da esteira e alinhe segmentos horizontalmente; para vencer desnível de um bloco, clique com a **Chave de Configuração** na primeira esteira e depois na esteira adjacente superior/inferior para vinculá-las em rampa. A rotação define velocidade e sentido; uma saída obstruída retém a carga. Clique com o item para inserir e agache com a mão vazia para retirar. Baús, barris, funis e máquinas compatíveis podem servir de entrada ou saída. A carga e sua posição são persistidas; o renderizador mostra o item em trânsito.
 
-### Conversão energética industrial (Era II)
+### Conversão energética industrial
 
-- **Gerador Eletromagnético:** usa 12 UM de carga do QKS e produz até 8 FE/t em função da velocidade; buffer de 1.200 FE. Eixo à direita e terminal elétrico à esquerda da face frontal.
+- **Alternador Eletromagnético** recebe movimento pelo eixo à direita e entrega FE pelo terminal à esquerda da face frontal. A reserva armazena 1.200 FE.
 - **Motor Elétrico:** recebe FE pelo terminal esquerdo e produz até 18 UM no eixo direito, pagando 24 FE/t antecipadamente. Shift + clique com mão vazia desativa ou reativa.
 - **Caldeira a Vapor:** água (4.000 mB) por balde ou tubulação e carvão/carvão vegetal; converte 10 mB/t em 10 unidades de vapor, com buffer de 2.000 unidades e 160 ticks úteis por combustível. A saída frontal entrega vapor a um Transportador de Gases de Cobre ou diretamente a um motor adjacente.
 - **Motor a Vapor:** entrada traseira conectada a um transportador de gases ou à saída da caldeira; consome 10 unidades de vapor/t antes de fornecer até 24 UM no eixo direito.
-- **Gerador Térmico:** carvão/carvão vegetal, lava ou co-combustão no modo automático. A câmara QTS converte calor útil em FE a 1 TU/FE, com ramp-up por temperatura, dissipação ambiental, 8.000 FE de armazenamento e exportação de até 32 FE/t. Carvão fornece 12 TU/t por 1.600 ticks (19.200 TU); lava fornece 24 TU/mB a cada 2 ticks (24.000 TU por balde). O tanque guarda 4.000 mB; baldes vazios são recuperáveis. O consumo pausa quando a reserva elétrica enche. Veja [parâmetros e testes](docs/qa/thermal-generator.md).
+- **Gerador Térmico:** carvão/carvão vegetal, lava ou co-combustão no modo automático. A câmara QTS converte calor útil em FE a 1 TU/FE, com ramp-up por temperatura, dissipação ambiental, 8.000 FE de armazenamento e exportação de até 32 FE/t. Carvão fornece 12 TU/t por 1.600 ticks (19.200 TU); lava fornece 24 TU/mB a cada 2 ticks (24.000 TU por balde). O tanque guarda 4.000 mB; baldes vazios são recuperáveis. O consumo pausa quando a reserva elétrica enche. Veja [Interface do Gerador Térmico](docs/QUANTUM_UI_DESIGN_SYSTEM.md) · [Parâmetros e testes](docs/qa/thermal-generator.md).
 - **Gerador Termoelétrico:** fontes quente e fria em faces opostas nos três eixos; até 6 FE/t conforme gradiente, reserva de 480 FE e saída frontal. Lava direta excede o limite térmico de 250 °C; magma e fogo são alternativas. Refrigerantes finitos aquecem e podem ser consumidos; apenas o melhor par é utilizado. Taxas são valores de balanceamento, não medidas termodinâmicas reais. Clique direito abre o painel térmico; Shift + clique mantém a inspeção. Quatro slots aceitam dissipadores de cobre/alumínio e ventiladores (1 FE/t ativo), renderizados no chassi. A temperatura ambiente depende do bioma; a troca térmica tem sinal e pode aquecer o refrigerante em ambientes quentes. Água parada também pode congelar. O painel registra 60 amostras de temperatura, eficiência bruta e produção líquida, em segundos de simulação; o histórico reinicia ao descarregar a entidade. A conversão entre unidade térmica e FE é uma convenção de gameplay.
 
 Os equipamentos reutilizam os sistemas de energia e calor existentes e não introduzem uma rede de energia paralela. O Gerador Térmico é editável no Blockbench; a validação visual comparativa e testes em servidor dedicado devem ser registrados no QA antes de considerar a máquina finalizada.
 
-### Códice Quantum Industries e Armazenamento Mecânico (Eras I e II)
+### Códice Quantum Industries e armazenamento mecânico
 
 Com o tablet do Códice na mão, agache e clique com o botão direito em uma máquina documentada para abrir o capítulo dela.
 
 
-O **Códice Quantum Industries** (`quantum_guidebook`, obtido no **Quantum Vault**) apresenta interface tática reconstruída com busca textual, filtro por eras, abas de **Visão geral**, **Construção**, **Como usar** e **Experimentos**, **prévia 3D interativa** das máquinas/blocos (arrastável com o mouse) e integração direta com o **JEI** pelo botão *Ver receita*.
+O **Códice Quantum Industries** (`quantum_guidebook`, encontrado no **Quantum Vault** ou fabricado com um livro, um lingote de cobre e dois papéis) apresenta interface tática reconstruída com busca textual, filtros temáticos herdados, abas de **Visão geral**, **Construção**, **Como usar** e **Experimentos**, **prévia 3D interativa** das máquinas/blocos (arrastável com o mouse) e integração direta com o **JEI** pelo botão *Ver receita*.
 
-O **Guincho Gravitacional** (`gravity_winch`) da Era I armazena trabalho do QKS. O carretel vem vazio. Instale um laço do Minecraft com clique direito para abastecê-lo com até 32 blocos de corda. Clique com pedra, bloco de ferro, bloco de chumbo, chapa de chumbo ou pesos de latão para instalar o contrapeso. Com a mão vazia, clique para alternar entre enrolar, travar e liberar. Agache e clique para retirar o peso e depois a corda. O carretel esvazia à medida que o peso desce e volta a encher na subida. Deixe um poço livre (até 32 blocos) e acople um eixo horizontal em qualquer ponta. A trava desacopla a transmissão e mantém o peso suspenso. Um sinal de redstone pode liberar a carga. A descida retorna trabalho à rede até o limite armazenado. O gancho mostra o modelo do material pendurado, em escala para caber no poço. Nove lingotes de chumbo formam um bloco, que pode ser desmontado nos mesmos nove lingotes. O **Tambor de Mola Helicoidal** (`mainspring_drum`) complementa o armazenamento cinético compacto sem exigir poço vertical, renderizando em tempo real a compressão da espiral interna e expondo o modo da mola, tensão percentual e energia potencial (`J`) nos Óculos de Inspeção.
+O **Guincho Gravitacional** (`gravity_winch`) armazena trabalho do QKS. O carretel vem vazio. Instale um laço do Minecraft com clique direito para abastecê-lo com até 32 blocos de corda. Clique com pedra, bloco de ferro, bloco de chumbo, chapa de chumbo ou pesos de latão para instalar o contrapeso. Com a mão vazia, clique para alternar entre enrolar, travar e liberar. Agache e clique para retirar o peso e depois a corda. O carretel esvazia à medida que o peso desce e volta a encher na subida. Deixe um poço livre (até 32 blocos) e acople um eixo horizontal em qualquer ponta. A trava desacopla a transmissão e mantém o peso suspenso. Um sinal de redstone pode liberar a carga. A descida retorna trabalho à rede até o limite armazenado. O gancho mostra o modelo do material pendurado, em escala para caber no poço. Nove lingotes de chumbo formam um bloco, que pode ser desmontado nos mesmos nove lingotes. O **Tambor de Mola Helicoidal** (`mainspring_drum`) complementa o armazenamento cinético compacto sem exigir poço vertical, renderizando em tempo real a compressão da espiral interna e expondo o modo da mola, tensão percentual e energia potencial (`J`) nos Óculos de Inspeção.
 
-O Códice inclui capítulos próprios para Caixa de Transmissão Compacta, Esteira Mecânica, Interruptor Elétrico Industrial, Gerador Eletromagnético, Motor Elétrico, Caldeira, Motor a Vapor, Gerador Termoelétrico, Guincho de Contrapeso Gravitacional e Tambor de Mola Helicoidal. Os capítulos exigem as pesquisas aplicáveis, inclusive Chapas Metálicas ou Recozimento Térmico quando necessário. Textos PT-BR/EN-US descrevem a operação, os limites e as portas; receitas continuam na mesa de pesquisa/JEI. Não altera pesquisas já concluídas nem dados de saves.
+O Códice inclui capítulos próprios para Caixa de Transmissão Compacta, Esteira Mecânica, Interruptor Elétrico Industrial, Alternador Eletromagnético, Motor Elétrico, Caldeira, Motor a Vapor, Gerador Termoelétrico, Guincho Gravitacional e Tambor de Mola Helicoidal. Os capítulos estão disponíveis para consulta e indicam estudos associados e objetivos opcionais. Os textos em PT-BR e EN-US descrevem a operação, os limites e as portas. Use o livro de receitas ou o JEI para consultar a fabricação.
 
 ### Dínamo e alternador industrial
 
-O dínamo usa ímã permanente: 12 FE por acionamento manual válido, ou produção por eixo de até 1,5 FE/t a 12 RPM. O antigo `electromagnetic_generator` é agora o Alternador Eletromagnético, sem alteração de ID: requer 24 FE de excitação no terminal elétrico, usa 1 FE/t de geração bruta para autoexcitação e fornece até 8 FE/t líquidos entre 50–60 RPM. Carga QKS de 2–12 UM conforme produção; proteção térmica em sobrevelocidade. Rede FE preservada (retificação interna). Novas pesquisas: Excitação Eletromagnética, Corrente Alternada e Retificação, Geração Eletromagnética Industrial e Armazenamento de Energia Mecânica. Os sete componentes magnéticos e o alternador possuem receitas e capítulos no Códice. Guincho e tambor de mola passam a ter receitas protegidas por pesquisa. Validação de servidor/cliente pendente.
+O dínamo usa ímã permanente: 12 FE por acionamento manual válido, ou produção por eixo de até 1,5 FE/t a 12 RPM. O antigo `electromagnetic_generator` é agora o Alternador Eletromagnético, sem alteração de ID: requer 24 FE de excitação no terminal elétrico, usa 1 FE/t de geração bruta para autoexcitação e fornece até 8 FE/t líquidos entre 50–60 RPM. Carga QKS de 2–12 UM conforme produção; proteção térmica em sobrevelocidade. Rede FE preservada (retificação interna). Os estudos associados incluem Excitação Eletromagnética, Corrente Alternada e Retificação, Geração Eletromagnética Industrial e Armazenamento de Energia Mecânica. Os sete componentes magnéticos e o alternador possuem receitas e capítulos no Códice. O guincho e o tambor de mola também têm receitas.
 
 Correção local de integração: restaurados os registros de máquinas de conversão industrial, esteira, caixa de engrenagens e chave de circuito que estavam ausentes, impedindo a compilação da main.
 
 ### Abastecimento automático da caldeira
 
-Carvão ou carvão vegetal: baú → Transportador de Itens em Puxar → tubo em Empurrar na caldeira, ou esteira. O combustível incompatível ou excedente não é consumido. Água: Transportador de Líquidos vindo de tanque ou de fonte renovável (bloco-fonte com duas fontes adjacentes horizontais), com Puxar na captação e Empurrar na caldeira. Use bomba peristáltica para elevar água. As entradas ficam nas faces não frontais; a frente entrega vapor ao duto vedado ou diretamente ao motor. A água não pode ser extraída pelo porto de entrada. A pesquisa e o vínculo do operador continuam necessários para consumir combustível/produzir vapor.
+Carvão ou carvão vegetal: baú → Transportador de Itens em Puxar → tubo em Empurrar na caldeira, ou esteira. O combustível incompatível ou excedente não é consumido. Água: Transportador de Líquidos vindo de tanque ou de fonte renovável (bloco-fonte com duas fontes adjacentes horizontais), com Puxar na captação e Empurrar na caldeira. Use bomba peristáltica para elevar água. As entradas ficam nas faces não frontais; a frente entrega vapor ao duto vedado ou diretamente ao motor. A água não pode ser extraída pelo porto de entrada.
 
 ### Transportadores industriais
 
@@ -527,7 +450,7 @@ Use os Óculos de Inspeção para conferir o conteúdo, a pressão, a temperatur
 
 ### Engenharia Pessoal
 
-Comece pela Bancada Portátil, pela Bolsa de Minérios e pelas ferramentas de ferro. A oficina industrial fornece chapas, engrenagens, eixos e aço para construção de equipamentos mecânicos. As novas receitas e a operação desses itens não consultam pesquisas. O Códice oferece instruções e acesso às receitas via JEI, quando instalado. A migração dos bloqueios das máquinas antigas permanece na Epic 72.
+Comece pela Bancada Portátil, pela Bolsa de Minérios e pelas ferramentas de ferro. A oficina industrial fornece chapas, engrenagens, eixos e aço para construção de equipamentos mecânicos. As novas receitas e a operação desses itens não consultam pesquisas. O Códice oferece instruções e acesso às receitas via JEI, quando instalado.
 
 - **Mineração:** Martelo de Mineração e Escavadeira Mecânica alternam entre bloco único e 3×3. A Picareta de Impacto usa uma reserva de mola armada manualmente. O Martelo Geológico indica intensidade de amostras próximas sem marcar coordenadas.
 - **Exploração:** Bolsa de Minérios com coleta opcional e nove espaços, Mochila Modular com 18 espaços expansíveis para 27, Capacete de Mineração e Gancho Retrátil. O capacete clareia a visão de quem o equipa. O gancho lança a partir do chão e tem alcance de 20 blocos.
@@ -539,16 +462,20 @@ O refinamento acrescenta prévias de área, prospecção por famílias, controle
 
 A Serra Portátil agora tem corrente e transmissão animadas durante o corte. O Capacete de Mineração tem casco amarelo e lente que indica o estado da lâmpada.
 
-### Torre de rádio industrial (protótipo da Era III)
+### Torre de rádio industrial (protótipo)
 
 Monte duas torres a até 32 blocos, em chunks carregados da mesma dimensão. Abra os consoles, selecione TX na origem e RX no destino e ajuste a mesma frequência. A intensidade de redstone na origem é reproduzida no receptor. O piloto opera sem custo de FE.
 
 Ajuste o azimute dos dois lados em passos de 22,5°. Norte corresponde a 0° e leste a 90°. Encoste um acumulador à torre transmissora para acompanhar a carga em FE e em porcentagem pelo console receptor. Com várias transmissoras no canal, a telemetria vem da que chega com o sinal mais forte.
 
-### Painel solar da Era III
+### Painel solar
 
 Fabrique o painel com vidro, ferro, um sensor de luz solar e fio de cobre. Instale-o sobre o acumulador da mina e deixe o céu livre acima das células. A saída inferior entrega até 24 FE/t sob sol direto. A geração varia com a iluminação e cessa à noite ou sob cobertura opaca. O receptor na base exibe a carga do acumulador pelo rádio.
 
-### Turbina eólica da Era II
+### Turbina eólica
 
 Monte a turbina com chapas de aço, ferro, cobre e uma caixa de transmissão compacta. Deixe céu aberto e espaço livre ao redor das três pás. A saída por eixo fica à direita de quem olha na direção para a qual a turbina aponta, na altura padrão de 8 unidades do QKS. Alinhe a porta mecânica do alternador com essa saída, forneça os 24 FE de excitação inicial e ligue o acumulador ao terminal elétrico. A turbina move o alternador de dia e de noite. O vento varia ao longo do tempo e do terreno, com rajadas e influência do clima. A cauda orienta o conjunto superior para o vento e a saída mecânica segue fixa na base. Reserve uma área livre de 5×5 blocos entre o terceiro e o sétimo bloco acima da base para a rotação das pás. Um obstáculo nessa área aciona o freio. Clique na base da turbina para consultar a velocidade do vento, a direção de origem, a rajada e a força motriz.
+
+### Gerador a Combustão
+
+O gerador ocupa um bloco. Os dois pistões alternam o movimento durante a produção de energia. O visor frontal, logo abaixo dos pistões, mostra o volume de lava recebido por balde ou duto refratário, inclusive quando o motor está parado.

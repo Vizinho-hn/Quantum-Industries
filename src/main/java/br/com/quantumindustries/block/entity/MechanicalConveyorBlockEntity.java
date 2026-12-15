@@ -77,7 +77,7 @@ public final class MechanicalConveyorBlockEntity extends RotationalBlockEntity i
         return accept(incoming, from, 0);
     }
 
-    private boolean accept(ItemStack incoming, Direction from, double remainingTravel) {
+    public boolean canAccept(ItemStack incoming, Direction from) {
         if (!(level instanceof ServerLevel server)
                 || incoming.isEmpty() || !packet.isEmpty() || from.getAxis() != facing().getAxis()) return false;
         var snapshot = KineticNetworkManager.snapshot(server, worldPosition);
@@ -86,6 +86,11 @@ public final class MechanicalConveyorBlockEntity extends RotationalBlockEntity i
             Direction travel = snapshot.angularVelocity() > 0 ? facing() : facing().getOpposite();
             if (from != travel.getOpposite()) return false;
         }
+        return true;
+    }
+
+    private boolean accept(ItemStack incoming, Direction from, double remainingTravel) {
+        if (!(level instanceof ServerLevel server) || !canAccept(incoming, from)) return false;
         packet = incoming.split(1);
         fraction = from == facing().getOpposite() ? remainingTravel : 1 - remainingTravel;
         acceptedTick = server.getGameTime(); changed(); return true;

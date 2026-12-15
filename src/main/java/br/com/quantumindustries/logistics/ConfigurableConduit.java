@@ -17,6 +17,8 @@ public interface ConfigurableConduit {
 
     static ConnectionMode modeAt(BlockGetter level, BlockPos pos, Direction face) {
         var state = level.getBlockState(pos);
+        if (state.getBlock() instanceof br.com.quantumindustries.block.VoltaicPileBlock)
+            return face == Direction.DOWN ? ConnectionMode.PUSH : ConnectionMode.NONE;
         if (state.getBlock() instanceof br.com.quantumindustries.block.IndustrialCircuitSwitchBlock)
             return br.com.quantumindustries.block.IndustrialCircuitSwitchBlock.permits(state, face)
                     ? ConnectionMode.AUTO : ConnectionMode.NONE;

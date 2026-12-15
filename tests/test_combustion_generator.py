@@ -34,26 +34,42 @@ class CombustionGeneratorContractTest(unittest.TestCase):
     def test_models_bbmodel_bounds_and_variants(self):
         blockstate = json.loads((ASSETS / "blockstates/combustion_generator.json").read_text(encoding="utf-8"))
         variants = blockstate["variants"]
-        for facing in ("north", "east", "south", "west"):
+        for rotation, facing in enumerate(("north", "east", "south", "west")):
             for lit in ("false", "true"):
                 key = f"facing={facing},lit={lit}"
                 self.assertIn(key, variants)
+                self.assertEqual(variants[key].get("y", 0), rotation * 90)
+                suffix = "_lit" if lit == "true" else ""
+                self.assertEqual(variants[key]["model"], f"quantumindustries:block/combustion_generator{suffix}")
+
+        bbmodel = json.loads((REPO / "design/mechanical/combustion_generator.bbmodel").read_text(encoding="utf-8"))
+        self.assertEqual(bbmodel["name"], "combustion_generator")
+        original = {el["name"]: (el["from"], el["to"]) for el in bbmodel["elements"]}
+        self.assertEqual(len(original), len(bbmodel["elements"]))
+        moving = {"high_rod", "low_rod", "high_piston", "low_piston"}
+        self.assertTrue(moving.issubset(original))
+        self.assertEqual(max(hi[1] for lo, hi in original.values()), 16)
+        for cube in bbmodel["elements"]:
+            self.assertEqual(set(cube["faces"]), {"north", "east", "south", "west", "up", "down"}, cube["name"])
+        enabled = {cube["name"]: {side for side, face in cube["faces"].items() if face["texture"] is not None}
+                   for cube in bbmodel["elements"]}
 
         for suffix in ("", "_lit"):
             model_path = ASSETS / f"models/block/combustion_generator{suffix}.json"
             self.assertTrue(model_path.exists(), str(model_path))
             model = json.loads(model_path.read_text(encoding="utf-8"))
             self.assertGreaterEqual(len(model["elements"]), 20)
+            # Running pistons are drawn by ProcessAssembly and must not also be baked in.
+            expected = {name: box for name, box in original.items() if not suffix or name not in moving}
+            self.assertEqual(len(model["elements"]), len(expected))
+            self.assertEqual({el["name"]: (el["from"], el["to"]) for el in model["elements"]}, expected)
             for el in model["elements"]:
-                for axis in range(3):
+                self.assertEqual(set(el["faces"]), enabled[el["name"]], el["name"])
+                for axis, limit in enumerate((16.0, 16.0, 16.0)):
                     lo, hi = el["from"][axis], el["to"][axis]
                     self.assertGreaterEqual(lo, 0.0, f"{el['name']} axis {axis}")
-                    self.assertLessEqual(hi, 16.0, f"{el['name']} axis {axis}")
+                    self.assertLessEqual(hi, limit, f"{el['name']} axis {axis}")
                     self.assertGreaterEqual(hi - lo, 0.5, f"sliver on {el['name']} axis {axis}")
-
-        bbmodel = json.loads((REPO / "design/mechanical/combustion_generator.bbmodel").read_text(encoding="utf-8"))
-        self.assertEqual(bbmodel["name"], "combustion_generator")
-        self.assertGreaterEqual(len(bbmodel["elements"]), 20)
 
         item_def = json.loads((ASSETS / "items/combustion_generator.json").read_text(encoding="utf-8"))
         self.assertEqual(item_def["model"]["model"], "quantumindustries:block/combustion_generator")

@@ -34,14 +34,19 @@ public final class SteamBoilerBlockEntity extends BlockEntity implements FluidIn
     public static final int WATER_CAPACITY=4000, STEAM_CAPACITY=2000, WATER_PER_TICK=10, BURN_TICKS=160;
     private final FluidStacksResourceHandler tank=new FluidStacksResourceHandler(1,WATER_CAPACITY){
         @Override public boolean isValid(int slot, FluidResource resource){return resource.is(Fluids.WATER)&&super.isValid(slot,resource);}
-        @Override protected void onContentsChanged(int slot,net.neoforged.neoforge.fluids.FluidStack stack){setChanged();}
+        @Override protected void onContentsChanged(int slot, net.neoforged.neoforge.fluids.FluidStack stack) {
+            if (level instanceof ServerLevel) markDirty();
+        }
     };
     private String operator="";
     private ItemStack fuel=ItemStack.EMPTY;
     private static final int STEAM_TEMPERATURE_C = 100;
     private static final int STEAM_CAPACITY_TU_PER_C_PER_MB = 1;
     private int steam,burn;
-    private boolean working;
+    private boolean working, syncPending;
+    // The engine or a gas pipe can tick before or after its boiler.
+    private long dispatchTick = Long.MIN_VALUE;
+    private int dispatched, previousDispatch;
     public SteamBoilerBlockEntity(BlockPos pos,BlockState state){super(ModBlocks.STEAM_BOILER_ENTITY.get(),pos,state);}
     public Direction outlet(){return IndustrialConversionBlock.facing(getBlockState());}
     public FluidStacksResourceHandler tank(){return tank;}
@@ -51,6 +56,17 @@ public final class SteamBoilerBlockEntity extends BlockEntity implements FluidIn
         return ConversionAuthorization.permitted(level,operator,Kind.BOILER);
     }
     public int fuelCount(){return fuel.getCount();}
+    public static boolean isFuel(ItemStack stack) {
+        return stack.is(Items.COAL) || stack.is(Items.CHARCOAL);
+    }
+    public int productionRate() { return working ? WATER_PER_TICK : 0; }
+    /** Finished ticks only, so the value is independent of the menu's update order. */
+    public int lastExport() {
+        if (level == null) return 0;
+        long now = level.getGameTime();
+        if (dispatchTick == now) return previousDispatch;
+        return dispatchTick == now - 1 ? dispatched : 0;
+    }
     /** One-slot view of the internal fuel stack so the QUI can move coal in and out. */
     public net.minecraft.world.Container fuelContainer(){
         return new net.minecraft.world.Container(){
@@ -70,8 +86,9 @@ public final class SteamBoilerBlockEntity extends BlockEntity implements FluidIn
                 fuel=ItemStack.EMPTY;
                 return removed;
             }
+            @Override public boolean canPlaceItem(int slot, ItemStack stack) { return slot == 0 && isFuel(stack); }
             @Override public void setItem(int slot,ItemStack stack){
-                if(slot!=0)return;
+                if(slot != 0 || !stack.isEmpty() && !isFuel(stack)) return;
                 fuel=stack.isEmpty()?ItemStack.EMPTY:stack.copy();
                 changed();
             }
@@ -85,8 +102,8 @@ public final class SteamBoilerBlockEntity extends BlockEntity implements FluidIn
         return side!=outlet() && canAddFuel(stack);
     }
     private boolean canAddFuel(ItemStack stack){
-        return level instanceof ServerLevel && ConversionAuthorization.permitted(level,operator,Kind.BOILER)
-                && !stack.isEmpty() && (stack.is(Items.COAL)||stack.is(Items.CHARCOAL))
+        return level instanceof ServerLevel && !isRemoved() && ConversionAuthorization.permitted(level,operator,Kind.BOILER)
+                && isFuel(stack)
                 && (fuel.isEmpty() || ItemStack.isSameItemSameComponents(fuel,stack)
                     && fuel.getCount()<fuel.getMaxStackSize());
     }
@@ -104,25 +121,36 @@ public final class SteamBoilerBlockEntity extends BlockEntity implements FluidIn
         return Math.min(GasTransporterBlockEntity.MAX_KPA, reservoirPressure + 40);
     }
     public int takeSteam(int amount,Direction side){
-        if(!(level instanceof ServerLevel)||side!=outlet()||amount<=0||steam<amount
-                ||!ConversionAuthorization.permitted(level,operator,Kind.BOILER))return 0;
-        steam-=amount;setChanged();return amount;
+        if (!(level instanceof ServerLevel server) || isRemoved() || side != outlet() || amount <= 0 || steam < amount
+                || !ConversionAuthorization.permitted(level, operator, Kind.BOILER)) return 0;
+        long now = server.getGameTime();
+        if (now != dispatchTick) {
+            previousDispatch = dispatchTick == now - 1 ? dispatched : 0;
+            dispatchTick = now;
+            dispatched = 0;
+        }
+        dispatched += amount;
+        steam -= amount;
+        markDirty();
+        return amount;
     }
     public void tick(){
-        if(!(level instanceof ServerLevel server))return;
+        if (!(level instanceof ServerLevel server) || isRemoved()) return;
+        boolean wasWorking = working;
         working=false;
         if(ConversionAuthorization.permitted(level,operator,Kind.BOILER)
                 && steam<=STEAM_CAPACITY-WATER_PER_TICK && storedFluid()>=WATER_PER_TICK
-                && tank.getResource(0).is(Fluids.WATER) && (burn>0||!fuel.isEmpty())){
+                && tank.getResource(0).is(Fluids.WATER) && (burn > 0 || isFuel(fuel))){
             try(var tx=Transaction.openRoot()){
                 if(tank.extract(FluidResource.of(Fluids.WATER),WATER_PER_TICK,tx)==WATER_PER_TICK){
                     tx.commit();
                     if(burn==0){fuel.shrink(1);if(fuel.isEmpty())fuel=ItemStack.EMPTY;burn=BURN_TICKS;}
-                    burn--;steam+=WATER_PER_TICK;working=true;setChanged();
+                    burn--;steam+=WATER_PER_TICK;working=true;markDirty();
                 }
             }
         }
-        if(server.getGameTime()%10==0)server.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),Block.UPDATE_CLIENTS);
+        if (wasWorking != working) changed();
+        else if (syncPending && server.getGameTime() % 10 == 0) sync();
     }
     @Override
     public ThermalSnapshot thermalSnapshot() {
@@ -143,15 +171,31 @@ public final class SteamBoilerBlockEntity extends BlockEntity implements FluidIn
     @Override public Component fluidDetail(){return statusDetail();}
     @Override public Component statusTitle(){return fluidTitle();}
     @Override public Component statusDetail(){return Component.translatable("message.quantumindustries.steam_boiler.status",storedFluid(),WATER_CAPACITY,steam,STEAM_CAPACITY,fuel.getCount(),burn);}
-    @Override public State statusState(){return working?State.WORKING:steam>=STEAM_CAPACITY?State.READY:State.BLOCKED;}
+    @Override public State statusState(){return working?State.WORKING:steam>STEAM_CAPACITY-WATER_PER_TICK?State.READY:State.BLOCKED;}
     @Override public float statusProgress(){return (float)steam/STEAM_CAPACITY;}
-    private void changed(){setChanged();if(level!=null)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),Block.UPDATE_CLIENTS);}
+    private void markDirty() {
+        setChanged();
+        syncPending = true;
+    }
+    private void changed() {
+        markDirty();
+        sync();
+    }
+    private void sync() {
+        if (level instanceof ServerLevel server && !isRemoved()) {
+            server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            syncPending = false;
+        }
+    }
     @Override protected void saveAdditional(ValueOutput out){
         super.saveAdditional(out);tank.serialize(out);out.putString("operator",operator);out.putInt("steam",steam);out.putInt("burn",burn);out.putBoolean("working",working);
         if(!fuel.isEmpty())out.store("fuel",ItemStack.CODEC,fuel);
     }
     @Override protected void loadAdditional(ValueInput in){
-        super.loadAdditional(in);tank.deserialize(in);operator=in.getStringOr("operator","");steam=Math.clamp(in.getIntOr("steam",0),0,STEAM_CAPACITY);
+        super.loadAdditional(in);
+        dispatchTick = Long.MIN_VALUE;
+        dispatched = previousDispatch = 0;
+        tank.deserialize(in);operator=in.getStringOr("operator","");steam=Math.clamp(in.getIntOr("steam",0),0,STEAM_CAPACITY);
         burn=Math.clamp(in.getIntOr("burn",0),0,BURN_TICKS);fuel=in.read("fuel",ItemStack.CODEC).orElse(ItemStack.EMPTY);working=in.getBooleanOr("working",false);
     }
     @Override public void preRemoveSideEffects(BlockPos pos,BlockState state){

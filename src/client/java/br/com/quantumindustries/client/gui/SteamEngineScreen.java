@@ -1,154 +1,109 @@
 package br.com.quantumindustries.client.gui;
 
-import br.com.quantumindustries.client.codex.CodexTheme;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.mechanical.StopReason;
 import br.com.quantumindustries.menu.SteamEngineMenu;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import static br.com.quantumindustries.client.gui.QuiTheme.*;
+import net.minecraft.world.item.ItemStack;
 
-/**
- * Steam Engine dashboard. Follows the shared QUI grid: header, three tabs,
- * a specification sidebar, a centre monitor and a connections column.
- * Every number comes from the menu (server-owned block entity).
- */
-public final class SteamEngineScreen extends QuiMachineScreen<SteamEngineMenu> {
-    private static final int STEAM_RESERVE = 100;
-    private static final int RPM_MAX = 360;
-    private static final int LAVA_ENERGY=0xFFFF9A4D;
-    private int section;
+import static br.com.quantumindustries.block.entity.RotaryConversionBlockEntity.*;
+import static br.com.quantumindustries.client.gui.WorkshopTheme.*;
 
-    public SteamEngineScreen(SteamEngineMenu menu, Inventory inv, Component title) {
-        super(menu, inv, title, ModBlocks.STEAM_ENGINE.get().asItem().getDefaultInstance());
+public final class SteamEngineScreen extends QuiConversionScreen<SteamEngineMenu> {
+    public SteamEngineScreen(SteamEngineMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title, ModBlocks.STEAM_ENGINE.get());
     }
 
     @Override protected void init() {
         super.init();
-        if (connectionControls(menu.position, false)) return;
-        tab("monitor", null, 5, 28, 124, 14, () -> section == 0, () -> { section = 0; rebuildWidgets(); });
-        tab("fuels", null, 131, 28, 124, 14, () -> section == 1, () -> { section = 1; rebuildWidgets(); });
-        tab("diagnostics", null, 257, 28, 124, 14, () -> section == 2, () -> { section = 2; rebuildWidgets(); });
-        if (section == 0) {
-            tab("rpm_down", "\u2212", 214, 152, 16, 14, () -> false, () -> adjustRpm(SteamEngineMenu.RPM_DOWN));
-            tab("rpm_up", "+", 234, 152, 16, 14, () -> false, () -> adjustRpm(SteamEngineMenu.RPM_UP));
+        if (page == Page.MONITOR) {
+            tab("thermal.rpm_down", "−", 270, 65, 18, 17, () -> false, () -> adjustRpm(SteamEngineMenu.RPM_DOWN));
+            tab("thermal.rpm_up", "+", 359, 65, 18, 17, () -> false, () -> adjustRpm(SteamEngineMenu.RPM_UP));
         }
     }
 
-    private void adjustRpm(int action) {
-        if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, action);
+    private void adjustRpm(int id) {
+        if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+    }
+
+    @Override String port(Direction face, Direction front) {
+        if (face == front.getOpposite()) return "thermal.steam_inlet";
+        if (face == front.getClockWise()) return "thermal.output_shaft";
+        return "fixed";
+    }
+
+    private String status() {
+        if (!menu.enabled()) return "steam.disabled";
+        if (menu.stopReason() != StopReason.NONE && menu.stopReason() != StopReason.NO_SOURCE) return "thermal.blocked";
+        if (menu.throttled()) return "steam.governed";
+        if (menu.capacity() > 0 || menu.consumed() > 0) return "running";
+        if (menu.rpmTenths() != 0) return "steam.coasting";
+        return "thermal.no_steam";
     }
 
     @Override public void extractContents(GuiGraphicsExtractor g, int mx, int my, float pt) {
-        int steamReserve = menu.value(0), rpm = menu.value(1), enabled = menu.value(2),
-                rotorHeat = menu.value(3), field = menu.value(4), rpmMax = menu.value(5);
-        boolean enabledB = enabled == 1;
-        String stateKey = enabledB && rpm > 0 ? "thermal.running"
-                : enabledB ? "thermal.idle" : "thermal.blocked";
-        boolean isRunning = stateKey.equals("thermal.running");
-        boolean isBlocked = stateKey.equals("thermal.blocked");
-        int stateColor = isRunning ? GOOD : isBlocked ? HOT : MUTED;
-        frame(g, tr(stateKey), stateColor);
-        if (connections) { drawConnections(g); finish(g, mx, my, pt); return; }
-
-        drawSidebar(g, stateKey, stateColor, steamReserve, rpm, rotorHeat, field, rpmMax);
-        drawModeFooter(g, steamReserve, rpm, rpmMax);
-
-        if (section == 1) drawFuelTab(g, steamReserve);
-        else if (section == 2) drawDiagnostics(g, stateKey, stateColor, steamReserve, rpm, rotorHeat, field, rpmMax, enabledB);
-        else drawMonitor(g, steamReserve, rpm, rotorHeat, rpmMax, mx, my);
+        String status = status();
+        int tint = switch (status) {
+            case "running" -> GOOD;
+            case "steam.governed" -> POWER;
+            case "thermal.blocked" -> HOT;
+            default -> IDLE;
+        };
+        frame(g, tr(status), tint);
+        int speed = Math.abs(menu.rpmTenths());
+        String actual = decimal(speed / 10d) + " RPM";
+        String limit = decimal(menu.limitTenths() / 10d) + " RPM";
+        if (page == Page.PORTS) {
+            drawPorts(g);
+        } else {
+            output(g, limit);
+            switch (page) {
+                case MONITOR -> {
+                    meterCard(g, 46, "steam.buffer", menu.reserve() + " / " + STEAM_RESERVE + " uV",
+                            menu.reserve(), STEAM_RESERVE, GAS, tr("steam.pressure", menu.pressure()));
+                    meterCard(g, 119, "steam.rotation", actual, speed, menu.limitTenths(), MECHANICAL,
+                            tr("steam.max_speed", limit));
+                    preview(g, 48, tr("steam.use"), menu.consumed() + " uV/t", GAS);
+                }
+                case SUPPLY -> {
+                    section(g, "steam.engine_supply");
+                    hint(g, 0, new ItemStack(ModBlocks.STEAM_BOILER.get()), "thermal.steam_inlet",
+                            tr("steam.source_hint", direction(front().getOpposite())));
+                    hint(g, 1, new ItemStack(ModBlocks.GAS_TRANSPORTER.get()), "steam.pipe", tr("steam.pipe_hint", STEAM_COST));
+                    hint(g, 2, new ItemStack(ModBlocks.MECHANICAL_SHAFT_BLOCK.get()), "thermal.output_shaft",
+                            tr("steam.shaft_hint", direction(front().getClockWise())));
+                }
+                case DIAGNOSTICS -> {
+                    section(g, "diagnostics");
+                    row(g, 0, tr("status"), tr(status), tint);
+                    row(g, 1, "steam.use", menu.consumed() + " uV/t", GAS);
+                    row(g, 2, "steam.inlet_pressure", menu.pressure() + " kPa", GAS);
+                    row(g, 3, "steam.rotation", decimal(menu.rpmTenths() / 10d) + " RPM", MECHANICAL);
+                    row(g, 4, "steam.machine_limit", limit, POWER);
+                    row(g, 5, tr("thermal.qks_network"), Component.translatable("gui.quantumindustries.mechanical.stop_reason."
+                            + menu.stopReason().name().toLowerCase(Locale.ROOT)), TEXT);
+                }
+                default -> {}
+            }
+        }
         finish(g, mx, my, pt);
     }
 
-    private void drawSidebar(GuiGraphicsExtractor g, String stateKey, int stateColor,
-                             int steamReserve, int rpm, int rotorHeat, int field, int rpmMax) {
-        panelAt(g, 6, 44, 90, 144);
-        header(g, "thermal.status", 12, 49);
-        row(g, 60, tr("thermal.status"), tr(stateKey).getString(), stateColor);
-        row(g, 71, tr("thermal.steam"), number(steamReserve) + " / " + number(STEAM_RESERVE) + " uV", LAVA_ENERGY);
-        bar(g, 12, 82, 78, 6, steamReserve, STEAM_RESERVE, LAVA_ENERGY);
-        row(g, 93, tr("thermal.rpm"), rpm + " / " + rpmMax + " RPM", TEXT);
-        bar(g, 12, 104, 78, 6, rpm, rpmMax, rpm >= rpmMax ? HOT : POWER);
-        row(g, 115, tr("thermal.heat"), rotorHeat + " \u00b0C", rotorHeat >= 400 ? HOT : TEXT);
-        divider(g, 126);
-        header(g, "thermal.mechanical", 12, 139);
-        scaled(g, tr("thermal.output_shaft").getString(), 12, 150, .62f, TEXT);
-        scaled(g, tr("thermal.qks_network").getString(), 12, 159, .62f, TEXT);
-    }
-
-    private void drawModeFooter(GuiGraphicsExtractor g, int steamReserve, int rpm, int rpmMax) {
-        panelAt(g, 264, 44, 120, 46);
-        header(g, "thermal.output", 270, 49);
-        boolean atLimit = rpm >= rpmMax;
-        scaled(g, atLimit ? tr("thermal.rpm_limit").getString()
-                        : tr("thermal.torque").getString() + ": " + rpm + " UM",
-                270, 64, .55f, rpm > 0 ? GOOD : MUTED);
-        bar(g, 270, 82, 108, 4, steamReserve, STEAM_RESERVE, LAVA_ENERGY);
-        scaled(g, "RPM " + rpm + " / " + rpmMax, 270, 90, .50f, atLimit ? HOT : TEXT);
-    }
-
-    private void drawMonitor(GuiGraphicsExtractor g, int steamReserve, int rpm, int rotorHeat, int rpmMax, int mx, int my) {
-        panelAt(g, 100, 44, 160, 64);
-        modelAt(g, 106, 45, 148, 62);
-
-        panelAt(g, 100, 112, 160, 86);
-        header(g, "thermal.resources", 106, 116);
-        row(g, 126, tr("thermal.steam"), number(steamReserve) + " uV", LAVA_ENERGY);
-        row(g, 142, tr("thermal.rpm"), rpm + " RPM", POWER);
-        scaled(g, tr("thermal.limit").getString() + ": " + rpmMax + " RPM", 106, 158, .62f, MUTED);
-    }
-
-    private void drawFuelTab(GuiGraphicsExtractor g, int steamReserve) {
-        panelAt(g, 100, 44, 160, 144);
-        header(g, "thermal.input", 106, 49);
-        scaled(g, tr("thermal.steam_inlet").getString(), 106, 78, .68f, TEXT);
-        scaled(g, number(steamReserve) + " / " + number(STEAM_RESERVE) + " uV", 106, 87, .54f, MUTED);
-        divider(g, 97);
-        scaled(g, tr("thermal.inlet_hint_rear").getString(), 106, 107, .50f, MUTED);
-        scaled(g, tr("thermal.inlet_hint_boiler").getString(), 106, 117, .50f, MUTED);
-        scaled(g, tr("thermal.inlet_hint_pipe").getString(), 106, 127, .50f, MUTED);
-    }
-
-    private void drawDiagnostics(GuiGraphicsExtractor g, String stateKey, int stateColor,
-                                 int steamReserve, int rpm, int rotorHeat, int field, int rpmMax, boolean enabledB) {
-        panelAt(g, 100, 44, 160, 144);
-        header(g, "diagnostics", 106, 49);
-        diag(g, 64, tr("status"), tr(stateKey).getString(), stateColor);
-        diag(g, 75, tr("thermal.enabled"), enabledB ? tr("thermal.yes").getString() : tr("thermal.no").getString(), enabledB ? GOOD : MUTED);
-        diag(g, 86, tr("thermal.steam"), number(steamReserve) + " / " + number(STEAM_RESERVE) + " uV", LAVA_ENERGY);
-        diag(g, 97, tr("thermal.rpm"), rpm + " / " + rpmMax + " RPM", POWER);
-        diag(g, 108, tr("thermal.heat"), rotorHeat + " \u00b0C", rotorHeat >= 400 ? HOT : TEXT);
-        diag(g, 119, tr("thermal.field"), field + " / 100", field > 0 ? GOOD : MUTED);
-        diag(g, 130, tr("thermal.torque"), rpm > 0 ? rpm + " UM" : "\u2014", TEXT);
-    }
-
-    private String number(int value) {
-        return String.format(Locale.forLanguageTag(minecraft.getLanguageManager().getSelected().replace('_', '-')), "%,d", value);
-    }
-
-    private void header(GuiGraphicsExtractor g, String key, int x, int y) {
-        CodexTheme.drawScaledText(g, font, tr(key).getString().toUpperCase(Locale.ROOT),
-                leftPos + x, topPos + y, .66f, MUTED);
-    }
-
-    private void scaled(GuiGraphicsExtractor g, String text, int x, int y, float scale, int color) {
-        CodexTheme.drawScaledText(g, font, text, leftPos + x, topPos + y, scale, color);
-    }
-
-    private void row(GuiGraphicsExtractor g, int y, Component label, String value, int color) {
-        CodexTheme.drawScaledText(g, font, label.getString(), leftPos + 12, topPos + y, .66f, MUTED);
-        int width = Math.round(font.width(value) * .66f);
-        CodexTheme.drawScaledText(g, font, value, leftPos + 90 - width, topPos + y, .66f, color);
-    }
-
-    private void diag(GuiGraphicsExtractor g, int y, Component label, String value, int color) {
-        CodexTheme.drawScaledText(g, font, label.getString(), leftPos + 106, topPos + y, .68f, MUTED);
-        int width = Math.round(font.width(value) * .68f);
-        CodexTheme.drawScaledText(g, font, value, leftPos + 254 - width, topPos + y, .68f, color);
-    }
-
-    private void divider(GuiGraphicsExtractor g, int y) {
-        g.fill(leftPos + 12, topPos + y, leftPos + 90, topPos + y + 1, 0x552E5A70);
+    private void output(GuiGraphicsExtractor g, String limit) {
+        panelAt(g, 263, 46, 121, 64);
+        fitted(g, tr("steam.governor"), 270, 52, 107, .91f, MUTED);
+        String rpm = menu.governor() + " RPM";
+        value(g, rpm, 323 - font.width(rpm) / 2, 70, POWER);
+        fitted(g, tr("steam.max_speed", limit), 270, 92, 107, .83f, TEXT);
+        panelAt(g, 263, 113, 121, 75);
+        fitted(g, tr("steam.capacity"), 270, 120, 107, .90f, MUTED);
+        value(g, menu.capacity() + " / " + STEAM_CAPACITY + " UM", 270, 133, MECHANICAL);
+        bar(g, 270, 147, 107, 8, menu.capacity(), STEAM_CAPACITY, MECHANICAL);
+        fitted(g, tr("steam.shaft", direction(front().getClockWise())), 270, 162, 107, .89f, TEXT);
+        fitted(g, tr("steam.toggle"), 270, 175, 107, .75f, IDLE);
     }
 }

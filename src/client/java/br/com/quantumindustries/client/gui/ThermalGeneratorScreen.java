@@ -8,7 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Items;
-import static br.com.quantumindustries.client.gui.QuiTheme.*;
+import static br.com.quantumindustries.client.gui.WorkshopTheme.*;
 
 /**
  * Thermal Generator dashboard. The canvas follows the shared QUI grid:
@@ -66,7 +66,7 @@ public final class ThermalGeneratorScreen extends QuiMachineScreen<ThermalGenera
         int stateColor="running".equals(stateKey)?GOOD
                 :"thermal.residual".equals(stateKey)?HOT
                 :"output_full".equals(stateKey)?POWER
-                :"no_input".equals(stateKey)?MUTED:CYAN;
+                :"no_input".equals(stateKey)?MUTED:ACCENT;
         frame(g,tr(stateKey),stateColor);
         if(connections){drawConnections(g);finish(g,mx,my,pt);return;}
 
@@ -85,7 +85,7 @@ public final class ThermalGeneratorScreen extends QuiMachineScreen<ThermalGenera
         panelAt(g,6,44,90,144);
         header(g,"thermal.status",12,49);
         row(g,60,tr("status"),tr(stateKey).getString(),stateColor);
-        row(g,71,tr("thermal.mode"),tr(modeKey(mode)).getString(),CYAN);
+        row(g,71,tr("thermal.mode"),tr(modeKey(mode)).getString(),ACCENT);
         row(g,82,tr("temperature"),temp+" \u00b0C",temp>=800?HOT:TEXT);
         row(g,93,tr("thermal.recovery"),efficiency+" %",efficiency>=80?GOOD:efficiency>0?POWER:MUTED);
         row(g,104,tr("thermal.autonomy"),duration(autonomy),TEXT);
@@ -129,8 +129,7 @@ public final class ThermalGeneratorScreen extends QuiMachineScreen<ThermalGenera
         panelAt(g,100,112,160,26);
         header(g,"generation",106,116);
         CodexTheme.drawScaledBoldText(g,font,decimal(rate)+" FE/t",leftPos+106,topPos+122,1.35f,POWER);
-        CodexTheme.drawScaledText(g,font,tr("thermal.ratio").getString(),
-                leftPos+208,topPos+128,.55f,MUTED);
+        fitted(g, tr("thermal.ratio"), 179, 126, 75, .62f, MUTED);
 
         panelAt(g,100,142,160,46);
         header(g,"thermal.history_short",106,146);
@@ -177,7 +176,7 @@ public final class ThermalGeneratorScreen extends QuiMachineScreen<ThermalGenera
         divider(g,136);
 
         header(g,"thermal.active",106,139);
-        scaled(g,tr("thermal.active_mode",tr(modeKey(mode)).getString()).getString(),106,148,.54f,CYAN);
+        scaled(g,tr("thermal.active_mode",tr(modeKey(mode)).getString()).getString(),106,148,.54f,ACCENT);
         scaled(g,tr("thermal.conversion").getString(),106,158,.50f,MUTED);
         scaled(g,tr("thermal.residual_hint").getString(),106,168,.50f,MUTED);
         scaled(g,tr("thermal.full_hint").getString(),106,178,.50f,MUTED);
@@ -188,7 +187,7 @@ public final class ThermalGeneratorScreen extends QuiMachineScreen<ThermalGenera
         panelAt(g,100,44,160,144);
         header(g,"diagnostics",106,49);
         diag(g,64,tr("status"),tr(stateKey).getString(),stateColor);
-        diag(g,75,tr("thermal.mode"),tr(modeKey(menu.value(67))).getString(),CYAN);
+        diag(g,75,tr("thermal.mode"),tr(modeKey(menu.value(67))).getString(),ACCENT);
         diag(g,86,tr("generation"),rate+" FE/t",POWER);
         diag(g,97,tr("temperature"),temp+" \u00b0C",temp>=800?HOT:TEXT);
         diag(g,108,tr("thermal.thermal_energy"),number(thermal)+" TU",HOT);

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "quantumindustries:depleted_voltaic_pile",
+    "quantumindustries:zinc_sheet",
+    "quantumindustries:galvanic_electrolyte"
+  ],
+  "result": {
+    "id": "quantumindustries:voltaic_pile",
+    "components": {
+      "minecraft:custom_data": {
+        "stored_fe": 5000
+      },
+      "minecraft:custom_model_data": {
+        "floats": [
+          2.0
+        ]
+      }
+    }
+  }
+}

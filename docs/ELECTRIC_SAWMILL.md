@@ -1,4 +1,4 @@
-# Serraria Elétrica — Era II
+# Serraria Elétrica
 
 Implementação na branch `feat/electric-sawmill-era2`, destinada a PR sem merge automático. ID: `quantumindustries:electric_sawmill`.
 
@@ -8,7 +8,7 @@ Implementação na branch `feat/electric-sawmill-era2`, destinada a PR sem merge
 |---|---|
 | Entrada / saída | 4 slots + 4 slots, ambas grades 2×2 |
 | Câmara | Uma tora por ciclo, seleção circular determinística |
-| Resultado | 8 tábuas da espécie correspondente |
+| Resultado | 8 tábuas da espécie correspondente e 1 polpa de madeira |
 | Duração | 40 ticks pagos (2 segundos a 20 TPS) |
 | Consumo | 3 FE/t, 120 FE por ciclo |
 | Reserva / recebimento | 1.200 FE / até 64 FE somados por tick |
@@ -16,11 +16,11 @@ Implementação na branch `feat/electric-sawmill-era2`, destinada a PR sem merge
 
 A pausa mantém o progresso. Retirar a amostra ativa ou substituir seu material reinicia o corte; FE já gasto não é reembolsado. Entradas diferentes alternam por slot, sem processar quatro toras ao mesmo tempo. O ciclo só paga FE quando todo o resultado cabe nas saídas. Slots compatíveis são preenchidos antes dos vazios. As variantes de toras, madeiras descascadas e madeiras do Nether são as existentes em `MechanicalProcesses`; bambu não foi incluído como tora.
 
-## Pesquisa e craft
+## Fabricação e estudo opcional
 
-**Processamento Eletromecânico de Madeira** (`electric_wood_processing`) depende de Transmissão Mecânica, Indução Eletromagnética e Conformação Eletromecânica. Reutiliza os ensaios de prensa mecânica do ferro e reação do cobre, com custo de pesquisa de 2 lingotes de ferro e 2 de cobre. Não cria novos ensaios. O estudo foi acrescentado ao final do catálogo para manter os índices anteriores.
+O estudo opcional **Processamento Eletromecânico de Madeira** (`electric_wood_processing`) depende de Transmissão Mecânica, Indução Eletromagnética e Conformação Eletromecânica. Reutiliza os ensaios de prensa mecânica do ferro e reação do cobre, com custo de pesquisa de 2 lingotes de ferro e 2 de cobre. Não cria novos ensaios. O estudo foi acrescentado ao final do catálogo para manter os índices anteriores.
 
-Craft protegido pelo servidor:
+### Receita da máquina
 
 | | | |
 |---|---|---|
@@ -28,7 +28,7 @@ Craft protegido pelo servidor:
 | Engrenagem de bronze | Serraria Mecânica | Núcleo mecânico primitivo |
 | Fio isolado | Estrutura eletromecânica | Fio isolado |
 
-A Serraria Mecânica permanece com seu ID, rendimento e acionamento existentes. O Códice documenta operação; o JEI exibe espécies, resultado, duração e FE por corte.
+A Serraria Mecânica mantém seu rendimento e acionamento. O JEI mostra as duas saídas da Serraria Elétrica, as espécies aceitas, a duração e o custo em FE por corte. Um tubo conectado ao topo da Cuba de Biomassa pode extrair a polpa e deixar as tábuas na serraria.
 
 ## Arquitetura e persistência
 
@@ -42,9 +42,9 @@ A Serraria Mecânica permanece com seu ID, rendimento e acionamento existentes. 
 
 ## Arte
 
-Atlas original de 128×128, modelo estático de bloco/item e fonte editável [`electric_sawmill.bbmodel`](../design/models/electric_sawmill.bbmodel), com grupos `base`, `rotor` e `carriage`. A madeira do grupo `carriage` é uma prévia que o renderer esconde quando não há corte. Todos os elementos ficam dentro de 16³; a seleção e colisão usam um bloco inteiro. A orientação acompanha a face horizontal de colocação.
+A [fonte editável](../design/models/electric_sawmill.bbmodel) usa atlas de 64×64 e os grupos `Bancada`, `rotor` e `carriage`. A bancada fica fixa. O rotor dá quatro voltas por corte e o carro avança oito unidades antes de recuar no quinto final do ciclo. O bloco acompanha a direção horizontal de colocação.
 
-A direção aplicada segue `ART_DIRECTION.md` e `ERA2_VISUAL_STYLE_GUIDE.md`: estrutura metálica, motor/bobina, guia e proteção parcial. Nenhuma nova imagem de referência acompanhou o texto desta tarefa; não se afirma reprodução exata de uma imagem ausente. O `.bbmodel` foi produzido como fonte editável; não foi executado o `check_model` do aplicativo Blockbench nesta sessão.
+A geometria fixa e as peças animadas são exportadas em conjunto por `tools/export-workshop.py`. A suíte `tests/test_workshop_visuals.py` confere os arquivos exportados e o espaço livre durante o movimento.
 
 ## Validação executada
 

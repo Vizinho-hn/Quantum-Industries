@@ -1,8 +1,15 @@
 package br.com.quantumindustries.client.codex;
 
+import br.com.quantumindustries.block.SteamHeadBlock;
+import br.com.quantumindustries.client.render.MachinePose;
 import br.com.quantumindustries.block.EmpiricalAssayBenchBlock;
 import br.com.quantumindustries.block.MechanicalConveyorBlock;
+import br.com.quantumindustries.client.kinetic.QksBlockEntityRenderer;
 import br.com.quantumindustries.client.kinetic.QksCompiledModel;
+import br.com.quantumindustries.client.render.ConversionMachineRenderer;
+import br.com.quantumindustries.client.render.ProcessAssembly;
+import br.com.quantumindustries.client.render.ThermalRack;
+import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.client.kinetic.QksModelCache;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -59,7 +66,6 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
 
     private static final Map<String, QksSpec> QKS_MODELS = Map.ofEntries(
             Map.entry("mechanical_sawmill", new QksSpec("mechanical_sawmill", tex("mechanical_sawmill"))),
-            Map.entry("electric_sawmill", new QksSpec("electric_sawmill", tex("electric_sawmill"))),
             Map.entry("manual_dynamo", new QksSpec("manual_dynamo", tex("dynamo_materials"))),
             Map.entry("mechanical_shaft_block", new QksSpec("mechanical_shaft_block", tex("mechanical_shaft_a"))),
             Map.entry("primitive_water_wheel", new QksSpec("primitive_water_wheel", tex("water_wheel_d"))),
@@ -128,9 +134,9 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
         Identifier key = BuiltInRegistries.ITEM.getKey(state.item());
         QksSpec qks = QKS_MODELS.get(key.getPath());
         if (qks != null) {
-            renderQksModel(qks, pose);
+            renderQksModel(qks, pose, state.machinePose());
         } else if (state.item() instanceof BlockItem blockItem) {
-            renderBlockStates(mc, previewStates(blockItem.getBlock()), pose);
+            renderBlockStates(mc, previewStates(blockItem.getBlock(), state.machinePose()), pose, true, state.machinePose());
         }
         pose.popPose();
     }
@@ -143,7 +149,11 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
     public static boolean submitVirtualMachine(BlockState state, PoseStack pose, MultiBufferSource buffers, float angle, int color) {
         Identifier key = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         QksSpec spec = MOD.equals(key.getNamespace()) ? QKS_MODELS.get(key.getPath()) : null;
-        if (spec == null) return false;
+        if (spec == null) {
+            // The caller still has to draw the baked frame.
+            submitWorkshopParts(state, pose, buffers, new MachinePose(false, angle / 360, 0), color);
+            return false;
+        }
         Direction facing = state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)
                 ? state.getValue(BlockStateProperties.HORIZONTAL_FACING)
                 : state.hasProperty(BlockStateProperties.AXIS) ? switch (state.getValue(BlockStateProperties.AXIS)) {
@@ -172,10 +182,62 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
         return true;
     }
 
-    private static List<PlacedState> previewStates(Block block) {
+    private static String assembly(BlockState state) {
+        if (state.is(ModBlocks.THERMOELECTRIC_GENERATOR.get())) return "thermoelectric_generator";
+        if (state.is(ModBlocks.STEAM_ENGINE.get())) return "steam_engine";
+        if (state.is(ModBlocks.STEAM_HEAD.get()) && !state.getValue(SteamHeadBlock.BOILER)) return "steam_engine_head";
+        if (state.is(ModBlocks.STEAM_BOILER.get())) return "steam_boiler";
+        if (state.is(ModBlocks.MANUAL_GRAIN_MILL.get())) return "manual_grain_mill";
+        return null;
+    }
+
+    private static void submitWorkshopParts(BlockState state, PoseStack pose, MultiBufferSource buffers,
+            MachinePose motion, int color) {
+        String name = assembly(state);
+        var process = ProcessAssembly.of(state);
+        if (name == null && process == null) return;
+        var facing = state.getValueOrElse(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+        var texture = process != null ? process.texture : tex(name + "_atlas");
+        var consumer = buffers.getBuffer((color >>> 24) < 255
+                ? RenderTypes.entityTranslucent(texture) : RenderTypes.entityCutout(texture));
+        pose.pushPose();
+        pose.translate(.5, 0, .5);
+        pose.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
+        pose.translate(-.5, 0, -.5);
+        if (process != null) {
+            float turns = motion.turns();
+            if (process == ProcessAssembly.MOTOR || process == ProcessAssembly.GENERATOR)
+                turns *= QksBlockEntityRenderer.worldAxisSign(Direction.Axis.X, facing);
+            process.draw(pose, turns,
+                    bone -> QksCompiledModel.submitBone(bone, pose.last(), consumer, FULL_BRIGHT, color));
+        } else if (name.equals("steam_engine") || name.equals("steam_engine_head")) {
+            float radians = (float) Math.toRadians(motion.degrees()) * QksBlockEntityRenderer.worldAxisSign(Direction.Axis.X, facing);
+            java.util.function.Consumer<QksCompiledModel.CompiledBone> draw =
+                    bone -> QksCompiledModel.submitBone(bone, pose.last(), consumer, FULL_BRIGHT, color);
+            if (name.equals("steam_engine")) ConversionMachineRenderer.submitDrive(pose, radians, draw);
+            else ConversionMachineRenderer.submitGovernor(pose, radians, draw);
+        } else if (name.equals("steam_boiler") || name.equals("thermoelectric_generator")) {
+            java.util.function.Consumer<QksCompiledModel.CompiledBone> draw =
+                    bone -> QksCompiledModel.submitBone(bone, pose.last(), consumer, FULL_BRIGHT, color);
+            if (name.equals("steam_boiler")) ConversionMachineRenderer.submitBoiler(pose, motion, draw, draw);
+            else ThermalRack.submit(pose, motion, draw, draw);
+        } else {
+            QksCompiledModel.submitBone(QksModelCache.get(name).bone("runner"), pose.last(), consumer, FULL_BRIGHT, color);
+        }
+        pose.popPose();
+    }
+
+    private static List<PlacedState> previewStates(Block block, MachinePose motion) {
         BlockState base = block.defaultBlockState();
+        if (base.hasProperty(BlockStateProperties.LIT)) base = base.setValue(BlockStateProperties.LIT, motion.active());
         if (base.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
             base = base.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH);
+        }
+        if (motion.extended() && (base.is(ModBlocks.STEAM_ENGINE.get()) || base.is(ModBlocks.STEAM_BOILER.get()))) {
+            BlockState head = ModBlocks.STEAM_HEAD.get().defaultBlockState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH)
+                    .setValue(SteamHeadBlock.BOILER, base.is(ModBlocks.STEAM_BOILER.get()));
+            return List.of(new PlacedState(base, 0, 0, 0), new PlacedState(head, 0, 1, 0));
         }
         if (block instanceof EmpiricalAssayBenchBlock) {
             // Render the complete two-block empirical assay workbench (FOOT + HEAD).
@@ -189,7 +251,7 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
         return List.of(new PlacedState(base, 0f, 0f, 0f));
     }
 
-    private void renderQksModel(QksSpec spec, PoseStack pose) {
+    private void renderQksModel(QksSpec spec, PoseStack pose, MachinePose motion) {
         QksCompiledModel model = QksModelCache.get(spec.modelPath());
         float[] bounds = {Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY,
                 Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY};
@@ -200,7 +262,7 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
 
         VertexConsumer consumer = bufferSource.getBuffer(RenderTypes.entityCutout(spec.texture()));
         for (String root : model.rootBoneNames()) {
-            submitQksBone(model, root, pose, consumer);
+            submitQksBone(model, root, pose, consumer, motion.degrees(), Axis.XP, 0xFFFFFFFF);
         }
         if ("mainspring_drum".equals(spec.modelPath())) {
             br.com.quantumindustries.client.kinetic.MainspringSpiralMesh.submit(0.25f, pose.last(), consumer, FULL_BRIGHT);
@@ -229,7 +291,7 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
         applyAutoFrame(pose, bounds, zoom);
 
         renderStageFloor(pose);
-        renderBlockStates(mc, PILOT_SUPPORTS, pose, false);
+        renderBlockStates(mc, PILOT_SUPPORTS, pose, false, MachinePose.IDLE);
         renderWaterFlow(mc, pose, reversed);
 
         renderPilotModel(wheel, PILOT_WHEEL_X, PILOT_ASSEMBLY_Y, 0.0f, PILOT_MODEL_YAW,
@@ -569,11 +631,8 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
         pose.popPose();
     }
 
-    private void renderBlockStates(Minecraft mc, List<PlacedState> states, PoseStack pose) {
-        renderBlockStates(mc, states, pose, true);
-    }
-
-    private void renderBlockStates(Minecraft mc, List<PlacedState> states, PoseStack pose, boolean autoFrame) {
+    private void renderBlockStates(Minecraft mc, List<PlacedState> states, PoseStack pose,
+                                   boolean autoFrame, MachinePose motion) {
         var modelSet = mc.getModelManager().getBlockStateModelSet();
         RandomSource random = RandomSource.create(42L);
         List<List<BakedQuad>> stateQuads = new ArrayList<>(states.size());
@@ -591,6 +650,15 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
                 for (Direction dir : Direction.values()) {
                     addQuads(part.getQuads(dir), quads, placed, bounds);
                 }
+            }
+            if (assembly(placed.state()) != null || ProcessAssembly.of(placed.state()) != null) {
+                // Include the full travel of the crank, millstone or gauge when framing the preview.
+                bounds[0] = Math.min(bounds[0], placed.ox());
+                bounds[1] = Math.min(bounds[1], placed.oy());
+                bounds[2] = Math.min(bounds[2], placed.oz());
+                bounds[3] = Math.max(bounds[3], placed.ox() + 1);
+                bounds[4] = Math.max(bounds[4], placed.oy() + 1);
+                bounds[5] = Math.max(bounds[5], placed.oz() + 1);
             }
             stateQuads.add(quads);
         }
@@ -613,6 +681,7 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
                 VertexConsumer consumer = bufferSource.getBuffer(rt);
                 consumer.putBakedQuad(pose.last(), quad, quadInstance);
             }
+            submitWorkshopParts(placed.state(), pose, bufferSource, motion, 0xFFFFFFFF);
             pose.popPose();
         }
     }

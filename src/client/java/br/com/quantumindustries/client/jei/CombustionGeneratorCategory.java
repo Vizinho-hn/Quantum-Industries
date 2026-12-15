@@ -108,7 +108,7 @@ record CombustionGeneratorCategory(IGuiHelper gui) implements IRecipeCategory<Co
     @Override
     public void createRecipeExtras(IRecipeExtrasBuilder builder, FuelProfile recipe, IFocusGroup focuses) {
         builder.addText(text("profile." + recipe.key()), WIDTH - 8, 10).setPosition(4, 2);
-        builder.addDrawable(gui.getRecipeArrow()).setPosition(56, 17);
+        builder.addRecipeArrowWidget().setPosition(56, 17);
         builder.addText(text("rate", recipe.fePerTick()), WIDTH - 88, 10).setPosition(84, 20);
         builder.addText(recipe.detail(), WIDTH - 8, 12).setPosition(4, 38);
     }

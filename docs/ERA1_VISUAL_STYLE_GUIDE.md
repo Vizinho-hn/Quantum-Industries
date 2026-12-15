@@ -1,5 +1,7 @@
 # Quantum Industries — Guia de Padronização Visual e Auditoria da Era I
 
+> O nome Era I é histórico. Este guia continua como referência de paleta e acabamento da família de oficina artesanal e mecânica. A progressão e os desbloqueios seguem as regras atuais do jogo.
+
 **Escopo:** Era I (*Oficina Empírica, Metalurgia Artesanal & Mecânica Primitiva*)  
 **Plataforma:** Minecraft `26.1.2` • NeoForge `26.1.2.125` • GeckoLib `5.5.2`  
 **Status:** Fases A–E concluídas (`mechanical_shaft_block`, `primitive_water_wheel`, `mechanical_sawmill`, `forming_bench`, `manual_grain_mill`, `bellows_alloy_kiln`, `jaw_crusher`, além dos itens 3D `bronze_gear`, `tin_sheet`, `zinc_sheet` e `mechanical_shaft` em `128×128`).

@@ -2,8 +2,11 @@ package br.com.quantumindustries.client.render;
 
 import br.com.quantumindustries.block.entity.BellowsBrazierBlockEntity;
 import br.com.quantumindustries.block.entity.BellowsAlloyKilnBlockEntity;
+import br.com.quantumindustries.block.entity.CombustionGeneratorBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricAlloySmelterBlockEntity;
+import br.com.quantumindustries.block.entity.ManualGrainMillBlockEntity;
 import br.com.quantumindustries.block.entity.WireDrawingBenchBlockEntity;
+import br.com.quantumindustries.client.renderer.CombustionGeneratorTankRenderer;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.client.kinetic.QksCompiledModel;
 import br.com.quantumindustries.client.kinetic.QksModelCache;
@@ -33,9 +36,11 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
-/** Renders the active input/output workpiece resting on the grate or drawbed of Era II processing machines. */
+/** Renders server-confirmed stocks and moving parts without changing the machine inventory. */
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class MachineWorkpieceRenderer<T extends BlockEntity> implements BlockEntityRenderer<T, MachineWorkpieceRenderer.State> {
+    private static final Identifier MILL_TEXTURE = Identifier.fromNamespaceAndPath(
+            "quantumindustries", "textures/block/manual_grain_mill_atlas.png");
     private static final Identifier KILN_TEXTURE = Identifier.fromNamespaceAndPath(
             "quantumindustries", "textures/block/bellows_alloy_kiln.png");
     private final ItemModelResolver models;
@@ -53,11 +58,18 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         float scale = 0.45f;
         boolean working;
         long gameTime;
-        boolean kiln, pouring;
+        boolean kiln, pouring, mill;
+        ProcessAssembly assembly;
+        float turns, lavaFill;
+        float runnerAngle;
         float compression, heat, melt, ripple;
     }
 
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(ModBlocks.ELECTRIC_SAWMILL_ENTITY.get(), MachineWorkpieceRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.COMBUSTION_GENERATOR_ENTITY.get(), MachineWorkpieceRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.ELECTRIC_FURNACE_ENTITY.get(), MachineWorkpieceRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.MANUAL_GRAIN_MILL_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.BELLOWS_ALLOY_KILN_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.BELLOWS_BRAZIER_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.WIRE_DRAWING_BENCH_ENTITY.get(), MachineWorkpieceRenderer::new);
@@ -74,12 +86,33 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         state.ingot.clear();
         state.working = false;
         state.kiln = false;
+        state.mill = false;
+        state.assembly = ProcessAssembly.of(entity.getBlockState());
+        state.turns = 0;
+        state.lavaFill = 0;
         Level level = entity.getLevel();
         if (level == null) return;
         state.gameTime = level.getGameTime();
         state.facing = entity.getBlockState().getValueOrElse(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
 
+        if (state.assembly == ProcessAssembly.FURNACE || state.assembly == ProcessAssembly.SAWMILL
+                || entity instanceof CombustionGeneratorBlockEntity) {
+            MachinePose snapshot = MachinePose.capture(entity, partialTick);
+            state.turns = snapshot.turns();
+            if (entity instanceof CombustionGeneratorBlockEntity) state.lavaFill = snapshot.fill();
+            return;
+        }
         ItemStack shown = ItemStack.EMPTY;
+        if (entity instanceof ManualGrainMillBlockEntity mill) {
+            state.mill = true;
+            float t = Math.clamp((state.gameTime - mill.lastStroke() + partialTick)
+                    / ManualGrainMillBlockEntity.STROKE_TICKS, 0f, 1f);
+            float eased = t * t * (3 - 2 * t);
+            state.runnerAngle = (mill.quarterTurns() - 1 + eased) * (360f / ManualGrainMillBlockEntity.STROKES);
+            resolve(state.item, mill.input(), level);
+            resolve(state.second, mill.output(), level);
+            return;
+        }
         if (entity instanceof BellowsAlloyKilnBlockEntity kiln) {
             state.kiln = true;
             double now = level.getGameTime() + partialTick;
@@ -105,14 +138,19 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
             state.x = 0.5f; state.y = 11.7f / 16f; state.z = 0.5f; state.scale = 0.48f;
             state.working = brazier.progress() > 0;
         } else if (entity instanceof WireDrawingBenchBlockEntity bench) {
-            shown = !bench.output().isEmpty() ? bench.output() : bench.input();
-            state.x = 0.5f; state.y = 11.4f / 16f; state.z = 0.5f; state.scale = 0.42f;
-            state.working = bench.progress() > 0;
+            // Lay real stock in front of the winding drums, just above the oak bed.
+            state.turns = bench.reelPhase(partialTick);
+            boolean output = !bench.output().isEmpty();
+            shown = output ? bench.output() : bench.input();
+            state.x = .5f;
+            state.y = (output ? 9.64f : 9.14f) / 16f;
+            state.z = 2.95f / 16f;
+            state.scale = output ? .38f : .28f;
         } else if (entity instanceof ElectricAlloySmelterBlockEntity smelter) {
-            shown = !smelter.output().isEmpty() ? smelter.output()
-                    : (!smelter.inputA().isEmpty() ? smelter.inputA() : smelter.inputB());
-            state.x = 0.5f; state.y = 16.05f / 16f; state.z = 0.5f; state.scale = 0.40f;
-            state.working = smelter.progress() > 0;
+            state.turns = smelter.agitatorTurns(partialTick);
+            // Ingredients stay inside the crucible. Only cast metal reaches the mould.
+            shown = smelter.output();
+            state.x = .5f; state.y = 3.4f / 16f; state.z = 2.5f / 16f; state.scale = .34f;
         }
 
         resolve(state.item, shown, level);
@@ -129,12 +167,33 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         pose.translate(.5f, 0, .5f);
         pose.mulPose(Axis.YP.rotationDegrees(180 - state.facing.toYRot()));
         pose.translate(-.5f, 0, -.5f);
+        if (state.assembly != null) state.assembly.submit(pose, state.turns, collector, state.lightCoords);
+        if (state.lavaFill > 0) CombustionGeneratorTankRenderer.submit(state.lavaFill, pose, collector);
+        if (state.mill) {
+            submitMill(state, pose, collector);
+            pose.popPose();
+            return;
+        }
         if (state.kiln) submitKiln(state, pose, collector);
         float jitter = state.working ? (float) Math.sin(state.gameTime * 0.45) * 0.015f : 0.0f;
         submitItem(state.item, pose, collector, state.lightCoords, state.x, state.y + jitter, state.z, state.scale);
         submitItem(state.second, pose, collector, state.lightCoords, 6.35f / 16, 9.55f / 16, 7.5f / 16, .14f);
         submitItem(state.ingot, pose, collector, state.lightCoords, 4 / 16f, 1.75f / 16, 1.5f / 16, .18f);
         pose.popPose();
+    }
+
+    private static void submitMill(State state, PoseStack pose, SubmitNodeCollector collector) {
+        var runner = QksModelCache.get("manual_grain_mill").bone("runner");
+        int light = state.lightCoords;
+        pose.pushPose();
+        pose.translate(runner.pivotX(), runner.pivotY(), runner.pivotZ());
+        pose.mulPose(Axis.YP.rotationDegrees(state.runnerAngle));
+        pose.translate(-runner.pivotX(), -runner.pivotY(), -runner.pivotZ());
+        collector.submitCustomGeometry(pose, RenderTypes.entityCutout(MILL_TEXTURE),
+                (pass, consumer) -> QksCompiledModel.submitBone(runner, pass, consumer, light));
+        pose.popPose();
+        submitItem(state.item, pose, collector, light, .5f, 14.9f / 16, 8.5f / 16, .26f);
+        submitItem(state.second, pose, collector, light, .5f, 3.45f / 16, 2.55f / 16, .265f);
     }
 
     private static void submitKiln(State state, PoseStack pose, SubmitNodeCollector collector) {

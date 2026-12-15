@@ -134,7 +134,12 @@ public final class MaterialScienceRuntimeVerification {
     }
 
     private static void charge(ElectromechanicalPressBlockEntity press) {
-        for (int i = 0; i < 10; i++) press.receiveEnergy(ElectromechanicalPressBlockEntity.MAX_RECEIVE);
+        // Restore a full battery before simulating several work ticks in one server tick.
+        var registry = press.getLevel().registryAccess();
+        var charged = press.saveWithoutMetadata(registry);
+        charged.putInt("stored_fe", press.capacity());
+        press.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, registry, charged));
     }
 
     private static void verifyImpactPickaxe(ServerLevel level) {

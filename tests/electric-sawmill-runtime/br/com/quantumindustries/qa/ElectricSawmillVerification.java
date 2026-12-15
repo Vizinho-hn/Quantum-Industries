@@ -1,5 +1,6 @@
 package br.com.quantumindustries.qa;
 
+import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.block.entity.*;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.logistics.ItemRouting;
@@ -47,10 +48,12 @@ public final class ElectricSawmillVerification {
                 && restored.energy() == 0
                 && restored.inventory().getItem(0).getCount() == 2,
             "chunk reload preserves reserved progress/input/FE");
-        charge(restored, 140);
+        charge(restored, 35 * ElectricSawmillBlockEntity.FE_PER_TICK);
         for (int i = 0; i < 35; i++) restored.tick();
         check(
             restored.previewOutput().getCount() == 8
+                && restored.inventory().getItem(5).is(ModItems.WOOD_PULP.get())
+                && restored.inventory().getItem(5).getCount() == 1
                 && restored.energy() == 0
                 && restored.inventory().getItem(0).getCount() == 1,
             "chunk reload resumes exactly once");
@@ -72,7 +75,7 @@ public final class ElectricSawmillVerification {
             l.getEntitiesOfClass(
                 net.minecraft.world.entity.item.ItemEntity.class,
                 new net.minecraft.world.phys.AABB(p).inflate(3))) old.discard();
-        charge(restartSaw, 160);
+        charge(restartSaw, 30 * ElectricSawmillBlockEntity.FE_PER_TICK + 40);
         for (int t = 0; t < 30; t++) restartSaw.tick();
         check(
             restartSaw.inventory().getItem(0).isEmpty()
@@ -81,6 +84,7 @@ public final class ElectricSawmillVerification {
             "restart completes once at exact remaining cost");
         l.destroyBlock(p, true);
         check(restartSaw.inventory().getItem(4).isEmpty(), "destruction clears stored output");
+        check(restartSaw.inventory().getItem(5).isEmpty(), "destruction clears stored pulp");
         restartSaw.preRemoveSideEffects(p, restartSaw.getBlockState());
       }
       if (readTicks < 60) return;
@@ -103,6 +107,11 @@ public final class ElectricSawmillVerification {
               .mapToInt(it -> it.getItem().getCount())
               .sum();
       check(count == 8, "breaking returns output exactly once: " + count);
+      int pulp = l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+              new net.minecraft.world.phys.AABB(p).inflate(3)).stream()
+          .filter(it -> it.getItem().is(ModItems.WOOD_PULP.get()))
+          .mapToInt(it -> it.getItem().getCount()).sum();
+      check(pulp == 1, "breaking returns pulp exactly once: " + pulp);
       Files.writeString(
           Path.of("../result-read.txt"), "PASS: " + checks + " restart/drop checks\n");
     } catch (Throwable t) {
@@ -147,7 +156,7 @@ public final class ElectricSawmillVerification {
         WorldResearchData.get(l).unlockAll(op);
         check(remote.bind(op), "chunk fixture binds");
         remote.inventory().setItem(0, new ItemStack(Items.OAK_LOG, 2));
-        charge(remote, 20);
+        charge(remote, 5 * ElectricSawmillBlockEntity.FE_PER_TICK);
         for (int i = 0; i < 5; i++) remote.tick();
         l.setChunkForced(128, 128, false);
         awaitingChunk = true;
@@ -157,7 +166,7 @@ public final class ElectricSawmillVerification {
         var saved = (ElectricSawmillBlockEntity) l.getBlockEntity(p);
         check(saved != null, "machine survives full restart");
         check(
-            saved.progress() == 10 && saved.energy() == 160,
+            saved.progress() == 10 && saved.energy() == 200 - 10 * ElectricSawmillBlockEntity.FE_PER_TICK,
             "partial work and energy survive full restart");
         check(saved.inventory().getItem(0).getCount() == 1, "reserved input survives full restart");
         restartSaw = saved;
@@ -227,14 +236,22 @@ public final class ElectricSawmillVerification {
 
       check(ItemRouting.isEndpoint(l, p), "transport endpoint");
       var types = List.of(Items.OAK_LOG, Items.SPRUCE_LOG, Items.BIRCH_LOG, Items.ACACIA_LOG);
+      var planks = List.of(Items.OAK_PLANKS, Items.SPRUCE_PLANKS, Items.BIRCH_PLANKS, Items.ACACIA_PLANKS);
       for (int i = 0; i < 4; i++) s.inventory().setItem(i, new ItemStack(types.get(i), 2));
       charge(s, 1200);
       for (int k = 0; k < 4; k++) {
+        if (k == 3) {
+          var spruce = s.extractMatchingOutput(8, stack -> stack.is(Items.SPRUCE_PLANKS));
+          check(spruce.getCount() == 8, "make space for the fourth species without removing pulp");
+        }
         int old = s.energy();
         for (int t = 0; t < 40; t++) s.tick();
-        check(old - s.energy() == 160, "exact cycle energy");
+        check(old - s.energy() == 120, "one cut costs exactly 120 FE");
         check(s.inventory().getItem(k).getCount() == 1, "round robin");
-        check(s.inventory().getItem(4 + k).getCount() == 8, "species output");
+        ItemStack result = s.inventory().getItem(k == 0 ? 4 : k == 2 ? 7 : 6);
+        check(result.is(planks.get(k)) && result.getCount() == 8, "species output");
+        check(s.inventory().getItem(5).is(ModItems.WOOD_PULP.get())
+                && s.inventory().getItem(5).getCount() == k + 1, "one pulp per completed cut");
       }
       var other = new FakePlayer(l, new GameProfile(UUID.randomUUID(), "SecondSawQA"));
       other.setPos(8, 110, 9);
@@ -254,11 +271,19 @@ public final class ElectricSawmillVerification {
       for (int i = 4; i < 8; i++) s.inventory().setItem(i, new ItemStack(Items.STONE, 64));
       for (int t = 0; t < 10; t++) s.tick();
       check(s.energy() == before, "blocked output consumes no energy");
+      var namedPulp = new ItemStack(ModItems.WOOD_PULP.get());
+      namedPulp.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+          net.minecraft.network.chat.Component.literal("Pulp sample"));
+      s.inventory().setItem(4, new ItemStack(Items.OAK_PLANKS, 8));
+      s.inventory().setItem(5, namedPulp);
+      for (int t = 0; t < 40; t++) s.tick();
+      check(s.energy() == before && s.inventory().getItem(4).getCount() == 8 && namedPulp.getCount() == 1,
+          "incompatible pulp components must block work before the first FE is spent");
       for (int i = 4; i < 8; i++) s.inventory().setItem(i, ItemStack.EMPTY);
       for (int i = 0; i < 4; i++) s.inventory().setItem(i, ItemStack.EMPTY);
       s.inventory().setItem(0, new ItemStack(Items.OAK_LOG, 2));
       for (int t = 0; t < 15; t++) s.tick();
-      int progress = s.progress();
+      check(s.progress() == 15, "withdrawal fixture is actively cutting");
       s.inventory().removeItem(0, 1);
       check(s.progress() == 0, "removing active item resets progress");
       // All data-driven mechanical species and stripped variants remain accepted.
@@ -277,7 +302,7 @@ public final class ElectricSawmillVerification {
           restored.energy() == s.energy() && restored.inventory().getItem(0).getCount() == 1,
           "save-load preserves energy and inventory");
       var pauseTag = restored.saveWithFullMetadata(l.registryAccess());
-      pauseTag.putInt("stored_fe", 6);
+      pauseTag.putInt("stored_fe", ElectricSawmillBlockEntity.FE_PER_TICK + 2);
       pauseTag.putInt("active", -1);
       pauseTag.putInt("progress", 0);
       restored.loadWithComponents(
@@ -289,7 +314,7 @@ public final class ElectricSawmillVerification {
       check(
           restored.progress() == paused && restored.energy() == 2,
           "insufficient energy pauses without partial payment");
-      restored.receiveEnergy(2);
+      restored.receiveEnergy(ElectricSawmillBlockEntity.FE_PER_TICK - 2);
       restored.tick();
       check(
           restored.progress() == paused + 1 && restored.energy() == 0,

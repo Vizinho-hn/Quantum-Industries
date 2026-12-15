@@ -68,6 +68,14 @@ public final class FoundationRecipe extends ShapedRecipe {
             return true;
         }
 
+        private ItemStackTemplate result() {
+            if (output.equals(ModItems.VOLTAIC_PILE)) {
+                return new ItemStackTemplate(output.get(), count,
+                        br.com.quantumindustries.item.VoltaicPileItem.fullChargeComponents());
+            }
+            return new ItemStackTemplate(output.get(), count);
+        }
+
         private boolean matchesItem(ItemStack stack, net.minecraft.world.item.Item expected) {
             if (expected == Items.OAK_PLANKS || expected == Items.DARK_OAK_PLANKS) return stack.is(ItemTags.PLANKS);
             if (expected == Items.OAK_LOG) return stack.is(ItemTags.LOGS);
@@ -139,7 +147,7 @@ public final class FoundationRecipe extends ShapedRecipe {
         Preview preview() {
             var ingredients = Arrays.stream(cells)
                     .map(item -> item == null ? ItemStack.EMPTY : new ItemStack(item)).toList();
-            return new Preview(new ItemStack(output.get(), count), width, ingredients, requirements());
+            return new Preview(result().create(), width, ingredients, requirements());
         }
     }
 
@@ -158,7 +166,7 @@ public final class FoundationRecipe extends ShapedRecipe {
 
     private FoundationRecipe(Pattern craft) {
         super(new CommonInfo(true), new CraftingBookInfo(CraftingBookCategory.MISC, ""),
-                craft.shape(), new ItemStackTemplate(craft.output().get(), craft.count()));
+                craft.shape(), craft.result());
         this.craft = craft;
     }
 
@@ -295,9 +303,9 @@ public final class FoundationRecipe extends ShapedRecipe {
                 plank, ModItems.PRIMITIVE_MECHANICAL_CORE.get(), plank,
                 iron, shaft, iron),
             new Pattern("galvanic_storage", ModItems.VOLTAIC_PILE, 1, 3,
-                ModItems.COPPER_SHEET.get(), insulated, ModItems.COPPER_SHEET.get(),
-                plank, Items.LAPIS_LAZULI, plank,
-                sheet, coil, sheet),
+                ModItems.COPPER_SHEET.get(), ModItems.ZINC_SHEET.get(), ModItems.COPPER_SHEET.get(),
+                Items.WHITE_WOOL, ModItems.GALVANIC_ELECTROLYTE.get(), Items.WHITE_WOOL,
+                plank, ModItems.COPPER_WIRE.get(), ModItems.ALLOY_INGOTS.get("brass").get()),
             // Era II - Lead-Acid Accumulator (rechargeable, connects to cable network)
             new Pattern("galvanic_storage", ModItems.LEAD_ACID_ACCUMULATOR, 1, 3,
                 ModItems.LEAD_SHEET.get(), insulated, ModItems.COPPER_SHEET.get(),
@@ -360,6 +368,14 @@ public final class FoundationRecipe extends ShapedRecipe {
                 ModItems.COPPER_SHEET.get(), ModItems.CONSTANTAN_WIRE.get(), ModItems.COPPER_SHEET.get(),
                 insulated, ModItems.CONSTANTAN_COIL.get(), insulated,
                 ModItems.REFRACTORY_BRICK.get(), sheet, ModItems.REFRACTORY_BRICK.get()),
+            new Pattern("fluid_hydrostatics", ModItems.BIOMASS_VAT, 1, 3,
+                sheet, ModItems.GLASS_PIPE.get(), sheet,
+                Items.GLASS, Items.CAULDRON, Items.GLASS,
+                ModItems.COPPER_SHEET.get(), ModItems.FLUID_PIPE.get(), ModItems.COPPER_SHEET.get()),
+            new Pattern("electromagnetic_induction", ModItems.BIOFUEL_GENERATOR, 1, 3,
+                sheet, coil, sheet,
+                ModItems.GLASS_PIPE.get(), ModItems.ELECTROMECHANICAL_FRAME.get(), Items.GLASS,
+                ModItems.REFRACTORY_BRICK.get(), Items.FURNACE, ModItems.REFRACTORY_BRICK.get()),
             new Pattern("electromagnetic_induction", ModItems.COMBUSTION_GENERATOR, 1, 3,
                 sheet, coil, sheet,
                 ModItems.REFRACTORY_BRICK.get(), ModItems.ELECTROMECHANICAL_FRAME.get(), Items.GLASS,
@@ -429,7 +445,7 @@ public final class FoundationRecipe extends ShapedRecipe {
                 getWidth(),
                 getHeight(),
                 craft.ingredients().stream().map(Ingredient::optionalIngredientToDisplay).toList(),
-                new SlotDisplay.ItemStackSlotDisplay(new ItemStackTemplate(craft.output().get(), craft.count())),
+                new SlotDisplay.ItemStackSlotDisplay(craft.result()),
                 new SlotDisplay.ItemSlotDisplay(Items.CRAFTING_TABLE)));
     }
 

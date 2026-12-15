@@ -1,6 +1,8 @@
 package br.com.quantumindustries.block.entity;
 
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.energy.MachineEnergyPort;
+import br.com.quantumindustries.energy.TransferBudget;
 import br.com.quantumindustries.mechanical.KineticDynamics;
 import br.com.quantumindustries.mechanical.KineticNetworkManager;
 import br.com.quantumindustries.mechanical.KineticSnapshot;
@@ -50,8 +52,9 @@ public final class ManualDynamoBlockEntity extends BlockEntity implements Energy
     private double gearRatio = 1.0;
     private StopReason stopReason = StopReason.NO_SOURCE;
 
-    private final br.com.quantumindustries.energy.MachineEnergyPort energyPort =
-        new br.com.quantumindustries.energy.MachineEnergyPort(this, battery, () -> false, () -> true, null, this::changed);
+    private final TransferBudget transferBudget = new TransferBudget(MAX_EXTRACT);
+    private final MachineEnergyPort energyPort =
+        new MachineEnergyPort(this, battery, () -> false, () -> true, transferBudget, this::changed);
 
     public net.neoforged.neoforge.transfer.energy.EnergyHandler energyPort() { return energyPort; }
 
@@ -207,41 +210,16 @@ public final class ManualDynamoBlockEntity extends BlockEntity implements Energy
         return true;
     }
 
-    public int extractEnergy(int maxExtract) {
-        if (!(level instanceof ServerLevel) || maxExtract <= 0 || energy() <= 0) return 0;
-        int extracted;
-        try (var transaction = Transaction.openRoot()) {
-            extracted = battery.extract(Math.min(MAX_EXTRACT, maxExtract), transaction);
-            if (extracted > 0) transaction.commit();
-        }
-        if (extracted > 0) changed();
-        return extracted;
+    @Override public int extractEnergy(int amount) {
+        return energyPort.extractNow(amount);
     }
 
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;
         tickMechanicalDrive(server);
         if (energy() <= 0) return;
-        br.com.quantumindustries.energy.CableNetwork.transfer(server, worldPosition,
-                this::energy, this::extractEnergy, MAX_EXTRACT);
-        for (Direction dir : Direction.values()) {
-            if (!br.com.quantumindustries.energy.EnergyPorts.connects(getBlockState(), dir)
-                    || !br.com.quantumindustries.logistics.MachineFaces.effective(this,
-                            br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY, dir).allowsOutput()) continue;
-            if (energy() <= 0) break;
-            BlockPos next = worldPosition.relative(dir);
-            if (!server.hasChunkAt(next)
-                    || !br.com.quantumindustries.energy.EnergyPorts.connects(server.getBlockState(next), dir.getOpposite())) continue;
-            BlockEntity neighbor = server.getBlockEntity(next);
-            if (neighbor instanceof EnergyInspectable target
-                    && !(target instanceof ManualDynamoBlockEntity)
-                    && br.com.quantumindustries.logistics.MachineFaces.effective(neighbor,
-                            br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY, dir.getOpposite()).allowsInput()) {
-                int available = Math.min(MAX_EXTRACT, energy());
-                int accepted = target.receiveEnergy(available);
-                if (accepted > 0) extractEnergy(accepted);
-            }
-        }
+        br.com.quantumindustries.energy.ConversionPower.distribute(
+                server, worldPosition, this::energy, this::extractEnergy, transferBudget);
     }
 
     private void tickMechanicalDrive(ServerLevel server) {

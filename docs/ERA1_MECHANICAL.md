@@ -1,6 +1,8 @@
-# Oficina mecânica da Era I
+# Oficina mecânica
 
-## Auditoria e escopo
+Fabrique os componentes e monte a transmissão para iniciar a oficina. Consulte os ingredientes pelo Códice Quantum Industries, pelo JEI ou pelo livro de receitas. Os estudos são opcionais. Veja [pesquisa e progressão](RESEARCH_SYSTEM.md).
+
+## Auditoria histórica da primeira entrega
 
 Base: `main` em `680a9b3` (Minecraft 26.1.2, NeoForge 26.1.2.125, Java 25).
 Branch: `feat/era1-mechanical-foundation`. Não integrar automaticamente.
@@ -23,20 +25,13 @@ Sistemas pneumáticos e FE não devem ser conectados implicitamente à rotação
 A manivela existente pode ser reutilizada, mas a Trefiladora do PR #22 deverá
 adotar explicitamente o contrato mecânico se vier a receber eixos.
 
-## Da ciência à oficina
+## Montar a oficina
 
-1. Faça Observação dos Materiais e construa o Analisador de Materiais.
-2. Inspecione o ferro e execute a prensa mecânica sobre a amostra. Não é
-   necessário completar seus quatro ensaios: a evidência mecânica do ferro
-   também pode comprovar Maleabilidade, sem remover as alternativas cobre/ouro.
-3. Conclua Maleabilidade, Conformação Manual, Mecânica Fundamental e
-   Transmissão Mecânica. Faça Chapas Metálicas para fabricar a serraria.
-4. Fabrique engrenagens, o eixo antigo e a manivela. Use o martelo na bancada
-   para fazer as chapas. Conhecimentos e descobertas são reutilizados.
-5. Consulte o craft da Serraria Mecânica no caderno. O servidor e a prévia
-   exigem Transmissão Mecânica **e** Chapas Metálicas; não há condição oculta.
+1. Fabrique o Martelo Manual e a Bancada de Conformação. Martele ferro para obter chapas.
+2. Fabrique uma Engrenagem de Ferro, um Eixo Mecânico e uma manivela. Separe tábuas e um lingote de ferro para a serraria.
+3. Monte a grade abaixo e instale a manivela. Para produção contínua, instale uma roda-d'água e eixos ligados à entrada da serraria.
 
-Craft da serraria, da esquerda para a direita:
+### Receita da Serraria Mecânica
 
 | Chapa de ferro | Lingote de ferro | Chapa de ferro |
 |---|---|---|
@@ -77,8 +72,7 @@ Monte **baú → esteira → serraria → esteira → baú**. Alinhe a esteira d
 leito, enquanto os encaixes laterais de 4×4 ficam em Y=8 e terminam nas faces
 do bloco. Oriente as esteiras para levar os itens ao destino com o sentido de
 rotação instalado. Uma roda-d'água pode alimentar os três blocos por eixos e
-caixas de transmissão compactas. Vincule cada máquina a um operador que
-conheça Transmissão Mecânica.
+caixas de transmissão compactas. As máquinas precisam de acionamento válido e espaço na saída.
 
 A animação usa a tora da fila, o progresso confirmado pelo servidor e o
 resultado da receita. Há serragem e som apenas enquanto a tora avança sob
@@ -109,8 +103,7 @@ fontes: uma roda sustenta três serrarias de 6 UM. Quatro sobrecarregam e
 param a rede inteira, sem multiplicação de potência por ramificação/ciclo.
 
 O eixo é orientado pela face clicada: só conecta nas duas extremidades do seu
-eixo X, Y ou Z. Uma mudança de 90° exige uma futura peça de transmissão;
-eixos perpendiculares não se conectam magicamente. A roda conecta pelo eixo
+eixo X, Y ou Z. Use uma peça de transmissão compatível para mudar o eixo em 90°. A roda conecta pelo eixo
 central; a serraria, pelas laterais. Blocos intermediários interrompem a rede.
 
 A rede é calculada **no servidor**, com deduplicação de posições e cache por
@@ -120,9 +113,6 @@ carrega chunk. Remoção invalida o cache; mudanças de topologia, água ou carg
 são reavaliadas no próximo tick, sem contadores de produção no cliente.
 
 ## Instalar a roda-d'água
-
-Pesquise Aproveitamento Hidráulico após Transmissão Mecânica. Ele reutiliza a
-prensa mecânica do ferro, sem inventar ensaios de água nem novas fichas.
 
 A roda tem eixo horizontal. Água corrente deve tocar uma das quatro posições
 do aro no **plano da roda**: acima, abaixo ou nas duas laterais tangenciais.
@@ -146,26 +136,17 @@ para carregar receitas antes de finalizar os componentes de itens no 26.1.
 
 O RecipeManager alimenta a máquina. A sincronização nativa de RecipeType do
 NeoForge alimenta o cliente, com cache limpo ao sair e substituído no reload.
-A aba Receitas Desbloqueadas mostra somente definições cujos conhecimentos
-foram concluídos. As setas inferiores percorrem crafts e processos da pesquisa;
-as superiores continuam percorrendo pesquisas. Novos JSONs do mesmo tipo
+No arquivo científico, a aba **Receitas e Processos** agrupa a documentação por estudo em **Documentos → Abrir arquivo científico**. As setas inferiores percorrem receitas e processos do estudo selecionado. As superiores percorrem os estudos. Novos JSONs do mesmo tipo
 entram na prévia sem acrescentar tabelas de conversão à GUI.
 
 `MaterialProcesses` associa propriedades qualitativas e adequação a processos
 aos materiais existentes. Cobre, ferro e ouro não ganham IDs de amostra novos;
 madeira, pedra e combustível são categorias de aplicação, não ensaios novos.
-Essa informação não implica que o jogador conhece a técnica: a autorização
-continua em WorldResearchData/AssayProfile. O cadastro de conformação existente
-não recebe um novo bloqueio, preservando extensão futura para itens aquecidos.
+Os estudos associados aos processos pertencem ao arquivo científico. O cadastro da conformação pode ser estendido para itens aquecidos.
 
 ## Persistência e segurança
 
-Entrada, saída, progresso, ID da receita, UUID do operador, manivela e amostra
-de rotação são persistidos na Block Entity. Um processo em andamento continua
-vinculado ao conhecimento do operador que iniciou a fila; desconectar esse
-jogador não apaga o conhecimento salvo. Limpar seu conhecimento suspende novos
-ticks de trabalho. Outro jogador qualificado pode compartilhar a máquina,
-retirar a entrada e iniciar sua própria fila. Não recebe pesquisas por usá-la.
+Entrada, saída, progresso, ID da receita, dados de operador, manivela e rotação são persistidos na Block Entity. O processamento depende de receita válida, acionamento e espaço na saída. O servidor confere permissões de interação manual. A automação verifica as conexões e os limites físicos do processo, inclusive em máquinas com dados antigos de operador.
 
 Inserção, extração, giro e consumo são serializados no thread do servidor.
 O cliente apenas anima a geometria sincronizada. A lâmina para sem movimento
@@ -186,13 +167,9 @@ bash tools/verify-mechanical.sh
 
 Cada execução cria um mundo novo em `build/mechanical-verification/runs/` e
 inicia o servidor **duas vezes** no mesmo save. Os logs, resultados e NBTs
-ficam ali; os saves de `run/` não são usados. O roteiro aprende as pesquisas
-pelo menu, executa os ensaios relevantes do ferro e fabrica a oficina no modo
-survival com suprimentos de teste preparados. Não usa desbloqueio administrativo
-no jogador principal. Um segundo operador recebe conhecimentos como fixture
-somente para o teste separado de concorrência/autorização.
+ficam ali, em um mundo separado dos saves de `run/`. As fixtures fornecem suprimentos de teste. A primeira entrega incluía ensaios do ferro, estudos pelo menu e concorrência entre jogadores com registros diferentes.
 
-A execução local final `20261106-190239` passou em 201 verificações na gravação e
+Na primeira entrega, a execução local `20261106-190239` passou em 201 verificações na gravação e
 156 na retomada: ciência, custos, crafting, conformação, rendimento das onze
 famílias, manivela, sobrecarga, retirada de entrada/saída, quebra, expiração,
 reinício do servidor e descarregamento/recarga reais de chunk. O diagnóstico
@@ -208,7 +185,7 @@ câmera espectadora e desbloqueios só para exibir a interface; **não** é evid
 de uma partida survival manual. O teste automático em survival também não
 equivale a uma sessão humana coletando todos os recursos desde o spawn.
 
-O cliente real recebeu os onze processos e produziu as capturas abaixo, com
+O cliente da primeira entrega recebeu os onze processos e produziu as capturas históricas abaixo, com
 modelos, textura, animação e caderno carregados pelo jogo. A fixture gráfica
 usa desbloqueios administrativos apenas para enquadrar todos os elementos.
 
@@ -228,8 +205,7 @@ inicializações e depois compila novamente o JAR normal, sem classes de QA.
 
 ## Roteiro de revisão humana
 
-Num survival novo, siga a cadeia científica acima, reúna os materiais, fabrique
-a serraria e confira sua grade 3×3 no caderno. Produza seis tábuas manualmente.
+Em um mundo novo de sobrevivência, reúna os materiais, fabrique a serraria e confira sua grade 3×3 no Códice ou no JEI. Produza seis tábuas manualmente.
 Depois fabrique a roda e os eixos, alinhe-os e use água em movimento para a
 produção contínua. Deixe entrada/saída na máquina, feche e reabra o mundo e
 confira a retomada. Durante uma operação, remova um eixo e depois a água;
@@ -237,7 +213,7 @@ verifique a pausa e a retomada, sem tábuas extras. Repita com dois clientes
 conectados e conhecimentos diferentes. Registre separadamente essa sessão:
 ela não está declarada como uma coleta survival humana aprovada.
 
-## Limitações e próximas entregas
+## Limitações registradas na primeira entrega
 
 Não há engrenagem de canto, perdas, atrito, inércia, multiplicação de velocidade,
 funil/automação de inventário, motor ou adaptação FE neste estágio. Modelos

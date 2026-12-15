@@ -3,6 +3,7 @@ package br.com.quantumindustries.block.entity;
 import br.com.quantumindustries.block.PneumaticTubeBlock;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.logistics.ItemRouting;
+import br.com.quantumindustries.logistics.ItemRouting.Blockage;
 import br.com.quantumindustries.logistics.ConfigurableConduit;
 import br.com.quantumindustries.logistics.ConnectionModes;
 import br.com.quantumindustries.logistics.ConnectionMode;
@@ -25,14 +26,17 @@ public final class PneumaticTubeBlockEntity extends BlockEntity implements Confi
     private ItemStack packet = ItemStack.EMPTY;
     private Direction inlet = Direction.DOWN;
     private int progress;
+    private int outputCursor, inputCursor;
+    private static final Direction[] SIDES = Direction.values();
     private long enteredAt;
     private final ConnectionModes connections = new ConnectionModes();
 
     public PneumaticTubeBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.PNEUMATIC_TUBE_ENTITY.get(), pos, state);
     }
-    private boolean blocked;
-    public boolean destinationBlocked() { return blocked; }
+    private Blockage blockage = Blockage.NONE;
+    public boolean destinationBlocked() { return blockage != Blockage.NONE; }
+    public Blockage blockage() { return blockage; }
     public ItemStack packet() { return packet; }
     public float fraction(float partialTick) { return Math.min(1f, (progress + partialTick) / HOP_TICKS); }
     public Direction inlet() { return inlet; }
@@ -55,13 +59,16 @@ public final class PneumaticTubeBlockEntity extends BlockEntity implements Confi
         }
     }
 
+    public boolean canAccept(Direction from) {
+        return level instanceof ServerLevel && !isRemoved() && packet.isEmpty() && connectionMode(from).allowsInput();
+    }
+
     public boolean accept(ItemStack incoming, Direction from) {
-        if (!(level instanceof ServerLevel) || !packet.isEmpty() || incoming.isEmpty()
-                || !connectionMode(from).allowsInput()) return false;
+        if (incoming.isEmpty() || !canAccept(from)) return false;
         packet = incoming.copy();
         incoming.setCount(0);
         inlet = from;
-        blocked = false;
+        blockage = Blockage.NONE;
         progress = 0;
         enteredAt=((ServerLevel)level).getGameTime();
         changed();
@@ -74,47 +81,46 @@ public final class PneumaticTubeBlockEntity extends BlockEntity implements Confi
             if (server.getGameTime() % HOP_TICKS == 0) pullFromInventory(server);
             return;
         }
-        if (++progress < HOP_TICKS) return;
+        if (server.getGameTime() == enteredAt || ++progress < HOP_TICKS) return;
         progress = HOP_TICKS;
-        if (!ItemRouting.hasAcceptingRoute(server, worldPosition, inlet, packet)
-                && ItemRouting.returnToSource(server, worldPosition, inlet, packet)) {
-            if (packet.isEmpty()) { packet = ItemStack.EMPTY; progress = 0; }
-            blocked = false;
+        // A stationary packet should not rescan a factory on every tick. Stagger retries by position.
+        if (destinationBlocked() && Math.floorMod(server.getGameTime() + worldPosition.asLong(), HOP_TICKS) != 0) return;
+        var route = ItemRouting.route(server, worldPosition, inlet, packet, outputCursor);
+        Direction next = route.next();
+        boolean moved = next != null
+                ? ItemRouting.insert(server, worldPosition.relative(next), packet, next.getOpposite())
+                : route.rejected() && ItemRouting.returnToSource(server, worldPosition, inlet, packet);
+        if (moved) {
+            if (next != null) outputCursor = (next.ordinal() + 1) % SIDES.length;
+            if (packet.isEmpty()) {
+                packet = ItemStack.EMPTY;
+                progress = 0;
+            }
+            blockage = Blockage.NONE;
             changed();
             return;
         }
-        // Do not immediately route back into the block that sent the packet.
-        for (Direction direction : Direction.values()) {
-            if (direction == inlet || !connectionMode(direction).allowsOutput()) continue;
-            BlockPos next = worldPosition.relative(direction);
-            if (!server.hasChunkAt(next)) continue;
-            if (server.getBlockEntity(next) instanceof PneumaticTubeBlockEntity
-                    && !ItemRouting.hasAcceptingRoute(server, next, direction.getOpposite(), packet)) continue;
-            if (ItemRouting.insert(server, next, packet, direction.getOpposite())) {
-                if (packet.isEmpty()) {
-                    packet = ItemStack.EMPTY;
-                    progress = 0;
-                }
-                blocked = false;
-                changed();
-                return;
-            }
-        }
-        if (!blocked) {
-            blocked = true;
+        var reason = next == null ? route.blockage() : Blockage.OCCUPIED;
+        if (blockage != reason) {
+            blockage = reason;
             changed();
         }
     }
 
     private void pullFromInventory(ServerLevel server) {
-        for (Direction direction : Direction.values()) {
+        for (int i = 0; i < SIDES.length; i++) {
+            Direction direction = SIDES[(inputCursor + i) % SIDES.length];
             if (connectionMode(direction) != ConnectionMode.PULL) continue;
             BlockPos source = worldPosition.relative(direction);
             if (!server.hasChunkAt(source) || !ItemRouting.canExtractFrom(server, source, direction.getOpposite())) continue;
             ItemStack extracted = ItemRouting.extractMatching(server, source, 1,
                     candidate -> ItemRouting.hasAcceptingRoute(server, worldPosition, direction, candidate));
             if (!extracted.isEmpty()) {
-                accept(extracted, direction);
+                if (accept(extracted, direction)) {
+                    inputCursor = (direction.ordinal() + 1) % SIDES.length;
+                } else {
+                    ItemRouting.restoreExtraction(server, source, direction.getOpposite(), worldPosition, extracted);
+                }
                 return;
             }
         }
@@ -130,6 +136,8 @@ public final class PneumaticTubeBlockEntity extends BlockEntity implements Confi
         if (!packet.isEmpty()) out.store("packet", ItemStack.CODEC, packet);
         out.putInt("inlet", inlet.get3DDataValue());
         out.putInt("progress", progress);
+        out.putInt("input_cursor", inputCursor);
+        out.putInt("output_cursor", outputCursor);
         out.putLong("entered_at", enteredAt);
     }
     @Override protected void loadAdditional(ValueInput in) {
@@ -137,7 +145,10 @@ public final class PneumaticTubeBlockEntity extends BlockEntity implements Confi
         connections.load(in);
         packet = in.read("packet", ItemStack.CODEC).orElse(ItemStack.EMPTY);
         inlet = Direction.from3DDataValue(in.getIntOr("inlet", 0));
-        blocked = in.getBooleanOr("blocked", false);
+        inputCursor = Math.floorMod(in.getIntOr("input_cursor", 0), SIDES.length);
+        outputCursor = Math.floorMod(in.getIntOr("output_cursor", 0), SIDES.length);
+        int reason = in.getIntOr("blockage", 0);
+        blockage = reason >= 0 && reason < Blockage.values().length ? Blockage.values()[reason] : Blockage.NONE;
         progress = Math.clamp(in.getIntOr("progress", 0), 0, HOP_TICKS);
         enteredAt = in.getLongOr("entered_at", 0L);
     }
@@ -150,7 +161,8 @@ public final class PneumaticTubeBlockEntity extends BlockEntity implements Confi
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider lookups) {
         var tag = saveCustomOnly(lookups);
-        tag.putBoolean("blocked", blocked);
+        tag.putBoolean("blocked", destinationBlocked());
+        tag.putInt("blockage", blockage.ordinal());
         return tag;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }

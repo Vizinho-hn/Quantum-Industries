@@ -1,6 +1,8 @@
 package br.com.quantumindustries.block.entity;
 
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.energy.MachineEnergyPort;
+import br.com.quantumindustries.energy.TransferBudget;
 import br.com.quantumindustries.fluid.FluidTransfer;
 import br.com.quantumindustries.fluid.PumpSuction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -28,7 +30,8 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 /** Fixed rear inlet and front discharge; one transfer of up to 50 mB per operation. */
 public final class PeristalticPumpBlockEntity extends BlockEntity implements EnergyInspectable {
     private static final int CAPACITY=240,FE_PER_TICK=1,MAX_RATE=50;
-    private final SimpleEnergyHandler battery=new SimpleEnergyHandler(CAPACITY,32,FE_PER_TICK);
+    public static final int MAX_RECEIVE = 32;
+    private final SimpleEnergyHandler battery=new SimpleEnergyHandler(CAPACITY, MAX_RECEIVE, FE_PER_TICK);
     private static final int INLET_CAPACITY = 1000;
     private static final int PRIME_TICKS = 40;
     private final FluidStacksResourceHandler inletBuffer = new FluidStacksResourceHandler(1, INLET_CAPACITY) {
@@ -46,8 +49,9 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
     private Status status = Status.IDLE;
     public Status status() { return status; }
     public int lastFlow() { return lastFlow; }
-    private final br.com.quantumindustries.energy.MachineEnergyPort energyPort =
-        new br.com.quantumindustries.energy.MachineEnergyPort(this, battery, () -> true, () -> false, null, this::changed);
+    private final TransferBudget transferBudget = new TransferBudget(MAX_RECEIVE);
+    private final MachineEnergyPort energyPort =
+        new MachineEnergyPort(this, battery, () -> true, () -> false, transferBudget, this::changed);
 
     public net.neoforged.neoforge.transfer.energy.EnergyHandler energyPort() { return energyPort; }
 
@@ -64,11 +68,8 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
     private String statusKey() {
         return "message.quantumindustries.pump." + status.name().toLowerCase(java.util.Locale.ROOT);
     }
-    @Override public int receiveEnergy(int offered){
-        if(!(level instanceof ServerLevel)||offered<=0)return 0;
-        int got;
-        try(var tx=Transaction.openRoot()){got=battery.insert(Math.min(32,offered),tx);if(got>0)tx.commit();}
-        if(got>0)changed();return got;
+    @Override public int receiveEnergy(int amount) {
+        return energyPort.receiveNow(amount);
     }
     private boolean isInlet(Direction side) {
         return side == Direction.DOWN || side == getBlockState()

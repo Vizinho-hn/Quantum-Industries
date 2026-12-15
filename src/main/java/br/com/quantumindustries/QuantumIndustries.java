@@ -33,6 +33,7 @@ public class QuantumIndustries {
         br.com.quantumindustries.world.prospecting.ReserveFeature.FEATURES.register(modEventBus);
         br.com.quantumindustries.world.prospecting.ReserveFeature.ATTACHMENTS.register(modEventBus);
         ModItems.register(modEventBus);
+        br.com.quantumindustries.fluid.Biofuel.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
         ModMenuTypes.register(modEventBus);
         ModRecipes.register(modEventBus);
@@ -44,7 +45,6 @@ public class QuantumIndustries {
         NeoForge.EVENT_BUS.register(this);
         NeoForge.EVENT_BUS.register(br.com.quantumindustries.mechanical.KineticNetworkManager.class);
         modEventBus.addListener(br.com.quantumindustries.mechanical.KineticNetworking::register);
-        NeoForge.EVENT_BUS.register(br.com.quantumindustries.world.VaultImpactSpawner.class);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

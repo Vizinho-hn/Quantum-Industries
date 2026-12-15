@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "quantumindustries:block/electric_furnace"
+    "model": "quantumindustries:item/electric_furnace"
   }
 }

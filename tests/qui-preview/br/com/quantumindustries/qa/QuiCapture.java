@@ -20,7 +20,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class QuiCapture {
     private static final BlockPos PRESS = new BlockPos(0,100,0), GEN = PRESS.east(2);
     private static volatile int stage;
-    private static int serverTicks;
+    private static int serverTicks, waitingForMenu;
+    private static volatile boolean ready;
     private static boolean capturedPress, capturedConnections;
     private static int sequence;
     private static volatile boolean thermalMonitorCaptured;
@@ -34,7 +35,7 @@ public final class QuiCapture {
         br.com.quantumindustries.client.gui.ElectricalNetworkAnalyzerScreen.class,br.com.quantumindustries.client.QuantumGuidebookScreen.class,br.com.quantumindustries.client.gui.ThermalGeneratorScreen.class
     };
     @SubscribeEvent public static void server(PlayerTickEvent.Post event) {
-        if (!Boolean.getBoolean("quantumindustries.quiPreview") || !(event.getEntity() instanceof ServerPlayer p)) return;
+        if (!ready || !(event.getEntity() instanceof ServerPlayer p)) return;
         var level = p.level();
         if (++serverTicks == 30) {
             p.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
@@ -47,8 +48,11 @@ public final class QuiCapture {
             level.setBlock(GEN.below(),Blocks.MAGMA_BLOCK.defaultBlockState(),3);
             level.setBlock(GEN.above(),Blocks.PACKED_ICE.defaultBlockState(),3);
             level.setBlock(GEN,ModBlocks.THERMOELECTRIC_GENERATOR.get().defaultBlockState(),3);
+        }
+        // Wait for the client to acknowledge the teleport and receive block state updates.
+        if (serverTicks == 50) {
             var press=(ElectromechanicalPressBlockEntity)level.getBlockEntity(PRESS);
-            press.bindAutomation(p);
+            if (!press.bindAutomation(p)) throw new AssertionError("Press interaction denied at " + p.position());
             var stock=new ItemStack(Items.COPPER_INGOT,64);
             for(int i=0;i<64;i++) press.insertIngot(stock);
             level.getBlockState(PRESS).useWithoutItem(level,p,hit(PRESS));
@@ -74,6 +78,7 @@ public final class QuiCapture {
                 menu.clickMenuButton(p,enable);
                 if(menu.getSlot(1).mayPlace(new ItemStack(Items.COPPER_INGOT)))throw new AssertionError("Output accepts insertion");
             }
+            else throw new AssertionError("Expected the server to open the press, got " + p.containerMenu);
             stage=1;
         }
         if (serverTicks>=30 && stage==1)
@@ -204,10 +209,17 @@ public final class QuiCapture {
         throw new AssertionError("Button not found: "+key);
     }
     @SubscribeEvent public static void client(ClientTickEvent.Post event) {
-        if(!Boolean.getBoolean("quantumindustries.quiPreview") || stage==0) return;
+        if (!Boolean.getBoolean("quantumindustries.quiPreview")) return;
         var game=Minecraft.getInstance();
+        // The loading screen can close a menu opened while the integrated server is starting.
+        if (!ready && game.player != null && game.level != null && game.screen == null && game.getOverlay() == null)
+            ready = true;
+        if (stage == 0) return;
         if(!capturedPress){
-            if(!(game.screen instanceof br.com.quantumindustries.client.gui.PressScreen)) return;
+            if (!(game.screen instanceof br.com.quantumindustries.client.gui.PressScreen)) {
+                if (++waitingForMenu > 120) throw new AssertionError("Press menu did not open: " + game.screen);
+                return;
+            }
             if(++sequence<5)return;
             capturedPress=true;
             sequence=0;

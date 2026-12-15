@@ -18,6 +18,7 @@ public final class ThermalGeneratorMenu extends PortConfigurationMenu {
     private static final int MACHINE_SLOTS = 3;
     private static final int PLAYER_START = MACHINE_SLOTS;
     private final ContainerLevelAccess access;
+    private final ThermalGeneratorBlockEntity bound;
     private final ContainerData data;
 
     public ThermalGeneratorMenu(int id, Inventory inventory, BlockPos pos) {
@@ -26,6 +27,7 @@ public final class ThermalGeneratorMenu extends PortConfigurationMenu {
         access = ContainerLevelAccess.create(level, pos);
         var machine = !level.isClientSide() && level.getBlockEntity(pos) instanceof ThermalGeneratorBlockEntity generator
                 ? generator : null;
+        bound = machine;
         var stock = machine == null ? new SimpleContainer(MACHINE_SLOTS) : machine.stock;
 
         addSlot(new Slot(stock, 0, 356, 47) {
@@ -68,7 +70,7 @@ public final class ThermalGeneratorMenu extends PortConfigurationMenu {
     public int value(int index) { return data.get(index); }
 
     @Override public boolean stillValid(Player player) {
-        return stillValid(access, player, ModBlocks.THERMAL_GENERATOR.get());
+        return canUseMachine(player, bound) && stillValid(access, player, ModBlocks.THERMAL_GENERATOR.get());
     }
 
     @Override public ItemStack quickMoveStack(Player player, int slotIndex) {

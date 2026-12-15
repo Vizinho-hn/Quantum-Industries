@@ -1,4 +1,4 @@
-# Quantum Electrical System — Era II
+# Quantum Electrical System
 
 ## Unidades e circuito
 
