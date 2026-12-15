@@ -12,6 +12,7 @@ import br.com.quantumindustries.energy.ConversionPower;
 import br.com.quantumindustries.energy.GeneratorModel;
 import br.com.quantumindustries.energy.TransferBudget;
 import br.com.quantumindustries.gas.IndustrialGas;
+import br.com.quantumindustries.mechanical.KineticDynamics;
 import br.com.quantumindustries.mechanical.KineticNetworkManager;
 import br.com.quantumindustries.mechanical.RotationalBlockEntity;
 import net.minecraft.core.BlockPos;
@@ -41,6 +42,13 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
     private int lastGenerated;
     private int excitation, field, generationRemainder, rotorHeat;
     private boolean thermalTrip;
+    /** Steam engine governor: configured ceiling in RPM, persisted and editable in the QUI. */
+    public static final int RPM_FLOOR = 10, RPM_CEILING = 360;
+    private static final int RPM_HYSTERESIS = 10;
+    private static final double BASE_MAX_ANGULAR_SPEED = 12.0;
+    private boolean rpmThrottled, syncPending;
+    private int lastSteamDebit, lastMotorDebit;
+    private int rpmMax = RPM_CEILING;
     private final br.com.quantumindustries.energy.MachineEnergyPort energyPort =
         new br.com.quantumindustries.energy.MachineEnergyPort(this, battery, this::isMotor, this::generator, budget, this::setChanged);
 
@@ -56,6 +64,32 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
     public boolean isThermalTrip() { return thermalTrip; }
     public int excitation() { return excitation; }
     public int field() { return field; }
+    public int rpmMax() { return rpmMax; }
+    public boolean throttled() { return rpmThrottled; }
+    public int lastMotorDebit() { return lastMotorDebit; }
+    public int lastSteamDebit() { return lastSteamDebit; }
+    public double effectiveRpmLimit() { return KineticDynamics.toRpm(maxAngularSpeed()); }
+
+    private void updateGovernor() {
+        double speed = Math.abs(rpm());
+        // Keep a non-zero restart speed even at the 10 RPM minimum setting.
+        if (speed >= rpmMax - .5) rpmThrottled = true;
+        else if (speed <= rpmMax - Math.min(RPM_HYSTERESIS, rpmMax / 2)) rpmThrottled = false;
+    }
+    /** Adjusts the steam engine governor within the safe band; ignored for other kinds. */
+    public void setRpmMax(int value) {
+        if (kind() != Kind.STEAM_ENGINE || !(level instanceof ServerLevel) || isRemoved()) return;
+        int clamped = Math.clamp(value, RPM_FLOOR, RPM_CEILING);
+        if (clamped == rpmMax) return;
+        rpmMax = clamped;
+        updateGovernor();
+        changed();
+    }
+    /** The steam engine can never spin past its configured governor speed. */
+    @Override public double maxAngularSpeed() {
+        if (kind() != Kind.STEAM_ENGINE) return BASE_MAX_ANGULAR_SPEED;
+        return Math.min(BASE_MAX_ANGULAR_SPEED, rpmMax * Math.PI / 30.0);
+    }
     public int lastGenerated() { return lastGenerated; }
     public boolean needsExcitation() { return generator() && enabled && field==0 && excitation<GeneratorModel.FIELD_START && authorized(); }
     private boolean authorized() { return ConversionAuthorization.permitted(level,operator,kind()); }
@@ -65,7 +99,13 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
         return authorized();
     }
     public void toggle(Player player) {
-        if (bind(player)) { enabled=!enabled; paidTick=activePaidTick=Long.MIN_VALUE; changed(); }
+        if (bind(player)) {
+            enabled = !enabled;
+            paidTick = activePaidTick = Long.MIN_VALUE;
+            lastMotorDebit = lastSteamDebit = 0;
+            rpmThrottled = false;
+            changed();
+        }
     }
     public Direction mechanicalFace() { return IndustrialConversionBlock.facing(getBlockState()).getClockWise(); }
     @Override public Direction.Axis axle() { return mechanicalFace().getAxis(); }
@@ -94,6 +134,7 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
 
     @Override public int energy() { return kind()==Kind.STEAM_ENGINE ? 0 : (int)battery.getAmountAsLong(); }
     @Override public int capacity() { return kind()==Kind.STEAM_ENGINE ? 0 : BUFFER; }
+    @Override public boolean acceptsBatteryDischarge() { return isMotor() || needsExcitation(); }
     @Override public Component inspectTitle() { return Component.translatable("block.quantumindustries."+kind().id); }
     @Override public Component inspectDetail() { return statusDetail(); }
     @Override public int receiveEnergy(int offered) {
@@ -121,19 +162,19 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
         if(n>0){budget.recordExtract(server.getGameTime(),n);setChanged();}
         return n;
     }
-    private static final int STEAM_RESERVE = 100;
+    public static final int STEAM_RESERVE = 100;
     private int steamReserve, inletPressureKpa;
     private long lastSteamIntake = Long.MIN_VALUE;
 
     public int inletPressureKpa() { return inletPressureKpa; }
 
     private void recordSteamIntake(ServerLevel server, int pressureKpa) {
-        inletPressureKpa = pressureKpa;
+        inletPressureKpa = Math.clamp(pressureKpa, 0, GasTransporterBlockEntity.MAX_KPA);
         lastSteamIntake = server.getGameTime();
     }
 
     public int receiveGas(IndustrialGas gas, int amount, Direction side, int inletPressure) {
-        if (!(level instanceof ServerLevel server) || kind() != Kind.STEAM_ENGINE
+        if (!(level instanceof ServerLevel server) || isRemoved() || kind() != Kind.STEAM_ENGINE
                 || gas != IndustrialGas.STEAM || amount <= 0 || inletPressure < 2
                 || side != IndustrialConversionBlock.facing(getBlockState()).getOpposite()
                 || !enabled || !authorized()) return 0;
@@ -148,40 +189,64 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
 
     public int steamReserve() { return steamReserve; }
 
+    @Override public void setChanged() {
+        super.setChanged();
+        syncPending = true;
+    }
+
     public void tick() {
-        if (!(level instanceof ServerLevel server)) return;
-        if (inletPressureKpa > 0 && server.getGameTime() > lastSteamIntake + 10) inletPressureKpa = 0;
+        if (!(level instanceof ServerLevel server) || isRemoved()) return;
+        if (inletPressureKpa > 0 && server.getGameTime() > lastSteamIntake + 10) {
+            inletPressureKpa = 0;
+            syncPending = true;
+        }
         if (paidTick==server.getGameTime()) activePaidTick=paidTick;
         var snap=KineticNetworkManager.snapshot(server,worldPosition);
         applyKineticSnapshot(snap);
-        lastGenerated=0;
+        int previousOutput = lastGenerated;
+        lastGenerated = 0;
         if (generator()) {
+            int oldField = field, oldExcitation = excitation, oldRemainder = generationRemainder;
+            boolean oldTrip = thermalTrip;
             tickAlternator(snap.powered(), Math.abs(rpm()), KineticNetworkManager.claimLoadWork(server, worldPosition));
-        } else if (enabled && authorized()) {
+            if (lastGenerated > 0 || previousOutput != lastGenerated || oldField != field || oldExcitation != excitation
+                    || oldRemainder != generationRemainder || oldTrip != thermalTrip || lastRotorHeatDelta != 0)
+                setChanged();
+        } else if (enabled && authorized() && paidTick != server.getGameTime() + 1) {
             if (isMotor() && energy()>=MOTOR_COST) {
                 try(var tx=Transaction.openRoot()){
                     if(battery.extract(MOTOR_COST,tx)==MOTOR_COST){tx.commit();paidTick=server.getGameTime()+1;setChanged();}
                 }
             } else if (kind()==Kind.STEAM_ENGINE) {
-                Direction inlet=IndustrialConversionBlock.facing(getBlockState()).getOpposite();
-                BlockPos source=worldPosition.relative(inlet);
-                if (steamReserve >= STEAM_COST) {
-                    steamReserve -= STEAM_COST;
-                    paidTick = server.getGameTime() + 1;
-                    setChanged();
-                } else if (server.hasChunkAt(source) && server.getBlockEntity(source) instanceof SteamBoilerBlockEntity boiler
-                        && boiler.steam() >= STEAM_COST) {
-                    int pressure = boiler.outletPressureKpa();
-                    if (boiler.takeSteam(STEAM_COST, inlet.getOpposite()) == STEAM_COST) {
-                        recordSteamIntake(server, pressure);
+                // Governor with hysteresis: stop admitting steam at the limit and only
+                // resume once the rotor has dropped clearly below it again.
+                updateGovernor();
+                if (!rpmThrottled) {
+                    Direction inlet=IndustrialConversionBlock.facing(getBlockState()).getOpposite();
+                    BlockPos source=worldPosition.relative(inlet);
+                    if (steamReserve >= STEAM_COST) {
+                        steamReserve -= STEAM_COST;
                         paidTick = server.getGameTime() + 1;
                         setChanged();
+                    } else if (server.hasChunkAt(source) && server.getBlockEntity(source) instanceof SteamBoilerBlockEntity boiler
+                            && boiler.steam() >= STEAM_COST) {
+                        int pressure = boiler.outletPressureKpa();
+                        if (boiler.takeSteam(STEAM_COST, inlet.getOpposite()) == STEAM_COST) {
+                            recordSteamIntake(server, pressure);
+                            paidTick = server.getGameTime() + 1;
+                            setChanged();
+                        }
                     }
                 }
             }
         }
         if(generator()) ConversionPower.distribute(server,worldPosition,this::energy,this::extractEnergy,budget);
-        if(server.getGameTime()%10==0)server.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),Block.UPDATE_CLIENTS);
+        lastMotorDebit = isMotor() && paidTick == server.getGameTime() + 1 ? MOTOR_COST : 0;
+        lastSteamDebit = kind() == Kind.STEAM_ENGINE && paidTick == server.getGameTime() + 1 ? STEAM_COST : 0;
+        if (syncPending && server.getGameTime() % 10 == 0) {
+            syncPending = false;
+            server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
     }
     private void tickAlternator(boolean powered,double speed,double work){
         int previousHeat = rotorHeat;
@@ -190,18 +255,18 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
         if(rotorHeat>=GeneratorModel.MAX_HEAT)thermalTrip=true;
         if(thermalTrip&&rotorHeat<=ROTOR_RESET_HEAT)thermalTrip=false;
         if(!enabled||!authorized()||!powered||thermalTrip){
-            if(field>0)field--;generationRemainder=0;setChanged();return;
+            if(field>0)field--;generationRemainder=0;return;
         }
         if(field==0&&excitation>=GeneratorModel.FIELD_START&&speed>=12){
             excitation-=GeneratorModel.FIELD_START;field=GeneratorModel.MAX_FIELD;
         }
-        if(field==0){generationRemainder=0;setChanged();return;}
+        if(field==0){generationRemainder=0;return;}
         int gross=GeneratorModel.grossRate(speed);
         // Self-excitation is paid first. At low speed the field reserve decays.
         if(gross<GeneratorModel.SCALE||energy()>=BUFFER)field--;
-        if(energy()>=BUFFER||gross<=GeneratorModel.SCALE){generationRemainder=0;setChanged();return;}
+        if(energy()>=BUFFER||gross<=GeneratorModel.SCALE){generationRemainder=0;return;}
         int allowed = GeneratorModel.workLimitedRate(GeneratorModel.netRate(speed), work);
-        if (allowed <= 0) { generationRemainder=0; setChanged(); return; }
+        if (allowed <= 0) { generationRemainder=0; return; }
         int scaled=allowed+generationRemainder;
         int produced=scaled/GeneratorModel.SCALE;
         generationRemainder=scaled%GeneratorModel.SCALE;
@@ -210,7 +275,6 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
             if(lastGenerated>0)tx.commit();
         }
         if(lastGenerated<produced||energy()>=BUFFER)generationRemainder=0;
-        setChanged();
     }
     @Override public Component statusTitle(){return inspectTitle();}
     @Override public Component statusDetail(){
@@ -224,6 +288,7 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
     @Override protected void saveAdditional(ValueOutput out){
         super.saveAdditional(out);out.putInt("steam_reserve",steamReserve);out.putInt("stored_fe",energy());out.putString("operator",operator);out.putBoolean("enabled",enabled);out.putInt("last_generated",lastGenerated);
         out.putInt("excitation",excitation);out.putInt("field",field);out.putInt("generation_remainder",generationRemainder);out.putInt("rotor_heat",rotorHeat);out.putBoolean("thermal_trip",thermalTrip);
+        if (kind() == Kind.STEAM_ENGINE) out.putInt("rpm_max", rpmMax);
     }
     @Override protected void loadAdditional(ValueInput in){
         super.loadAdditional(in);steamReserve=Math.clamp(in.getIntOr("steam_reserve",0),0,STEAM_RESERVE);inletPressureKpa=in.getIntOr("inlet_pressure",0);battery.set(Math.clamp(in.getIntOr("stored_fe",0),0,BUFFER));operator=in.getStringOr("operator","");
@@ -233,6 +298,10 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
         generationRemainder=Math.clamp(in.getIntOr("generation_remainder",0),0,GeneratorModel.SCALE-1);
         rotorHeat=Math.clamp(in.getIntOr("rotor_heat",0),0,GeneratorModel.MAX_HEAT);
         thermalTrip=in.getBooleanOr("thermal_trip",false);
+        rpmMax=Math.clamp(in.getIntOr("rpm_max",RPM_CEILING),RPM_FLOOR,RPM_CEILING);
+        lastMotorDebit = lastSteamDebit = 0;
+        lastSteamIntake = Long.MIN_VALUE;
+        rpmThrottled = false;
     }
     @Override public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider lookups) {
         var tag = super.getUpdateTag(lookups);

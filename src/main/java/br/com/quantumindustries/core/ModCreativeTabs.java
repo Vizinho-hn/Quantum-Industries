@@ -86,7 +86,9 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.DRIVE_BELT.get());
                     output.accept(ModItems.ENERGY_INSPECTION_GOGGLES.get());
                     output.accept(ModItems.MANUAL_DYNAMO.get());
-                    output.accept(ModItems.VOLTAIC_PILE.get());
+                    output.accept(br.com.quantumindustries.item.VoltaicPileItem.withEnergy(
+                            br.com.quantumindustries.energy.VoltaicCharge.CAPACITY));
+                    output.accept(ModItems.DEPLETED_VOLTAIC_PILE.get());
                     output.accept(ModItems.CREATIVE_ENERGY_SOURCE.get());
                     output.accept(ModItems.LEAD_ACID_ACCUMULATOR.get());
                     output.accept(ModItems.ELECTROMECHANICAL_PRESS.get());
@@ -101,12 +103,20 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.LOAD_RELAY.get());
                     output.accept(ModItems.INDUSTRIAL_CIRCUIT_SWITCH.get());
                     output.accept(ModItems.ELECTRICAL_NETWORK_ANALYZER.get());
+                    output.accept(ModItems.RADIO_TOWER.get());
+                    output.accept(ModItems.WIND_TURBINE.get());
+                    output.accept(ModItems.SOLAR_PANEL.get());
                     output.accept(ModItems.ELECTROMAGNETIC_GENERATOR.get());
                     output.accept(ModItems.ELECTRIC_MOTOR.get());
                     output.accept(ModItems.GAS_TRANSPORTER.get());
                     output.accept(ModItems.STEAM_BOILER.get());
                     output.accept(ModItems.STEAM_ENGINE.get());
                     output.accept(ModItems.THERMOELECTRIC_GENERATOR.get());
+                    output.accept(ModItems.THERMAL_GENERATOR.get());
+                    output.accept(ModItems.COMBUSTION_GENERATOR.get());
+                    output.accept(ModItems.BIOMASS_VAT.get());
+                    output.accept(ModItems.BIOFUEL_GENERATOR.get());
+                    output.accept(ModItems.ORGANIC_RESIDUE.get());
                     output.accept(ModItems.COPPER_HEATSINK.get());
                     output.accept(ModItems.ALUMINUM_HEATSINK.get());
                     output.accept(ModItems.THERMAL_FAN.get());

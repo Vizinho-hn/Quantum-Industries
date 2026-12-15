@@ -1,5 +1,6 @@
 package br.com.quantumindustries.block.entity;
 
+import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.logistics.MachineItemSlot;
 import net.neoforged.neoforge.transfer.CombinedResourceHandler;
 import net.neoforged.neoforge.transfer.ResourceHandler;
@@ -95,6 +96,11 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
     return CAPACITY;
   }
 
+  @Override
+  public boolean acceptsBatteryDischarge() {
+    return true;
+  }
+
   public void invalidateActive(int slot) {
     if (level instanceof ServerLevel && slot == active) {
       progress = 0;
@@ -178,13 +184,19 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
   }
 
   public ItemStack extractOutput(int max) {
+    return extractMatchingOutput(max, stack -> true);
+  }
+
+  public ItemStack extractMatchingOutput(int max, java.util.function.Predicate<ItemStack> accepted) {
     if (!(level instanceof ServerLevel) || max <= 0) return ItemStack.EMPTY;
-    for (int i = 4; i < 8; i++)
-      if (!inventory.getItem(i).isEmpty()) {
+    for (int i = 4; i < 8; i++) {
+      ItemStack output = inventory.getItem(i);
+      if (!output.isEmpty() && accepted.test(output.copyWithCount(Math.min(max, output.getCount())))) {
         var result = inventory.removeItem(i, max);
         changed();
         return result;
       }
+    }
     return ItemStack.EMPTY;
   }
 
@@ -196,13 +208,37 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
 
   private boolean room(ItemStack r) {
     if (r.isEmpty()) return false;
-    int free = 0;
+    int freeForPlanks = 0;
+    int emptySlots = 0;
+    boolean canStackPulp = false;
+    var pulp = new ItemStack(ModItems.WOOD_PULP.get());
     for (int i = 4; i < 8; i++) {
-      var v = inventory.getItem(i);
-      if (v.isEmpty()) free += r.getMaxStackSize();
-      else if (ItemStack.isSameItemSameComponents(v, r)) free += v.getMaxStackSize() - v.getCount();
+      var stack = inventory.getItem(i);
+      if (stack.isEmpty()) emptySlots++;
+      else if (ItemStack.isSameItemSameComponents(stack, r)) {
+        freeForPlanks += stack.getMaxStackSize() - stack.getCount();
+      } else if (ItemStack.isSameItemSameComponents(stack, pulp) && stack.getCount() < stack.getMaxStackSize()) {
+        canStackPulp = true;
+      }
     }
-    return free >= r.getCount();
+    int slotsForPlanks = emptySlots - (canStackPulp ? 0 : 1);
+    return slotsForPlanks >= 0 && freeForPlanks + slotsForPlanks * r.getMaxStackSize() >= r.getCount();
+  }
+
+  private void appendOutput(ItemStack result) {
+    for (int pass = 0; pass < 2 && !result.isEmpty(); pass++) {
+      for (int i = 4; i < 8 && !result.isEmpty(); i++) {
+        var stack = inventory.getItem(i);
+        if (pass == 0 && ItemStack.isSameItemSameComponents(stack, result)) {
+          int count = Math.min(result.getCount(), stack.getMaxStackSize() - stack.getCount());
+          stack.grow(count);
+          result.shrink(count);
+        } else if (pass == 1 && stack.isEmpty()) {
+          inventory.setItem(i, result.copy());
+          return;
+        }
+      }
+    }
   }
 
   public int stateCode() {
@@ -276,21 +312,9 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
         if (battery.extract(FE_PER_TICK, tx) != FE_PER_TICK) return;
         tx.commit();
       }
-      if (++progress == 40) {
-        var r = result(active);
-        for (int pass = 0; pass < 2; pass++)
-          for (int i = 4; i < 8 && !r.isEmpty(); i++) {
-            var v = inventory.getItem(i);
-            if (pass == 0 && v.isEmpty() || pass == 1 && !v.isEmpty()) continue;
-            if (v.isEmpty()) {
-              inventory.setItem(i, r.copy());
-              r.setCount(0);
-            } else if (ItemStack.isSameItemSameComponents(v, r)) {
-              int n = Math.min(r.getCount(), v.getMaxStackSize() - v.getCount());
-              v.grow(n);
-              r.shrink(n);
-            }
-          }
+      if (++progress == WORK_TICKS) {
+        appendOutput(result(active));
+        appendOutput(new ItemStack(ModItems.WOOD_PULP.get()));
         int completed = active;
         active = -1;
         inventory.removeItem(completed, 1);
@@ -333,7 +357,7 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
         "gui.quantumindustries.electric_sawmill.inspect",
         active >= 0 ? inventory.getItem(active).getHoverName() : Component.literal("-"),
         Component.translatable("gui.quantumindustries.electric_sawmill.state." + stateCode()),
-        progress * 100 / 40);
+        progress * 100 / WORK_TICKS);
   }
 
   public Component statusTitle() {
@@ -345,11 +369,11 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
   }
 
   public State statusState() {
-    return working() ? State.WORKING : active >= 0 ? State.BLOCKED : State.IDLE;
+    return working() ? State.WORKING : stateCode() >= 2 ? State.BLOCKED : State.IDLE;
   }
 
   public float statusProgress() {
-    return progress / 40f;
+    return (float) progress / WORK_TICKS;
   }
 
   @Override

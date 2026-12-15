@@ -119,10 +119,17 @@ public final class PiezoSwitchBlockEntity extends BlockEntity implements EnergyI
         for (Direction direction : Direction.values()) {
             int allowance=transferBudget.extractRemaining(server.getGameTime());
             if(allowance<=0||energy()<=0)break;
-            if (server.hasChunkAt(worldPosition.relative(direction))
-                    && br.com.quantumindustries.energy.EnergyPorts.connects(server.getBlockState(worldPosition.relative(direction)), direction.getOpposite())
-                    && server.getBlockEntity(worldPosition.relative(direction)) instanceof EnergyInspectable target
-                    && !(target instanceof PiezoSwitchBlockEntity) && energy() > 0) {
+            if (!br.com.quantumindustries.logistics.MachineFaces.effective(this,
+                    br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY, direction).allowsOutput()) continue;
+            BlockPos next = worldPosition.relative(direction);
+            if (!server.hasChunkAt(next)
+                    || !br.com.quantumindustries.energy.EnergyPorts.connects(server.getBlockState(next), direction.getOpposite())) continue;
+            BlockEntity neighbor = server.getBlockEntity(next);
+            if (neighbor instanceof EnergyInspectable target
+                    && !(target instanceof PiezoSwitchBlockEntity)
+                    && br.com.quantumindustries.logistics.MachineFaces.effective(neighbor,
+                            br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY, direction.getOpposite()).allowsInput()
+                    && energy() > 0) {
                 int amount = target.receiveEnergy(Math.min(energy(), allowance));
                 if (amount > 0) extractEnergy(amount);
             }

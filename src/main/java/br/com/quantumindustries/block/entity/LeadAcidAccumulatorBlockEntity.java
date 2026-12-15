@@ -95,24 +95,19 @@ public final class LeadAcidAccumulatorBlockEntity extends BlockEntity implements
         if (!(level instanceof ServerLevel server) || energy() <= 0) return;
         CableNetwork.transfer(server, worldPosition,
                 this::energy, this::extractEnergy, transferBudget.extractRemaining(server.getGameTime()),
-                target -> target instanceof ElectromechanicalPressBlockEntity
-                        || target instanceof WireDrawingBenchBlockEntity
-                        || target instanceof LoadRelayBlockEntity
-                        || target instanceof BellowsEjectorBlockEntity
-                        || target instanceof PeristalticPumpBlockEntity
-                        || target instanceof ElectricAlloySmelterBlockEntity
-                        || target instanceof ElectricSawmillBlockEntity
-                        || target instanceof RotaryConversionBlockEntity rotor && (rotor.isMotor() || rotor.needsExcitation()));
+                EnergyInspectable::acceptsBatteryDischarge);
         for (Direction dir : Direction.values()) {
             if (energy() <= 0 || transferBudget.extractRemaining(server.getGameTime()) <= 0) break;
-            if (server.hasChunkAt(worldPosition.relative(dir))
-                    && br.com.quantumindustries.energy.EnergyPorts.connects(server.getBlockState(worldPosition.relative(dir)), dir.getOpposite())
-                    && server.getBlockEntity(worldPosition.relative(dir)) instanceof EnergyInspectable target
-                    && (target instanceof ElectromechanicalPressBlockEntity || target instanceof WireDrawingBenchBlockEntity || target instanceof LoadRelayBlockEntity
-                            || target instanceof BellowsEjectorBlockEntity || target instanceof PeristalticPumpBlockEntity
-                            || target instanceof ElectricAlloySmelterBlockEntity
-                            || target instanceof ElectricSawmillBlockEntity
-                        || target instanceof RotaryConversionBlockEntity rotor && (rotor.isMotor() || rotor.needsExcitation()))) {
+            if (!br.com.quantumindustries.logistics.MachineFaces.effective(this,
+                    br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY, dir).allowsOutput()) continue;
+            BlockPos next = worldPosition.relative(dir);
+            if (!server.hasChunkAt(next)
+                    || !br.com.quantumindustries.energy.EnergyPorts.connects(server.getBlockState(next), dir.getOpposite())) continue;
+            BlockEntity neighbor = server.getBlockEntity(next);
+            if (neighbor instanceof EnergyInspectable target
+                    && target.acceptsBatteryDischarge()
+                    && br.com.quantumindustries.logistics.MachineFaces.effective(neighbor,
+                            br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY, dir.getOpposite()).allowsInput()) {
                 int available = Math.min(transferBudget.extractRemaining(server.getGameTime()), energy());
                 int accepted = target.receiveEnergy(available);
                 if (accepted > 0) extractEnergy(accepted);
@@ -123,7 +118,7 @@ public final class LeadAcidAccumulatorBlockEntity extends BlockEntity implements
     private void changed() {
         setChanged();
         if (level != null) {
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
     }
 

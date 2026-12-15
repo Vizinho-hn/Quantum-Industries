@@ -1,0 +1,11 @@
+// Opt-in. No preview classes or world data in the mod JAR.
+allprojects {
+    afterEvaluate {
+        sourceSets.main.java.srcDir('tests/drawbench-preview')
+        neoForge.runs.client {
+            gameDirectory = file('build/drawbench-preview')
+            systemProperty 'quantumindustries.previewDrawbench', 'true'
+            programArguments.addAll '--quickPlaySingleplayer', 'DrawbenchQA', '--width', '1280', '--height', '800'
+        }
+    }
+}

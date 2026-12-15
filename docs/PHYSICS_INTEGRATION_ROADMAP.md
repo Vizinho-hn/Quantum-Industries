@@ -1,6 +1,6 @@
 # Consolidação física das Eras I e II
 
-**Decisão proposta.** Antes da Era III, tornar verificável o balanço das máquinas que atravessam domínios e garantir que bancada e instrumentos expliquem o comportamento observado no mundo. A substituição do roteador FE pelo solver nodal deve depender de um benefício medido em instalações jogáveis.
+**Decisão proposta.** Tornar verificável o balanço das máquinas que atravessam domínios e garantir que bancada e instrumentos expliquem o comportamento observado no mundo. A substituição do roteador FE pelo solver nodal deve depender de um benefício medido em instalações jogáveis.
 
 ## Base da auditoria
 
@@ -39,7 +39,7 @@ Em `engineering/EngineeringSimulation.java` no segundo snapshot, a roda usa `Hyd
 | 6 · P1, depende da disponibilidade da bancada | Acrescentar cenário de paridade em EngineeringVerification para roda–dínamo–cabo–serraria, com entradas hidráulicas fixas. Comparar mundo e bancada a cada tick. Extrair somente a primeira transição pura cuja duplicação explicar uma divergência. | Mesmos FE inteiros, resto do dínamo, produção e motivo de parada para entradas equivalentes. Cobrir cabo saturado, saída cheia e desligamento. Para termelétrica, usar os mesmos contatos e temperatura inicial. A simulação não consome itens, altera blocos ou concede pesquisa. Preservar projetos e plantas salvos. |
 | 7 · P2, opcional após 2 e 6 | Pilotar resistência por temperatura em um componente com temperatura já disponível e leitura visível. Função pura do material e da temperatura, com faixa e referência explícitas. | Na referência, reproduzir resistência nominal e rendimento anterior. Testar extremos, isolante e dado ausente, mesma curva no mundo e bancada, retorno ao nominal ao resfriar. Sem decisão observável de refrigeração ou dimensionamento, encerrar o piloto. Adiar desgaste por item e catálogo universal. |
 
-**Portão para Era III.** Priorizar os balanços e a paridade do equipamento que o jogador já pode montar. Nos caminhos modificados, abrir save anterior em servidor NeoForge 26.1.2.125, exercitar duas sessões e reiniciar com inventários, reservas, progresso e pesquisas individuais preservados. Reutilizar a suíte QKS em duas JVMs, ElectricalSystemCheck, ThermalSystemCheck e os contratos de progressão. Manter cache derivado fora do save. Cache persistente, solver global por tick, barramento de automação e dano térmico universal ficam fora do caminho crítico. Esta auditoria não mediu desempenho nem executou os cenários de aceite.
+**Prioridades de validação.** Priorizar os balanços e a paridade do equipamento que o jogador já pode montar. Nos caminhos modificados, abrir save anterior em servidor NeoForge 26.1.2.125, exercitar duas sessões e reiniciar com inventários, reservas, progresso e pesquisas individuais preservados. Reutilizar a suíte QKS em duas JVMs, ElectricalSystemCheck, ThermalSystemCheck e os contratos de progressão. Manter cache derivado fora do save. Cache persistente, solver global por tick, barramento de automação e dano térmico universal ficam fora do caminho crítico. Esta auditoria não mediu desempenho nem executou os cenários de aceite.
 
 ## Evidências de implementação
 

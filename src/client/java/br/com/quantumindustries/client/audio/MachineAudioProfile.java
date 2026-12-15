@@ -30,6 +30,18 @@ public enum MachineAudioProfile {
             0.92f, 1.12f,
             10, 14, 4, 2
     ),
+    BIOMASS_VAT(
+            ModSounds.MACHINE_START, ModSounds.BIOMASS_VAT_LOOP, ModSounds.MACHINE_STOP,
+            0.30f, 0.09f, 0.08f,
+            0.94f, 1.06f,
+            8, 9, 4, 2
+    ),
+    BIOFUEL_GENERATOR(
+            ModSounds.MACHINE_START, ModSounds.BIOFUEL_GENERATOR_LOOP, ModSounds.MACHINE_STOP,
+            0.26f, 0.21f, 0.20f,
+            0.95f, 1.05f,
+            12, 12, 6, 2
+    ),
     ELECTROMECHANICAL_PRESS(
             ModSounds.MACHINE_START,
             ModSounds.PRESS_LOOP,

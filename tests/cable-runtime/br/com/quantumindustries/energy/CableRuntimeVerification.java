@@ -173,10 +173,14 @@ public final class CableRuntimeVerification {
                 new ItemStack(ModItems.COPPER_COIL.get()));
         int copperSourceBefore = source.energy();
         CableNetwork.transfer(level, POS, source::energy, source::extractEnergy, 100);
+        // A cable fills the buffer. The coil draws from that buffer, not directly from the cable.
+        int charged = heater.energy();
+        check(charged == 64 && copperSourceBefore - source.energy() == charged,
+                "one insulated segment fills the furnace within its tick allowance");
         heater.tick();
-        int copperDebit = copperSourceBefore - source.energy();
+        int copperDebit = charged - heater.energy();
         var copperReading = heater.heaterCircuitReading();
-        check(copperDebit > 0 && heater.heaterLastDebitFe() > 0,
+        check(copperDebit > 0 && heater.heaterLastDebitFe() == copperDebit,
                 "copper heater receives and consumes FE over the real cable network");
         check(copperReading != null && copperReading.status()
                         == br.com.quantumindustries.energy.qes.ElectricalNetworkState.NetworkStatus.CURRENT_LIMITED,
@@ -201,14 +205,16 @@ public final class CableRuntimeVerification {
 
         heater.menuInventory().setItem(br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity.HEATER_SLOT,
                 new ItemStack(ModItems.CONSTANTAN_COIL.get()));
-        source.setStoredEnergy(500);
-        int constantanSourceBefore = source.energy();
-        CableNetwork.transfer(level, POS, source::energy, source::extractEnergy, 100);
+        int constantanBefore = heater.energy();
+        check(constantanBefore >= heater.HEATING_FE_PER_TICK, "both coils run with the full power allowance");
         heater.tick();
-        int constantanDebit = constantanSourceBefore - source.energy();
+        int constantanDebit = constantanBefore - heater.energy();
+        check(constantanDebit == heater.heaterLastDebitFe()
+                        && charged == heater.energy() + copperDebit + constantanDebit,
+                "both coil debits agree with the buffer and its original charge");
         var constantanReading = heater.heaterCircuitReading();
         check(constantanDebit > 0 && constantanDebit < copperDebit,
-                "constantan resistive load draws less source FE than the overloaded copper coil");
+                "constantan resistive load spends less stored FE than the overloaded copper coil");
         check(constantanReading != null && constantanReading.currentMa() < copperReading.currentMa()
                         && constantanReading.dissipatedFePerTick() < copperReading.dissipatedFePerTick(),
                 "constantan resistance lowers the solved current and power at fixed voltage");
@@ -458,11 +464,10 @@ public final class CableRuntimeVerification {
         clear(level);
         place(level, POS, ModBlocks.VOLTAIC_PILE.get().defaultBlockState());
         var pile = (br.com.quantumindustries.block.entity.VoltaicPileBlockEntity) level.getBlockEntity(POS);
-        check(pile.receiveEnergy(30) == 30 && pile.receiveEnergy(30) == 18
-                && pile.receiveEnergy(1) == 0, "pile input limit shared across calls");
+        check(pile.receiveEnergy(30) == 0 && pile.energy() == 0, "primary pile cannot receive electrical energy");
         pile.setStoredEnergy(100);
-        check(pile.extractEnergy(30) == 30 && pile.extractEnergy(30) == 18
-                && pile.extractEnergy(1) == 0 && pile.energy() == 52, "pile output limit shared across calls");
+        check(pile.extractEnergy(3) == 3 && pile.extractEnergy(30) == 1
+                && pile.extractEnergy(1) == 0 && pile.energy() == 96, "pile output limit shared across calls");
         clear(level);
         place(level, POS, ModBlocks.LEAD_ACID_ACCUMULATOR.get().defaultBlockState());
         var accumulator = (LeadAcidAccumulatorBlockEntity) level.getBlockEntity(POS);

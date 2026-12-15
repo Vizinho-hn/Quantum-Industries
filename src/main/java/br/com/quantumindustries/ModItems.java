@@ -40,9 +40,17 @@ public class ModItems {
     public static final DeferredItem<BlockItem> STEAM_BOILER = ITEMS.registerSimpleBlockItem(ModBlocks.STEAM_BOILER);
     public static final DeferredItem<BlockItem> STEAM_ENGINE = ITEMS.registerSimpleBlockItem(ModBlocks.STEAM_ENGINE);
     public static final DeferredItem<BlockItem> THERMOELECTRIC_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.THERMOELECTRIC_GENERATOR);
+    public static final DeferredItem<BlockItem> BIOMASS_VAT = ITEMS.registerSimpleBlockItem(ModBlocks.BIOMASS_VAT);
+    public static final DeferredItem<BlockItem> BIOFUEL_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.BIOFUEL_GENERATOR);
+    public static final DeferredItem<Item> ORGANIC_RESIDUE = ITEMS.registerSimpleItem("organic_residue");
+    public static final DeferredItem<BlockItem> THERMAL_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.THERMAL_GENERATOR);
+    public static final DeferredItem<BlockItem> COMBUSTION_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.COMBUSTION_GENERATOR);
     public static final DeferredItem<BlockItem> MECHANICAL_CONVEYOR = ITEMS.registerSimpleBlockItem(ModBlocks.MECHANICAL_CONVEYOR);
     public static final DeferredItem<BlockItem> COMPACT_GEARBOX = ITEMS.registerSimpleBlockItem(ModBlocks.COMPACT_GEARBOX);
     public static final DeferredItem<BlockItem> ELECTRICAL_NETWORK_ANALYZER = ITEMS.registerSimpleBlockItem(ModBlocks.ELECTRICAL_NETWORK_ANALYZER);
+    public static final DeferredItem<BlockItem> WIND_TURBINE = ITEMS.registerSimpleBlockItem(ModBlocks.WIND_TURBINE);
+    public static final DeferredItem<BlockItem> SOLAR_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.SOLAR_PANEL);
+    public static final DeferredItem<BlockItem> RADIO_TOWER = ITEMS.registerSimpleBlockItem(ModBlocks.RADIO_TOWER);
     public static final DeferredItem<BlockItem> INDUSTRIAL_CIRCUIT_SWITCH = ITEMS.registerSimpleBlockItem(ModBlocks.INDUSTRIAL_CIRCUIT_SWITCH);
 
     public static final DeferredBlock<br.com.quantumindustries.block.ResearchTableBlock> RESEARCH_TABLE = ModBlocks.RESEARCH_TABLE;
@@ -162,7 +170,10 @@ public class ModItems {
     public static final DeferredItem<BlockItem> MANUAL_DYNAMO = ITEMS.registerSimpleBlockItem(ModBlocks.MANUAL_DYNAMO);
     public static final DeferredItem<BlockItem> COPPER_BUSBAR = ITEMS.registerSimpleBlockItem(ModBlocks.COPPER_BUSBAR);
     public static final DeferredItem<BlockItem> INSULATED_CONDUIT = ITEMS.registerSimpleBlockItem(ModBlocks.INSULATED_CONDUIT);
-    public static final DeferredItem<BlockItem> VOLTAIC_PILE = ITEMS.registerSimpleBlockItem(ModBlocks.VOLTAIC_PILE);
+    public static final DeferredItem<br.com.quantumindustries.item.VoltaicPileItem> VOLTAIC_PILE = ITEMS.registerItem("voltaic_pile",
+            properties -> new br.com.quantumindustries.item.VoltaicPileItem(ModBlocks.VOLTAIC_PILE.get(),
+                    properties.useBlockDescriptionPrefix()));
+    public static final DeferredItem<Item> DEPLETED_VOLTAIC_PILE = ITEMS.registerSimpleItem("depleted_voltaic_pile");
     public static final DeferredItem<BlockItem> CREATIVE_ENERGY_SOURCE = ITEMS.registerSimpleBlockItem(ModBlocks.CREATIVE_ENERGY_SOURCE);
     public static final DeferredItem<BlockItem> LEAD_ACID_ACCUMULATOR = ITEMS.registerSimpleBlockItem(ModBlocks.LEAD_ACID_ACCUMULATOR);
     public static final DeferredItem<BlockItem> ELECTROMECHANICAL_PRESS = ITEMS.registerSimpleBlockItem(ModBlocks.ELECTROMECHANICAL_PRESS);

@@ -1,0 +1,155 @@
+package br.com.quantumindustries.menu;
+
+import br.com.quantumindustries.block.entity.CombustionGeneratorBlockEntity;
+import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.core.ModMenuTypes;
+import br.com.quantumindustries.energy.CombustionGeneratorModel;
+import br.com.quantumindustries.energy.ThermalHistory;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.SimpleContainerData;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+public final class CombustionGeneratorMenu extends PortConfigurationMenu {
+    public static final int SLOTS = CombustionGeneratorBlockEntity.SLOT_COUNT;
+    public static final int HEADER = 13;
+
+    private final ContainerLevelAccess access;
+    private final ContainerData data;
+    private final CombustionGeneratorBlockEntity machine;
+
+    public CombustionGeneratorMenu(int id, Inventory inv, BlockPos pos) {
+        super(ModMenuTypes.COMBUSTION_GENERATOR_MENU.get(), id, pos);
+        access = ContainerLevelAccess.create(inv.player.level(), pos);
+        var entity = inv.player.level().getBlockEntity(pos);
+        machine = entity instanceof CombustionGeneratorBlockEntity gen && !inv.player.level().isClientSide() ? gen : null;
+        Container items = machine == null ? new SimpleContainer(SLOTS) : machine.inventory();
+
+        int size = HEADER + ThermalHistory.CHANNELS * ThermalHistory.SIZE;
+        data = machine == null ? new SimpleContainerData(size) : new ContainerData() {
+            @Override
+            public int get(int i) {
+                return switch (i) {
+                    case 0 -> machine.energy();
+                    case 1 -> machine.storedFluid();
+                    case 2 -> machine.generation();
+                    case 3 -> machine.temperatureC();
+                    case 4 -> machine.ambientC();
+                    case 5 -> machine.efficiencyBp();
+                    case 6 -> Math.min(32767, machine.burnTicks());
+                    case 7 -> Math.min(32767, machine.burnTotal());
+                    case 8 -> Math.min(32767, machine.totalSolidRemainingTicks() / 20);
+                    case 9 -> Math.min(32767, machine.totalLavaRemainingTicks() / 20);
+                    case 10 -> machine.conditionCode();
+                    case 11 -> machine.history().count();
+                    case 12 -> machine.history().cursor();
+                    default -> machine.history().physical((i - HEADER) / ThermalHistory.SIZE, (i - HEADER) % ThermalHistory.SIZE);
+                };
+            }
+
+            @Override public void set(int i, int value) {}
+            @Override public int getCount() { return size; }
+        };
+
+        // Slot 0: Solid fuel (coal, charcoal, coal block, wood, blaze rod)
+        addSlot(new Slot(items, CombustionGeneratorBlockEntity.SOLID_SLOT, 314, 226) {
+            @Override public boolean mayPlace(ItemStack stack) {
+                return allowed(inv.player) && CombustionGeneratorModel.isSolidFuel(stack);
+            }
+            @Override public boolean mayPickup(Player player) { return allowed(player); }
+        });
+
+        // Slot 1: Lava bucket input
+        addSlot(new Slot(items, CombustionGeneratorBlockEntity.LAVA_BUCKET_SLOT, 344, 226) {
+            @Override public boolean mayPlace(ItemStack stack) {
+                return allowed(inv.player) && CombustionGeneratorModel.isLavaContainer(stack);
+            }
+            @Override public boolean mayPickup(Player player) { return allowed(player); }
+            @Override public int getMaxStackSize() { return 1; }
+        });
+
+        // Slot 2: Empty bucket return (take-only)
+        addSlot(new Slot(items, CombustionGeneratorBlockEntity.BUCKET_OUT_SLOT, 374, 226) {
+            @Override public boolean mayPlace(ItemStack stack) { return false; }
+            @Override public boolean mayPickup(Player player) { return allowed(player); }
+        });
+
+        // Player inventory (clean QUI footer layout inside 416x282)
+        for (int r = 0; r < 3; r++) {
+            for (int c = 0; c < 9; c++) {
+                addSlot(new Slot(inv, 9 + r * 9 + c, 128 + c * 18, 203 + r * 18));
+            }
+        }
+        for (int c = 0; c < 9; c++) {
+            addSlot(new Slot(inv, c, 128 + c * 18, 259));
+        }
+        addDataSlots(data);
+    }
+
+    private boolean allowed(Player player) {
+        return player.level().isClientSide()
+                || machine != null && player.level().getBlockEntity(machine.getBlockPos()) == machine
+                && machine.canConfigure(player);
+    }
+
+    public int value(int index) { return data.get(index); }
+    public int energy() { return data.get(0); }
+    public int lavaMb() { return data.get(1); }
+    public int generation() { return data.get(2); }
+    public int temperatureC() { return data.get(3); }
+    public int ambientC() { return data.get(4); }
+    public int efficiencyBp() { return data.get(5); }
+    public int burnTicks() { return data.get(6); }
+    public int burnTotal() { return data.get(7); }
+    public int solidRemainingSeconds() { return data.get(8); }
+    public int lavaRemainingSeconds() { return data.get(9); }
+    public int conditionCode() { return data.get(10); }
+    public int count() { return Math.clamp(data.get(11), 0, ThermalHistory.SIZE); }
+
+    public int sample(int channel, int index) {
+        int physical = Math.floorMod(data.get(12) - count() + index, ThermalHistory.SIZE);
+        return data.get(HEADER + channel * ThermalHistory.SIZE + physical);
+    }
+
+    public ItemStack solidFuelStack() {
+        return slots.get(CombustionGeneratorBlockEntity.SOLID_SLOT).getItem();
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return allowed(player) && stillValid(access, player, ModBlocks.COMBUSTION_GENERATOR.get());
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        if (!allowed(player) || index < 0 || index >= slots.size() || !slots.get(index).hasItem()) {
+            return ItemStack.EMPTY;
+        }
+        Slot slot = slots.get(index);
+        ItemStack stack = slot.getItem();
+        ItemStack copy = stack.copy();
+
+        if (index < SLOTS) {
+            if (!moveItemStackTo(stack, SLOTS, slots.size(), true)) return ItemStack.EMPTY;
+        } else if (CombustionGeneratorModel.isLavaContainer(stack)) {
+            if (!moveItemStackTo(stack, CombustionGeneratorBlockEntity.LAVA_BUCKET_SLOT,
+                    CombustionGeneratorBlockEntity.LAVA_BUCKET_SLOT + 1, false)) return ItemStack.EMPTY;
+        } else if (CombustionGeneratorModel.isSolidFuel(stack)) {
+            if (!moveItemStackTo(stack, CombustionGeneratorBlockEntity.SOLID_SLOT,
+                    CombustionGeneratorBlockEntity.SOLID_SLOT + 1, false)) return ItemStack.EMPTY;
+        } else {
+            return ItemStack.EMPTY;
+        }
+
+        if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
+        else slot.setChanged();
+        slot.onTake(player, stack);
+        return copy;
+    }
+}

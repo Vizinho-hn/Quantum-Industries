@@ -11,6 +11,8 @@ import net.neoforged.neoforge.transfer.CombinedResourceHandler;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.energy.MachineEnergyPort;
+import br.com.quantumindustries.energy.TransferBudget;
 import br.com.quantumindustries.material.AlloyCatalog;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -44,6 +46,7 @@ public final class ElectricAlloySmelterBlockEntity extends BlockEntity implement
     private ItemStack inputB = ItemStack.EMPTY;
     private ItemStack output = ItemStack.EMPTY;
     private int progress;
+    private long progressSyncTime;
     private String automationOperator = "";
     public boolean automationAuthorized() {
         return ProcessingAuthorization.permitted(level, automationOperator, "electric_alloy_smelting");
@@ -58,8 +61,9 @@ public final class ElectricAlloySmelterBlockEntity extends BlockEntity implement
     }
 
 
-    private final br.com.quantumindustries.energy.MachineEnergyPort energyPort =
-        new br.com.quantumindustries.energy.MachineEnergyPort(this, battery, () -> true, () -> false, null, this::changed);
+    private final TransferBudget transferBudget = new TransferBudget(MAX_RECEIVE);
+    private final MachineEnergyPort energyPort =
+        new MachineEnergyPort(this, battery, () -> true, () -> false, transferBudget, this::changed);
 
     public net.neoforged.neoforge.transfer.energy.EnergyHandler energyPort() { return energyPort; }
 
@@ -94,6 +98,7 @@ public final class ElectricAlloySmelterBlockEntity extends BlockEntity implement
 
     @Override public int energy() { return (int) battery.getAmountAsLong(); }
     @Override public int capacity() { return CAPACITY; }
+    @Override public boolean acceptsBatteryDischarge() { return true; }
     @Override public Component inspectTitle() {
         return Component.translatable("block.quantumindustries.electric_alloy_smelter");
     }
@@ -103,7 +108,7 @@ public final class ElectricAlloySmelterBlockEntity extends BlockEntity implement
 
     @Override public State statusState() {
         var recipe = AlloyCatalog.findMatch(inputA, inputB, 2);
-        if (progress > 0 && recipe != null) return State.WORKING;
+        if (getBlockState().getValueOrElse(BlockStateProperties.LIT, false) && recipe != null) return State.WORKING;
         if (!output.isEmpty()) return State.READY;
         if (recipe != null || !inputA.isEmpty() || !inputB.isEmpty()) return State.BLOCKED;
         return State.IDLE;
@@ -118,6 +123,16 @@ public final class ElectricAlloySmelterBlockEntity extends BlockEntity implement
     public ItemStack inputA() { return inputA; }
     public ItemStack inputB() { return inputB; }
     public int progress() { return progress; }
+
+    /** Two complete revolutions per batch. A cold crucible keeps its previous angle. */
+    public float agitatorTurns(float partialTick) {
+        if (progress == 0 && !getBlockState().getValueOrElse(BlockStateProperties.LIT, false)) return 0;
+        var recipe = AlloyCatalog.findMatch(inputA, inputB, 2);
+        if (recipe == null || level == null) return 0;
+        float elapsed = getBlockState().getValueOrElse(BlockStateProperties.LIT, false)
+                ? Math.clamp(level.getGameTime() - progressSyncTime + partialTick, 0, 4) : 0;
+        return 2 * Math.min(1, (progress + elapsed) / recipe.workTicks());
+    }
 
     /** The menu edits the same stacks persisted and used by automation. */
     public net.minecraft.world.Container menuInventory() {
@@ -164,15 +179,8 @@ public final class ElectricAlloySmelterBlockEntity extends BlockEntity implement
         return Component.translatable("gui.quantumindustries.smelter.idle");
     }
 
-    @Override public int receiveEnergy(int maxReceive) {
-        if (!(level instanceof ServerLevel) || maxReceive <= 0 || energy() >= CAPACITY) return 0;
-        int inserted;
-        try (var transaction = Transaction.openRoot()) {
-            inserted = battery.insert(Math.min(MAX_RECEIVE, maxReceive), transaction);
-            if (inserted > 0) transaction.commit();
-        }
-        if (inserted > 0) changed();
-        return inserted;
+    @Override public int receiveEnergy(int amount) {
+        return energyPort.receiveNow(amount);
     }
 
     public boolean canInsertIngredient(int slot, ItemStack stack) {
@@ -255,6 +263,7 @@ public final class ElectricAlloySmelterBlockEntity extends BlockEntity implement
         BlockState state = getBlockState();
         if (state.hasProperty(BlockStateProperties.LIT) && state.getValue(BlockStateProperties.LIT) != lit) {
             server.setBlock(worldPosition, state.setValue(BlockStateProperties.LIT, lit), Block.UPDATE_ALL);
+            changed();
         }
     }
 
@@ -336,6 +345,7 @@ public final class ElectricAlloySmelterBlockEntity extends BlockEntity implement
         faces.load(in);
         automationOperator = in.getStringOr("automation_operator", "");
         battery.set(Math.clamp(in.getIntOr("stored_fe", 0), 0, CAPACITY));
+        progressSyncTime = level == null ? 0 : level.getGameTime();
         progress = Math.clamp(in.getIntOr("progress", 0), 0, 200);
         inputA = in.read("input_a", ItemStack.CODEC).orElse(ItemStack.EMPTY);
         inputB = in.read("input_b", ItemStack.CODEC).orElse(ItemStack.EMPTY);

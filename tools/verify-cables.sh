@@ -10,6 +10,7 @@ online-mode=false
 server-ip=127.0.0.1
 server-port=25579
 max-tick-time=0
+pause-when-empty-seconds=0
 view-distance=2
 simulation-distance=2
 spawn-protection=0

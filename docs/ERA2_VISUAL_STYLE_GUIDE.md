@@ -1,5 +1,7 @@
 # Quantum Industries — Era II Visual Standardization & Style Guide
 
+> Era II is a historical label. This guide remains the palette and finish reference for industrial and electromechanical equipment. Gameplay progression and unlocks follow the current game rules.
+
 **Scope:** Era II (*Early Electromechanical, Galvanic, Thermal & Chemical Industrialization*)  
 **Platform:** Minecraft `26.1.2` • NeoForge `26.1.2.125` • GeckoLib `5.5.2`  
 **Status:** Style Guide & Full Standardization Specification (following Era I commit `a84e1a8`)
@@ -87,7 +89,7 @@ Based on `ResearchCatalog.java` (`era == 2` studies), `ModBlocks.java`, `ModItem
 | `bellows_ejector` | 3 vanilla boxes (`iron_block`, `copper_block`) | **Remodel completely** | 16-cube pneumatic impulse chamber with pleated copper-leather bellows dome & `[4..12]` tube collars |
 | `gravitational_sorter` | 6 vanilla boxes (`oak_planks`, `iron_bars`) | **Remodel completely** | 18-cube dark industrial oak & cast-iron manifold with sight window, brass counterweight beam & `[4..12]` tube collars |
 | `fluid_pipe` | 3 vanilla `copper_block` boxes | **Remodel completely** | 14-cube cylindrical beveled brushed copper pipe with bolted brass end flanges, cast-iron saddle & relief plug |
-| `voltaic_pile` | Custom 27-element `32×32` model | **Keep as-is** | Already high-detail stacked brine/copper/zinc cell column |
+| `voltaic_pile` | Custom `64×64` atlas for each charge stage | **Primary cell** | Exposed copper and zinc discs with electrolyte separators, brass rods, dark wood base and fixed output underneath |
 | `lead_acid_accumulator` | Custom 17-element `32×32` model | **Keep as-is** | Already high-detail lead-plate acid battery jar |
 | `copper_busbar` | Custom 6-dir multipart cable (`64×64`) | **Keep as-is** | Reference Era II electrical busbar aesthetic |
 | `insulated_conduit` | Custom 6-dir multipart cable (`64×64`) | **Keep as-is** | Reference Era II insulated conduit aesthetic |

@@ -67,7 +67,12 @@ public final class MachineScreenSetup {
                 check(!guestMenu.getSlot(0).mayPlace(new ItemStack(Items.COPPER_INGOT)),"menu insertion requires the acting player's research");
                 var recipe=AlloyCatalog.findMatch(smelter.inputA(),smelter.inputB(),2);
                 check(recipe!=null,"existing alloy recipe recognized");
-                for(int i=0;i<30;i++)smelter.receiveEnergy(64);
+                // Restore a full battery before simulating several work ticks in one server tick.
+                var registry = smelter.getLevel().registryAccess();
+                var charged = smelter.saveWithoutMetadata(registry);
+                charged.putInt("stored_fe", smelter.capacity());
+                smelter.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
+                        net.minecraft.util.ProblemReporter.DISCARDING, registry, charged));
                 for(int i=0;i<recipe.workTicks();i++)smelter.tick();
                 check(smelter.output().getCount()==4 && smelter.energy()==1200-recipe.totalFe(),"recipe yield and FE cost preserved");
                 int before=player.getInventory().countItem(recipe.assemble().getItem());

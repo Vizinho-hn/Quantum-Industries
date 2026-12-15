@@ -16,7 +16,7 @@
 
 Os modelos editáveis ficam em `design/personal-engineering`. A mochila e o capacete usam uma camada de equipamento nativa quando vestidos. Os inventários portáteis usam componentes persistentes da pilha e menus sincronizados com o servidor. As ferramentas que quebram blocos passam pelo caminho de quebra do servidor, permitindo que a proteção de terreno cancele cada quebra.
 
-Nenhuma receita nova exige pesquisas. Alguns materiais industriais avançados ainda vêm de instalações antigas que exigem pesquisa para sua operação. A Epic 72 acompanha essa migração. A prospecção lê os minérios já existentes no mundo.
+As receitas dos equipamentos pessoais usam materiais e componentes disponíveis por fabricação e processamento. As instalações produzem conforme os próprios recursos e condições físicas. A prospecção lê os minérios já existentes no mundo.
 
 ## Controles e manutenção
 

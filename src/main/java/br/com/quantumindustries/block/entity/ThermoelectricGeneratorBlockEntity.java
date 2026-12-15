@@ -45,7 +45,12 @@ public final class ThermoelectricGeneratorBlockEntity extends BlockEntity implem
     private int generation;
     private int ambient=ThermoelectricModel.AMBIENT, heatInput, heatExchange, fanCost, syncedEfficiency, syncedNet;
     private final ThermalHistory history=new ThermalHistory();
-    private boolean loadingModules;
+    private boolean loadingModules, syncPending;
+
+    @Override public void setChanged() {
+        super.setChanged();
+        syncPending = true;
+    }
     private final SimpleContainer modules=new SimpleContainer(4){
         @Override public void setChanged(){super.setChanged();if(!loadingModules)ThermoelectricGeneratorBlockEntity.this.setChanged();}
     };
@@ -137,6 +142,7 @@ public final class ThermoelectricGeneratorBlockEntity extends BlockEntity implem
         int previousHeat=coolantHeat, previousRemainder=powerRemainder;
         Coolant previousCoolant=coolant;
         Condition previousCondition=condition;
+        int previousFanCost=fanCost, previousAmbient=ambient;
         generation=0;
         heatInput=heatExchange=fanCost=0;
         if(server.getGameTime()%20==0||history.count()==0)
@@ -246,7 +252,12 @@ public final class ThermoelectricGeneratorBlockEntity extends BlockEntity implem
         if(previousGeneration!=generation||generation>0||previousHot!=hot||previousCold!=cold
                 ||previousHeat!=coolantHeat||previousRemainder!=powerRemainder
                 ||previousCoolant!=coolant||previousCondition!=condition||previousFace!=coolantFace)setChanged();
-        if(server.getGameTime()%10==0)server.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),Block.UPDATE_CLIENTS);
+        boolean transition = previousFanCost != fanCost || previousCondition != condition;
+        if (previousAmbient != ambient) syncPending = true;
+        if (transition || (syncPending && server.getGameTime() % 10 == 0)) {
+            syncPending = false;
+            server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
     }
     @Override public Component statusTitle(){return inspectTitle();}
     @Override public Component statusDetail(){

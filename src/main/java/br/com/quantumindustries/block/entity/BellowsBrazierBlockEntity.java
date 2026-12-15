@@ -159,10 +159,15 @@ public final class BellowsBrazierBlockEntity extends BlockEntity implements Mach
         return input.isEmpty() ? 0.0f : Math.min(1.0f, (float) progress / HEATING_TICKS);
     }
 
-    public boolean insert(ItemStack stack) {
+    public boolean canInsert(ItemStack stack) {
         if (!automationAuthorized()) return false;
         if (!(level instanceof ServerLevel) || !output.isEmpty()) return false;
         if (!input.isEmpty() || !HeatTreatment.canHeat(stack)) return false;
+        return true;
+    }
+
+    public boolean insert(ItemStack stack) {
+        if (!canInsert(stack)) return false;
         input = stack.copyWithCount(1);
         stack.shrink(1);
         changed();

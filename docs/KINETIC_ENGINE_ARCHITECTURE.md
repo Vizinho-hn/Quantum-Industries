@@ -63,7 +63,7 @@ Ideal gears obey `omega2 / omega1 = -teeth1 / teeth2`; torque and inertia must b
 ### Stage A — Testable core (PR 1 complete)
 
 - [x] Game-independent integration with deterministic checks, friction, reflected quantities and momentum.
-- [x] Existing optional introductory rotational physics chapter, preserving research gates.
+- [x] Existing optional introductory rotational physics chapter.
 - [x] Document contracts, compatibility and delivery boundaries.
 
 ### Stage B — Real network dynamics and chunk sync (PR 1 complete)

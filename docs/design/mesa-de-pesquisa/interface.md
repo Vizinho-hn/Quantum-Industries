@@ -1,24 +1,15 @@
 # Interfaces de investigação
 
-A **Bancada de Ensaio Empírico** possui uma interface própria de 380 × 236 pixels,
-com instrumentos mecânicos, estrutura artesanal e caderno de observações. Os quatro
-métodos são inspeção, aquecimento, reação e prensa mecânica.
+## Analisador de Materiais legado
 
-A coluna esquerda contém a amostra e três slots de ferramentas: lupa para inspeção,
-fole manual para aquecimento e frasco para reação. O aquecimento também aceita
-itens legados compatíveis, incluindo o isqueiro vanilla. A prensa está integrada
-à bancada e não exige uma ferramenta adicional. A amostra reservada não pode ser
-retirada uma segunda vez; o inventário fica na parte inferior.
-O botão de ensaio e a barra de progresso refletem o estado validado pelo servidor.
+Esta seção documenta a interface preservada para compatibilidade. A remodelação do equipamento está planejada para a **Era 3**.
 
-O caderno à direita permite escolher entre dez materiais. Exibe somente as
-observações descobertas, o progresso individual do material (0/4) e o total
-do catálogo (0/40). As observações completas podem ser consultadas nas dicas.
-Cada ensaio leva 200 ticks (10 segundos), enquanto o chunk permanece carregado.
+A interface de 380 × 236 pixels tem um slot de amostra e três slots de ferramenta à esquerda. Insira a lupa para inspeção, o fole manual para aquecimento ou o frasco para reação. Use o isqueiro diretamente no bloco para acender o aquecimento. A prensa mecânica está integrada à bancada. A amostra reservada aparece na interface após sair do slot. O botão de ensaio e a barra de progresso refletem o estado validado pelo servidor.
 
-As regras, os resultados e a persistência estão descritos em
-[Bancada de ensaio](../bancada-de-ensaio/README.md).
+O caderno à direita permite escolher entre 13 materiais e mostra as observações já registradas, o progresso individual por material e o total do catálogo. Consulte o [guia do Analisador de Materiais](../bancada-de-ensaio/README.md) para os quatro métodos, os 100 ticks de cada ensaio e as regras da reserva.
 
-A **Mesa de Pesquisa** e seus desbloqueios tecnológicos permanecem um sistema
-separado. As antigas descrições de rede cristalina, sonda, valores quantitativos
-e saída de dados não descrevem o funcionamento atual da bancada de ensaio.
+## Arquivo científico
+
+Na Bancada de Engenharia Mecânica ou na Estação de Engenharia Industrial, abra **Documentos → Abrir arquivo científico**. O menu preserva os estudos e relatórios da antiga Mesa de Pesquisa. Na estação industrial, use **Base de Conhecimento → Análise instrumental** para consultar e registrar os índices relativos. Nos dois blocos, use **Relatório de Pesquisa → Análise de quartzo** para abrir a caracterização.
+
+As descrições antigas de rede cristalina, sonda, medições quantitativas e slot de saída de dados são referências históricas das interfaces de investigação. Veja [como as funções se distribuem no jogo atual](../../RESEARCH_SYSTEM.md).

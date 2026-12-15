@@ -1,0 +1,38 @@
+// Opt-in client QA. Copy only world settings, never a personal world, player or chunks.
+allprojects {
+    afterEvaluate {
+        def gallery = providers.gradleProperty('workshopGallery').getOrElse('')
+        def root = file(gallery ? 'build/workshop-gallery' : 'build/workshop-preview')
+        def seed = file(providers.gradleProperty('workshopSeed').getOrElse('build/cable-verification/world/world'))
+        def lang = providers.gradleProperty('workshopLang').getOrElse('pt_br')
+        def scale = providers.gradleProperty('workshopScale').getOrElse('2')
+        sourceSets.main.java.srcDir('tests/workshop-preview')
+        neoForge.runs.client {
+            gameDirectory = root
+            systemProperty 'quantumindustries.workshopPreview', 'true'
+            systemProperty 'quantumindustries.workshopGallery', gallery
+            programArguments.addAll '--quickPlaySingleplayer', 'WorkshopQA',
+                    '--width', providers.gradleProperty('workshopWidth').getOrElse('1280'),
+                    '--height', providers.gradleProperty('workshopHeight').getOrElse('800')
+        }
+        tasks.named('runClient').configure {
+            doFirst {
+                def save = new File(root, 'saves/WorkshopQA')
+                for (name in ['level.dat', 'data/minecraft/world_gen_settings.dat']) {
+                    def target = new File(save, name)
+                    if (!target.isFile()) {
+                        def original = new File(seed, name)
+                        if (!original.isFile()) throw new GradleException('Run bash tools/verify-cables.sh or pass -PworkshopSeed=<disposable 26.1.2 world>.')
+                        target.parentFile.mkdirs()
+                        java.nio.file.Files.copy(original.toPath(), target.toPath())
+                    }
+                }
+                java.nio.file.Files.deleteIfExists(new File(root, 'capture-complete.txt').toPath())
+                new File(root, 'options.txt').setText("onboardAccessibility:false\npauseOnLostFocus:false\nlang:${lang}\nguiScale:${scale}\nfullscreen:false\nrenderDistance:4\nmaxFps:60\ntutorialStep:none\nviewBobbing:false\n", 'UTF-8')
+            }
+            doLast {
+                if (!new File(root, 'capture-complete.txt').isFile()) throw new GradleException('Workshop preview did not finish.')
+            }
+        }
+    }
+}

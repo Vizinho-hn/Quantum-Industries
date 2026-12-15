@@ -1,7 +1,11 @@
 package br.com.quantumindustries.qa;
 
+import br.com.quantumindustries.block.entity.FluidPipeBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -30,6 +34,14 @@ public final class PumpPreviewClient {
         if (stage == 8) {
             game.stop();
         } else if (stage > 0 && ++frames == 15) {
+            if (stage <= 3) {
+                var intake = (FluidPipeBlockEntity) game.level.getBlockEntity(new BlockPos(PumpPreview.WATER - 1, 101, 0));
+                var flow = intake.visualFlow();
+                boolean visible = flow != null && flow.fluid().is(Fluids.WATER)
+                        && flow.inlet().orElse(null) == Direction.WEST && flow.outlet().orElse(null) == Direction.EAST;
+                if (stage == 2 ? flow != null : !visible) throw new AssertionError("PUMP QA: sucção sincronizada na cena " + stage);
+                System.out.println("PUMP QA PASS: sucção sincronizada na cena " + stage);
+            }
             game.options.hideGui = false;
             Screenshot.grab(game.gameDirectory, FILES[stage], game.getMainRenderTarget(), 1,
                     message -> System.out.println("PUMP_SCREENSHOT " + message.getString()));

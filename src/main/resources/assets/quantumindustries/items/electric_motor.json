@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "quantumindustries:block/electric_motor"
+    "model": "quantumindustries:item/electric_motor"
   }
 }

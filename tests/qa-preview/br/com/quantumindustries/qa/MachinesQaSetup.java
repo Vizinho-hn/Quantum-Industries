@@ -82,14 +82,14 @@ public final class MachinesQaSetup {
     private static final BlockPos CRUSHER_POS = new BlockPos(8, 100, 1);
     private static final BlockPos WIRE_POS = new BlockPos(10, 100, 1);
     private static final BlockPos PRESS_POS = new BlockPos(12, 100, 1);
-    private static final BlockPos PRESS_BAT_POS = new BlockPos(12, 100, 2);
+    private static final BlockPos PRESS_BAT_POS = PRESS_POS.above();
     private static final BlockPos SMELTER_POS = new BlockPos(14, 100, 1);
     private static final BlockPos SMELTER_BAT_POS = new BlockPos(14, 100, 2);
 
     private static final BlockPos WHEEL_POS = new BlockPos(0, 100, 5);
     private static final BlockPos SAWMILL_POS = new BlockPos(3, 100, 5);
     private static final BlockPos DYNAMO_POS = new BlockPos(5, 100, 5);
-    private static final BlockPos PING_PILE_POS = new BlockPos(14, 100, 5);
+    private static final BlockPos PING_PILE_POS = new BlockPos(15, 101, 5);
     private static final BlockPos PING_ACCUM_POS = new BlockPos(19, 100, 5);
     private static final BlockPos RELAY_ACCUM_POS = new BlockPos(0, 100, 8);
     private static final BlockPos RELAY_POS = new BlockPos(1, 100, 8);
@@ -209,7 +209,7 @@ public final class MachinesQaSetup {
         level.setBlock(SMELTER_POS, facingNorth(ModBlocks.ELECTRIC_ALLOY_SMELTER.get()), 3);
         level.setBlock(SMELTER_BAT_POS, ModBlocks.LEAD_ACID_ACCUMULATOR.get().defaultBlockState(), 3);
 
-        // Row 2: Mechanical, Dynamo, Relay, Battery Ping-Pong
+        // Row 2: Mechanical, Dynamo, Relay, Primary Pile Discharge
         level.setBlock(WHEEL_POS, ModBlocks.PRIMITIVE_WATER_WHEEL.get().defaultBlockState()
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST), 3);
         level.setBlock(WHEEL_POS.below(), Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 8), 3);
@@ -224,7 +224,7 @@ public final class MachinesQaSetup {
 
         level.setBlock(DYNAMO_POS, facingNorth(ModBlocks.MANUAL_DYNAMO.get()), 3);
         for (int x = 6; x <= 9; x++) placeCable(level, new BlockPos(x, 100, 5), ModBlocks.COPPER_BUSBAR.get());
-        level.setBlock(new BlockPos(10, 100, 5), ModBlocks.VOLTAIC_PILE.get().defaultBlockState(), 3);
+        level.setBlock(new BlockPos(10, 100, 5), ModBlocks.LEAD_ACID_ACCUMULATOR.get().defaultBlockState(), 3);
         level.setBlock(new BlockPos(11, 100, 5), ModBlocks.LOAD_RELAY.get().defaultBlockState(), 3);
         level.setBlock(new BlockPos(12, 100, 5), ModBlocks.PIEZO_SWITCH.get().defaultBlockState(), 3);
 
@@ -233,8 +233,11 @@ public final class MachinesQaSetup {
         level.setBlock(PING_ACCUM_POS, ModBlocks.LEAD_ACID_ACCUMULATOR.get().defaultBlockState(), 3);
 
         // Close-up battery showcase (facing North, linked via CopperBusbar + standalone LeadAcidAccumulator)
-        level.setBlock(new BlockPos(16, 100, 3), facingNorth(ModBlocks.VOLTAIC_PILE.get()), 3);
+        level.setBlock(new BlockPos(17, 101, 3), facingNorth(ModBlocks.VOLTAIC_PILE.get()), 3);
         placeCable(level, new BlockPos(17, 100, 3), ModBlocks.COPPER_BUSBAR.get());
+        if (level.getBlockEntity(new BlockPos(17, 101, 3)) instanceof VoltaicPileBlockEntity pile) {
+            pile.setStoredEnergy(5000);
+        }
         level.setBlock(new BlockPos(18, 100, 3), facingNorth(ModBlocks.LEAD_ACID_ACCUMULATOR.get()), 3);
 
         level.setBlock(RELAY_ACCUM_POS, ModBlocks.LEAD_ACID_ACCUMULATOR.get().defaultBlockState(), 3);
@@ -247,7 +250,7 @@ public final class MachinesQaSetup {
         level.setBlock(CHEST_IN_POS, Blocks.CHEST.defaultBlockState(), 3);
         level.setBlock(EJECTOR_POS, ModBlocks.BELLOWS_EJECTOR.get().defaultBlockState()
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST), 3);
-        level.setBlock(EJECTOR_POS.south(), ModBlocks.VOLTAIC_PILE.get().defaultBlockState(), 3);
+        level.setBlock(EJECTOR_POS.above(), ModBlocks.VOLTAIC_PILE.get().defaultBlockState(), 3);
         level.setBlock(TUBE_POS, ModBlocks.PNEUMATIC_TUBE.get().defaultBlockState(), 3);
         level.setBlock(SORTER_POS, ModBlocks.GRAVITATIONAL_SORTER.get().defaultBlockState()
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST), 3);
@@ -377,7 +380,7 @@ public final class MachinesQaSetup {
         boolean dynamoTurn = dynamo.turn();
         log("ManualDynamo: installed crank + 1 turn=" + dynamoTurn + ", energy=" + dynamo.energy());
 
-        // 11. Battery ping-pong setup
+        // 11. Primary pile discharge setup
         var pingPile = (VoltaicPileBlockEntity) level.getBlockEntity(PING_PILE_POS);
         var pingAccum = (LeadAcidAccumulatorBlockEntity) level.getBlockEntity(PING_ACCUM_POS);
         pingPile.setStoredEnergy(1000);
@@ -394,7 +397,7 @@ public final class MachinesQaSetup {
         if (level.getBlockEntity(CHEST_IN_POS) instanceof ChestBlockEntity chestIn) {
             chestIn.setItem(0, new ItemStack(Items.IRON_INGOT, 4));
         }
-        var ejectorBat = (VoltaicPileBlockEntity) level.getBlockEntity(EJECTOR_POS.south());
+        var ejectorBat = (VoltaicPileBlockEntity) level.getBlockEntity(EJECTOR_POS.above());
         ejectorBat.setStoredEnergy(100);
         // Check ItemRouting against JawCrusher with a valid crusher input (raw_tin)
         ItemStack testProbe = new ItemStack(ModItems.RAW_MATERIALS.get("tin").get(), 1);
@@ -518,11 +521,11 @@ public final class MachinesQaSetup {
             ItemStack vatOut2 = vat.collect();
             log("SettlingVat after 150 ticks: collect1=" + vatOut1 + ", collect2=" + vatOut2);
 
-            // Battery Ping-Pong loss
+            // Primary Pile Discharge loss
             var pingPile = (VoltaicPileBlockEntity) level.getBlockEntity(PING_PILE_POS);
             var pingAccum = (LeadAcidAccumulatorBlockEntity) level.getBlockEntity(PING_ACCUM_POS);
             int pingEndTotal = pingPile.energy() + pingAccum.energy();
-            log("Battery Ping-Pong (VoltaicPile <-> 4x CopperBusbar <-> LeadAcidAccumulator): start="
+            log("Primary Pile Discharge (VoltaicPile -> 4x CopperBusbar -> LeadAcidAccumulator): start="
                     + pingStartTotalFe + " FE, end=" + pingEndTotal + " FE, lost=" + (pingStartTotalFe - pingEndTotal) + " FE");
 
             // LoadRelay + LeadAcidAccumulator

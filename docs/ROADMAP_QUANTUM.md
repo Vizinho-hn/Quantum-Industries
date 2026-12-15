@@ -1,8 +1,10 @@
 # ☄️ Quantum Industries — Roadmap Mestre até o Quantum Computer
 
-> **Documento de planejamento, não declaração de implementação.** Preserva as **cinco eras oficiais** do mod e organiza química, termodinâmica, ciência dos materiais e atmosfera como **linhas transversais**. GDD: [GDD_QUANTUM_INDUSTRIES.md](GDD_QUANTUM_INDUSTRIES.md). Discussão principal: [issue #25](https://github.com/Vizinho-hn/Quantum-Industries/issues/25).
+> Este roadmap reúne as linhas de trabalho do mod e indica o que já existe no protótipo. A progressão industrial segue recursos, processos e infraestrutura. Estudos e experimentos formam um percurso científico paralelo. Veja o [documento de design](GDD_QUANTUM_INDUSTRIES.md) e a [discussão na issue #25](https://github.com/Vizinho-hn/Quantum-Industries/issues/25).
 
-**Objetivo da experiência:** começar por uma descoberta misteriosa, aprender a fazer ciência por experimentos e terminar com uma rede industrial que reconstrói **matérias-primas** a partir de estoques elementares e fabrica **itens complexos pelas máquinas**, atendendo pedidos no estilo AE2.
+> Consulte também [Atlas Industrial](atlas-industrial/index.html) · [Roteiro narrativo](atlas-industrial/ROTEIRO.md).
+
+A experiência parte de uma descoberta misteriosa e evolui para uma rede industrial capaz de reconstruir **matérias-primas** a partir de estoques elementares e fabricar **itens complexos pelas máquinas**, atendendo pedidos no estilo AE2.
 
 ## Legenda de acompanhamento
 
@@ -11,77 +13,71 @@
 - Cada caixa do GitHub é **clicável** ao editar este Markdown (ou por permissões adequadas no fluxo de issues). O diagrama Mermaid é navegável pela estrutura do documento; os checkboxes abaixo são a fonte de verdade do progresso. Não presumir que Mermaid por si armazena estado.
 - [Abrir painel interativo local](../docs/ROADMAP_INTERATIVO.html) (se hospedado como site estático; links a HTML em `github.com` não executam scripts). O HTML pode ser aberto localmente para checkboxes persistentes no navegador.
 
-## Fluxo principal
+## Linhas de trabalho
+
+As setas ligam recursos e integrações previstas para as máquinas e os projetos. A introdução pelo Códice e a exploração científica podem ocorrer em paralelo.
 
 ```mermaid
 flowchart TB
-  A["☄️ Prólogo: meteorito e Cofre de Origem"] --> B["🔎 Era I: observação + oficina"]
-  B --> C["⚡ Era II: QTS, QES e integração"]
-  C --> D["📡 Era III: ondas e pneumática avançada"]
-  D --> E["🔬 Era IV: MK2/MK3 + blueprints"]
-  E --> F["⚛️ Banco Atômico + reconstrução de matéria-prima"]
-  F --> G["🖥️ Era V: Quantum Computer"]
-  G --> H["🏭 Autocrafting, requests e automação"]
-  D --> I["🌫️ Coleta atmosférica"]
-  I --> J["❄️ Purificação + compressão + separação criogênica"]
-  J --> F
-  C --> K["⛏️ Minérios, refino e ligas"]
-  K --> D
-  K --> F
-  classDef existing fill:#155e44,color:#fff,stroke:#68d391,stroke-width:1px
+  INTRO["Quantum Vault e Códice"]
+  BASE["Oficina, minérios e refino"] --> ENERGY["Geração, distribuição e calor"]
+  BASE --> MATTER["Banco Atômico e reconstrução de matérias-primas"]
+  ENERGY --> ATM["Coleta e separação atmosférica"]
+  ENERGY --> CONTROL["Sinais, controle e pneumática avançada"]
+  ATM --> MATTER
+  QUARTZ["Piloto de caracterização de quartzo"] --> MATTER
+  REDESIGN["Remodelação do Analisador de Materiais · Era 3"]
+  MATTER --> COMPUTER["Quantum Computer"]
+  CONTROL --> COMPUTER
+  COMPUTER --> REQUEST["Pedidos, autocrafting e automação"]
+  classDef current fill:#155e44,color:#fff,stroke:#68d391,stroke-width:1px
   classDef planned fill:#173250,color:#fff,stroke:#67a8dc,stroke-width:1px
-  class B,C existing
-  class A,D,E,F,G,H,I,J,K planned
+  class INTRO,BASE,ENERGY,QUARTZ current
+  class CONTROL,ATM,MATTER,REDESIGN,COMPUTER,REQUEST planned
 ```
 
 ### Fluxo de conhecimento
 
 ```mermaid
 flowchart LR
-  OBS["Observação"] --> TEST["Experimento"]
-  TEST --> EVID["Evidência positiva, negativa ou inconclusiva"]
-  EVID --> KNOW["Descoberta validada pelo servidor"]
-  KNOW --> RES["Pesquisa aplicada"]
-  RES --> TECH["Receita, processo ou máquina desbloqueada"]
-  EVID -. "não revela o que o teste não mede" .-> TEST
+  OBS["Observação ou análise"] --> EVID["Evidência positiva, negativa ou inconclusiva"]
+  EVID --> RECORD["Registro individual validado pelo servidor"]
+  RECORD --> STUDY["Estudo aplicado opcional"]
+  RECORD --> DOC["Ficha ou dados científicos"]
+  INPUTS["Ingredientes e componentes"] --> CRAFT["Fabricação"]
+  CRAFT --> OPERATE["Operação com recursos e condições físicas"]
 ```
 
-## 0. Prólogo e onboarding — **Meteoro / Cofre de Origem**
+## 0. Prólogo e introdução — meteoro e Quantum Vault
 
-O evento abre o mundo sem entregar magicamente todas as respostas.
+O **Quantum Vault** já aparece perto da primeira entrada elegível no Overworld e oferece o **Códice Quantum Industries**. Também é possível fabricar o Códice. A ampliação narrativa do evento continua em planejamento.
 
 - [ ] Definir a cena de chegada: **um meteorito cruza o céu e atinge um local seguro próximo ao spawn**, uma vez por mundo; a sequência é cosmética, sem explosão destrutiva real.
-- [ ] Criar estrutura **Cratera de Origem** e **Cofre de Origem** (*vault* próprio, não dependente da mecânica vanilla de Trial Chambers).
-- [ ] Cofre contém o **Manual de Campo Quantum Industries**, com lore breve, índice e primeira missão.
+- [ ] Expandir a estrutura da **Cratera de Origem** com o cofre próprio do mod.
+- [ ] Ampliar a introdução do Códice com narrativa breve, índice e uma primeira atividade opcional.
 - [ ] Permitir **recompensa individual por jogador** ao interagir com o cofre compartilhado; nunca restringir o início ao primeiro jogador do servidor.
-- [ ] Livro/tutorial guia: localizar cratera → abrir cofre → inspecionar material → Mesa de Pesquisa Tier 1 → Observação dos Materiais → Analisador Empírico → experimentos → oficina → dínamo.
+- [ ] Guiar a localização da cratera e a leitura do Códice. Apresentar receitas de oficina, transmissão e Dínamo como exemplos de uso.
 - [ ] Salvar `meteor_event_generated`, posição da cratera e `player_onboarding_progress` no servidor; evento idempotente em reload e com acesso seguro ao manual.
 - [ ] Proteção: não destruir construções, evitar áreas protegidas/estruturas perigosas, sem incêndio real, proteção contra duplicação e coordenadas recuperáveis.
 - [ ] Mundo antigo: habilitação explícita ou estrutura alternativa, sem impacto automático em bases construídas; comando de recuperação e alternativa para livro perdido.
 - [ ] Acessibilidade: efeitos visuais/sonoros opcionais, waypoint configurável, possibilidade de iniciar tutorial sem animação.
 - [ ] Testar solo, servidor, duas entradas simultâneas, save/reload e mundo legado.
 
-**Vertical slice do prólogo:** cratera pré-gerada com cofre funcional e livro de 5 etapas; cinematic e meteorito voando ficam para o polimento.
+O primeiro recorte do prólogo propõe uma cratera com cofre e cinco etapas do tutorial. A cena do meteorito em voo fica para uma etapa de acabamento.
 
-## 1. Era I — Mecânica Clássica e Ciência Empírica (QKS)
+## 1. Oficina mecânica e transmissão
 
-**Já descrito no repositório:**
-- [x] Mesa de Pesquisa Tier 1 e pesquisa `Observação dos Materiais` como porta de entrada.
-- [x] Bancada de Ensaio Empírico `empirical_assay_bench` com 10 materiais × 4 métodos (inspeção, aquecimento, reação, prensa), **40 descobertas por jogador**.
-- [x] Oficina mecânica com serraria, transmissão, roda-d'água e Dínamo Manual, segundo o README atual.
+- [x] Oficina mecânica com serraria, transmissão, roda-d'água e Dínamo Manual.
+- [x] Bancada de Engenharia Mecânica e Estação de Engenharia Industrial abrem em Projetos. Os estudos opcionais ficam em **Documentos → Abrir arquivo científico**.
+- [ ] Validar a fabricação dos componentes, a instalação da transmissão e a primeira geração no Dínamo em sobrevivência.
+- [ ] Verificar inventários, rede, acesso multiplayer e migração de saves.
+- [ ] Vincular exemplos de aplicação do Códice às receitas e aos processos vigentes.
 
-**Antes de declarar pronto:**
-- [ ] Rodar regressão dos 40 resultados, migração de saves e acesso multiplayer.
-- [ ] Integrar o Manual de Campo à árvore e às receitas realmente desbloqueadas.
-- [ ] Ajustar descrições: “reação em frasco” é o método atual; **HCl diluído** será um reagente específico planejado, não assumir que já exista no jogo.
-- [ ] Garantir que falha de reação produza observação válida, mas **não** identificação falsa do mineral.
-- [ ] Fazer playtest da Era I do livro inicial ao primeiro dínamo.
-
-## 2. Era II — Industrialização Científica
+## 2. Calor, eletricidade e integração industrial
 
 - **Ramo A — Termometria e Termodinâmica (QTS).** Recozimento, transferência de calor, hidrostática, peristáltica e processos químicos aplicados.
 - **Ramo B — Eletrostática e Eletrodinâmica (QES).** Indução a partir do Dínamo Manual, armazenamento galvânico, distribuição, controle de carga, instrumentação e geração industrial.
-- **Integração Industrial.** Efeito Joule reúne indução, trefilação e transferência de calor para liberar a Fornalha Elétrica. A faixa também reúne a Fundidora de Ligas Elétrica, a conformação eletromecânica, a piezoeletricidade e o transporte pneumático existente.
+- **Integração Industrial.** Efeito Joule associa indução, trefilação e transferência de calor a um estudo opcional sobre a Fornalha Elétrica. A faixa também reúne a Fundidora de Ligas Elétrica, a conformação eletromecânica, a piezoeletricidade e o transporte pneumático existente.
 
 O Códice oferece leituras opcionais associadas aos estudos. Veja a [arquitetura dos sistemas físicos](PHYSICS_SYSTEMS_ARCHITECTURE.md).
 
@@ -93,11 +89,11 @@ O Códice oferece leituras opcionais associadas aos estudos. Veja a [arquitetura
 
 ## 2A. Linha transversal — Ciência Aplicada ao Cotidiano (Dr. Stone como inspiração)
 
-**Regra de esforço proporcional:** invenção cotidiana = investigação curta ou conhecimento já obtido; invenção industrial = vários processos; ruptura tecnológica = pesquisa extensa e infraestrutura. O jogador deve poder fabricar algo útil sem completar dezenas de nós ou testes repetidos. **Nem toda descoberta precisa ter aplicações grandiosas.**
+O esforço acompanha o benefício. Melhorias cotidianas usam recursos simples. Equipamentos industriais podem exigir vários processos, e tecnologias avançadas dependem de infraestrutura. Investigações curtas e descobertas de conveniência oferecem atividades opcionais.
 
 ### Pequenas melhorias reais de gameplay
 
-- [ ] Criar pesquisa enxuta **Moagem de Grãos** (ou aproveitar conhecimento existente; não criar nó redundante).
+- [ ] Avaliar conteúdo opcional sobre **Moagem de Grãos**, reaproveitando o catálogo existente.
 - [ ] **Moedor Manual** de início de jogo, alimentado por trabalho mecânico.
 - [ ] **Farinha** como ingrediente culinário e **Pão Melhorado** com ganho de saturação ou rendimento balanceado.
 - [ ] Fazer **Moedor Elétrico** apenas como evolução de velocidade/automação, sem redescobrir moagem.
@@ -107,7 +103,7 @@ O Códice oferece leituras opcionais associadas aos estudos. Veja a [arquitetura
 ### Óptica e vidraria
 
 - [ ] Vidro → lentes/prismas/vidraria → instrumentos científicos.
-- [ ] Integrar óptica inicial às lupas, depois caracterização instrumental no MK2.
+- [ ] Avaliar usos de lentes e vidraria em instrumentos. Os níveis do piloto de quartzo estão descritos na linha de caracterização de materiais.
 - [ ] Manter material, precisão e aplicações como requisitos; evitar uma árvore enorme exclusiva de lentes.
 
 ### Experimentos com variáveis controladas, sem burocracia
@@ -124,7 +120,7 @@ O Códice oferece leituras opcionais associadas aos estudos. Veja a [arquitetura
 - [ ] Projeto cotidiano opcional: **Primeira Padaria Mecanizada**.
 - [ ] Projeto de maior duração: **Primeira Rede de Comunicação**.
 - [ ] Projeto narrativo opcional: **Decifrar o Sinal do Meteorito**, revisitado com MK1/MK2/MK3/Quantum Computer.
-- [ ] Reusar eventos e dados persistidos, verificando tudo no servidor; nunca duplicar desbloqueios.
+- [ ] Reusar eventos e registros existentes, com validação do servidor.
 
 ### Rede de Descobertas legível
 
@@ -144,15 +140,15 @@ O Códice oferece leituras opcionais associadas aos estudos. Veja a [arquitetura
 - [ ] Exibir entradas/saídas de cada processo no manual; assegurar loop de survival completo.
 - [ ] Testar economia: produção, subprodutos, energia e ciclos de conversão sem duplicação.
 
-## 4. Era III — Ondas Eletromagnéticas e Tecnologia Moderna
+## 4. Ondas, pneumática avançada e atmosfera
 
-**Planejamento.** O QWS cobre ondas, ressonância, sinais e eletrônica. O QPS amplia o transporte pneumático da Era II com pressão, vazão e compressão.
+**Planejamento.** O QWS cobre ondas, ressonância, sinais e eletrônica. O QPS amplia a pneumática com pressão, vazão e compressão.
 
-- [ ] Estender a termodinâmica da Era II a sistemas industriais com gases, pressão, volume e temperatura.
+- [ ] Estender a termodinâmica a sistemas industriais com gases, pressão, volume e temperatura.
 - [ ] Máquinas térmicas: compressores, trocadores, sistemas de rejeição de calor.
 - [ ] Refrigeração industrial: expansão, ciclos e resfriamento.
-- [ ] **Engenharia criogênica**: liquefação e destilação, pesquisa desbloqueada por **experimentos e evidências**; evitar desbloqueio automático por XP.
-- [ ] Aproveitar as mesmas pesquisas em motores, caldeiras, turbinas, reatores e refrigeração futura.
+- [ ] Desenvolver **engenharia criogênica** para liquefação e destilação. Estudos opcionais podem usar experimentos e evidências para explicar esses processos.
+- [ ] Relacionar os conceitos térmicos a motores, caldeiras, turbinas, reatores e refrigeração.
 
 ### 🌫️ Coletor Atmosférico e separação
 
@@ -167,7 +163,7 @@ flowchart LR
   GAS --> USE["Processos químicos / industriais"]
   GAS --> DIS["Dissociação avançada"]
   DIS --> AT["Banco Atômico"]
-  THERM["Termodinâmica + pesquisa criogênica"] --> COMP
+  THERM["Infraestrutura térmica"] --> COMP
   THERM --> CRYO
 ```
 
@@ -176,37 +172,36 @@ flowchart LR
 - [ ] Overworld inspirado na Terra (N₂, O₂, Ar, traços de CO₂); Nether/End são **ficção declarada pelo mod**.
 - [ ] Tentar coletar em dimensão sem atmosfera deve exibir impedimento, não gerar gás padrão.
 - [ ] Balancear **custo total maior** de operação em dimensões avançadas, com máquinas, filtros, riscos e infraestrutura; não é lei física universal.
-- [ ] Separador criogênico somente após a pesquisa térmica; **centrífuga comum não separa N₂/O₂ como processo industrial básico**.
+- [ ] O separador criogênico depende de resfriamento e compressão adequados. A separação industrial de N₂ e O₂ usa níveis de temperatura e pressão próprios.
 - [ ] Reservatórios, pureza, vazão, FE/t, recuperação pós-restart e testes anti-dupe.
 - [ ] Dissociação molecular **posterior**: N₂ ou O₂ não são estoques de átomos livres.
 
-## 5. Era IV — Engenharia Quântica e Ciência Avançada dos Materiais
+## 5. Caracterização de materiais e engenharia quântica
 
-- [ ] **Material Analyser MK2**: métodos como espectroscopia Raman/óptica, magnetismo, propriedades físicas; conhecimento depende do método.
-- [x] Piloto de **quartzo** com triagem inconclusiva no MK1 e identificação por padrão de difração no MK2. O MK3 determina composição e estrutura, com pureza desconhecida. Veja [caracterização e blueprints](MATERIAL_BLUEPRINTS.md).
-- [ ] **Material Analyser MK3**: composição elementar, proporções, estrutura molecular ou cristalina, quando mensurável.
-- [x] Blueprint material versionado para o quartzo, com grafite e diamante como casos de referência para a validação da estrutura.
-- [ ] Descobertas persistidas por jogador; não alterar IDs de descobertas anteriores nem misturar com a nomenclatura das Mesas de Pesquisa Tier 1/Tier 2.
-- [ ] Modelar limites de detecção, pureza da amostra e dados insuficientes, sem entregar conhecimento automaticamente.
+- [x] Piloto de **quartzo** acessível em **Documentos → Abrir arquivo científico → Relatório de Pesquisa → Análise de quartzo**. O MK1 faz a triagem e registra um resultado inconclusivo. O MK2 identifica o quartzo por difração. O MK3 registra composição e estrutura, com pureza desconhecida. A Bancada de Engenharia Mecânica e a Estação de Engenharia Industrial oferecem MK1. MK2 e MK3 requerem a estação industrial, e MK3 exige **Caracterização Atômica**.
+- [x] **Blueprint Material** versionado do quartzo, exportável após MK3. Grafite e diamante são casos de referência para validação de estrutura. A Planta Industrial é o documento do arranjo de uma instalação. Veja [caracterização e blueprints](MATERIAL_BLUEPRINTS.md).
+- [ ] Remodelar o **Analisador de Materiais** (*Material Analyzer*) para a **Era 3**, marco de planejamento. O [bloco legado `empirical_assay_bench`](design/bancada-de-ensaio/README.md) continua no jogo, fora da jornada recomendada. Os métodos e o funcionamento da remodelação permanecem em aberto.
+- [ ] Avaliar propostas de caracterização avançada como espectroscopia óptica ou Raman, magnetismo, composição elementar e estrutura molecular ou cristalina. Esses métodos são opções de design, independentes do piloto existente.
+- [ ] Modelar limites de detecção, pureza e evidência insuficiente. Preservar os registros do jogador e a compatibilidade dos IDs legados.
 
-## 6. Matéria programável — ponte Era IV → V
+## 6. Matéria programável
 
 - [ ] `MaterialRegistry` / `MaterialBlueprintRegistry` orientados a dados.
 - [ ] **Decomposer** converte materiais permitidos em estoques de elementos equivalentes; condições e rendimento.
 - [ ] **Banco Atômico** registra C, O, Si, Fe, Cu, Sn etc. separadamente, com unidades normalizadas por massa/mol, **não átomos livres armazenados literalmente**.
-- [ ] **Matter Assembler** reconstrói **matérias-primas** pesquisadas; consome estoque e energia, com rendimento/tempo.
+- [ ] **Matter Assembler** reconstrói **matérias-primas** suportadas a partir dos blueprints. A operação usa estoque, energia e tempo.
 - [ ] Evitar EMC universal, matérias-primas sem limites e receitas que produzem recursos infinitos.
 - [ ] Reserva/debito atômico de estoque, dados de rede sob autoridade do servidor, testes anti-duplicação e multiplayer.
 - [ ] Exemplo integrado: cobre + estanho → processamento de bronze → engrenagens por máquinas; nada de engrenagem criada diretamente pelo banco.
 
-## 7. Era V — Inteligência Artificial e Automação Autônoma
+## 7. Quantum Computer e automação autônoma
 
 - [ ] `QuantumComputer`: interface com estoques **físico**, **atômico** e **biblioteca de conhecimento**.
 - [ ] Pedidos (*requests*) para itens/quantidades, planejador de dependências e escolha de rotas.
 - [ ] Fila persistente; reserva de componentes/energia, retomada após unload/restart, sem receitas cíclicas.
 - [ ] Autocrafting de itens complexos **executado pelas máquinas**, estilo AE2; o Banco Atômico só supre matérias-primas.
 - [ ] Reposição automática e conexão com os coletores, tanques, oficinas, fundições e montadores.
-- [ ] Análise instrumental integrada de alto nível, respeitando capacidades científicas desbloqueadas.
+- [ ] Análise instrumental integrada de alto nível, conforme a capacidade dos equipamentos e os dados disponíveis.
 - [ ] Balanceamento: produção rápida de matéria-prima somente com infraestrutura e energia endgame.
 - [ ] **Nota científica:** controle industrial poderia ser feito por computadores clássicos; “quântico” é identidade futurista do mod, não promessa de vantagem quântica real.
 
@@ -216,27 +211,27 @@ flowchart LR
 |---|---|---|
 | MC — Ciência cotidiana | Moedor manual → farinha → pão melhorado; óptica e experimentos compactos | M1, materiais básicos |
 | M0 — Prólogo vertical | Cratera + cofre + livro com primeiro tutorial | persistência, bloco, loot individual |
-| M1 — Era I íntegra | Primeiro experimento → dínamo, sem quebra de saves | base atual, testes |
+| M1 — Oficina mecânica | Componentes → transmissão → primeira geração no dínamo | base atual, testes |
 | M2 — Recursos reais | Estanho, zinco, bronze e latão obtíveis | geradores, receitas, máquinas |
-| M3 — Termodinâmica | Experimento térmico → compressor → refrigeração | M1, energia |
+| M3 — Termodinâmica | Compressor, trocador de calor e refrigeração em operação | energia e infraestrutura |
 | M4 — Atmosfera | Gás bruto → gás separado no Overworld | M3 |
-| M5 — MK2/MK3 | Quartzo inconclusivo → identificado → blueprint | pesquisa, instrumentação |
+| M5 — Piloto de quartzo | Quartzo inconclusivo → identificado → blueprint | estações, estudo Caracterização Atômica para MK3 |
 | M6 — Banco Atômico | Decompor e reconstruir uma matéria-prima | M2, M5 |
 | M7 — Rede piloto | Pedido de engrenagem usa estoque + fundição | M6, automação |
 | M8 — Quantum Computer | Request multiestágio, retomável, sem duplicação | M4, M7 |
 
 ## Critérios gerais de aceite
 
-- [ ] Nenhum desbloqueio científico revela propriedades que não foram observadas/medidas.
+- [ ] Registros científicos respeitam a capacidade de cada método e as evidências obtidas.
 - [ ] Sem matéria universal ou criação de itens complexos pelo Banco Atômico.
 - [ ] Energia, massa, vazão, composição dimensional e pureza balanceadas com consistência.
 - [ ] Tutorial recuperável em multiplayer, sem destruição involuntária de saves/estruturas.
 - [ ] Conhecimento é **individual**, máquinas e rede são **compartilháveis conforme permissões**.
-- [ ] Regressão dos 40 ensaios da Era I, pesquisas antigas e IDs de bloco/item.
+- [ ] Verificar migração dos registros de ensaio e estudos legados e preservar IDs de bloco e item.
 - [ ] Testes automatizados para reload, jobs, sincronização, quebra de blocos e tentativas de duplicação.
 
 ## Referências internas
 
 - [README](../README.md) · [Arquitetura](ARCHITECTURE.md) · [Sistema de pesquisa](RESEARCH_SYSTEM.md)
-- [Ensaios existentes](design/bancada-de-ensaio/README.md) · [Integração científica](SCIENTIFIC_RESEARCH.md)
+- [Compatibilidade dos ensaios legados](design/bancada-de-ensaio/README.md) · [Integração científica](SCIENTIFIC_RESEARCH.md)
 - [Discussão de progressão e banco de matéria: #25](https://github.com/Vizinho-hn/Quantum-Industries/issues/25)

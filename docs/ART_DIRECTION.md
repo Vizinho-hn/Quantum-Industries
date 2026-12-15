@@ -1,6 +1,6 @@
 # Quantum Industries — Direção artística geral
 
-**Status:** política visual transversal. As especificações detalhadas já existentes em [ERA1_VISUAL_STYLE_GUIDE.md](ERA1_VISUAL_STYLE_GUIDE.md) e [ERA2_VISUAL_STYLE_GUIDE.md](ERA2_VISUAL_STYLE_GUIDE.md) continuam sendo a referência de materiais, paletas, proporções e contratos de assets para essas eras. Este documento não substitui os guias específicos.
+A direção artística geral define a identidade do mod. Os guias específicos de [oficina artesanal e mecânica](ERA1_VISUAL_STYLE_GUIDE.md) e de [máquinas industriais e eletromecânicas](ERA2_VISUAL_STYLE_GUIDE.md) detalham materiais, paletas, proporções e contratos dos assets.
 
 ## 1. Visão: Minecraft industrial detalhado
 
@@ -12,29 +12,26 @@ Princípios:
 - **Materiais reconhecíveis:** madeira, ferro, bronze, cobre, vidro, cerâmica etc. precisam manter contraste e identidade próprios.
 - **Pixel art deliberada:** bordas nítidas, blocos de cor controlados e sombras em degraus; evitar gradientes pintados, borrões, ruído uniforme e suavização que faça o asset parecer de outro jogo.
 - **Geometria voxel:** respeitar proporções, interfaces e escala do Minecraft; complexidade útil é bem-vinda, superfícies orgânicas excessivamente arredondadas ou detalhes ilegíveis não.
-- **Consistência de família:** máquinas de uma mesma era compartilham materiais, tipos de encaixe, densidade de detalhe e acabamento, sem precisar ser idênticas.
+- **Consistência de família:** máquinas da mesma família visual compartilham materiais, tipos de encaixe, densidade de detalhe e acabamento, sem precisar ser idênticas.
 
 **Referências externas não são especificações de implementação.** Veja [MOD_REFERENCES.md](MOD_REFERENCES.md) para fontes e lições. Não copiar assets de terceiros.
 
-## 2. As cinco eras do projeto
+## 2. Famílias visuais
 
-Os nomes oficiais seguem [ROADMAP.md](../ROADMAP.md) e [README.md](../README.md). A era de um asset deve ser confirmada por seu estudo, desbloqueio, implementação e documentação; não inferir apenas pela aparência ou por usar FE.
+Classifique cada asset pela função, pela construção e pelas referências de máquinas relacionadas. Confirme os encaixes e materiais na implementação e na documentação existente. A fonte de energia é uma das características da máquina. As famílias abaixo orientam a aparência, e a progressão industrial segue os recursos, processos e infraestrutura.
 
-| Era | Nome oficial | Direção visual |
+| Família | Direção visual | Referência |
 |---|---|---|
-| **I** | Engenharia Mecânica e Ciência Empírica | Oficina artesanal, madeira escura envelhecida, ferro forjado, bronze e cobre; mecânica legível, montagem manual e instrumentação empírica. Usar o [guia oficial da Era I](ERA1_VISUAL_STYLE_GUIDE.md). |
-| **II** | Revolução Elétrica | Industrialização eletromecânica, ferro fundido, aço rebitado, cobre industrial, latão, porcelana, isolantes e materiais térmicos/químicos. Usar o [guia oficial da Era II](ERA2_VISUAL_STYLE_GUIDE.md). |
-| **III** | Ondas Eletromagnéticas e Tecnologia Moderna | **Direção ainda a detalhar.** A evolução poderá priorizar instrumentação, eletrônica e controle, mediante guia aprovado. Não inventar paleta oficial. |
-| **IV** | Engenharia Quântica | **Direção ainda a detalhar.** Priorizar clareza funcional e continuidade da identidade do mod; não impor ficção científica genérica antes de aprovação. |
-| **V** | Inteligência Artificial e Automação Autônoma | **Direção ainda a detalhar.** Interfaces e automação devem ser reconhecíveis e consistentes com os sistemas anteriores; sem padrão cromático presumido. |
+| Oficina artesanal e mecânica | Madeira escura envelhecida, ferro forjado, bronze e cobre. Mecanismos legíveis, montagem manual e acabamento artesanal. | [Guia visual da oficina](ERA1_VISUAL_STYLE_GUIDE.md) |
+| Industrial e eletromecânica | Ferro fundido, aço rebitado, cobre industrial, latão, porcelana, isolantes e materiais térmicos e químicos. | [Guia visual industrial](ERA2_VISUAL_STYLE_GUIDE.md) |
 
-**Atenção às transições:** a Era I já possui componentes eletromecânicos, inclusive o Dínamo Manual; isso não autoriza dar acabamento futurista a toda máquina da Era I. A **Trefiladora** (`wire_drawing_bench`) é catalogada na **Era II** no guia existente, mesmo aceitando acionamento manual ou FE. A era é uma classificação de progressão, não uma regra simplista sobre a fonte de energia.
+O **Dínamo Manual** permanece na família da oficina. A **Trefiladora** (`wire_drawing_bench`) segue o guia industrial e eletromecânico e oferece acionamento manual ou por FE.
 
-As eras agrupam pesquisas e não são bloqueios globais de progressão; não alterar essa regra de gameplay para acomodar estética.
+A direção de instrumentação, eletrônica, controle e tecnologias avançadas ainda será detalhada. Use referências visuais já aprovadas e mantenha a leitura dos mecanismos e interfaces. Aguarde um guia aprovado para adotar uma nova paleta de família.
 
 ## 3. Texturas e materiais
 
-1. Reutilizar, quando compatível, as paletas, rampas de cinco valores e atlas já definidos nos guias das Eras I e II.
+1. Reutilizar, quando compatível, as paletas, rampas de cinco valores e atlas já definidos nos guias das duas famílias visuais.
 2. Manter **pixels nítidos** e densidade de texel coerente entre faces e peças que ficam lado a lado. Evitar antialiasing ou escalonamento suave em pixel art.
 3. **Não impor 16×16 a todas as texturas.** Há sprites de 16×16 e 32×32 e atlas de 128×128 documentados no projeto. A grade geométrica de 16 unidades por bloco **não** é a resolução obrigatória da textura.
 4. Aumento de resolução só se justifica quando melhora leitura, UV ou acabamento; não usar mais pixels para introduzir ruído.
@@ -45,7 +42,7 @@ As eras agrupam pesquisas e não são bloqueios globais de progressão; não alt
 
 **Conexões e máquinas funcionais:** para cabos, tubos, fluidos, pacotes pneumáticos, redes de eixos, portas de máquinas e estados de funcionamento, consultar também o **[Atlas de Engenharia](ENGINEERING_REFERENCE_ATLAS.md)**. A aparência deve concordar com a topologia e as permissões reais, não apenas com uma imagem de referência.
 
-Para qualquer modelo com transmissão mecânica, aplicar também o **[Padrão de Conexão Mecânica](MECHANICAL_CONNECTION_STANDARD.md)**, inclusive em novas eras. A orientação e a altura do conector externo são contratos do modelo; adapte o mecanismo internamente.
+Para qualquer modelo com transmissão mecânica, aplicar também o **[Padrão de Conexão Mecânica](MECHANICAL_CONNECTION_STANDARD.md)**, em todas as famílias de máquinas. A orientação e a altura do conector externo são contratos do modelo; adapte o mecanismo internamente.
 
 
 
@@ -57,12 +54,12 @@ Para qualquer modelo com transmissão mecânica, aplicar também o **[Padrão de
 
 ## 5. Pipeline obrigatório para um asset
 
-1. **Identificar:** localizar registro, estudo/era, modelos, texturas, atlas, renderizador, animações e arquivos de origem. Verificar se há mudanças paralelas no mesmo asset.
+1. **Identificar:** localizar registro, função, família visual, modelos, texturas, atlas, renderizador, animações e arquivos de origem. Verificar se há mudanças paralelas no mesmo asset.
 2. **Diagnosticar:** capturar ou examinar estado atual; separar defeitos de geometria, textura, UV, renderização, iluminação e escala. Não refazer o que já está bom.
 3. **Projetar:** descrever silhueta, materiais, mecanismo, peças móveis, vistas frontal/lateral/superior e critérios de aceite. Conceitos gerados por imagem são **referências**, não instruções literais de cubos.
 4. **Prototipar:** usar Blockbench/MCP quando disponível, preservar arquivos-fonte e contratos de exportação; modificar **um asset piloto** antes de qualquer padronização em lote.
 5. **Integrar:** validar IDs, blockstates, modelos de item, traduções, recipes, recursos, bones, UVs e funcionamento relevante.
-6. **Testar:** usar verificações proporcionais ao risco e o QA in-game descrito em [AGENTS.md](../AGENTS.md); comparar a máquina com blocos vanilla e com máquinas da mesma era, preferencialmente com imagens antes/depois.
+6. **Testar:** usar verificações proporcionais ao risco e o QA in-game descrito em [AGENTS.md](../AGENTS.md); comparar a máquina com blocos vanilla e com máquinas da mesma família visual, preferencialmente com imagens antes/depois.
 7. **Aprovar:** só expandir o padrão após revisão visual. Não afirmar que houve teste in-game se apenas o Blockbench foi aberto.
 
 ## 6. Checklist de aprovação
@@ -70,7 +67,7 @@ Para qualquer modelo com transmissão mecânica, aplicar também o **[Padrão de
 - [ ] A máquina é reconhecível em escala normal de jogo, sem depender de close-up?
 - [ ] O acabamento é elaborado quando necessário, mas as peças têm propósito visual ou mecânico?
 - [ ] Madeira, metal, vidro e outros materiais são distinguíveis por textura, valor e geometria?
-- [ ] O asset parece pertencer ao Minecraft e à **era correta** do Quantum Industries?
+- [ ] O asset combina com Minecraft e com sua **família visual** no Quantum Industries?
 - [ ] A densidade de pixels e as UVs são coerentes com assets vizinhos?
 - [ ] Conexões, pivôs, bones, animações e orientação funcionam sem peças flutuantes ou *z-fighting*?
 - [ ] Modelo no mundo, inventário/GUI e iluminação foram avaliados quando aplicável?
@@ -78,4 +75,4 @@ Para qualquer modelo com transmissão mecânica, aplicar também o **[Padrão de
 
 ## 7. Estratégia de adoção
 
-Começar por **um protótipo representativo**. Para a oficina mecânica da Era I, `mechanical_shaft_block` e sua conexão com roda-d'água/serraria são referências já documentadas; avaliar a qualidade atual antes de remodelar. Para a **Era II**, `wire_drawing_bench` é um candidato a piloto de acabamento industrial. Não promover alterações em lote sem aprovação e não substituir guias existentes por preferências de um único conceito visual.
+Começar por **um protótipo representativo**. Para a oficina artesanal e mecânica, `mechanical_shaft_block` e sua conexão com roda-d'água/serraria são referências já documentadas; avaliar a qualidade atual antes de remodelar. Para a família industrial e eletromecânica, `wire_drawing_bench` é um candidato a piloto de acabamento industrial. Não promover alterações em lote sem aprovação e não substituir guias existentes por preferências de um único conceito visual.

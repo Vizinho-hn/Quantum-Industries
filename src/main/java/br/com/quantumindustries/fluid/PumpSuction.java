@@ -4,7 +4,9 @@ import br.com.quantumindustries.block.FluidPipeBlock;
 import br.com.quantumindustries.block.entity.FluidPipeBlockEntity;
 import br.com.quantumindustries.logistics.ConnectionMode;
 import java.util.ArrayDeque;
-import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -24,7 +26,12 @@ public final class PumpSuction {
         }
     }
 
-    public record Line(Source source, boolean refractory, Fault fault, BlockPos faultPosition) {}
+    public record Segment(BlockPos position, Direction inlet, Direction outlet) {}
+    public record Line(Source source, boolean refractory, Fault fault, BlockPos faultPosition, List<Segment> path) {
+        public Line(Source source, boolean refractory, Fault fault, BlockPos faultPosition) {
+            this(source, refractory, fault, faultPosition, List.of());
+        }
+    }
 
     private PumpSuction() {}
 
@@ -44,12 +51,14 @@ public final class PumpSuction {
         }
         if (!first.connectionMode(towardsPump).allowsOutput()) return new Line(null, false, Fault.INCOMPLETE, inlet);
 
-        var visited = new HashSet<BlockPos>();
+        var towardsOutlet = new HashMap<BlockPos, Direction>();
         var queue = new ArrayDeque<BlockPos>();
-        visited.add(inlet);
+        towardsOutlet.put(inlet, towardsPump);
         queue.add(inlet);
         BlockPos pump = inlet.relative(towardsPump);
         Source source = null;
+        BlockPos sourcePipe = null;
+        Direction sourceFace = null;
         boolean refractory = true;
         while (!queue.isEmpty()) {
             BlockPos position = queue.remove();
@@ -67,24 +76,35 @@ public final class PumpSuction {
                 if (level.getBlockState(next).getBlock() instanceof FluidPipeBlock) {
                     if (level.getBlockEntity(next) instanceof FluidPipeBlockEntity neighbor
                             && mode.allowsInput() && neighbor.connectionMode(face.getOpposite()).allowsOutput()
-                            && visited.add(next)) {
-                        if (visited.size() > MAX_SEGMENTS) return new Line(null, false, Fault.INCOMPLETE, next);
+                            && towardsOutlet.putIfAbsent(next, face.getOpposite()) == null) {
+                        if (towardsOutlet.size() > MAX_SEGMENTS) return new Line(null, false, Fault.INCOMPLETE, next);
                         queue.add(next);
                     }
                     continue;
                 }
-                if (mode != ConnectionMode.PULL && mode != ConnectionMode.PUSH) continue;
+                if (mode != ConnectionMode.PULL) continue;
                 if (level.getBlockState(next).isAir() && !next.equals(drainedSource)) {
                     return new Line(null, false, Fault.AIR, next);
                 }
-                Source candidate = mode == ConnectionMode.PULL ? sourceAt(level, next) : null;
+                Source candidate = sourceAt(level, next);
                 if (candidate != null) {
                     if (source != null && !source.fluid.equals(candidate.fluid))
                         return new Line(null, false, Fault.MIXED, next);
-                    if (source == null) source = candidate;
+                    if (source == null) {
+                        source = candidate;
+                        sourcePipe = position;
+                        sourceFace = face;
+                    }
                 }
             }
         }
-        return new Line(source, refractory, Fault.NONE, null);
+        var path = new ArrayList<Segment>();
+        while (sourcePipe != null && !sourcePipe.equals(pump)) {
+            Direction exit = towardsOutlet.get(sourcePipe);
+            path.add(new Segment(sourcePipe, sourceFace, exit));
+            sourcePipe = sourcePipe.relative(exit);
+            sourceFace = exit.getOpposite();
+        }
+        return new Line(source, refractory, Fault.NONE, null, path);
     }
 }

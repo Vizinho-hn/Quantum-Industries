@@ -5,7 +5,7 @@ import br.com.quantumindustries.menu.MachineProcessingMenu;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import static br.com.quantumindustries.client.gui.QuiTheme.*;
+import static br.com.quantumindustries.client.gui.WorkshopTheme.*;
 
 public final class MachineProcessingScreen extends QuiProcessScreen<MachineProcessingMenu> {
     public MachineProcessingScreen(MachineProcessingMenu menu,Inventory inv,Component title){
@@ -19,7 +19,7 @@ public final class MachineProcessingScreen extends QuiProcessScreen<MachineProce
         });
     }
     @Override public void extractContents(GuiGraphicsExtractor g,int mx,int my,float pt){
-        if(connections){frame(g,tr("connections"),CYAN);drawConnections(g);finish(g,mx,my,pt);return;}
+        if(connections){frame(g,tr("connections"),ACCENT);drawConnections(g);finish(g,mx,my,pt);return;}
         var result=menu.result();
         var recipe=menu.recipe();
         boolean crusher=menu.crusher();

@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "quantumindustries:block/steam_engine"
+    "model": "quantumindustries:item/steam_engine"
   }
 }

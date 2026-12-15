@@ -23,7 +23,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 @EventBusSubscriber(modid = "quantumindustries")
 public final class PumpPreview {
-    private static final int WATER = 32;
+    static final int WATER = 32;
     private static final int LAVA = 52;
     private static int ticks;
     public static volatile int scene;
@@ -46,6 +46,7 @@ public final class PumpPreview {
                 var pump = pump(level, WATER);
                 int received = ((SettlingVatBlockEntity) level.getBlockEntity(at(WATER + 4, 101, 0))).storedFluid();
                 require(pump.status() == Status.RUNNING && received > 0, "água para a cuba: " + pump.status() + " / " + received);
+                checkSuctionFlow(level);
                 checkReducers(level, WATER);
                 var intake = level.getBlockState(at(WATER - 3, 100, 0));
                 require(intake.getValue(BlockStateProperties.WATERLOGGED), "captação submersa");
@@ -59,15 +60,23 @@ public final class PumpPreview {
             case 125 -> {
                 var pump = pump(level, WATER);
                 require(pump.status() == Status.AIR && pump.lastFlow() == 0, "ramal exposto para a bomba");
+                require(pipe(level, WATER - 1, 101, 0).visualFlow() == null, "vidro de sucção sem fluxo com entrada de ar");
                 show(player, 2, "Ar na sucção | ramal aberto | saída: 0 mB/t");
             }
-            case 161 -> mode(level, at(WATER - 2, 101, 2), Direction.SOUTH, ConnectionMode.NONE);
-            case 170 -> require(pump(level, WATER).status() == Status.PRIMING, "escorva após fechar o ramal");
+            case 161 -> mode(level, at(WATER - 2, 101, 2), Direction.SOUTH, ConnectionMode.PUSH);
+            case 170 -> {
+                require(pump(level, WATER).status() == Status.PRIMING, "escorva após sair de Puxar");
+                require(pipe(level, WATER - 1, 101, 0).visualFlow() == null, "vidro de sucção sem fluxo durante a escorva");
+            }
             case 217 -> {
                 var pump = pump(level, WATER);
                 require(pump.status() == Status.RUNNING && pump.lastFlow() > 0, "retomada após a escorva");
+                checkSuctionFlow(level);
+                require(pipe(level, WATER - 2, 101, 1).visualFlow() == null, "ramal sem transferência permanece sem fluxo");
                 show(player, 3, "Ramal fechado | escorva concluída | saída: " + pump.lastFlow() + " mB/t");
             }
+            case 235 -> mode(level, at(WATER - 2, 101, 2), Direction.SOUTH, ConnectionMode.NONE);
+            case 240 -> require(pump(level, WATER).status() == Status.RUNNING, "ramal em Nenhum mantém a sucção");
             case 250 -> {
                 build(level, LAVA, true);
                 view(player, LAVA);
@@ -166,6 +175,21 @@ public final class PumpPreview {
                 && FluidPipeBlock.end(outlet, Direction.WEST) == FluidPipeBlock.End.REDUCED
                 && FluidPipeBlock.end(outlet, Direction.EAST) == FluidPipeBlock.End.FULL,
                 "redutores somente nas faces ligadas à bomba");
+    }
+
+    private static void checkSuctionFlow(ServerLevel level) {
+        var straight = pipe(level, WATER - 1, 101, 0);
+        var flow = straight.visualFlow();
+        var bend = pipe(level, WATER - 3, 101, 0).visualFlow();
+        require(straight.storedFluid() == 0 && flow != null && flow.fluid().is(net.minecraft.world.level.material.Fluids.WATER)
+                && flow.inlet().orElse(null) == Direction.WEST && flow.outlet().orElse(null) == Direction.EAST,
+                "vidro mostra água em trânsito sem alterar o reservatório");
+        require(bend != null && bend.inlet().orElse(null) == Direction.DOWN && bend.outlet().orElse(null) == Direction.EAST,
+                "trajeto visual acompanha curva ascendente na sucção");
+    }
+
+    private static FluidPipeBlockEntity pipe(ServerLevel level, int x, int y, int z) {
+        return (FluidPipeBlockEntity) level.getBlockEntity(at(x, y, z));
     }
 
     private static PeristalticPumpBlockEntity pump(ServerLevel level, int x) {

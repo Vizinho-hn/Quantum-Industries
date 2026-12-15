@@ -1,6 +1,8 @@
 package br.com.quantumindustries.client.audio;
 
 import br.com.quantumindustries.QuantumIndustries;
+import br.com.quantumindustries.block.entity.BiofuelMachineBlockEntity;
+import br.com.quantumindustries.block.entity.CombustionGeneratorBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricSawmillBlockEntity;
 import br.com.quantumindustries.block.entity.ElectromechanicalPressBlockEntity;
@@ -137,14 +139,22 @@ public final class MachineAudioController {
             float intensity = Math.clamp((temp - 20.0f) / 340.0f, 0.20f, 1.0f);
             return new Observation(MachineAudioProfile.ELECTRIC_FURNACE, lit, intensity, false);
         }
+        if (be instanceof CombustionGeneratorBlockEntity generator) {
+            boolean lit = generator.getBlockState().getValueOrElse(BlockStateProperties.LIT, false)
+                    || generator.generating();
+            float intensity = Math.clamp((generator.temperatureC() - 20.0f) / 915.0f, 0.30f, 1.0f);
+            return new Observation(MachineAudioProfile.ELECTRIC_FURNACE, lit, intensity, false);
+        }
         if (be instanceof ElectricSawmillBlockEntity sawmill) {
             return new Observation(MachineAudioProfile.ELECTRIC_SAWMILL, sawmill.working(), 0.85f, false);
         }
         if (be instanceof ElectromechanicalPressBlockEntity press) {
-            int progress = press.progress();
-            boolean running = progress > 0;
-            float intensity = Math.clamp((float) progress / ElectromechanicalPressBlockEntity.WORK_TICKS, 0.35f, 1.0f);
-            return new Observation(MachineAudioProfile.ELECTROMECHANICAL_PRESS, running, intensity, false);
+            return new Observation(MachineAudioProfile.ELECTROMECHANICAL_PRESS, press.running(),
+                    Math.max(0.35f, press.statusProgress()), false);
+        }
+        if (be instanceof BiofuelMachineBlockEntity machine) {
+            return new Observation(machine.generator() ? MachineAudioProfile.BIOFUEL_GENERATOR : MachineAudioProfile.BIOMASS_VAT,
+                    machine.working(), 0.5f, false);
         }
         return null;
     }
@@ -165,7 +175,7 @@ public final class MachineAudioController {
                 tracked.running = true;
                 if (!suppressStartupBurst) {
                     playOneShot(mc, pos, obs.profile().startEvent(), obs.profile().startVolume, 0.96f, level.getRandom());
-                    spawnTransitionParticles(level, pos, true);
+                    spawnTransitionParticles(level, pos, obs.profile(), true);
                 }
                 ensureLoopPlaying(mc, pos, tracked, obs.intensity(), activeLoops);
             }
@@ -186,7 +196,7 @@ public final class MachineAudioController {
                 tracked.running = true;
                 if (!suppressStartupBurst) {
                     playOneShot(mc, pos, obs.profile().startEvent(), obs.profile().startVolume, 0.96f, level.getRandom());
-                    spawnTransitionParticles(level, pos, true);
+                    spawnTransitionParticles(level, pos, obs.profile(), true);
                 }
             }
             ensureLoopPlaying(mc, pos, tracked, obs.intensity(), activeLoops);
@@ -213,7 +223,7 @@ public final class MachineAudioController {
                 }
                 if (!suppressStartupBurst) {
                     playOneShot(mc, pos, obs.profile().stopEvent(), obs.profile().stopVolume, 0.98f, level.getRandom());
-                    spawnTransitionParticles(level, pos, false);
+                    spawnTransitionParticles(level, pos, obs.profile(), false);
                 }
             }
         }
@@ -246,7 +256,8 @@ public final class MachineAudioController {
                 SoundInstance.createUnseededRandom(), pos));
     }
 
-    private static void spawnTransitionParticles(ClientLevel level, BlockPos pos, boolean starting) {
+    private static void spawnTransitionParticles(ClientLevel level, BlockPos pos, MachineAudioProfile profile, boolean starting) {
+        if (profile == MachineAudioProfile.BIOMASS_VAT) return;
         RandomSource r = level.getRandom();
         for (int i = 0; i < (starting ? 3 : 2); i++) {
             double x = pos.getX() + 0.5 + (r.nextDouble() - 0.5) * 0.55;

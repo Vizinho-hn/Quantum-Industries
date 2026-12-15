@@ -1,29 +1,35 @@
 # Caracterização de materiais e blueprints
 
-## Níveis de análise
+## Como analisar quartzo
 
-Os níveis de caracterização material são independentes dos tiers da Estação de Engenharia e dos registros instrumentais atuais. Os identificadores persistidos dos 52 ensaios empíricos e dos 14 perfis instrumentais permanecem inalterados.
+Abra uma estação de engenharia e siga **Documentos → Abrir arquivo científico → Relatório de Pesquisa → Análise de quartzo**. Os três níveis registram resultados diferentes para o mesmo material. Eles têm seu próprio histórico, separado dos 52 ensaios empíricos do [Analisador de Materiais legado](design/bancada-de-ensaio/README.md) e dos 14 perfis instrumentais.
 
-O piloto usa o Analisador Científico existente. MK1 pode ser executado no Tier 1 e deixa um resultado explicitamente inconclusivo. MK2 requer o Tier 2 e identifica a amostra de quartzo pelo padrão de difração característico. MK3 requer o estudo `atomic_characterization`, classificado na Era IV, além do Analisador Tier 2. O estudo pede os ensaios mecânico do quartzo e de inspeção do diamante, depende de piezoeletricidade, proteção de carga, tratamento térmico e metalurgia de ligas, e consome três quartzos, um diamante, dois fragmentos de ametista e papel.
+| Nível | Equipamento e requisitos | Resultado |
+| --- | --- | --- |
+| MK1 | Bancada de Engenharia Mecânica ou Estação de Engenharia Industrial, com quartzo e papel | Triagem inconclusiva |
+| MK2 | Estação de Engenharia Industrial, com quartzo e papel | Identificação pelo padrão de difração |
+| MK3 | Estação de Engenharia Industrial, estudo **Caracterização Atômica**, quartzo, papel, diamante e fragmento de ametista | Fórmula `SiO2` e estrutura trigonal. Pureza desconhecida |
 
-Cada etapa pede quartzo e papel. MK1 e MK2 preservam a amostra. MK3 também consome o quartzo, um diamante de referência e um fragmento de ametista. O resultado registra `SiO2`, estrutura trigonal e pureza desconhecida. O campo de pureza permanece desconhecido porque o piloto não mede pureza.
+Em sobrevivência, MK1 e MK2 gastam um papel cada e preservam o quartzo. MK3 gasta um de cada insumo da operação. O estudo **Caracterização Atômica** (`atomic_characterization`) é um passo separado dentro da árvore. Pede os ensaios mecânico do quartzo e de inspeção do diamante, depende de piezoeletricidade, proteção de carga, tratamento térmico e metalurgia de ligas, e consome três quartzos, um diamante, dois fragmentos de ametista e um papel. A árvore ainda o agrupa na categoria legada **Era IV**.
 
-Os estágios são mantidos separadamente no dado persistente do jogador `quantum_material_characterization_v1`. O resultado inconclusivo de MK1 continua registrado depois dos níveis seguintes. `AssayEvents.clone` copia o registro quando o jogador morre. A operação e a exportação passam pelo servidor, com validação de alcance, bloco, estudo e pagamento no menu da bancada. O capítulo de Caracterização Atômica no Códice sincroniza MK1, MK2, MK3 e a exportação com esse registro individual.
+Depois de concluir o MK3 e com um slot livre, use **Exportar blueprint material** na Estação de Engenharia Industrial. O servidor exige o estudo e permite uma emissão por jogador. Os estágios e o histórico de exportação ficam no dado persistente `quantum_material_characterization_v1`. O registro inconclusivo do MK1 permanece depois dos níveis seguintes. `AssayEvents.clone` copia os registros do jogador ao recriar sua entidade. O capítulo de **Caracterização Atômica** no Códice mostra o progresso individual.
 
 ## Formato do blueprint material
 
-O item `quantumindustries:material_blueprint` representa caracterização de matéria-prima. Ele tem um registro separado da `Planta Industrial`, que continua descrevendo uma instalação física. A versão 1 inclui ID do material, versão, mapa de proporções elementares em números inteiros, base atômica, estrutura, estado da pureza e ID da evidência que produziu a caracterização.
+O **Blueprint Material** (`quantumindustries:material_blueprint`) descreve uma matéria-prima caracterizada. A versão 1 guarda ID do material, versão, proporções elementares inteiras, base atômica, estrutura, estado da pureza e ID da evidência. A **Planta Industrial** (`quantumindustries:engineering_blueprint`) vem de [um projeto de engenharia](ENGINEERING_B1.md) e representa o arranjo de uma instalação.
 
-Para o quartzo, o mapa é `Si: 1, O: 2`, com base 3 átomos por unidade de fórmula. Grafite e diamante usam `C: 1`, base 1, e guardam respectivamente `hexagonal_layered` e `cubic_diamond`. Assim, materiais com a mesma composição e proporções têm registros estruturais diferentes. A pureza dos três blueprints permanece `unknown`.
+O fluxo de exportação disponível gera o blueprint de quartzo, com `Si: 1, O: 2` e base de três átomos por unidade de fórmula. O código também define registros de referência para grafite e diamante, ambos com `C: 1` e base de um átomo. Eles distinguem as estruturas `hexagonal_layered` e `cubic_diamond`. A pureza dos três registros permanece `unknown`.
 
-Leitores devem rejeitar versões desconhecidas, fórmulas incompletas, elementos não reconhecidos para o material, estrutura incompatível, base desbalanceada ou evidência ausente. A validação atual também garante que o blueprint descreve uma unidade de fórmula com a soma dos coeficientes igual à base declarada.
+Leitores rejeitam versões desconhecidas, fórmulas incompletas, elementos incompatíveis com o material, estruturas incorretas, bases desbalanceadas e evidências ausentes. A validação também exige que a soma dos coeficientes de uma unidade de fórmula seja igual à base declarada.
 
 ## Contrato futuro do Banco Atômico
 
-- Estoques e proporções usam unidades inteiras normalizadas por elemento. Uma unidade representa a parcela daquele elemento na fórmula do jogo. Uma unidade de fórmula do quartzo exige um átomo de silício e dois de oxigênio. Não há arredondamento nem unidades fracionárias.
-- A entrada requer blueprint completo e versão suportada, quantidade positiva de unidades de fórmula e estoque suficiente de cada elemento. Materiais excedentes permanecem no estoque.
-- A fronteira `MaterialBankContract.plan` valida sem mutação e recebe também o crédito de FE disponível. Blueprint incompleto ou incompatível com composição/estrutura do ID, estoque negativo, falta de elementos, crédito insuficiente, overflow ou quantidade zero rejeitam o plano sem débito.
-- O custo operacional de referência é 100 FE por átomo reconstruído, isto é, 300 FE por unidade de fórmula de quartzo. É um parâmetro inicial de balanceamento, aplicado apenas se o Banco Atômico for implementado.
-- Cada unidade de fórmula aprovada gera uma unidade do item de matéria-prima registrado no blueprint. A lista inicial aceita quartzo, pó de grafite e diamante. Itens complexos permanecem sob as receitas e máquinas industriais existentes.
+O piloto entrega os registros materiais e o contrato de balanço. A máquina Banco Atômico e sua integração com o Quantum Computer estão planejadas.
 
-`MaterialBlueprintCheck` valida proporção, conservação de sobra, custo, crédito de FE, rejeição de dados incompletos, composição incompatível com o ID e o caso de grafite e diamante com composição igual e estrutura distinta. O Banco Atômico não está implementado nesta etapa.
+- Estoques e proporções usam unidades inteiras normalizadas por elemento. Uma unidade representa a parcela daquele elemento na fórmula do jogo. Uma unidade de fórmula de quartzo exige um átomo de silício e dois de oxigênio.
+- A entrada requer blueprint completo e versão suportada, quantidade positiva de unidades de fórmula e estoque suficiente de cada elemento. O estoque mantém os materiais excedentes.
+- `MaterialBankContract.plan` valida sem alterar o estoque e recebe também o crédito de FE disponível. Blueprint incompleto ou incompatível com composição ou estrutura do ID, estoque negativo, falta de elementos, crédito insuficiente, overflow ou quantidade zero rejeitam o plano sem débito.
+- O custo operacional de referência é 100 FE por átomo reconstruído, equivalente a 300 FE por unidade de fórmula de quartzo. Esse é um parâmetro inicial do contrato futuro.
+- Cada unidade de fórmula aprovada gera uma unidade do item de matéria-prima do blueprint. A lista inicial aceita quartzo, pó de grafite e diamante. Itens complexos permanecem sob as receitas e máquinas industriais existentes.
+
+`MaterialBlueprintCheck` cobre proporção, conservação de sobra, custo, crédito de FE, rejeição de dados incompletos, composição incompatível com o ID e o caso de grafite e diamante com composição igual e estrutura distinta.

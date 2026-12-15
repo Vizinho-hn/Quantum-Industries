@@ -31,6 +31,14 @@
     "subtitle": "subtitles.quantumindustries.electric_sawmill.stop",
     "sounds": ["quantumindustries:block/electric_sawmill_stop"]
   },
+  "biomass_vat.loop": {
+    "subtitle": "subtitles.quantumindustries.biomass_vat.loop",
+    "sounds": ["quantumindustries:block/biomass_vat_loop"]
+  },
+  "biofuel_generator.loop": {
+    "subtitle": "subtitles.quantumindustries.biofuel_generator.loop",
+    "sounds": ["quantumindustries:block/biofuel_generator_loop"]
+  },
   "electromechanical_press.loop": {
     "subtitle": "subtitles.quantumindustries.electromechanical_press.loop",
     "sounds": ["quantumindustries:block/press_loop"]

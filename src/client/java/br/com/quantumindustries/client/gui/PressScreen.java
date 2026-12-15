@@ -6,7 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import static br.com.quantumindustries.block.entity.ElectromechanicalPressBlockEntity.*;
-import static br.com.quantumindustries.client.gui.QuiTheme.*;
+import static br.com.quantumindustries.client.gui.WorkshopTheme.*;
 
 public final class PressScreen extends QuiProcessScreen<PressMenu> {
     private boolean details;

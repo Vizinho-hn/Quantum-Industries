@@ -1,0 +1,11 @@
+allprojects {
+    afterEvaluate {
+        sourceSets.main.java.srcDir('tests/biofuel-preview')
+        neoForge.runs.client {
+            gameDirectory = file(providers.gradleProperty('biofuelPreviewDir').getOrElse('build/biofuel-preview'))
+            systemProperty 'quantumindustries.biofuelPreview', 'true'
+            systemProperty 'quantumindustries.captureFrames', providers.gradleProperty('captureFrames').getOrElse('false')
+            programArguments.addAll '--quickPlaySingleplayer', 'BiofuelQA', '--width', '1280', '--height', '800'
+        }
+    }
+}

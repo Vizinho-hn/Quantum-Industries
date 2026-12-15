@@ -1,6 +1,7 @@
 # QUANTUM INDUSTRIES — Game Design Document (GDD)
 **Versão:** 0.1 — proposta de design, 2026-11-07  
-**Status:** em discussão; NÃO representa funcionalidades já implementadas.  
+**Status.** Propostas de design em discussão com referências indicadas para a versão jogável.
+
 **Escopo:** prólogo do meteorito até o Quantum Computer.  
 **Trabalho relacionado:** [Roadmap Mestre](ROADMAP_QUANTUM.md) · [Issue #25](https://github.com/Vizinho-hn/Quantum-Industries/issues/25).
 
@@ -10,16 +11,9 @@
 
 **Fantasia do jogador:** de investigador curioso a arquiteto de uma infraestrutura científica capaz de organizar e transformar a matéria.
 
-**Identidade:** a progressão depende de conhecimento demonstrado e da infraestrutura correta. Não basta possuir um item, nem alcançar um nível arbitrário de XP.
+**Identidade.** A indústria cresce pela disponibilidade de recursos, componentes intermediários, processos e infraestrutura. A pesquisa é um percurso paralelo e opcional para a produção. Processos científicos específicos podem exigir estudos e evidências, como a caracterização MK3 de quartzo. [Estado da versão jogável](../README.md).
 
-**Cinco eras oficiais (preservadas):**
-1. Engenharia Mecânica e Ciência Empírica.
-2. Revolução Elétrica.
-3. Ondas Eletromagnéticas e Tecnologia Moderna.
-4. Engenharia Quântica.
-5. Inteligência Artificial e Automação Autônoma.
-
-Química, metalurgia, termodinâmica, instrumentação, análise de materiais, atmosfera e armazenamento de matéria são **linhas científicas transversais**, alocadas em pontos das eras conforme suas dependências.
+Química, metalurgia, termodinâmica, instrumentação, análise de materiais, atmosfera e armazenamento de matéria são linhas transversais. As referências de era orientam o planejamento de conteúdo. A sequência jogável depende das condições de cada processo e das conexões entre eles.
 
 ## 2. Princípios de design e limites
 
@@ -46,16 +40,16 @@ Química, metalurgia, termodinâmica, instrumentação, análise de materiais, a
 
 ## 3. Jornada de experiência (primeiros 30–60 minutos; metas, não tempos garantidos)
 
-**Experiência pretendida:**
-1. Céu ilumina; meteorito passa e uma cratera aparece em região segura nas proximidades.
-2. O jogador nota fumaça, fragmentos e um objeto metálico diferente dos minerais.
-3. Ao abrir o **Cofre de Origem**, recebe um **Manual de Campo** individual, com mensagem intrigante e primeira tarefa clara.
-4. Manual propõe explorar/inspecionar uma amostra comum e registrar uma observação.
-5. O jogador monta Mesa de Pesquisa Tier 1, aprende **Observação dos Materiais** e constrói a Bancada de Ensaio Empírico.
-6. Um teste pode ser inconclusivo, mas gera registro válido; experiências apropriadas permitem pesquisa aplicada.
-7. Começa oficina mecânica, constrói transmissão e obtém o Dínamo Manual — primeiro marco industrial.
+**Experiência pretendida**
 
-**Tom narrativo:** mistério discreto, sem revelar cedo origem cósmica e sem prender o jogador a uma quest linear. A **tecnologia do cofre não entrega a ciência pronta**: oferece ferramentas pedagógicas iniciais e provoca investigação.
+1. O céu ilumina, o meteorito passa e uma cratera aparece em região segura nas proximidades.
+2. O jogador nota fumaça, fragmentos e um objeto metálico diferente dos minerais.
+3. Ao abrir o **Cofre de Origem**, recebe um **Manual de Campo** individual com a primeira tarefa.
+4. O Manual propõe buscar madeira e ferro, fabricar um martelo e preparar chapas na Bancada de Conformação.
+5. A oficina começa com eixos, engrenagens e uma manivela. A Serraria Mecânica mostra a diferença de rendimento entre o corte artesanal e o processo da máquina.
+6. O jogador pode aproveitar uma roda-d’água ou levar energia do Dínamo Manual a uma máquina compatível. O manual sugere registrar e comparar os resultados caso ele queira investigar mais.
+
+**Tom narrativo.** O cofre apresenta o mistério aos poucos e sugere experiências. O jogador pode seguir o prólogo, explorar ou começar pela oficina.
 
 ### Exemplo de texto do Manual
 > “Os materiais não guardam seus segredos à vista. Registre o que observa; repita o que puder medir. Se uma amostra nada revelar, talvez seja o instrumento que ainda não faz a pergunta certa.”
@@ -76,7 +70,7 @@ Química, metalurgia, termodinâmica, instrumentação, análise de materiais, a
 - Flag global: `meteor_event_state` = `not_started|planned|placed` + UUID/localização da estrutura; reiniciar durante spawn não cria uma segunda cratera.
 - Por jogador: `onboarding_started`, `book_claimed`, `tutorial_steps`, independentes do evento global.
 - Duplicação de livro é aceitável se for item informativo não vendável, mas não pode conceder duplicação de itens/XP/recompensas.
-- Livro perdido: receita de recuperação barata, comando de recuperação ou acesso à versão digital na Mesa de Pesquisa.
+- Livro perdido: receita de recuperação barata, comando de recuperação ou acesso à versão digital pelo arquivo da Bancada de Engenharia Mecânica.
 - Múltiplos jogadores podem consultar o mesmo cofre; não usar loot consumível de baú normal como única origem do livro.
 - Novo mundo: meteorito opcional por configuração; mundo já existente: opt-in/geração assistida, nunca impacto automático em base criada.
 - Plano B sem renderização da cinematic / máquinas modded / servidor dedicado: o cofre e tutorial continuam acessíveis.
@@ -89,19 +83,19 @@ Química, metalurgia, termodinâmica, instrumentação, análise de materiais, a
 |---|---|---|---|
 | T0 — A queda | Localizar a cratera | Efeitos e marco no mapa | Acesso ao cofre |
 | T1 — Primeiro registro | Obter Manual de Campo | Livro aberto com missão | Página “observação” |
-| T2 — Ciência empírica | Inspecionar material em bancada | Resultado registrado | Mostrar evidência versus hipótese |
-| T3 — Pesquisa aplicada | Aprender Observação dos Materiais e uma pesquisa simples | Árvore marca como aprendido | Receita desbloqueada |
+| T2 — Materiais da oficina | Obter madeira e ferro | Ingredientes encontrados | Página sobre os materiais de fabricação |
+| T3 — Primeiros componentes | Produzir chapas na Bancada de Conformação | Chapa pronta na saída | Relação entre insumo, ferramenta e produto |
 | T4 — Oficina | Construir transmissão/primeiro mecanismo | Máquina trabalhando | Página “trabalho e movimento” |
 | T5 — Energia | Operar Dínamo Manual | Indicador de energia | Encerramento do capítulo introdutório |
 
-*O tutorial não concede automaticamente desbloqueios de pesquisas: observa eventos reais validados pelo servidor.* Conteúdo pode apontar a mecânicas já existentes mesmo que a ordem fina seja revisada.
+O tutorial acompanha ações validadas pelo servidor e pode apontar para mecânicas já existentes.
 
 ### 4.3 Aceite do prólogo
 - Evento único após reload e em login simultâneo.
 - Sem dano involuntário a base/spawn; evento desabilitável/recuperável.
 - Dois jogadores obtêm livro sem tirar o livro um do outro.
 - Tutorial prossegue normalmente sem cinematic; livro pode ser recuperado.
-- Não desbloqueia receita protegida apenas por assistir à cena.
+- Assistir à cena preserva os requisitos de fabricação e o estado dos estudos.
 
 ## 5. Loop científico
 
@@ -112,8 +106,8 @@ flowchart LR
   RESULT --> LOG["Registrar evidência no diário"]
   LOG --> HYP["Formular hipótese / comparar materiais"]
   HYP --> STUDY["Pesquisar aplicação"]
-  STUDY --> TECH["Desbloquear processo, máquina ou receita"]
-  TECH --> SAMPLE
+  STUDY --> RECORD["Documentar o estudo e suas aplicações"]
+  RECORD --> SAMPLE
 ```
 
 ### 5.1 Conhecimentos
@@ -124,14 +118,13 @@ flowchart LR
 - **Blueprint de material:** conhecimento de composição + estrutura + rota de processamento, separado de receita de item complexo.
 - **Relatório:** meio de compartilhar achados entre jogadores sem conceder automaticamente proficiência de operação.
 
-### 5.2 Material Analyser
-- **MK1:** a `empirical_assay_bench` existente oferece 4 métodos a 10 materiais; manter IDs e 40 descobertas persistidas. Nome “MK1” aqui é design de progressão, não renomear IDs existentes.
-- **MK2:** análise instrumental, por exemplo laser/Raman, óptica e medições físicas. Capaz de identificar certos materiais que MK1 não distingue.
-- **MK3:** análise elementar e estrutural avançada; identifica proporções e guarda blueprint de matérias-primas quando a técnica permite.
+### 5.2 Analisador de Materiais e caracterização
 
-**Caso exemplificador — quartzo:** reação com HCl diluído sem bolhas não identifica quartzo; assinatura Raman adequada pode identificá-lo; análises avançadas podem caracterizar `SiO₂` e propriedades cristalinas. Composição igual não garante mesma estrutura: grafite e diamante.
+O **Analisador de Materiais** (*Material Analyzer* no jogo em inglês) ainda existe na versão atual como a bancada empírica legada, com o ID `empirical_assay_bench`. O plano aprovado é remodelá-lo e reposicioná-lo para a **Era 3**, fora do início da jornada. A forma e as funções do equipamento remodelado serão definidas no design dessa etapa. Os 52 registros empíricos existentes correspondem a quatro métodos sobre treze materiais e permanecem relevantes para a compatibilidade dos saves. [Sistema de pesquisa e registros legados](RESEARCH_SYSTEM.md).
 
-**Não confundir** `Material Analyser MK1/MK2/MK3` com as **Mesas de Pesquisa Tier 1/Tier 2** existentes.
+O piloto já disponível nas estações de engenharia tem níveis próprios. O **MK1** registra um resultado inconclusivo na Bancada de Engenharia Mecânica ou na Estação de Engenharia Industrial. O **MK2** identifica o quartzo na estação industrial. O **MK3** registra a fórmula SiO₂ e a estrutura trigonal, com pureza desconhecida. O MK3 e a exportação do blueprint material exigem o estudo **Caracterização Atômica**. A análise instrumental existente também fica na Estação de Engenharia Industrial. [Caracterização e blueprints de materiais](MATERIAL_BLUEPRINTS.md).
+
+Como referência de design, um ensaio sem reação visível é uma observação limitada. Uma assinatura instrumental pode apoiar a identificação e análises mais avançadas podem caracterizar composição e estrutura. A diferença de estrutura entre grafite e diamante, que compartilham o mesmo elemento, ilustra por que a composição sozinha é insuficiente.
 
 ## 5A. Ciência Aplicada ao Cotidiano — progressão com escala proporcional
 
@@ -164,7 +157,7 @@ flowchart LR
   EM --> F
 ```
 
-- O **Moedor Manual** deve ter uma pesquisa simples sobre moagem/granulometria ou ser liberado por uma descoberta inicial já existente, exigindo ingredientes comuns, sem inventar muitas dependências.
+- A receita do **Moedor Manual** usa ingredientes comuns. Uma investigação sobre moagem e granulometria pode acompanhar seu uso como objetivo opcional.
 - A **Farinha** é um intermediário aproveitável em culinária; o **Pão melhorado** pode oferecer melhor saturação ou maior rendimento que o pão vanilla, **após balanceamento** para evitar criar alimento superior gratuito.
 - Evolução natural: moedor manual → versão elétrica com mesma função e mais produção/conveniência; não exigir uma segunda descoberta de que “trigo moído vira farinha”.
 - A moagem de minérios pode reutilizar o **conhecimento geral sobre redução de partículas**, mas exige ferramenta, peças e receitas industriais apropriadas; não presumir que uma máquina alimentar deve triturar minérios metálicos.
@@ -218,31 +211,31 @@ O **Cofre de Origem** e o sinal misterioso podem oferecer um arco opcional de lo
 - [ ] Linha de vidraria/óptica apresenta usos reais antes de entrar no MK2.
 - [ ] O mistério do meteorito cresce por evidência e continua opcional no loop cotidiano.
 
-## 6. Cinco eras e linhas transversais
+## 6. Áreas tecnológicas e planos de expansão
 
-### Era I — Mecânica Clássica e Ciência Empírica (QKS)
+### Mecânica e oficina (QKS)
 
-Observação e ensaios levam a conformação, serraria, transmissão, rodas-d'água e armazenamento mecânico. Condutividade e magnetismo dão base ao Dínamo Manual, que liga a oficina à geração elétrica da Era II.
+Conformação, serraria, eixos, rodas-d’água e armazenamento mecânico formam cadeias ligadas por materiais e transmissão de movimento. O Dínamo Manual converte trabalho mecânico em FE. A oficina pode operar com acionamento manual ou com uma rede movida a água.
 
-### Era II — Industrialização Científica
+### Calor, eletricidade e integração industrial (QTS e QES)
 
-- **Ramo A — Termometria e Termodinâmica (QTS).** Recozimento, transferência de calor, hidrostática, peristáltica e química mineral aplicada. O Códice explica temperatura, equilíbrio e a primeira lei.
-- **Ramo B — Eletrostática e Eletrodinâmica (QES).** Indução, armazenamento galvânico, controle de carga, distribuição e geração industrial. O Códice explica cargas, corrente, resistência e potência.
-- **Integração Industrial.** A Fornalha Elétrica aplica Efeito Joule, que exige Indução Eletromagnética, Transferência de Calor e Trefilação. Fundição elétrica, conformação eletromecânica e piezoeletricidade também ocupam esta faixa. Tubos pneumáticos, ejetor e classificador continuam na Era II.
+- **Calor e fluidos** abrangem recozimento, transferência de calor, hidrostática, bombeamento peristáltico e química mineral. O Códice explica temperatura, equilíbrio e conservação de energia.
+- **Eletricidade** abrange indução, armazenamento galvânico, controle de carga, distribuição e geração industrial. O Códice explica carga, corrente, resistência e potência.
+- **Produção integrada** reúne fornalha resistiva, fundição elétrica, conformação eletromecânica e piezoeletricidade. Tubos pneumáticos, ejetor e classificador fazem parte da logística de itens.
 
-As faixas orientam a leitura do grafo. A progressão usa os pré-requisitos e ensaios de cada estudo. A Base de Conhecimento resume os ramos concluídos, e as leituras do Códice são opcionais. Veja a [arquitetura dos sistemas físicos](PHYSICS_SYSTEMS_ARCHITECTURE.md).
+O arquivo científico reúne estudos e registros individuais. O Códice oferece leitura consultiva. [Arquitetura dos sistemas físicos](PHYSICS_SYSTEMS_ARCHITECTURE.md).
 
-### Era III — Ondas Eletromagnéticas e Tecnologia Moderna (planejamento)
+### Ondas, sinais e fluidos avançados (planejamento)
 
-QWS para ondas, ressonância, sinais e eletrônica. QPS para pressão, vazão, compressão e pneumática avançada. A termodinâmica da Era II dá base a compressores, trocadores e refrigeração criogênica. A destilação separa componentes por suas diferentes volatilidades.
+QWS para ondas, ressonância, sinais e eletrônica. QPS para pressão, vazão, compressão e pneumática avançada. A termodinâmica dá base a compressores, trocadores e refrigeração criogênica. A destilação separa componentes por volatilidade.
 
-### Era IV — Engenharia Quântica (planejamento)
+### Engenharia quântica (planejamento)
 
 Estados quânticos, métodos instrumentais avançados, pureza, estrutura cristalina, caracterização e experimentos de matéria programável.
 
-### Era V — Inteligência Artificial e Automação Autônoma (planejamento)
+### Inteligência artificial e automação autônoma (planejamento)
 
-Banco Atômico e montadores amadurecem. O Quantum Computer integra pedidos, redes, controle de processos e autocrafting.
+O Banco Atômico e os montadores evoluem junto ao Quantum Computer, que integra pedidos, redes, controle de processos e fabricação automatizada.
 
 ## 7. Cadeias de matéria
 
@@ -286,7 +279,7 @@ Banco Atômico e montadores amadurecem. O Quantum Computer integra pedidos, rede
 **Fluxo do pedido:**
 ```mermaid
 flowchart TD
-  REQ["Request: 64 engrenagens"] --> CHECK["Validar permissões e pesquisa"]
+  REQ["Request: 64 engrenagens"] --> CHECK["Validar permissões e requisitos do processo"]
   CHECK --> PLAN["Planejar receitas e intermediários"]
   PLAN --> HAVE{"Há insumos físicos?"}
   HAVE -- Sim --> RES["Reservar itens físicos"]
@@ -335,7 +328,7 @@ OnboardingState
 
 **Manual de Campo:** páginas por capítulo e índice de evidências; navegação `Origem → Ciência → Oficina → Energia → Química → Termodinâmica → Materiais → Quantum`. Exibir **“observado”**, **“hipótese”**, **“confirmado”** e **“não investigado”** como estados visuais distintos.
 
-**Bancadas:** resultado com método, amostra e conclusão efetiva; negativos e inconclusivos podem ser registrados sem desbloquear tecnologia. Equipamentos posteriores mostram o que acrescentam em relação ao MK1.
+**Bancadas:** resultado com método, amostra e conclusão efetiva; negativos e inconclusivos podem ser registrados sem desbloquear tecnologia. O arquivo científico descreve o que cada método conseguiu medir e informa as condições dos níveis do piloto.
 
 **Rede:** tela Quantum Computer com estoque físico, estoque atômico, jobs, limites, energia, faltas e motivos pelos quais um request está bloqueado.
 
@@ -346,16 +339,16 @@ OnboardingState
 | Iteração | Prova jogável | Risco principal |
 |---|---|---|
 | P0 | Cofre de Origem e livro, sem cinematic destrutiva | geração segura e multiplayer |
-| P1 | Tutoriais ligados aos experimentos existentes | quebra da persistência atual |
+| P1 | Tutorial da oficina ligado à produção de componentes | quebra da persistência atual |
 | P2 | Minérios estanho/zinco e bronze/latão em survival | inflar catálogo sem propósito |
 | P3 | Experimento de gases → compressor → refrigeração | UI/processamento complexo |
 | P4 | Coletor Overworld → tanque → separação realista | balanceamento de gás/energia |
-| P5 | Análise MK2/MK3 do quartzo | provas científicas e dados corretos |
+| P5 | Usar o piloto de quartzo das estações como referência para os sistemas de materiais | provas científicas e dados corretos |
 | P6 | Decompor e remontar uma matéria-prima | duplicação ou conversão sem conservação |
 | P7 | Quantum Computer faz request de uma engrenagem | scheduler e persistência |
 | P8 | Redes dimensionais e automação escalável | infraestrutura e performance |
 
-**Prioridade prática:** P0/P1 antes do cinematográfico definitivo; P2 antes de minério demais; P6 precisa de testes de conservação antes de qualquer farm automática. Não paralelizar todas as eras sem interfaces de dados estáveis.
+**Prioridade prática:** P0/P1 antes do cinematográfico definitivo; P2 antes de minério demais; P6 precisa de testes de conservação antes de qualquer farm automática. Os sistemas de expansão dependem de interfaces de dados estáveis.
 
 ## 13. QA, métricas e critérios de aceite
 
@@ -372,7 +365,7 @@ OnboardingState
 - [ ] Decomposição/reconstrução não aumenta massa equivalente em ciclo fechado.
 - [ ] Um item complexo é fabricado pela rede de máquinas, não diretamente no Banco Atômico.
 - [ ] Jobs retomam após servidor reiniciar sem duplicar recursos.
-- [ ] 40 descobertas e progressão existentes são preservadas em saves antigos.
+- [ ] A compatibilidade com saves antigos preserva o catálogo de 52 descobertas empíricas e os estudos já registrados.
 
 ### Telemetria opcional de desenvolvimento (local, sem dados pessoais)
 Tempo até encontrar cratera; desistências do prólogo; testes inconclusivos; tempo até primeiro dínamo; FE consumidos por kg/unidade de gás; proporção de componentes faltantes no autocrafting; falhas por erro de receita. Usar para ajustar legibilidade e progressão.

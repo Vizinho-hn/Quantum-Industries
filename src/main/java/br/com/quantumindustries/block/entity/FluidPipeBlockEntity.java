@@ -8,13 +8,16 @@ import br.com.quantumindustries.fluid.SidedPipeHandler;
 import br.com.quantumindustries.logistics.ConfigurableConduit;
 import br.com.quantumindustries.logistics.ConnectionModes;
 import br.com.quantumindustries.logistics.ConnectionMode;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -41,10 +44,34 @@ public final class FluidPipeBlockEntity extends BlockEntity implements FluidInsp
     };
     private int pressureTicks, lastFlow;
     private long lastFlowTime=-1;
+    private VisualFlow visualFlow;
+    private long visualFlowTime;
     private final ConnectionModes connections = new ConnectionModes();
     public FluidPipeBlockEntity(BlockPos pos,BlockState state){super(ModBlocks.FLUID_PIPE_ENTITY.get(),pos,state);}
     private Direction flowDirection;
     public Direction flowDirection() { return lastFlow > 0 ? flowDirection : null; }
+    public record VisualFlow(FluidResource fluid, int amount, Optional<Direction> inlet, Optional<Direction> outlet) {
+        private static final Codec<VisualFlow> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                FluidResource.CODEC.fieldOf("fluid").forGetter(VisualFlow::fluid),
+                Codec.intRange(1, MAX_RATE).fieldOf("amount").forGetter(VisualFlow::amount),
+                Direction.CODEC.optionalFieldOf("inlet").forGetter(VisualFlow::inlet),
+                Direction.CODEC.optionalFieldOf("outlet").forGetter(VisualFlow::outlet)
+        ).apply(instance, VisualFlow::new));
+    }
+
+    public VisualFlow visualFlow() { return visualFlow; }
+
+    /** Publish a committed transfer for the sight glass, independently of the tank contents. */
+    public void showTransfer(FluidResource fluid, int amount, Direction inlet, Direction outlet) {
+        if (!(level instanceof ServerLevel) || amount <= 0 || fluid.isEmpty()
+                || !((FluidPipeBlock) getBlockState().getBlock()).hasWindow()) return;
+        visualFlowTime = level.getGameTime();
+        var sample = new VisualFlow(fluid, amount, Optional.ofNullable(inlet), Optional.ofNullable(outlet));
+        if (!sample.equals(visualFlow)) {
+            visualFlow = sample;
+            syncVisuals();
+        }
+    }
     public Component fluidContents() {
         var resource = tank.getResource(0);
         return resource.isEmpty() ? Component.translatable("gui.quantumindustries.gas.empty")
@@ -83,8 +110,18 @@ public final class FluidPipeBlockEntity extends BlockEntity implements FluidInsp
         if(!(level instanceof ServerLevel server))return;
         if(pressureTicks>0 && --pressureTicks==0)changed();
         pullFromNeighbor(server);
-        if(storedFluid()<=0 && server.getGameTime()-lastFlowTime>2 && lastFlow!=0){lastFlow=0;changed();}
-        if(storedFluid()<=0)return;
+        if (storedFluid() > 0) pushToNeighbor(server);
+        long time = server.getGameTime();
+        if (time - lastFlowTime > 2 && lastFlow != 0) {
+            lastFlow = 0;
+            syncVisuals();
+        }
+        if (visualFlow != null && time - visualFlowTime > 2) {
+            visualFlow = null;
+            syncVisuals();
+        }
+    }
+    private void pushToNeighbor(ServerLevel server) {
         for(Direction dir: new Direction[]{Direction.DOWN,Direction.NORTH,Direction.SOUTH,Direction.EAST,Direction.WEST,Direction.UP}){
             if (!connectionMode(dir).allowsOutput()) continue;
             if(dir==Direction.UP&&pressureTicks<=0)continue;
@@ -94,18 +131,20 @@ public final class FluidPipeBlockEntity extends BlockEntity implements FluidInsp
             if(neighbor instanceof FluidPipeBlockEntity other && connectionMode(dir) == ConnectionMode.AUTO
                     && storedFluid()<=other.storedFluid()+15)continue;
             var target=FluidTransfer.handler(server,next,dir.getOpposite());
-            boolean lava = FluidTransfer.isLava(tank.getResource(0));
+            var fluid = tank.getResource(0);
             int moved=FluidTransfer.move(tank,target,MAX_RATE);
             if(moved<=0)continue;
             lastFlow=moved;lastFlowTime=server.getGameTime();flowDirection=dir;
-            if(neighbor instanceof FluidPipeBlockEntity pipe && pressureTicks>0)pipe.pressurize(20);
-            if(((FluidPipeBlock) getBlockState().getBlock()).hasWindow()&&server.getGameTime()%6==0)
-                server.sendParticles(lava ? ParticleTypes.LAVA : ParticleTypes.SPLASH,
-                        worldPosition.getX()+0.5,worldPosition.getY()+0.5,
-                        worldPosition.getZ()+0.5,1,0.03,0.03,0.03,0.0);
-            changed();break;
+            Direction entry = visualFlow != null && visualFlow.fluid().equals(fluid)
+                    && server.getGameTime() - visualFlowTime <= 2 ? visualFlow.inlet().orElse(null) : null;
+            showTransfer(fluid, moved, entry == dir ? null : entry, dir);
+            if (neighbor instanceof FluidPipeBlockEntity pipe) {
+                pipe.showTransfer(fluid, moved, dir.getOpposite(), null);
+                if (pressureTicks > 0) pipe.pressurize(20);
+            }
+            syncVisuals();
+            return;
         }
-        if(server.getGameTime()-lastFlowTime>2&&lastFlow!=0){lastFlow=0;changed();}
     }
     private void pullFromNeighbor(ServerLevel server) {
         if (storedFluid() >= CAPACITY) return;
@@ -119,11 +158,13 @@ public final class FluidPipeBlockEntity extends BlockEntity implements FluidInsp
             lastFlow = moved;
             flowDirection = side.getOpposite();
             lastFlowTime = server.getGameTime();
-            changed();
+            showTransfer(tank.getResource(0), moved, side, null);
+            syncVisuals();
             return;
         }
     }
-    private void changed(){setChanged();if(level!=null)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),Block.UPDATE_CLIENTS);}
+    private void changed(){setChanged();syncVisuals();}
+    private void syncVisuals(){if(level!=null)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),Block.UPDATE_CLIENTS);}
     @Override protected void saveAdditional(ValueOutput out){
         super.saveAdditional(out);tank.serialize(out);out.putInt("pressure_ticks",pressureTicks);
         connections.save(out);
@@ -135,11 +176,14 @@ public final class FluidPipeBlockEntity extends BlockEntity implements FluidInsp
         lastFlow=Math.clamp(in.getIntOr("visual_flow",0),0,MAX_RATE);
         int face=in.getIntOr("flow_direction",-1);
         flowDirection=face<0?null:Direction.from3DDataValue(face);
+        visualFlow = in.read("transfer_visual", VisualFlow.CODEC).orElse(null);
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider regs){
         CompoundTag tag=saveCustomOnly(regs);
         tag.putInt("visual_flow",lastFlow);
         if (flowDirection!=null) tag.putInt("flow_direction",flowDirection.get3DDataValue());
+        if (visualFlow != null) tag.store("transfer_visual", VisualFlow.CODEC,
+                regs.createSerializationContext(NbtOps.INSTANCE), visualFlow);
         return tag;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}

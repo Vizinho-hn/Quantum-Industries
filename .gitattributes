@@ -1,5 +1,23 @@
-# Disable autocrlf on generated files, they always generate with LF
-# Add any extra files or paths here to make git stop saying they
-# are changed when only line endings change.
-src/generated/**/.cache/* text eol=lf
-src/generated/**/*.json text eol=lf
+# Git attributes for consistent line endings across platforms.
+# Forces LF for text files to avoid CRLF warnings and diff noise.
+
+* text=auto eol=lf
+
+# Java source
+*.java text eol=lf
+
+# Gradle build scripts
+*.gradle text eol=lf
+gradlew text eol=lf
+gradlew.bat text eol=lf
+
+# PowerShell scripts
+*.ps1 text eol=lf
+
+# Resource / data files
+*.json text eol=lf
+*.png binary
+*.bbmodel text eol=lf
+
+# Markdown docs
+*.md text eol=lf

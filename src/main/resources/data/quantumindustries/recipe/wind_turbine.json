@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SIS",
+    "CIC",
+    "SBS"
+  ],
+  "key": {
+    "S": "quantumindustries:steel_sheet",
+    "I": "minecraft:iron_ingot",
+    "C": "minecraft:copper_ingot",
+    "B": "quantumindustries:compact_gearbox"
+  },
+  "result": {
+    "id": "quantumindustries:wind_turbine",
+    "count": 1
+  }
+}

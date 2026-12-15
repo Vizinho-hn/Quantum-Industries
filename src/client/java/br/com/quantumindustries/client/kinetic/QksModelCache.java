@@ -26,6 +26,8 @@ public final class QksModelCache {
     private QksModelCache() {}
 
     public static synchronized QksCompiledModel get(String name) {
+        var cached = MODELS.get(name);
+        if (cached != null) return cached;
         String key = modelName(name);
         return MODELS.computeIfAbsent(key, QksModelCache::load);
     }

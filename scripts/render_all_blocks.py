@@ -8,7 +8,7 @@ from pathlib import Path
 from PIL import Image, ImageEnhance, ImageDraw
 import numpy as np
 
-ROOT = Path("/mnt/dados/dev/Quantum-Industries")
+ROOT = Path(__file__).resolve().parents[1]
 BLOCKS_OUT = ROOT / "docs/images/blocks"
 BLOCKS_OUT.mkdir(parents=True, exist_ok=True)
 
@@ -157,10 +157,7 @@ else:
 dyn_iso.save(BLOCKS_OUT / "manual_dynamo.png")
 print("Rendered manual_dynamo.png")
 
-# 5. Wire Drawing Bench
-wire_iso = render_isometric_block(iron, wood, copper)
-wire_iso.save(BLOCKS_OUT / "wire_drawing_bench.png")
-print("Rendered wire_drawing_bench.png")
+# 5. Wire Drawing Bench uses its own Blockbench render. Preserve it here.
 
 # 6. Bellows Brazier (Stone brick forge + glowing coal fire)
 brazier_top = stone.copy()

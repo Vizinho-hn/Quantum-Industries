@@ -1,6 +1,11 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:biomass_vat",
+    "quantumindustries:biofuel_generator",
+    "quantumindustries:radio_tower",
+    "quantumindustries:solar_panel",
+    "quantumindustries:wind_turbine",
     "quantumindustries:lead_block",
     "quantumindustries:apatite_ore",
     "quantumindustries:bauxite_ore",
@@ -10,6 +15,8 @@
     "quantumindustries:cinnabar_ore",
     "quantumindustries:closed_refractory_pipe",
     "quantumindustries:cobaltite_ore",
+    "quantumindustries:thermal_generator",
+    "quantumindustries:combustion_generator",
     "quantumindustries:compact_gearbox",
     "quantumindustries:copper_busbar",
     "quantumindustries:creative_energy_source",
@@ -69,6 +76,7 @@
     "quantumindustries:sphalerite_ore",
     "quantumindustries:steam_boiler",
     "quantumindustries:steam_engine",
+    "quantumindustries:steam_head",
     "quantumindustries:sulfur_ore",
     "quantumindustries:thermoelectric_generator",
     "quantumindustries:uraninite_ore",

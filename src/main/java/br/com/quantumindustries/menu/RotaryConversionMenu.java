@@ -1,0 +1,88 @@
+package br.com.quantumindustries.menu;
+
+import br.com.quantumindustries.block.entity.RotaryConversionBlockEntity;
+import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.core.ModMenuTypes;
+import br.com.quantumindustries.mechanical.StopReason;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.SimpleContainerData;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+/** The motor and alternator have opposite power flows and the same two fixed connections. */
+public final class RotaryConversionMenu extends PortConfigurationMenu {
+    public static final int ENABLE = 123, DISABLE = 124;
+    private static final int COUNT = 12;
+    private final RotaryConversionBlockEntity rotor;
+    private final ContainerData data;
+    public final boolean generator;
+
+    public RotaryConversionMenu(int id, Inventory inv, BlockPos pos) {
+        super(ModMenuTypes.ROTARY_CONVERSION.get(), id, pos);
+        var level = inv.player.level();
+        generator = level.getBlockState(pos).is(ModBlocks.ELECTROMAGNETIC_GENERATOR.get());
+        rotor = !level.isClientSide() && level.getBlockEntity(pos) instanceof RotaryConversionBlockEntity entity
+                && (entity.isGenerator() || entity.isMotor()) ? entity : null;
+        data = rotor == null ? new SimpleContainerData(COUNT) : new ContainerData() {
+            @Override public int get(int index) {
+                return switch (index) {
+                    case 0 -> rotor.energy();
+                    case 1 -> rotor.capacity();
+                    case 2 -> rotor.isEnabled() ? 1 : 0;
+                    case 3 -> (int) Math.round(rotor.rpm() * 10);
+                    case 4 -> rotor.isGenerator() ? rotor.requestedLoad() : rotor.sourceCapacity();
+                    case 5 -> rotor.isGenerator() ? rotor.lastGenerated() : rotor.lastMotorDebit();
+                    case 6 -> rotor.field();
+                    case 7 -> rotor.excitation();
+                    case 8 -> rotor.rotorHeat();
+                    case 9 -> rotor.isThermalTrip() ? 1 : 0;
+                    case 10 -> rotor.stopReason().ordinal();
+                    case 11 -> (int) Math.round(rotor.effectiveRpmLimit() * 10);
+                    default -> 0;
+                };
+            }
+            @Override public void set(int index, int value) {}
+            @Override public int getCount() { return COUNT; }
+        };
+        addDataSlots(data);
+        for (int i = 0; i < 36; i++) {
+            addSlot(new Slot(inv, (i + 9) % 36, 128 + i % 9 * 18,
+                    i < 27 ? 200 + i / 9 * 18 : 258));
+        }
+    }
+
+    public int energy() { return data.get(0); }
+    public int capacity() { return data.get(1); }
+    public boolean enabled() { return data.get(2) != 0; }
+    public int rpmTenths() { return data.get(3); }
+    public int mechanical() { return data.get(4); }
+    public int power() { return data.get(5); }
+    public int field() { return data.get(6); }
+    public int excitation() { return data.get(7); }
+    public int heat() { return data.get(8); }
+    public boolean tripped() { return data.get(9) != 0; }
+    public StopReason stopReason() {
+        int reason = data.get(10);
+        var reasons = StopReason.values();
+        return reason >= 0 && reason < reasons.length ? reasons[reason] : StopReason.NONE;
+    }
+    public int limitTenths() { return data.get(11); }
+
+    @Override public boolean stillValid(Player player) {
+        return canUseMachine(player, rotor) && (player.level().isClientSide()
+                || rotor.getBlockState().is(generator ? ModBlocks.ELECTROMAGNETIC_GENERATOR.get() : ModBlocks.ELECTRIC_MOTOR.get()));
+    }
+
+    @Override public boolean clickMenuButton(Player player, int action) {
+        if (action != ENABLE && action != DISABLE) return super.clickMenuButton(player, action);
+        if (!(player instanceof ServerPlayer) || player.containerMenu != this || !stillValid(player)) return false;
+        if (rotor.isEnabled() != (action == ENABLE)) rotor.toggle(player);
+        return rotor.isEnabled() == (action == ENABLE);
+    }
+
+    @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
+}

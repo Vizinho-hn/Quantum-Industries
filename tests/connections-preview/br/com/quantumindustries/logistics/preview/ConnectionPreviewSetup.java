@@ -21,6 +21,12 @@ public final class ConnectionPreviewSetup {
     private static int applied = -1, ticks;
     public static final BlockPos PIPE = new BlockPos(8, 100, 8);
 
+    // Keep the three inspected blocks at different positions so third-party HUD caches can distinguish them.
+    public static BlockPos target() {
+        if (stage < 5) return PIPE;
+        return stage < 7 ? PIPE.south(8) : PIPE.south(16);
+    }
+
     @SubscribeEvent public static void tick(PlayerTickEvent.Post event) {
         if (!Boolean.getBoolean("quantumindustries.previewConnections") || !(event.getEntity() instanceof ServerPlayer player)) return;
         if (ticks++ == 0) player.gameMode.changeGameModeForPlayer(GameType.SPECTATOR);
@@ -39,6 +45,31 @@ public final class ConnectionPreviewSetup {
         }
         if (stage == 0 || stage == applied) return;
         applied = stage;
+        if (stage >= 5) {
+            var level = player.level();
+            var pos = target();
+            for (int dx = -3; dx <= 5; dx++) for (int dz = -4; dz <= 4; dz++) {
+                level.setBlock(pos.offset(dx, -1, dz), Blocks.STONE.defaultBlockState(), 3);
+            }
+            player.connection.teleport(pos.getX() + 3, pos.getY(), pos.getZ() + .5, 90, 26.5f);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            if (stage == 5) {
+                level.setBlock(pos, ModBlocks.PNEUMATIC_TUBE.get().defaultBlockState(), 3);
+                var tube = (br.com.quantumindustries.block.entity.PneumaticTubeBlockEntity) level.getBlockEntity(pos);
+                tube.accept(new ItemStack(net.minecraft.world.item.Items.COPPER_INGOT, 3), Direction.WEST);
+            } else if (stage == 6) {
+                level.setBlock(pos.north(), ModBlocks.ELECTROMECHANICAL_PRESS.get().defaultBlockState(), 3);
+                var press = (br.com.quantumindustries.block.entity.ElectromechanicalPressBlockEntity)
+                        level.getBlockEntity(pos.north());
+                press.insertIngot(new ItemStack(net.minecraft.world.item.Items.IRON_INGOT));
+            } else {
+                level.setBlock(pos.north(), ModBlocks.VOLTAIC_PILE.get().defaultBlockState(), 3);
+                level.setBlock(pos, ModBlocks.LOAD_RELAY.get().defaultBlockState(), 3);
+                var relay = (br.com.quantumindustries.block.entity.LoadRelayBlockEntity) level.getBlockEntity(pos);
+                relay.receiveEnergy(32);
+            }
+            return;
+        }
         var conduit = (ConfigurableConduit) player.level().getBlockEntity(PIPE);
         var mode = switch (stage) {
             case 1 -> ConnectionMode.PULL;

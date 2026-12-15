@@ -326,7 +326,12 @@ public final class GuidebookCatalog {
         machine("steam_engine", "fluid_hydrostatics", 2, () -> new ItemStack(ModItems.STEAM_ENGINE.get()), "thermal_annealing"),
         chapter("steam_distribution", "industrial_gas_transport", 2, () -> new ItemStack(ModItems.STEAM_ENGINE.get())),
         machine("thermoelectric_generator", "electric_alloy_smelting", 2, () -> new ItemStack(ModItems.THERMOELECTRIC_GENERATOR.get())),
-        machine("voltaic_pile", "galvanic_storage", 2, () -> new ItemStack(ModItems.VOLTAIC_PILE.get())),
+        machine("biomass_vat", "fluid_hydrostatics", 2, () -> new ItemStack(ModItems.BIOMASS_VAT.get())),
+        machine("biofuel_generator", "electromagnetic_induction", 2, () -> new ItemStack(ModItems.BIOFUEL_GENERATOR.get())),
+        machine("thermal_generator", "electric_alloy_smelting", 2, () -> new ItemStack(ModItems.THERMAL_GENERATOR.get())),
+        machine("combustion_generator", "electromagnetic_induction", 2, () -> new ItemStack(ModItems.COMBUSTION_GENERATOR.get())),
+        machine("voltaic_pile", "galvanic_storage", 2, () -> br.com.quantumindustries.item.VoltaicPileItem.withEnergy(
+                br.com.quantumindustries.energy.VoltaicCharge.CAPACITY)),
         machine("peristaltic_pump", "peristaltic_mechanics", 2, () -> new ItemStack(ModItems.PERISTALTIC_PUMP.get())),
         machine("piezo_switch", "piezoelectricity", 2, () -> new ItemStack(ModItems.PIEZO_SWITCH.get())),
         machine("bellows_ejector", "pneumatic_transport", 2, () -> new ItemStack(ModItems.BELLOWS_EJECTOR.get())),

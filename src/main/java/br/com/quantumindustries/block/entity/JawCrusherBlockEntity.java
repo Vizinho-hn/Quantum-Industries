@@ -146,11 +146,16 @@ public final class JawCrusherBlockEntity extends RotationalBlockEntity implement
                 && output.getCount() + result.getCount() <= output.getMaxStackSize());
     }
 
-    public boolean insert(ItemStack stack) {
+    public boolean canInsert(ItemStack stack) {
         if (!automationAuthorized()) return false;
         if (!(level instanceof ServerLevel) || !CrushingCatalog.isValidInput(stack)) return false;
         if (!input.isEmpty() && (!ItemStack.isSameItemSameComponents(input, stack)
                 || input.getCount() >= input.getMaxStackSize())) return false;
+        return true;
+    }
+
+    public boolean insert(ItemStack stack) {
+        if (!canInsert(stack)) return false;
         if (input.isEmpty()) input = stack.copyWithCount(1);
         else input.grow(1);
         stack.shrink(1);

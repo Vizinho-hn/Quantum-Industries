@@ -83,11 +83,15 @@ public final class WireDrawingBenchBlock extends BaseEntityBlock {
     }
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
             Player player, BlockHitResult hit) {
-        if (level instanceof ServerLevel server && server.getBlockEntity(pos) instanceof WireDrawingBenchBlockEntity be) {
-            be.bindAutomation(player);
+        if (level instanceof ServerLevel server && player instanceof ServerPlayer operator
+                && server.getBlockEntity(pos) instanceof WireDrawingBenchBlockEntity be && be.bindAutomation(player)) {
+            // Keep the existing quick collection and sneak-to-return shortcuts.
             ItemStack result = be.take(player.isShiftKeyDown());
             if (!result.isEmpty()) player.getInventory().placeItemBackInInventory(result);
-            else if (player instanceof ServerPlayer op) op.sendOverlayMessage(be.inspectDetail());
+            else if (player.isShiftKeyDown()) operator.sendOverlayMessage(be.inspectDetail());
+            else operator.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                    (id, inventory, viewer) -> new br.com.quantumindustries.menu.WireDrawingMenu(id, inventory, pos),
+                    be.inspectTitle()), pos);
         }
         return InteractionResult.SUCCESS;
     }

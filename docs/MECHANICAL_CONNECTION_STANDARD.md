@@ -1,6 +1,6 @@
 # Padrão de Conexão Mecânica
 
-**Status:** padrão geométrico oficial para transmissão mecânica em todas as eras.
+**Status:** padrão geométrico oficial para transmissão mecânica em todas as famílias de máquinas.
 **Escopo:** eixos, máquinas, rodas, engrenagens, esteiras e futuras transmissões mecânicas.
 
 ## Referência dimensional

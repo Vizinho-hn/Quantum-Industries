@@ -6,11 +6,16 @@ public final class TransferBudgetCheck {
     }
 
     public static void main(String[] args) {
-        for (int limit : new int[] {48, 256}) {
+        for (int limit : new int[] {24, 32, 48, 64, 256}) {
             var budget = new TransferBudget(limit);
             long tick = 100;
             check(budget.receiveRemaining(tick) == limit);
             budget.recordReceive(tick, limit / 2);
+            var before = budget.snapshot();
+            budget.recordReceive(tick, limit / 2);
+            budget.recordExtract(tick, limit);
+            budget.restore(before);
+            check(budget.receiveRemaining(tick) == limit / 2 && budget.extractRemaining(tick) == limit);
             budget.recordReceive(tick, limit / 2);
             check(budget.receiveRemaining(tick) == 0);
             check(budget.extractRemaining(tick) == limit);

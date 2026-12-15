@@ -1,0 +1,7 @@
+{
+  "parent": "quantumindustries:block/voltaic_pile",
+  "textures": {
+    "0": "quantumindustries:block/voltaic_pile_partial",
+    "particle": "quantumindustries:block/voltaic_pile_partial"
+  }
+}

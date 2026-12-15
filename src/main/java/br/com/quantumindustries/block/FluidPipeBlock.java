@@ -150,6 +150,10 @@ public final class FluidPipeBlock extends BaseEntityBlock implements SimpleWater
         }
         if (state.getBlock() instanceof IndustrialConversionBlock conversion && conversion.kind() == IndustrialConversionBlock.Kind.BOILER)
             return fromSide != IndustrialConversionBlock.facing(state);
+        if (state.getBlock() instanceof BiofuelMachineBlock) {
+            return fromSide == BiofuelMachineBlock.input(state)
+                    || state.is(ModBlocks.BIOMASS_VAT.get()) && fromSide == BiofuelMachineBlock.output(state);
+        }
         if (level.getBlockEntity(neighbor) instanceof FluidInspectable) return true;
         return level instanceof Level world && world.getCapability(Capabilities.Fluid.BLOCK, neighbor, fromSide) != null;
     }

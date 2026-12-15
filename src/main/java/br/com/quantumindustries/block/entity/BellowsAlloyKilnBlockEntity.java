@@ -101,57 +101,64 @@ public final class BellowsAlloyKilnBlockEntity extends BlockEntity implements Ma
         return Component.translatable("message.quantumindustries.kiln.status", fuel, heat, progress * 100 / requiredTicks(AlloyCatalog.findMatch(inputA, inputB, AlloyCatalog.MANUAL_MAX_TIER)));
     }
 
-    public boolean insert(ItemStack stack) {
-        if (!automationAuthorized()) return false;
-        if (!(level instanceof ServerLevel)) return false;
+    private enum Intake { FUEL, FLUX, FIRST, SECOND, REJECT }
+
+    private Intake intake(ItemStack stack) {
+        if (!automationAuthorized()) return Intake.REJECT;
+        if (!(level instanceof ServerLevel)) return Intake.REJECT;
         // Coal is a steel ingredient when iron has been inserted first; charcoal always fuels the kiln.
         boolean coalForSteel = stack.is(Items.COAL)
                 && AlloyCatalog.canPair(inputA, stack, AlloyCatalog.MANUAL_MAX_TIER)
                 && (inputB.isEmpty() || (inputB.is(Items.COAL) && inputB.getCount() < 2));
         if (!coalForSteel && (stack.is(Items.COAL) || stack.is(Items.CHARCOAL))) {
-            if (fuel > FUEL_PER_COAL * 4) return false;
-            fuel += FUEL_PER_COAL;
-            stack.shrink(1);
-            changed();
-            return true;
+            if (fuel > FUEL_PER_COAL * 4) return Intake.REJECT;
+            return Intake.FUEL;
         }
         if (br.com.quantumindustries.ModItems.CHEMICAL_PRODUCTS.containsKey("fluorite")
                 && stack.is(br.com.quantumindustries.ModItems.CHEMICAL_PRODUCTS.get("fluorite").get())
                 && !fluxReserved && fuel > 0) {
             var recipe = AlloyCatalog.findMatch(inputA, inputB, AlloyCatalog.MANUAL_MAX_TIER);
-            if (recipe == null || recipe.tier() == 1) return false;
-            fluxReserved = true;
-            stack.shrink(1);
-            changed();
-            return true;
+            if (recipe == null || recipe.tier() == 1) return Intake.REJECT;
+            return Intake.FLUX;
         }
-        if (!AlloyCatalog.isValidIngredient(stack, AlloyCatalog.MANUAL_MAX_TIER)) return false;
+        if (!AlloyCatalog.isValidIngredient(stack, AlloyCatalog.MANUAL_MAX_TIER)) return Intake.REJECT;
 
         if (!inputA.isEmpty() && ItemStack.isSameItemSameComponents(inputA, stack) && inputA.getCount() < 16) {
-            inputA.grow(1);
-            stack.shrink(1);
-            changed();
-            return true;
+            return Intake.FIRST;
         }
         if (!inputB.isEmpty() && ItemStack.isSameItemSameComponents(inputB, stack) && inputB.getCount() < 16) {
-            inputB.grow(1);
-            stack.shrink(1);
-            changed();
-            return true;
+            return Intake.SECOND;
         }
         if (inputA.isEmpty()) {
-            inputA = stack.copyWithCount(1);
-            stack.shrink(1);
-            changed();
-            return true;
+            return Intake.FIRST;
         }
         if (inputB.isEmpty() && AlloyCatalog.canPair(inputA, stack, AlloyCatalog.MANUAL_MAX_TIER)) {
-            inputB = stack.copyWithCount(1);
-            stack.shrink(1);
-            changed();
-            return true;
+            return Intake.SECOND;
         }
-        return false;
+        return Intake.REJECT;
+    }
+
+    public boolean canInsert(ItemStack stack) {
+        return intake(stack) != Intake.REJECT;
+    }
+
+    public boolean insert(ItemStack stack) {
+        switch (intake(stack)) {
+            case REJECT -> { return false; }
+            case FUEL -> fuel += FUEL_PER_COAL;
+            case FLUX -> fluxReserved = true;
+            case FIRST -> {
+                if (inputA.isEmpty()) inputA = stack.copyWithCount(1);
+                else inputA.grow(1);
+            }
+            case SECOND -> {
+                if (inputB.isEmpty()) inputB = stack.copyWithCount(1);
+                else inputB.grow(1);
+            }
+        }
+        stack.shrink(1);
+        changed();
+        return true;
     }
 
     public boolean puff() {

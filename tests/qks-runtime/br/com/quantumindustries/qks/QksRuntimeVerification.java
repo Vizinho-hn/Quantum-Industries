@@ -945,9 +945,13 @@ public final class QksRuntimeVerification {
                 changeFeed(CONVEYOR.west(), 0);
                 check(reversed, "reversed feed spins negative");
                 check(dynamo.requestedLoad() == 0 && dynamo.isTurning(), "240 FE open circuit freewheels without electrical load");
-                // Drain through the production API so a full buffer cannot mask illicit coast generation.
-                while (dynamo(DYNAMO).energy() > 0) dynamo(DYNAMO).extractEnergy(ManualDynamoBlockEntity.MAX_EXTRACT);
-                coastEnergy = dynamo(DYNAMO).energy(); coastProgress = saw(COAST.east(2)).progress();
+                // Leave headroom for detecting illicit generation without exceeding the tick budget.
+                int drained = dynamo.extractEnergy(ManualDynamoBlockEntity.MAX_EXTRACT);
+                check(drained == ManualDynamoBlockEntity.MAX_EXTRACT, "full dynamo supplies one tick of output");
+                check(dynamo.extractEnergy(1) == 0, "a second pull cannot exceed the same tick budget");
+                coastEnergy = ManualDynamoBlockEntity.CAPACITY - drained;
+                check(dynamo.energy() == coastEnergy, "dynamo debits exactly the delivered energy");
+                coastProgress = saw(COAST.east(2)).progress();
                 coastOutput = saw(COAST.east(2)).output().getCount(); coastSpeed = speed(COAST);
                 changeFeed(COAST, 0); changeFeed(BARE, 0); changeFeed(FLY, 0); changeFeed(DYNAMO_WHEEL, 0);
             }
@@ -963,6 +967,15 @@ public final class QksRuntimeVerification {
                 coastSpeed = speed(COAST);
 
             }
+            // Empty the rest over successive ticks so the restart check requires fresh generation.
+            if (ticksSinceRemoval > 20 && ticksSinceRemoval <= 30) {
+                int expected = Math.min(coastEnergy, ManualDynamoBlockEntity.MAX_EXTRACT);
+                check(dynamo.extractEnergy(ManualDynamoBlockEntity.MAX_EXTRACT) == expected,
+                        "dynamo output budget resets on the next tick");
+                coastEnergy -= expected;
+                check(dynamo.energy() == coastEnergy, "no generation while draining the stopped dynamo");
+            }
+            if (ticksSinceRemoval == 30) check(dynamo.energy() == 0, "empty before restoring water");
             if (ticksSinceRemoval >= 80 && ticksSinceRemoval <= 100)
                 check(speed(FLY) > speed(BARE), "flywheel retains higher speed longer after water removal");
             if (ticksSinceRemoval == 25) split();

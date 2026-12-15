@@ -1,28 +1,19 @@
-# Mesa de Pesquisa — Quantum Industries
+# Estações de engenharia e arquivo científico
 
-A Mesa de Pesquisa é o terminal de desenvolvimento de tecnologias. Está
-implementada e ocupa um bloco, com modelo 3D próprio. É um componente separado
-da [Bancada de Ensaio Empírico](../bancada-de-ensaio/README.md).
+Os dois blocos antes tratados como Mesa de Pesquisa ou Analisador Científico agora são a **Bancada de Engenharia Mecânica** (*Mechanical Engineering Bench*, `quantumindustries:scientific_analyzer_tier_1`) e a **Estação de Engenharia Industrial** (*Industrial Engineering Station*, `quantumindustries:scientific_analyzer`). O **Analisador de Materiais** permanece em um bloco separado com a [implementação legada da Bancada de Ensaio Empírico](../bancada-de-ensaio/README.md).
 
-## Funcionamento atual
+## Interface e uso
 
-A interface apresenta as pesquisas de condutividade e cabo de cobre. O servidor
-confere os recursos e pré-requisitos de cada jogador antes de registrar uma
-pesquisa. A receita de cabo de cobre respeita esses desbloqueios.
+A interação normal com qualquer uma das duas estações abre **Projetos**. Consulte o **Mapa Tecnológico** para ver máquinas, relações físicas e receitas. A aba **Materiais** mostra observações empíricas já registradas pelo jogador.
 
-A mesa também guarda papel, tinta e livros para escrever relatórios científicos
-sobre pesquisas conhecidas. O conhecimento e as autorizações pertencem a cada
-jogador; compartilhar a mesa não compartilha automaticamente a progressão.
+Em **Documentos → Abrir arquivo científico**, ficam a árvore de estudos, a **Base de Conhecimento**, **Receitas e Processos** e o **Relatório de Pesquisa**. A bancada mecânica aceita os estudos de fundamentos da categoria legada **Era I**. A estação industrial dá acesso aos demais estudos e à análise instrumental. O botão **Análise de quartzo** fica em **Relatório de Pesquisa** nos dois arquivos.
 
-As novas observações dos dez materiais da bancada ainda não são pré-requisitos
-automáticos dessas pesquisas. Essa integração permanece em definição.
+Estudos e descobertas são individuais. O servidor valida os requisitos antes de registrar estudos ou análises. O arquivo guarda papel, pena e corante preto para escrever relatórios sobre estudos conhecidos. Veja [evidências e compartilhamento](../../SCIENTIFIC_RESEARCH.md) e [projetos, simulação e plantas](../../ENGINEERING_B1.md).
 
-## Modelo e arquivos
+## Modelos e arquivos
 
-- Fonte editável: [`design/quantum_research_table.bbmodel`](../../../design/quantum_research_table.bbmodel).
-- Modelo do jogo: [`research_table.json`](../../../src/main/resources/assets/quantumindustries/models/block/research_table.json).
-- Textura: [`research_table.png`](../../../src/main/resources/assets/quantumindustries/textures/block/research_table.png).
-- Interface: [`ResearchTableScreen.java`](../../../src/main/java/br/com/quantumindustries/client/ResearchTableScreen.java).
+- [Fonte da bancada mecânica](../../../design/research_table_drafting_desk.bbmodel) e [modelo exportado](../../../src/main/resources/assets/quantumindustries/models/block/research_table_drafting_desk.json).
+- [Fonte da estação industrial](../../../design/quantum_research_table.bbmodel), [modelo exportado](../../../src/main/resources/assets/quantumindustries/models/block/research_table.json) e [textura](../../../src/main/resources/assets/quantumindustries/textures/block/research_table.png).
+- [Tela do arquivo científico](../../../src/client/java/br/com/quantumindustries/client/ResearchTableScreen.java) e [tela de engenharia](../../../src/client/java/br/com/quantumindustries/client/engineering/EngineeringScreen.java).
 
-O modelo combina base industrial, madeira, detalhes em azul-ciano, símbolo de
-átomo, livros e monitor. A galeria da bancada está em seu [guia próprio](../bancada-de-ensaio/README.md#galeria).
+O modelo da estação industrial combina madeira, base industrial, detalhes em azul-ciano, símbolo de átomo, livros e monitor. Para referências visuais anteriores, veja o [estudo da antiga bancada Tier 1](../../../design/research_table_tier_1.md) e o [conceito histórico da interface](../../../design/research_ui_concept.png). A [galeria do Analisador de Materiais](../bancada-de-ensaio/README.md#galeria) documenta a evolução do outro equipamento.

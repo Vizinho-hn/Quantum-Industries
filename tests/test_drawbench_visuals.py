@@ -1,0 +1,109 @@
+"""Keep the editable Blockbench source, Minecraft model and running variant in sync."""
+import base64
+import itertools
+import json
+import struct
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / "src/main/resources/assets/quantumindustries"
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+class DrawbenchVisuals(unittest.TestCase):
+    folder = "mechanical"
+    name = "wire_drawing_bench"
+    moving = {"feed", "takeup"}
+
+    def setUp(self):
+        self.block = "quantumindustries:block/" + self.name
+        self.frame = read(ASSETS / f"models/block/{self.name}.json")
+        self.model = read(ASSETS / f"models/item/{self.name}.json") if self.moving else self.frame
+        self.source = read(ROOT / f"design/{self.folder}/{self.name}.bbmodel")
+
+    def test_source_matches_game(self):
+        self.assertEqual(self.source["meta"]["model_format"], "java_block")
+        side = self.source["resolution"]["width"]
+        self.assertEqual(side, 64)
+        self.assertEqual(self.source["resolution"]["height"], side)
+        self.assertEqual(self.model["textures"]["atlas"], self.block)
+        texture = self.source["textures"][0]
+        self.assertEqual(texture["name"], self.name + ".png")
+        self.assertEqual(base64.b64decode(texture["source"].split(",")[1]),
+                         (ASSETS / f"textures/block/{self.name}.png").read_bytes())
+        grouped = [child for group in self.source["outliner"] for child in group["children"]]
+        self.assertCountEqual(grouped, [e["uuid"] for e in self.source["elements"]])
+        for src, box in zip(self.source["elements"], self.model["elements"], strict=True):
+            for key in ("name", "from", "to"):
+                self.assertEqual(src[key], box[key])
+            for direction, face in box["faces"].items():
+                original = src["faces"][direction]
+                self.assertEqual(face["texture"], "#atlas")
+                self.assertEqual(original["texture"], 0)
+                self.assertEqual(face.get("rotation", 0), original.get("rotation", 0))
+                self.assertEqual([n * side / 16 for n in face["uv"]], original["uv"])
+                self.assertTrue(all(0 <= n <= 16 for n in face["uv"]))
+
+    def test_parts_are_drawn_once(self):
+        names = {g["uuid"]: g["name"] for g in self.source["groups"]}
+        moving = {key for g in self.source["outliner"] if names[g["uuid"]] in self.moving
+                  for key in g["children"]}
+        fixed = [b for a, b in zip(self.source["elements"], self.model["elements"], strict=True)
+                 if a["uuid"] not in moving]
+        self.assertEqual(self.frame["elements"], fixed)
+        if self.moving:
+            geo = read(ASSETS / f"geckolib/models/block/{self.name}.geo.json")
+            bones = geo["minecraft:geometry"][0]["bones"]
+            self.assertEqual({bone["name"] for bone in bones}, self.moving)
+            self.assertEqual(sum(len(bone["cubes"]) for bone in bones), len(moving))
+
+    def test_geometry(self):
+        boxes = self.model["elements"]
+        for box in boxes:
+            for start, end in zip(box["from"], box["to"]):
+                self.assertTrue(0 <= start < end <= 16 and end - start >= .5 - 1e-6, box["name"])
+        for a, b in itertools.combinations(boxes, 2):
+            if all(min(a["to"][i], b["to"][i]) - max(a["from"][i], b["from"][i]) > 1e-6
+                   for i in range(3)):
+                for key in ("from", "to"):
+                    self.assertFalse(any(x == y for x, y in zip(a[key], b[key])), (a["name"], b["name"]))
+
+    def test_lit_variant_uses_animated_texture(self):
+        variants = read(ASSETS / f"blockstates/{self.name}.json")["variants"]
+        for i, facing in enumerate(("north", "east", "south", "west")):
+            for lit in ("false", "true"):
+                state = variants[f"facing={facing},lit={lit}"]
+                self.assertEqual(state["model"], self.block + ("_lit" if lit == "true" else ""))
+                self.assertEqual(state.get("y", 0), i * 90)
+        expected = self.block.replace(":block/", ":item/") if self.moving else self.block
+        self.assertEqual(read(ASSETS / f"items/{self.name}.json")["model"]["model"], expected)
+        self.assertEqual(self.frame["textures"]["atlas"], self.block)
+        active = read(ASSETS / f"models/block/{self.name}_lit.json")
+        self.assertEqual(active["parent"], self.block)
+        self.assertNotIn("elements", active)
+        self.assertEqual(active["textures"]["atlas"], self.block + "_running")
+        png = ASSETS / f"textures/block/{self.name}_running.png"
+        side = self.source["resolution"]["width"]
+        self.assertEqual(struct.unpack(">II", png.read_bytes()[16:24]), (side, side * 8))
+        self.assertEqual(read(Path(str(png) + ".mcmeta"))["animation"]["frametime"], 2)
+        self.assertFalse((ASSETS / f"textures/block/{self.name}.png.mcmeta").exists())
+
+
+class FurnaceVisuals(DrawbenchVisuals):
+    name = "electric_furnace"
+    moving = {"fan"}
+
+
+class SmelterVisuals(DrawbenchVisuals):
+    name = "electric_alloy_smelter"
+    moving = {"agitator"}
+
+
+class SawmillVisuals(DrawbenchVisuals):
+    folder = "models"
+    name = "electric_sawmill"
+    moving = {"rotor", "carriage"}

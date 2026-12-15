@@ -1,5 +1,6 @@
 package br.com.quantumindustries.client.gui;
 
+import br.com.quantumindustries.client.render.MachinePose;
 import br.com.quantumindustries.client.codex.CodexTheme;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
@@ -40,14 +41,16 @@ public final class QuiTheme {
 
     public static void segmentedBar(GuiGraphicsExtractor g,int x,int y,int w,int h,int value,int maximum,
                                     int border,int bg,int emptySeg,int color) {
+        if (w <= 4 || h < 3) return;
+        int inset = h < 5 ? 1 : 2;
         g.fill(x,y,x+w,y+h,border);
         g.fill(x+1,y+1,x+w-1,y+h-1,bg);
         int filled=maximum<=0?0:(int)Math.clamp((long)value*(w-4)/maximum,0,w-4);
         for(int i=0;i<w-4;i+=6) {
             int length=Math.min(5,w-4-i);
-            g.fill(x+2+i,y+2,x+2+i+length,y+h-2,emptySeg);
+            g.fill(x+2+i,y+inset,x+2+i+length,y+h-inset,emptySeg);
             int lit=Math.clamp(filled-i,0,length);
-            if(lit>0) g.fill(x+2+i,y+2,x+2+i+lit,y+h-2,color);
+            if(lit>0) g.fill(x+2+i,y+inset,x+2+i+lit,y+h-inset,color);
         }
     }
 
@@ -57,12 +60,17 @@ public final class QuiTheme {
 
     public static void model(GuiGraphicsExtractor g,ItemStack item,int x,int y,int w,int h,
                              float yawDeg,float pitchDeg,boolean drawStage) {
+        model(g, item, x, y, w, h, yawDeg, pitchDeg, drawStage, MachinePose.IDLE);
+    }
+
+    public static void model(GuiGraphicsExtractor g, ItemStack item, int x, int y, int w, int h,
+                             float yawDeg, float pitchDeg, boolean drawStage, MachinePose pose) {
         if (drawStage) CodexTheme.drawPreviewStage(g,x,y,w,h);
         var start=g.pose().transformPosition(x+2,y+2,new org.joml.Vector2f());
         var end=g.pose().transformPosition(x+w-2,y+h-2,new org.joml.Vector2f());
         var clip=new net.minecraft.client.gui.navigation.ScreenRectangle(Math.round(start.x),Math.round(start.y),
                 Math.max(1,Math.round(end.x-start.x)),Math.max(1,Math.round(end.y-start.y)));
         g.submitPictureInPictureRenderState(new br.com.quantumindustries.client.codex.CodexMachinePreviewState(
-                item.getItem(),yawDeg,pitchDeg,clip.left(),clip.top(),clip.right(),clip.bottom(),Math.min(clip.width(),clip.height())*.63f,clip));
+                item.getItem(),yawDeg,pitchDeg,pose,clip.left(),clip.top(),clip.right(),clip.bottom(),Math.min(clip.width(),clip.height()) * (pose.extended() ? .42f : .55f),clip));
     }
 }

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CP",
+    "BP"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "P": "minecraft:paper",
+    "B": "minecraft:book"
+  },
+  "result": {
+    "id": "quantumindustries:quantum_guidebook",
+    "count": 1
+  }
+}

@@ -41,8 +41,9 @@ final class HydraulicSawmillParity {
     private static final int FALLING_WATER_LEVEL = 8;
     private static final int COLD_START_STOCK = 1;
     private static final int FULL_OUTPUT_STOCK = 33;
-    private static final int FULL_OUTPUT_PLANKS =
-            ElectricSawmillBlockEntity.YIELD * ElectricSawmillBlockEntity.OUTPUT_SLOTS * 8;
+    // Three stacks of oak planks and one partial stack of wood pulp fill all four slots.
+    private static final int FULL_OUTPUT_PLANKS = 3 * 64;
+    private static final int FULL_OUTPUT_CUTS = FULL_OUTPUT_PLANKS / ElectricSawmillBlockEntity.YIELD;
     private static final int SHUTDOWN_TRIGGER_TICK = 30;
     private static final int STOPPED_SETTLE_TICKS = 10;
     private static final int POST_FULL_SETTLE_TICKS = 15;
@@ -125,7 +126,11 @@ final class HydraulicSawmillParity {
                         + ", busbarExtracted=" + extracted + ", busbarAvail=" + cable.availableThisTick(time)
                         + ", sawmillFE=" + sawmill.energy() + ", stateCode=" + sawmill.stateCode());
             }
-            if (actual.produced() == FULL_OUTPUT_PLANKS && actual.processed() == 32) {
+            if (actual.produced() == FULL_OUTPUT_PLANKS && actual.processed() == FULL_OUTPUT_CUTS) {
+                if (sawmill.inventory().countItem(br.com.quantumindustries.ModItems.WOOD_PULP.get()) != FULL_OUTPUT_CUTS
+                        || actual.stock() != FULL_OUTPUT_STOCK - FULL_OUTPUT_CUTS) {
+                    throw new AssertionError("Full output must preserve every pulp item and all unprocessed logs");
+                }
                 if (!"output_full".equals(virtual.status())) {
                     throw new AssertionError("Expected output_full simulation status at tick " + tick + ", got " + virtual.status());
                 }
@@ -137,7 +142,7 @@ final class HydraulicSawmillParity {
                     if (saturatedTicks < MIN_SATURATED_TICKS) {
                         throw new AssertionError("Busbar saturation count too low: " + saturatedTicks);
                     }
-                    if (actual.consumedFe() != 32 * ElectricSawmillBlockEntity.WORK_TICKS * ElectricSawmillBlockEntity.FE_PER_TICK) {
+                    if (actual.consumedFe() != FULL_OUTPUT_CUTS * ElectricSawmillBlockEntity.WORK_TICKS * ElectricSawmillBlockEntity.FE_PER_TICK) {
                         throw new AssertionError("Unexpected total consumedFe at full output: " + actual.consumedFe());
                     }
                     cleanupStage();
