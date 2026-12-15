@@ -2,13 +2,18 @@ package br.com.quantumindustries.client.render;
 
 import br.com.quantumindustries.block.SteamHeadBlock;
 import br.com.quantumindustries.block.IndustrialConversionBlock;
+import br.com.quantumindustries.block.entity.BiofuelMachineBlockEntity;
 import br.com.quantumindustries.block.entity.CombustionGeneratorBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricAlloySmelterBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricSawmillBlockEntity;
 import br.com.quantumindustries.block.entity.ElectromechanicalPressBlockEntity;
 import br.com.quantumindustries.block.entity.GasTransporterBlockEntity;
+import br.com.quantumindustries.block.entity.LeadAcidAccumulatorBlockEntity;
+import br.com.quantumindustries.block.entity.LoadRelayBlockEntity;
 import br.com.quantumindustries.block.entity.MachineStatusInspectable;
+import br.com.quantumindustries.block.entity.PeristalticPumpBlockEntity;
+import br.com.quantumindustries.block.entity.PiezoSwitchBlockEntity;
 import br.com.quantumindustries.block.entity.RotaryConversionBlockEntity;
 import br.com.quantumindustries.block.entity.SteamBoilerBlockEntity;
 import br.com.quantumindustries.block.entity.ThermoelectricGeneratorBlockEntity;
@@ -32,6 +37,18 @@ public record MachinePose(boolean active, float turns, float fill, float flame, 
             return new MachinePose(lit, bench.reelPhase(partial), 0);
         if (entity instanceof ElectricAlloySmelterBlockEntity smelter)
             return new MachinePose(lit, smelter.agitatorTurns(partial), 0);
+        if (entity instanceof LoadRelayBlockEntity relay)
+            return new MachinePose(!relay.outputPaused(), relay.contactLift(partial), 0);
+        if (entity instanceof PiezoSwitchBlockEntity plate) {
+            float compression = plate.compression(partial);
+            return new MachinePose(compression > 0, compression, 0);
+        }
+        if (entity instanceof LeadAcidAccumulatorBlockEntity cell)
+            return new MachinePose(false, cell.energy() / (float) cell.capacity(), 0);
+        if (entity instanceof PeristalticPumpBlockEntity pump)
+            return new MachinePose(pump.lastFlow() > 0, pump.rollerTurns(partial), 0);
+        if (entity instanceof BiofuelMachineBlockEntity bio)
+            return new MachinePose(bio.working(), bio.turns(partial), bio.storedFluid() / (float) bio.fluidCapacity());
         if (entity instanceof CombustionGeneratorBlockEntity engine) {
             float fill = engine.storedFluid() / (float) CombustionGeneratorBlockEntity.LAVA_CAPACITY;
             return new MachinePose(lit, lit ? (time % 16 + partial) / 16f : 0, fill);

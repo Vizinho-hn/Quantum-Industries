@@ -98,6 +98,7 @@ public final class ElectricSawmillMenu extends PortConfigurationMenu {
 
   public ItemStack quickMoveStack(Player p, int index) {
     if (index < 0 || index >= slots.size() || !stillValid(p) || !slots.get(index).hasItem()) return ItemStack.EMPTY;
+    if (showingFaces) return moveWithinInventory(p, index);
     var slot = slots.get(index);
     var stack = slot.getItem();
     var copy = stack.copy();

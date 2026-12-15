@@ -64,6 +64,18 @@ public final class SawmillLogisticsVerification {
         chest(SAW.north(2)).setItem(0,new ItemStack(Items.STONE,8));chest(SAW.north(2)).setItem(1,new ItemStack(Items.OAK_LOG,2));
         level.setBlock(SAW.west(),ModBlocks.MECHANICAL_SHAFT_BLOCK.get().defaultBlockState().setValue(BlockStateProperties.AXIS,Direction.Axis.X),3);
         level.setBlock(SAW.west(2),ModBlocks.PRIMITIVE_WATER_WHEEL.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,Direction.EAST),3);
+        // A lone falling cell can vanish between ServerTickEvent.Pre and the wheel tick.
+        // Let a contained source feed a real waterfall through the entire two-log run.
+        BlockPos fall = SAW.west(2).south();
+        put(fall.below(2), Blocks.STONE);
+        for (int y = -1; y <= 2; y++) {
+            BlockPos at = fall.offset(0, y, 0);
+            put(at.east(), Blocks.STONE);
+            put(at.west(), Blocks.STONE);
+            put(at.south(), Blocks.STONE);
+            if (y != 0) put(at.north(), Blocks.STONE);
+        }
+        put(fall.above(2), Blocks.WATER);
         MechanicalNetwork.invalidate(level);
     }
     private static void verifyCable(BlockPos pos,Block block){
@@ -83,18 +95,17 @@ public final class SawmillLogisticsVerification {
         var b=new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(),level.registryAccess());
         try{InspectionSnapshot.STREAM_CODEC.encode(b,snap);check(InspectionSnapshot.STREAM_CODEC.decode(b).equals(snap),"existing snapshot codec preserves aggregate and local values");}finally{b.release();}
     }
-    @SubscribeEvent public static void before(ServerTickEvent.Pre event) {
-        if(!active||reading)return;
-        var wheel=SAW.west(2);
-        for(var side:java.util.List.of(Direction.UP,Direction.DOWN,Direction.NORTH,Direction.SOUTH))put(wheel.relative(side),Blocks.STONE);
-        level.setBlock(wheel.south(),Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL,8),2);
-        MechanicalNetwork.invalidate(level);
-    }
     @SubscribeEvent public static void tick(ServerTickEvent.Post event)throws Exception{
         if(!active)return;
         try{
             ticks++;
             if(!reading){
+                if (ticks == 80 || ticks == 220) {
+                    var water = level.getFluidState(SAW.west(2).south());
+                    check(water.is(net.minecraft.tags.FluidTags.WATER) && !water.isSource()
+                            && water.getValue(net.minecraft.world.level.material.FlowingFluid.FALLING)
+                            && KineticNetworkManager.snapshot(level, SAW).powered(), "waterfall must continuously drive the wheel");
+                }
                 if(ticks==80){
                     check(saw().input().is(Items.OAK_LOG)&&saw().input().getCount()==2,"tube log delivery input="+saw().input()+" source="+chest(SAW.north(2)).getItem(1)+" packet="+((PneumaticTubeBlockEntity)level.getBlockEntity(SAW.north())).packet()+" accepts="+saw().canInsertAutomated(new ItemStack(Items.OAK_LOG)));
                     check(saw().progress()>0&&saw().processingState()==MechanicalSawmillBlockEntity.ProcessingState.CUTTING,"real cutting active progress="+saw().progress()+" state="+saw().processingState()+" net="+KineticNetworkManager.snapshot(level,SAW));

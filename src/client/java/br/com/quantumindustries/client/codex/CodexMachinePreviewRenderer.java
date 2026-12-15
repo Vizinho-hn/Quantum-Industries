@@ -2,6 +2,8 @@ package br.com.quantumindustries.client.codex;
 
 import br.com.quantumindustries.block.SteamHeadBlock;
 import br.com.quantumindustries.client.render.MachinePose;
+import br.com.quantumindustries.client.renderer.BiofuelTankRenderer;
+import br.com.quantumindustries.client.renderer.CombustionGeneratorTankRenderer;
 import br.com.quantumindustries.block.EmpiricalAssayBenchBlock;
 import br.com.quantumindustries.block.MechanicalConveyorBlock;
 import br.com.quantumindustries.client.kinetic.QksBlockEntityRenderer;
@@ -151,7 +153,13 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
         QksSpec spec = MOD.equals(key.getNamespace()) ? QKS_MODELS.get(key.getPath()) : null;
         if (spec == null) {
             // The caller still has to draw the baked frame.
-            submitWorkshopParts(state, pose, buffers, new MachinePose(false, angle / 360, 0), color);
+            // A virtual shaft angle is not a charge or flow reading.
+            ProcessAssembly assembly = ProcessAssembly.of(state);
+            MachinePose preview = assembly == ProcessAssembly.ACCUMULATOR || assembly == ProcessAssembly.PUMP
+                    || assembly == ProcessAssembly.VAT || assembly == ProcessAssembly.BIOFUEL
+                    || assembly == ProcessAssembly.PIEZO || assembly == ProcessAssembly.RELAY
+                    ? MachinePose.IDLE : new MachinePose(false, angle / 360, 0);
+            submitWorkshopParts(state, pose, buffers, preview, color);
             return false;
         }
         Direction facing = state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)
@@ -195,21 +203,31 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
             MachinePose motion, int color) {
         String name = assembly(state);
         var process = ProcessAssembly.of(state);
-        if (name == null && process == null) return;
+        boolean combustion = state.is(ModBlocks.COMBUSTION_GENERATOR.get());
+        boolean biofuel = process == ProcessAssembly.VAT || process == ProcessAssembly.BIOFUEL;
+        if (name == null && process == null && !(combustion && motion.fill() > 0)) return;
         var facing = state.getValueOrElse(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+        pose.pushPose();
+        pose.translate(.5, 0, .5);
+        pose.mulPose(Axis.YP.rotationDegrees((biofuel ? 0 : 180) - facing.toYRot()));
+        pose.translate(-.5, 0, -.5);
+        if (combustion) {
+            CombustionGeneratorTankRenderer.preview(motion.fill(), pose, buffers);
+            if (process == null) {
+                pose.popPose();
+                return;
+            }
+        }
         var texture = process != null ? process.texture : tex(name + "_atlas");
         var consumer = buffers.getBuffer((color >>> 24) < 255
                 ? RenderTypes.entityTranslucent(texture) : RenderTypes.entityCutout(texture));
-        pose.pushPose();
-        pose.translate(.5, 0, .5);
-        pose.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
-        pose.translate(-.5, 0, -.5);
         if (process != null) {
             float turns = motion.turns();
             if (process == ProcessAssembly.MOTOR || process == ProcessAssembly.GENERATOR)
                 turns *= QksBlockEntityRenderer.worldAxisSign(Direction.Axis.X, facing);
             process.draw(pose, turns,
                     bone -> QksCompiledModel.submitBone(bone, pose.last(), consumer, FULL_BRIGHT, color));
+            if (biofuel) BiofuelTankRenderer.preview(process, motion.fill(), pose, buffers);
         } else if (name.equals("steam_engine") || name.equals("steam_engine_head")) {
             float radians = (float) Math.toRadians(motion.degrees()) * QksBlockEntityRenderer.worldAxisSign(Direction.Axis.X, facing);
             java.util.function.Consumer<QksCompiledModel.CompiledBone> draw =

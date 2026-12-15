@@ -8,10 +8,10 @@ final class QuiGraph {
     /** Samples are chronological. The empty interval precedes the first known measurement. */
     static void draw(GuiGraphicsExtractor g,int x,int y,int w,int h,int count,int window,
                      IntUnaryOperator sample,int min,int max,int color) {
-        int bg=0xFF072220;
-        int hGrid=0x4446BE82;
-        int vGrid=0x22307860;
-        int area=(color & 0x00FFFFFF) | 0x58000000;
+        int bg=0xff1b201f;
+        int hGrid=0x446e9278;
+        int vGrid=0x35597867;
+        int area=(color & 0x00FFFFFF) | 0x33000000;
         g.fill(x,y,x+w,y+h,bg);
         for(int i=0;i<5;i++) {
             int row=y+i*(h-1)/4;

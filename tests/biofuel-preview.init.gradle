@@ -1,11 +1,46 @@
 allprojects {
     afterEvaluate {
+        def root = file(providers.gradleProperty('biofuelPreviewDir').getOrElse('build/biofuel-preview'))
+        def seed = file(providers.gradleProperty('biofuelSeed').getOrElse('build/cable-verification/world/world'))
+        def lang = providers.gradleProperty('biofuelLang').getOrElse('pt_br')
+        def scale = providers.gradleProperty('biofuelScale').getOrElse('2')
+        def stations = providers.gradleProperty('biofuelStations').getOrElse('false') == 'true'
+        def panels = providers.gradleProperty('biofuelPanels').getOrElse('false') == 'true'
+        def line = providers.gradleProperty('biofuelLine').getOrElse('false') == 'true'
+        def noJei = providers.gradleProperty('biofuelWithoutJei').getOrElse('false') == 'true'
+        if ([stations, panels, line].count { it } > 1) throw new GradleException('Choose one client scenario.')
+        if (noJei) configurations.localRuntime.exclude group: 'mezz.jei'
         sourceSets.main.java.srcDir('tests/biofuel-preview')
         neoForge.runs.client {
-            gameDirectory = file(providers.gradleProperty('biofuelPreviewDir').getOrElse('build/biofuel-preview'))
-            systemProperty 'quantumindustries.biofuelPreview', 'true'
+            gameDirectory = root
+            systemProperty 'quantumindustries.workshopStations', stations.toString()
+            systemProperty 'quantumindustries.biofuelPreview', (!panels && !line && !stations).toString()
+            systemProperty 'quantumindustries.biofuelLine', line.toString()
+            systemProperty 'quantumindustries.biofuelPanels', panels.toString()
+            systemProperty 'quantumindustries.withoutJei', noJei.toString()
             systemProperty 'quantumindustries.captureFrames', providers.gradleProperty('captureFrames').getOrElse('false')
-            programArguments.addAll '--quickPlaySingleplayer', 'BiofuelQA', '--width', '1280', '--height', '800'
+            programArguments.addAll '--quickPlaySingleplayer', 'BiofuelQA',
+                    '--width', providers.gradleProperty('biofuelWidth').getOrElse('1280'),
+                    '--height', providers.gradleProperty('biofuelHeight').getOrElse('800')
+        }
+        tasks.named('runClient').configure {
+            doFirst {
+                def save = new File(root, 'saves/BiofuelQA')
+                for (name in ['level.dat', 'data/minecraft/world_gen_settings.dat']) {
+                    def target = new File(save, name)
+                    if (!target.isFile()) {
+                        def original = new File(seed, name)
+                        if (!original.isFile()) throw new GradleException('Use -PbiofuelSeed with a disposable 26.1.2 world.')
+                        target.parentFile.mkdirs()
+                        java.nio.file.Files.copy(original.toPath(), target.toPath())
+                    }
+                }
+                java.nio.file.Files.deleteIfExists(new File(root, 'capture-complete.txt').toPath())
+                new File(root, 'options.txt').setText("onboardAccessibility:false\npauseOnLostFocus:false\nlang:${lang}\nguiScale:${scale}\nfullscreen:false\nrenderDistance:4\nmaxFps:60\ntutorialStep:none\nbobView:false\n", 'UTF-8')
+            }
+            doLast {
+                if (!new File(root, 'capture-complete.txt').isFile()) throw new GradleException('Incomplete biofuel capture sequence.')
+            }
         }
     }
 }

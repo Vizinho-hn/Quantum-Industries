@@ -1,9 +1,11 @@
 package br.com.quantumindustries.client.jei;
 
+import br.com.quantumindustries.client.gui.CombustionFuel;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.energy.CombustionGeneratorModel;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -16,7 +18,6 @@ import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -33,53 +34,43 @@ record CombustionGeneratorCategory(IGuiHelper gui) implements IRecipeCategory<Co
     private static final int HEIGHT = 52;
 
     static List<FuelProfile> profiles() {
-        List<ItemStack> woodFuels = new ArrayList<>();
+        var byTicks = new LinkedHashMap<Integer, List<ItemStack>>();
+        var solids = new ArrayList<ItemStack>();
         for (Item item : BuiltInRegistries.ITEM) {
-            ItemStack stack = new ItemStack(item);
-            if (stack.is(ItemTags.LOGS_THAT_BURN) || stack.is(ItemTags.PLANKS)) {
-                woodFuels.add(stack);
+            var stack = item.getDefaultInstance();
+            int ticks = CombustionGeneratorModel.solidBurnTicks(stack);
+            if (ticks <= 0) continue;
+            byTicks.computeIfAbsent(ticks, key -> new ArrayList<>()).add(stack);
+            solids.add(stack);
+        }
+        var recipes = new ArrayList<FuelProfile>();
+        for (var fuel : CombustionFuel.values()) {
+            int ticks = fuel.ticks();
+            if (fuel == CombustionFuel.LAVA) {
+                recipes.add(new FuelProfile(fuel.key, List.of(fuel.icon()), true, fuel.rate(),
+                        text("lava_stats", fuel.rate(), CombustionGeneratorModel.LAVA_TICKS_PER_MB,
+                                formatInt(ticks * fuel.rate()))));
+                continue;
             }
+            var inputs = byTicks.remove(ticks);
+            if (inputs == null || inputs.isEmpty()) continue;
+            String duration = ticks % 20 == 0 ? Integer.toString(ticks / 20)
+                    : String.format(locale(), "%.1f", ticks / 20d);
+            recipes.add(new FuelProfile(fuel.key, List.copyOf(inputs), false, fuel.rate(),
+                    text("solid_stats", fuel.rate(), duration, formatInt(ticks * fuel.rate()))));
         }
-        if (woodFuels.isEmpty()) {
-            woodFuels = List.of(new ItemStack(Items.OAK_LOG), new ItemStack(Items.OAK_PLANKS));
-        }
-
-        int lavaTotalFe = CombustionGeneratorModel.LAVA_BUCKET_MB
-                * CombustionGeneratorModel.LAVA_TICKS_PER_MB
-                * CombustionGeneratorModel.LAVA_FE_PER_TICK;
-
-        return List.of(
-                solid("coal", List.of(new ItemStack(Items.COAL), new ItemStack(Items.CHARCOAL)), 1600),
-                solid("coal_block", List.of(new ItemStack(Items.COAL_BLOCK)), 16000),
-                solid("blaze_rod", List.of(new ItemStack(Items.BLAZE_ROD)), 2400),
-                solid("wood", List.copyOf(woodFuels), 300),
-                new FuelProfile(
-                        "lava",
-                        List.of(new ItemStack(Items.LAVA_BUCKET)),
-                        true,
-                        CombustionGeneratorModel.LAVA_FE_PER_TICK,
-                        text("lava_stats",
-                                CombustionGeneratorModel.LAVA_FE_PER_TICK,
-                                CombustionGeneratorModel.LAVA_TICKS_PER_MB,
-                                formatInt(lavaTotalFe))),
-                new FuelProfile(
-                        "dual",
-                        List.of(new ItemStack(Items.COAL), new ItemStack(Items.CHARCOAL)),
-                        true,
-                        CombustionGeneratorModel.DUAL_FE_PER_TICK,
-                        text("dual_stats", CombustionGeneratorModel.DUAL_FE_PER_TICK)));
+        if (!solids.isEmpty()) recipes.add(new FuelProfile("dual", List.copyOf(solids), true,
+                CombustionGeneratorModel.DUAL_FE_PER_TICK, text("dual_stats", CombustionGeneratorModel.DUAL_FE_PER_TICK)));
+        return List.copyOf(recipes);
     }
 
-    private static FuelProfile solid(String key, List<ItemStack> inputs, int burnTicks) {
-        int rate = CombustionGeneratorModel.SOLID_FE_PER_TICK;
-        int seconds = burnTicks / 20;
-        int totalFe = burnTicks * rate;
-        return new FuelProfile(key, inputs, false, rate,
-                text("solid_stats", rate, seconds, formatInt(totalFe)));
+    private static Locale locale() {
+        return Locale.forLanguageTag(net.minecraft.client.Minecraft.getInstance().getLanguageManager()
+                .getSelected().replace('_', '-'));
     }
 
     private static String formatInt(int value) {
-        return String.format(Locale.ROOT, "%,d", value);
+        return String.format(locale(), "%,d", value);
     }
 
     private static Component text(String key, Object... args) {

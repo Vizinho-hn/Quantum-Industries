@@ -174,6 +174,8 @@ Uma fase não deve avançar apenas porque os blocos existem. Os sistemas centrai
 - [x] Introduzir transporte de vapor com dutos independentes, pressão e ramificações, documentado no Códice.
 - [ ] Validar conversão energética: gerador eletromagnético, motor elétrico, caldeira, motor a vapor e gerador termoelétrico; verificar requisitos físicos, conservação, portas, persistência, modelos e uso em survival.
 - [x] Implementar a cadeia de **Biocombustível** com sobras da lavoura e da Serraria Elétrica, visores de nível, duto de vidro e geração por cabo de cobre.
+- [x] Integrar painéis, controle de pausa, receitas do JEI e inspeção das portas da cuba e do gerador. Validar o saldo de água, combustível e FE desde a bomba até o acumulador.
+- [x] Mostrar o fluxo nos roletes da bomba, a reserva no ponteiro do acumulador, a abertura do relé e os pulsos do transdutor em [modelos editáveis de 64 × 64](docs/OFICINA_BIOCOMBUSTIVEL.md).
 - [x] Implementar **Gerador a Combustão (`combustion_generator`)**: queima combustíveis sólidos (6 FE/t), aceita lava em tanque interno de 4.000 mB via balde ou duto refratário (8 FE/t, 1 mB/2t), co-combustão dupla (10 FE/t), buffer de 2.400 FE / 32 FE/t, pausa automática quando cheio, modelo 3D da industrial (`.bbmodel` + JSON apagado/aceso), HUD QUI completa, receita, Códice, `TechnologyCatalog` e QA in-game em cliente isolado.
 
 - [x] Correção local dos registros ausentes das máquinas industriais, esteira, caixa de engrenagens e chave de circuito; build novamente funcional.

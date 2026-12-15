@@ -1,5 +1,11 @@
 # Referências da linha de biocombustível
 
+## Modelos usados no jogo
+
+As fontes ativas de 64 × 64 são [biomass_vat.bbmodel](biomass_vat.bbmodel) e [biofuel_generator.bbmodel](biofuel_generator.bbmodel). O agitador e o rotor são grupos móveis. As medidas dos dois líquidos e os testes do jogo estão no [guia da linha](../../docs/OFICINA_BIOCOMBUSTIVEL.md). As pranchas e variantes anteriores continuam aqui para consulta.
+
+## Estudos anteriores
+
 A linha da Era II recebe sobras da fazenda e da serraria. A Cuba de Biomassa mistura essas sobras com água e entrega biocombustível por duto, além de resíduo orgânico pela saída de itens. O gerador injeta esse líquido e fornece FE por um terminal elétrico.
 
 Para a modelagem inicial, as duas máquinas ocupam um bloco cada. A frente é o lado do operador. Na cuba, o funil fica em cima, a água entra à esquerda, o combustível sai à direita e a bandeja de resíduo fica na frente. No gerador, o combustível entra à esquerda, o escape fica atrás e o FE sai à direita. Isso permite montar a linha da esquerda para a direita no mundo. A porta de fluido fica centrada na face em (8, 8), com colar entre 4 e 12. O terminal FE usa o encaixe do barramento de cobre. As vistas podem orientar a geometria e a textura do Blockbench.

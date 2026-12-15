@@ -77,6 +77,7 @@ public final class SteamBoilerMenu extends SteamMachineMenu {
 
     @Override public ItemStack quickMoveStack(Player player, int slotIndex) {
         if (slotIndex < 0 || slotIndex >= slots.size() || !stillValid(player)) return ItemStack.EMPTY;
+        if (showingFaces) return moveWithinInventory(player, slotIndex);
         Slot slot = getSlot(slotIndex);
         ItemStack stack = slot.getItem();
         if (stack.isEmpty()) return ItemStack.EMPTY;

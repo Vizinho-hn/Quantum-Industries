@@ -1,5 +1,6 @@
 package br.com.quantumindustries.energy;
 
+import br.com.quantumindustries.block.BiofuelMachineBlock;
 import br.com.quantumindustries.block.ManualDynamoBlock;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
@@ -13,10 +14,8 @@ public final class EnergyPorts {
         if (state.getBlock() instanceof br.com.quantumindustries.block.VoltaicPileBlock) {
             return face == Direction.DOWN;
         }
-        if (state.getBlock() instanceof br.com.quantumindustries.block.BiofuelMachineBlock) {
-            return state.is(br.com.quantumindustries.core.ModBlocks.BIOFUEL_GENERATOR.get())
-                    && face == br.com.quantumindustries.block.BiofuelMachineBlock.output(state);
-        }
+        if (state.getBlock() instanceof BiofuelMachineBlock)
+            return BiofuelMachineBlock.port(state, face) == BiofuelMachineBlock.Port.POWER_OUT;
         if (state.getBlock() instanceof ManualDynamoBlock) {
             return face == state.getValue(BlockStateProperties.HORIZONTAL_FACING).getCounterClockWise();
         }

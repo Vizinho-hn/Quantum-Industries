@@ -14,6 +14,12 @@ PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
 ROTATIONS = {
+    "load_relay": (2, set()),
+    "piezo_switch": (2, set()),
+    "lead_acid_accumulator": (2, {"needle"}),
+    "peristaltic_pump": (0, {"rollers"}),
+    "biofuel_generator": (2, {"impeller"}),
+    "biomass_vat": (1, {"agitator"}),
     "steam_engine_head": (1, {"governor"}),
     "steam_boiler_head": (2, set()),
     "thermoelectric_generator": (1, {"cooler"}),
@@ -57,7 +63,7 @@ def transform(box, owner, name, phase):
         center[i] = pivot[i] + dx * math.cos(theta) - dy * math.sin(theta)
         center[j] = pivot[j] + dx * math.sin(theta) + dy * math.cos(theta)
     if group in rotors:
-        turns = phase * {"steam_boiler": .5, "electric_sawmill": 4}.get(name, 1)
+        turns = phase * {"steam_boiler": .5, "electric_sawmill": 4, "lead_acid_accumulator": 130 / 360}.get(name, 1)
         delta = turns * math.tau
         theta += delta
         pivot = owner["origin"]
@@ -72,6 +78,10 @@ def transform(box, owner, name, phase):
         center[1] += (1 if group == "low" else -1) * (1 - math.cos(phase * math.tau))
     elif group == "ram":
         center[1] -= phase * 4
+    elif group == "bridge":
+        center[1] += phase * 2
+    elif group == "tread":
+        center[1] -= phase * .5
     elif group == "carriage":
         center[2] += 8 * min(phase / .8, (1 - phase) / .2)
     # The maximum height covers every possible level of water and flame.
@@ -94,14 +104,15 @@ def intersects(a, b):
 
 
 class WorkshopVisuals(unittest.TestCase):
-    def test_one_renderer_per_generator(self):
+    def test_one_renderer_per_station(self):
         sources = ROOT / "src/client/java/br/com/quantumindustries/client"
         registrations = {}
         pattern = re.compile(r"registerBlockEntityRenderer\(\s*ModBlocks\.(\w+)\.get\(\)")
         for source in sources.rglob("*.java"):
             for entity in pattern.findall(source.read_text(encoding="utf-8")):
                 registrations.setdefault(entity, []).append(source.name)
-        for entity in ("COMBUSTION_GENERATOR_ENTITY", "THERMOELECTRIC_GENERATOR_ENTITY", "BIOFUEL_MACHINE_ENTITY"):
+        for entity in ("COMBUSTION_GENERATOR_ENTITY", "THERMOELECTRIC_GENERATOR_ENTITY", "BIOFUEL_MACHINE_ENTITY",
+                       "PERISTALTIC_PUMP_ENTITY", "LEAD_ACID_ACCUMULATOR_ENTITY", "LOAD_RELAY_ENTITY", "PIEZO_SWITCH_ENTITY"):
             self.assertEqual(len(registrations.get(entity, [])), 1, (entity, registrations.get(entity)))
 
     def test_checked_in_resources_match_export(self):
@@ -124,6 +135,66 @@ class WorkshopVisuals(unittest.TestCase):
                 item = json.loads((ASSETS / ("models/" + target.split(":")[1] + ".json")).read_text())
                 self.assertCountEqual([e["name"] for e in item["elements"]], idle)
                 self.assertTrue(item["elements"])
+
+    def test_supply_line_pivots_and_one_copy_of_each_part(self):
+        pivots = {
+            "industrial/peristaltic_pump": ("rollers", [0, 6.5, 0]),
+            "mechanical/biomass_vat": ("agitator", [0, 8, .5]),
+            "mechanical/biofuel_generator": ("impeller", [1.5, 7, 7]),
+            "industrial/lead_acid_accumulator": ("needle", [0, 6, -6.75]),
+        }
+        for path, (bone, pivot) in pivots.items():
+            with self.subTest(path=path):
+                name = Path(path).name
+                source, owners = project_data(path)
+                moving = [b for b in source["elements"] if owners[b["uuid"]]["name"] == bone]
+                fixed = [b["name"] for b in source["elements"] if b not in moving]
+                frame = json.loads((ASSETS / f"models/block/{name}.json").read_text())
+                geo = json.loads((ASSETS / f"geckolib/models/block/{name}.geo.json").read_text())
+                part, = geo["minecraft:geometry"][0]["bones"]
+                self.assertCountEqual([b["name"] for b in frame["elements"]], fixed)
+                self.assertEqual(part["name"], bone)
+                self.assertEqual(part["pivot"], pivot)
+                self.assertEqual(len(part["cubes"]), len(moving))
+                self.assertTrue(moving)
+                if bone == "needle":
+                    self.assertEqual(part["cubes"][0]["rotation"], [0, 0, 65])
+
+    def test_relay_alarm_and_outer_plate_shape(self):
+        def model(stem):
+            return json.loads((ASSETS / f"models/block/{stem}.json").read_text())["elements"]
+
+        source, owners = project_data("industrial/load_relay")
+        by_state = {b["name"] for b in source["elements"] if owners[b["uuid"]]["name"] == "alarm"}
+        moving = {b["name"] for b in source["elements"] if owners[b["uuid"]]["name"] == "bridge"}
+        rest = {b["name"] for b in model("load_relay")}
+        powered = {b["name"] for b in model("load_relay_powered")}
+        self.assertTrue(by_state and moving)
+        self.assertEqual(powered, rest | by_state)
+        self.assertTrue(rest.isdisjoint(by_state))
+        self.assertTrue(powered.isdisjoint(moving))
+        plate, owners = project_data("industrial/piezo_switch")
+        for b in plate["elements"]:
+            for i, (lower, upper) in enumerate(((1, 15), (0, 2), (1, 15))):
+                self.assertGreaterEqual(b["from"][i], lower)
+                self.assertLessEqual(b["to"][i], upper)
+            if owners[b["uuid"]]["name"] == "tread":
+                self.assertEqual(b["to"][1], 2)
+
+    def test_only_the_sight_glass_uses_a_translucent_sprite(self):
+        for path in ("mechanical/biomass_vat", "mechanical/biofuel_generator", "industrial/lead_acid_accumulator"):
+            with self.subTest(path=path):
+                name = Path(path).name
+                source, owners = project_data(path)
+                glass = {b["name"] for b in source["elements"] if owners[b["uuid"]]["name"] == "glass"}
+                self.assertTrue(glass)
+                for kind in ("block", "item"):
+                    model = json.loads((ASSETS / f"models/{kind}/{name}.json").read_text())
+                    atlas = model["textures"]["atlas"]
+                    self.assertEqual(model["textures"]["glass"], {"sprite": atlas + "_glass", "force_translucent": True})
+                    for box in model["elements"]:
+                        material = "#glass" if box["name"] in glass else "#atlas"
+                        self.assertEqual({f["texture"] for f in box["faces"].values()}, {material}, box["name"])
 
     def test_pixel_scale(self):
         for path in PROJECTS:

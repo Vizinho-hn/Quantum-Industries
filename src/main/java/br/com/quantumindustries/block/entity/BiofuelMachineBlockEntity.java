@@ -17,6 +17,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -42,10 +43,14 @@ public final class BiofuelMachineBlockEntity extends BlockEntity implements Flui
     public static final int BATCH_TICKS = 100;
     public static final int FE_PER_MB = 6;
     public static final int ENERGY_CAPACITY = 2400;
-    private static final int TRANSFER = 32;
+    public static final int TRANSFER = 32;
 
-    private ItemStack biomass = ItemStack.EMPTY;
-    private ItemStack residue = ItemStack.EMPTY;
+    private final SimpleContainer inventory = new SimpleContainer(2);
+    private ItemStack batchIngredient = ItemStack.EMPTY;
+    private boolean paused;
+    private int sentToNetwork;
+    private int driveTicks;
+    private long lastSync;
     private int progress;
     private boolean working;
     private boolean dirty;
@@ -54,10 +59,10 @@ public final class BiofuelMachineBlockEntity extends BlockEntity implements Flui
     private final SimpleEnergyHandler battery = new SimpleEnergyHandler(ENERGY_CAPACITY, TRANSFER, TRANSFER);
     private final TransferBudget budget = new TransferBudget(TRANSFER);
     private final MachineEnergyPort energyPort = new MachineEnergyPort(this, battery, () -> false, this::generator, budget, this::changed);
-    private final MachineItemSlot inputSlot = new MachineItemSlot(this, () -> biomass, stack -> biomass = stack,
-            BiofuelMachineBlockEntity::acceptsBiomass, 64, before -> changed());
-    private final MachineItemSlot outputSlot = new MachineItemSlot(this, () -> residue, stack -> residue = stack,
-            null, 64, before -> changed());
+    private final MachineItemSlot inputSlot = new MachineItemSlot(this, this::input,
+            stack -> inventory.setItem(0, stack, true), BiofuelMachineBlockEntity::acceptsBiomass, 64, before -> inventoryChanged());
+    private final MachineItemSlot outputSlot = new MachineItemSlot(this, this::output,
+            stack -> inventory.setItem(1, stack, true), null, 64, before -> changed());
     private final ResourceHandler<FluidResource> waterIn = sided(water, true);
     private final ResourceHandler<FluidResource> fuelIn = sided(fuel, true);
     private final ResourceHandler<FluidResource> fuelOut = sided(fuel, false);
@@ -77,16 +82,16 @@ public final class BiofuelMachineBlockEntity extends BlockEntity implements Flui
         };
     }
 
-    private static ResourceHandler<FluidResource> sided(FluidStacksResourceHandler tank, boolean inlet) {
+    private ResourceHandler<FluidResource> sided(FluidStacksResourceHandler tank, boolean inlet) {
         return new DelegatingResourceHandler<>(tank) {
             @Override public int insert(int index, FluidResource resource, int amount, TransactionContext tx) {
-                return inlet ? tank.insert(index, resource, amount, tx) : 0;
+                return inlet && level instanceof ServerLevel && !isRemoved() ? tank.insert(index, resource, amount, tx) : 0;
             }
             @Override public int insert(FluidResource resource, int amount, TransactionContext tx) {
                 return insert(0, resource, amount, tx);
             }
             @Override public int extract(int index, FluidResource resource, int amount, TransactionContext tx) {
-                return inlet ? 0 : tank.extract(index, resource, amount, tx);
+                return !inlet && level instanceof ServerLevel && !isRemoved() ? tank.extract(index, resource, amount, tx) : 0;
             }
             @Override public int extract(FluidResource resource, int amount, TransactionContext tx) {
                 return extract(0, resource, amount, tx);
@@ -95,14 +100,20 @@ public final class BiofuelMachineBlockEntity extends BlockEntity implements Flui
     }
 
     public ResourceHandler<FluidResource> fluidPort(Direction side) {
-        if (side == BiofuelMachineBlock.input(getBlockState())) return generator() ? fuelIn : waterIn;
-        return !generator() && side == BiofuelMachineBlock.output(getBlockState()) ? fuelOut : null;
+        return switch (BiofuelMachineBlock.port(getBlockState(), side)) {
+            case WATER_IN -> waterIn;
+            case FUEL_IN -> fuelIn;
+            case FUEL_OUT -> fuelOut;
+            default -> null;
+        };
     }
 
     public ResourceHandler<ItemResource> itemPort(Direction side) {
-        if (generator()) return null;
-        if (side == Direction.UP) return inputSlot;
-        return side == BiofuelMachineBlock.front(getBlockState()) ? outputSlot : null;
+        return switch (BiofuelMachineBlock.port(getBlockState(), side)) {
+            case SCRAPS_IN -> inputSlot;
+            case RESIDUE_OUT -> outputSlot;
+            default -> null;
+        };
     }
 
     public MachineEnergyPort energyPort() { return energyPort; }
@@ -114,8 +125,8 @@ public final class BiofuelMachineBlockEntity extends BlockEntity implements Flui
 
     public boolean canInsertBiomass(ItemStack stack, Direction side) {
         return !generator() && (side == null || side == Direction.UP) && acceptsBiomass(stack)
-                && (biomass.isEmpty() || ItemStack.isSameItemSameComponents(biomass, stack)
-                        && biomass.getCount() < biomass.getMaxStackSize());
+                && (input().isEmpty() || ItemStack.isSameItemSameComponents(input(), stack)
+                        && input().getCount() < input().getMaxStackSize());
     }
 
     public boolean insertBiomass(ItemStack stack) {
@@ -129,25 +140,52 @@ public final class BiofuelMachineBlockEntity extends BlockEntity implements Flui
         }
     }
 
-    public ItemStack residue() { return residue.copy(); }
-    public int biomassCount() { return biomass.getCount(); }
+    private ItemStack input() { return inventory.getItem(0); }
+    private ItemStack output() { return inventory.getItem(1); }
+    public SimpleContainer menuInventory() { return inventory; }
+    public ItemStack residue() { return output().copy(); }
+    public boolean paused() { return paused; }
+    public int sentToNetwork() { return sentToNetwork; }
+
+    public void setPaused(boolean pause) {
+        if (!(level instanceof ServerLevel) || isRemoved() || paused == pause) return;
+        paused = pause;
+        if (paused) working = false;
+        changed();
+        sync();
+    }
+
+    /** Slot updates and committed automation share the same two stacks. A swap starts a new batch. */
+    public void inventoryChanged() {
+        if (!(level instanceof ServerLevel) || isRemoved()) return;
+        if (progress > 0 && !ItemStack.isSameItemSameComponents(batchIngredient, input())) {
+            progress = 0;
+            working = false;
+            batchIngredient = ItemStack.EMPTY;
+        }
+        changed();
+    }
+
+    /** Extrapolate only a short time beyond the latest confirmed work tick. Never run on idle time. */
+    public float turns(float partial) {
+        float age = working && level != null ? Math.clamp(level.getGameTime() - lastSync + partial, 0f, 8f) : 0;
+        return (driveTicks + age) / (generator() ? 16f : 25f);
+    }
+    public int biomassCount() { return input().getCount(); }
     public int waterAmount() { return water.getAmountAsInt(0); }
     public boolean working() { return working; }
     public int progress() { return progress; }
 
     public ItemStack takeBiomass() {
-        if (!(level instanceof ServerLevel) || generator() || biomass.isEmpty()) return ItemStack.EMPTY;
-        ItemStack removed = biomass;
-        biomass = ItemStack.EMPTY;
-        progress = 0;
-        working = false;
-        changed();
+        if (!(level instanceof ServerLevel) || generator() || input().isEmpty()) return ItemStack.EMPTY;
+        ItemStack removed = inventory.removeItemNoUpdate(0);
+        inventoryChanged();
         return removed;
     }
 
     public ItemStack takeResidue(int limit) {
-        if (!(level instanceof ServerLevel) || residue.isEmpty() || limit <= 0) return ItemStack.EMPTY;
-        ItemStack result = residue.split(limit);
+        if (!(level instanceof ServerLevel) || output().isEmpty() || limit <= 0) return ItemStack.EMPTY;
+        ItemStack result = output().split(limit);
         changed();
         return result;
     }
@@ -157,7 +195,7 @@ public final class BiofuelMachineBlockEntity extends BlockEntity implements Flui
         boolean wasWorking = working;
         working = false;
         if (generator()) {
-            if (energy() <= ENERGY_CAPACITY - FE_PER_MB && storedFluid() > 0) {
+            if (!paused && energy() <= ENERGY_CAPACITY - FE_PER_MB && storedFluid() > 0) {
                 try (var tx = Transaction.openRoot()) {
                     if (fuel.extract(0, fuel.getResource(0), 1, tx) == 1
                             && battery.insert(FE_PER_MB, tx) == FE_PER_MB) {
@@ -166,23 +204,30 @@ public final class BiofuelMachineBlockEntity extends BlockEntity implements Flui
                     }
                 }
             }
-            ConversionPower.distribute(server, worldPosition, this::energy, this::extractEnergy, budget);
-        } else {
+            // A stopped engine can still deliver energy that was already stored.
+            sentToNetwork = ConversionPower.distributeMeasured(server, worldPosition, this::energy, this::extractEnergy, budget);
+        } else if (!paused) {
             mix();
         }
-        if (wasWorking != working || (dirty && server.getGameTime() % 4 == 0)) {
-            dirty = false;
-            server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
-        }
+        if (working) driveTicks = (driveTicks + 1) % 400;
+        if (wasWorking != working || dirty && server.getGameTime() % 4 == 0) sync();
     }
 
-    private boolean residueFull() {
-        return !residue.isEmpty() && residue.getCount() >= residue.getMaxStackSize();
+    private void sync() {
+        dirty = false;
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    /** Old saves or custom items must be recoverable without duplicating their components. */
+    public static boolean residueBlocked(ItemStack stack) {
+        return !stack.isEmpty() && (!stack.is(ModItems.ORGANIC_RESIDUE.get())
+                || !stack.getComponentsPatch().isEmpty() || stack.getCount() >= stack.getMaxStackSize());
     }
 
     private void mix() {
-        if (biomass.isEmpty() || waterAmount() < BATCH_MB || storedFluid() > TANK_CAPACITY - BATCH_MB || residueFull()) return;
+        if (!acceptsBiomass(input()) || waterAmount() < BATCH_MB || storedFluid() > TANK_CAPACITY - BATCH_MB || residueBlocked(output())) return;
         if (progress < BATCH_TICKS) {
+            if (progress == 0) batchIngredient = input().copyWithCount(1);
             progress++;
             setChanged();
             if (progress % 5 == 0) dirty = true;
@@ -197,10 +242,11 @@ public final class BiofuelMachineBlockEntity extends BlockEntity implements Flui
             tx.commit();
         }
         working = true;
-        biomass.shrink(1);
-        if (residue.isEmpty()) residue = new ItemStack(ModItems.ORGANIC_RESIDUE.get());
-        else residue.grow(1);
+        input().shrink(1);
+        if (output().isEmpty()) inventory.setItem(1, new ItemStack(ModItems.ORGANIC_RESIDUE.get()));
+        else output().grow(1);
         progress = 0;
+        batchIngredient = ItemStack.EMPTY;
         changed();
     }
 
@@ -218,7 +264,7 @@ public final class BiofuelMachineBlockEntity extends BlockEntity implements Flui
         return generator() ? Component.translatable("message.quantumindustries.biofuel_generator.status",
                 storedFluid(), TANK_CAPACITY, energy(), ENERGY_CAPACITY)
                 : Component.translatable("message.quantumindustries.biomass_vat.status", biomassCount(),
-                        waterAmount(), storedFluid(), TANK_CAPACITY, residue.getCount());
+                        waterAmount(), storedFluid(), TANK_CAPACITY, output().getCount());
     }
     @Override public int energy() { return (int) battery.getAmountAsLong(); }
     @Override public int capacity() { return generator() ? ENERGY_CAPACITY : 0; }
@@ -226,10 +272,11 @@ public final class BiofuelMachineBlockEntity extends BlockEntity implements Flui
     @Override public Component inspectDetail() { return fluidDetail(); }
     @Override public Component statusTitle() { return fluidTitle(); }
     @Override public State statusState() {
+        if (paused) return State.IDLE;
         if (working) return State.WORKING;
         if (generator()) return energy() > ENERGY_CAPACITY - FE_PER_MB ? State.READY : State.IDLE;
-        if (residueFull() || storedFluid() > TANK_CAPACITY - BATCH_MB || !biomass.isEmpty()) return State.BLOCKED;
-        return storedFluid() > 0 || !residue.isEmpty() ? State.READY : State.IDLE;
+        if (residueBlocked(output()) || storedFluid() > TANK_CAPACITY - BATCH_MB || !input().isEmpty()) return State.BLOCKED;
+        return storedFluid() > 0 || !output().isEmpty() ? State.READY : State.IDLE;
     }
 
     @Override public float statusProgress() {
@@ -238,14 +285,16 @@ public final class BiofuelMachineBlockEntity extends BlockEntity implements Flui
 
     @Override public Component statusDetail() {
         String key = "gui.quantumindustries.biofuel.";
+        if (paused) return Component.translatable(key + "paused");
         if (generator()) {
             if (working) return Component.translatable(key + "generating", FE_PER_MB, storedFluid());
             return Component.translatable(key + (energy() > ENERGY_CAPACITY - FE_PER_MB ? "reserve_full" : "need_fuel"));
         }
         if (working && progress > 0) return Component.translatable(key + "mixing", progress * 100 / BATCH_TICKS, storedFluid());
-        if (residueFull()) return Component.translatable(key + "remove_residue");
+        if (residueBlocked(output())) return Component.translatable(key + "remove_residue");
         if (storedFluid() > TANK_CAPACITY - BATCH_MB) return Component.translatable(key + "drain");
-        if (biomass.isEmpty()) return Component.translatable(key + "feed", storedFluid());
+        if (input().isEmpty()) return Component.translatable(key + "feed", storedFluid());
+        if (!acceptsBiomass(input())) return Component.translatable(key + "remove_input");
         if (waterAmount() < BATCH_MB) return Component.translatable(key + "need_water", BATCH_MB - waterAmount());
         return Component.translatable(key + "batch", storedFluid());
     }
@@ -264,8 +313,9 @@ public final class BiofuelMachineBlockEntity extends BlockEntity implements Flui
         fuel.serialize(out.child("fuel"));
         out.putInt("energy", energy());
         out.putInt("progress", progress);
-        if (!biomass.isEmpty()) out.store("biomass", ItemStack.CODEC, biomass);
-        if (!residue.isEmpty()) out.store("residue", ItemStack.CODEC, residue);
+        out.putBoolean("paused", paused);
+        if (!input().isEmpty()) out.store("biomass", ItemStack.CODEC, input());
+        if (!output().isEmpty()) out.store("residue", ItemStack.CODEC, output());
     }
 
     @Override protected void loadAdditional(ValueInput in) {
@@ -274,24 +324,29 @@ public final class BiofuelMachineBlockEntity extends BlockEntity implements Flui
         fuel.deserialize(in.childOrEmpty("fuel"));
         battery.set(Math.clamp(in.getIntOr("energy", 0), 0, ENERGY_CAPACITY));
         progress = Math.clamp(in.getIntOr("progress", 0), 0, BATCH_TICKS);
-        working = in.getBooleanOr("working", false);
-        biomass = in.read("biomass", ItemStack.CODEC).orElse(ItemStack.EMPTY);
-        residue = in.read("residue", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+        paused = in.getBooleanOr("paused", false);
+        working = !paused && in.getBooleanOr("working", false);
+        driveTicks = in.getIntOr("drive", 0);
+        lastSync = in.getLongOr("sync", 0);
+        inventory.setItem(0, in.read("biomass", ItemStack.CODEC).orElse(ItemStack.EMPTY), true);
+        inventory.setItem(1, in.read("residue", ItemStack.CODEC).orElse(ItemStack.EMPTY), true);
+        if (input().isEmpty()) progress = 0;
+        batchIngredient = progress > 0 ? input().copyWithCount(1) : ItemStack.EMPTY;
     }
 
     @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         super.preRemoveSideEffects(pos, state);
         if (level instanceof ServerLevel server) {
-            ItemStack input = biomass, output = residue;
-            biomass = residue = ItemStack.EMPTY;
-            Block.popResource(server, pos, input);
-            Block.popResource(server, pos, output);
+            Block.popResource(server, pos, inventory.removeItemNoUpdate(0));
+            Block.popResource(server, pos, inventory.removeItemNoUpdate(1));
         }
     }
 
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         var tag = saveCustomOnly(registries);
         tag.putBoolean("working", working);
+        tag.putInt("drive", driveTicks);
+        if (level != null) tag.putLong("sync", level.getGameTime());
         return tag;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }

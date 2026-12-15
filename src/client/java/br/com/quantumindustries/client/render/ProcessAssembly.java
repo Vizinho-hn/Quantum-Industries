@@ -14,6 +14,12 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Only moving parts. The same local transforms serve world, engineering and machine previews. */
 public enum ProcessAssembly {
+    RELAY("load_relay"),
+    PIEZO("piezo_switch"),
+    ACCUMULATOR("lead_acid_accumulator"),
+    PUMP("peristaltic_pump"),
+    VAT("biomass_vat"),
+    BIOFUEL("biofuel_generator"),
     COMBUSTION("combustion_generator"),
     MOTOR("electric_motor"),
     GENERATOR("electromagnetic_generator"),
@@ -32,6 +38,12 @@ public enum ProcessAssembly {
     }
 
     public static ProcessAssembly of(BlockState state) {
+        if (state.is(ModBlocks.LOAD_RELAY.get())) return RELAY;
+        if (state.is(ModBlocks.PIEZO_SWITCH.get())) return PIEZO;
+        if (state.is(ModBlocks.LEAD_ACID_ACCUMULATOR.get())) return ACCUMULATOR;
+        if (state.is(ModBlocks.PERISTALTIC_PUMP.get())) return PUMP;
+        if (state.is(ModBlocks.BIOMASS_VAT.get())) return VAT;
+        if (state.is(ModBlocks.BIOFUEL_GENERATOR.get())) return BIOFUEL;
         if (state.is(ModBlocks.ELECTROMECHANICAL_PRESS.get())) return PRESS;
         if (state.is(ModBlocks.WIRE_DRAWING_BENCH.get())) return DRAWBENCH;
         if (state.is(ModBlocks.ELECTRIC_ALLOY_SMELTER.get())) return SMELTER;
@@ -52,12 +64,9 @@ public enum ProcessAssembly {
     public void draw(PoseStack pose, float turns, Consumer<CompiledBone> submit) {
         var parts = QksModelCache.get(model);
         switch (this) {
-            case PRESS -> {
-                pose.pushPose();
-                pose.translate(0, -4 * stroke(turns) / 16f, 0);
-                submit.accept(parts.bone("ram"));
-                pose.popPose();
-            }
+            case PRESS -> slide(pose, parts.bone("ram"), -4 * stroke(turns), submit);
+            case RELAY -> slide(pose, parts.bone("bridge"), 2 * turns, submit);
+            case PIEZO -> slide(pose, parts.bone("tread"), -.5f * turns, submit);
             case DRAWBENCH -> {
                 rotate(pose, parts.bone("feed"), Axis.ZP, turns, submit);
                 rotate(pose, parts.bone("takeup"), Axis.ZP, turns, submit);
@@ -82,7 +91,12 @@ public enum ProcessAssembly {
                 submit.accept(parts.bone("carriage"));
                 pose.popPose();
             }
-            case SMELTER -> rotate(pose, parts.bone("agitator"), Axis.YP, turns, submit);
+            // The needle starts at -65 degrees in the project. Its travel spans 130 degrees.
+            case ACCUMULATOR -> rotate(pose, parts.bone("needle"), Axis.ZP,
+                    Math.clamp(turns, 0f, 1f) * (130f / 360f), submit);
+            case PUMP -> rotate(pose, parts.bone("rollers"), Axis.XP, turns, submit);
+            case BIOFUEL -> rotate(pose, parts.bone("impeller"), Axis.ZP, turns, submit);
+            case VAT, SMELTER -> rotate(pose, parts.bone("agitator"), Axis.YP, turns, submit);
             case FURNACE -> rotate(pose, parts.bone("fan"), Axis.YP, turns, submit);
         }
     }
@@ -91,6 +105,13 @@ public enum ProcessAssembly {
     static float stroke(float phase) {
         float t = Math.clamp((.5f - Math.abs(phase - .5f)) / .45f, 0, 1);
         return t * t * (3 - 2 * t);
+    }
+
+    private static void slide(PoseStack pose, CompiledBone bone, float units, Consumer<CompiledBone> draw) {
+        pose.pushPose();
+        pose.translate(0, units / 16, 0);
+        draw.accept(bone);
+        pose.popPose();
     }
 
     private static void rotate(PoseStack pose, CompiledBone bone, Axis axis, float turns, Consumer<CompiledBone> draw) {

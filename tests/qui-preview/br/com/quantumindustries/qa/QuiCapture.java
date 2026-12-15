@@ -196,7 +196,7 @@ public final class QuiCapture {
         }
     }
     private static BlockHitResult hit(BlockPos pos){return new BlockHitResult(Vec3.atCenterOf(pos),Direction.SOUTH,pos,false);}
-    private static boolean press(String key){
+    static boolean press(String key){
         var screen=Minecraft.getInstance().screen;
         if(screen==null)throw new AssertionError("No screen for "+key);
         var label=net.minecraft.network.chat.Component.translatable("gui.quantumindustries.qui."+key);

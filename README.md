@@ -38,6 +38,14 @@ Os motores físicos compartilhados governam a simulação no servidor.
 
 A Cuba de Biomassa recebe sementes ou polpa da Serraria Elétrica pelo topo e água pelo lado esquerdo. Ajuste o duto de vidro na saída direita para **Puxar** e leve o líquido ao Gerador a Biocombustível. A saída elétrica do gerador fica à direita e pode alimentar um Acumulador de Chumbo-Ácido por cabo de cobre.
 
+Cada lote usa **1 semente ou polpa e 250 mB de água**. Em 100 ticks de trabalho, a cuba entrega **250 mB de biocombustível e 1 resíduo orgânico**. São aceitas sementes de trigo, beterraba, abóbora e melancia. O gerador queima 1 mB por tick para produzir 6 FE. Um lote rende 1.500 FE antes das perdas de transporte. A reserva interna de 2.400 FE permite parar de queimar combustível quando não há espaço para outro pulso.
+
+- Clique com a mão vazia para abrir o painel. Em **Monitoramento**, use os espaços de entrada e saída da cuba ou Shift + clique para transferir uma pilha. As demais abas explicam o abastecimento, o diagnóstico e as faces físicas.
+- Para retirar itens no mundo, agache-se com a mão vazia e clique no topo para recuperar o ingrediente ou na frente para recolher o resíduo. A entrada de água aceita um balde pela esquerda, olhando a máquina de frente.
+- **Pausar** conserva o progresso do lote. A reserva elétrica pode continuar alimentando a rede. **Operar** retoma o trabalho. O agitador e o rotor acompanham a produção, inclusive na prévia do painel.
+
+Veja a [montagem e os projetos editáveis da linha](docs/OFICINA_BIOCOMBUSTIVEL.md).
+
 ## Serraria Elétrica
 
 A Serraria Elétrica (`electric_sawmill`) alterna entre quatro entradas e possui quatro saídas. Cada tora rende **8 tábuas e 1 polpa de madeira em 40 ticks** e consome **120 FE** (3 FE/t). A reserva armazena 1.200 FE e recebe até 64 FE por tick. A receita usa a Serraria Mecânica, uma engrenagem de bronze, uma bobina de cobre e outros componentes da oficina.
@@ -162,17 +170,17 @@ A Forja de Recozimento utiliza uma fonte térmica válida abaixo do bloco e rece
 
 - **Analisador de Rede Elétrica MK1 (`electrical_network_analyzer`):** coloque em uma face de um cabo e abra o painel com clique direito. Instrumento passivo, sem buffer, limitado a 16 blocos e 128 nós conectados carregados. Mostra injeção/entrega FE/t, perdas, reserva real dos equipamentos, histórico de 60 segundos de simulação, mapa XZ e seis maiores picos de utilização dos cabos. Escopos incompletos são sinalizados; os fluxos medidos são transferências da rede de cabos, não produção/consumo interno de cada máquina. Veja [telemetria elétrica](docs/ELECTRICAL_NETWORK_ANALYZER.md).
 
-O **Transdutor Piezoelétrico** transforma impactos discretos em pulsos de 40 FE, com intervalo mínimo por entidade e proteção contra geração AFK imóvel. Ele mantém um buffer interno de 200 FE e pode carregar máquinas adjacentes ou pelos cabos. O contato inicial e o deslocamento real dos pés sobre a placa são detectados no servidor, inclusive quando a velocidade informada pelo jogador é zero. Uma entidade parada não gera pulsos repetidos; a saída total por placa é limitada a 40 FE/t.
+Com o **Acumulador de Chumbo-Ácido**, acompanhe a reserva pelo ponteiro frontal. A marca central representa 25.000 dos 50.000 FE. A escala e os dois polos permitem ler a carga sem abrir um painel.
 
-O **Relé de Carga** acompanha pilhas voltaicas e acumuladores de chumbo-ácido diretamente adjacentes. Se qualquer bateria estiver abaixo de 10%, ele interrompe o fornecimento a máquinas e portas externas. Se alguma atingir 80% ou mais, emite sinal de redstone de intensidade 15. O relé armazena até 96 FE para encaminhamento, sem geração própria.
+O **Transdutor Piezoelétrico** transforma impactos discretos em pulsos de 40 FE, com intervalo mínimo por entidade e proteção contra geração AFK imóvel. Ele mantém um buffer interno de 200 FE e pode carregar máquinas adjacentes ou pelos cabos. O contato inicial e o deslocamento real dos pés sobre a placa são detectados no servidor, inclusive quando a velocidade informada pelo jogador é zero. Uma entidade parada não gera pulsos repetidos; a saída total por placa é limitada a 40 FE/t. A placa desce e volta quando o circuito aceita um pulso.
+
+O **Relé de Carga** acompanha pilhas voltaicas e acumuladores de chumbo-ácido diretamente adjacentes. Se qualquer bateria estiver abaixo de 10%, ele interrompe o fornecimento a máquinas e portas externas. Se alguma atingir 80% ou mais, emite sinal de redstone de intensidade 15. O relé armazena até 96 FE para encaminhamento, sem geração própria. A ponte sobe durante o corte e a bandeirola vermelha indica o sinal de redstone. Com duas baterias, os dois avisos podem aparecer juntos.
 
 ### Pneumática, hidráulica e decantação
 
 Coloque o ejetor apontado do baú/fornalha/prensa para um tubo; sopre com **Fole Manual** ou use **Manivela** (1 item, Shift = até 1 pilha) ou forneça **10 FE por pulso** (modo automático com 1 item). Os tubos guardam pacotes individuais por segmento e exibem os itens viajando dentro do vidro. Os tubos descarregam em baús, fornalhas ou na entrada da prensa. Um classificador pode encaminhar itens em linha reta ou para a direita, com peneira alternável por clique com barras de ferro; as categorias são discretas (pós vs lingotes), não densidade contínua. Os modelos 3D são protótipos voxel com texturas vanilla e podem ser refinados no Blockbench.
 
-A rede transporta fluidos pela API NeoForge 26.1 `ResourceHandler<FluidResource>` sem usar `IFluidHandler` legado. Os dutos (250 mB de volume interno) escoam lateralmente/para baixo. A **Bomba Peristáltica** transfere até **50 mB/t** usando **1 FE por tick** ou uma manivela manual e pressuriza os trechos seguintes para vencer desníveis. Ela prioriza a sucção traseira e pode captar pela face inferior (fonte renovável 2×2, duto ou reservatório). Dois anéis de latão identificam a sucção traseira e o trecho de cobre mais largo identifica a descarga frontal.
-
-Nos dutos de vidro, o movimento do líquido acompanha as transferências na sucção e na descarga. Uma face em **Puxar** exposta ao ar interrompe a sucção. Ao fechar essa boca com a chave, a bomba volta a transferir líquido depois da escorva.
+A rede transporta fluidos pela API NeoForge 26.1 `ResourceHandler<FluidResource>` sem usar `IFluidHandler` legado. Os dutos (250 mB de volume interno) escoam lateralmente/para baixo. A **Bomba Peristáltica** transfere até **50 mB/t** usando **1 FE por tick** ou uma manivela manual e pressuriza os trechos seguintes para vencer desníveis. Ela prioriza a sucção traseira e pode captar pela face inferior (fonte renovável 2×2, duto ou reservatório). Dois anéis de latão identificam a sucção traseira e o trecho de cobre mais largo identifica a descarga frontal. Os roletes laterais giram em função do volume entregue. Quando o destino enche, os roletes e o consumo de FE param.
 
 Nos dutos de vidro, o movimento do líquido acompanha as transferências na sucção e na descarga. Uma face em **Puxar** exposta ao ar interrompe a sucção. Ao fechar essa boca com a chave, a bomba volta a transferir líquido depois da escorva.
 
@@ -322,7 +330,7 @@ cd Quantum-Industries
 **Nota sobre `runClient` com o harness QUI (`tests/qui-preview.init.gradle`):** o cliente de desenvolvimento pode encerrar com código de saída `1` após o desligamento limpo da janela do jogo. Isso é um artefato do harness de capturas (`QuiCapture`) e **não indica erro no mod** — `./gradlew build` segue verde, `capture-complete.txt` é gravado antes do encerramento e as screenshots em `docs/qa/qui/` são produzidas normalmente.
 
 **Verificadores aplicáveis ao Gerador Térmico:**
-- `./gradlew verifyThermalGeneratorModel` — confere 50 elementos, 300 faces com UVs válidas (0–16), atlas 128×128, 8 variantes de blockstate, modelo de item e paridade das traduções PT-BR/EN-US.
+- `./gradlew verifyThermalGeneratorModel` — confere 50 elementos, 300 faces com UVs válidas (0–16), atlas 64×64, 8 variantes de blockstate, modelo de item e paridade das traduções PT-BR/EN-US.
 - `./gradlew verifyThermalSystem` — valida modos, calor residual, tanque de 4.000 mB, eficiência ≤100%, devolução de baldes, persistência e servidor autoritativo.
 - Ambos estão incluídos na task `check` (executada por `./gradlew build`).
 

@@ -26,12 +26,13 @@ public final class BiofuelPreviewClient {
     }
 
     @SubscribeEvent
-    public static void tick(ClientTickEvent.Post event) {
+    public static void tick(ClientTickEvent.Post event) throws java.io.IOException {
         if (!Boolean.getBoolean("quantumindustries.biofuelPreview")) return;
         var game = Minecraft.getInstance();
         int stage = BiofuelPreview.stage;
         if (game.player == null) return;
         if (stage == BiofuelPreview.DONE) {
+            java.nio.file.Files.writeString(game.gameDirectory.toPath().resolve("capture-complete.txt"), "PASS biofuel and combustion cycle");
             game.stop();
             return;
         }

@@ -7,7 +7,6 @@ import br.com.quantumindustries.block.entity.ElectricAlloySmelterBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity;
 import br.com.quantumindustries.block.entity.ElectromechanicalPressBlockEntity;
 import br.com.quantumindustries.block.entity.GravitationalSorterBlockEntity;
-import br.com.quantumindustries.block.BiofuelMachineBlock;
 import br.com.quantumindustries.block.entity.BiofuelMachineBlockEntity;
 import br.com.quantumindustries.block.JawCrusherBlock;
 import br.com.quantumindustries.block.entity.JawCrusherBlockEntity;
@@ -68,9 +67,6 @@ public final class ItemRouting {
     public static boolean canExtractFrom(BlockGetter level, BlockPos pos, Direction face) {
         var state = level.getBlockState(pos);
         var endpoint = endpointEntity(level, pos);
-        if (endpoint instanceof BiofuelMachineBlockEntity machine) {
-            return !machine.generator() && face == BiofuelMachineBlock.front(state);
-        }
         return MachineFaces.effective(endpoint, MachineFaces.Medium.ITEMS, face).allowsOutput()
                 && (!(state.getBlock() instanceof JawCrusherBlock) || JawCrusherBlock.isOutputPort(state, face));
     }

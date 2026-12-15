@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
 
 public final class CombustionGeneratorMenu extends PortConfigurationMenu {
     public static final int SLOTS = CombustionGeneratorBlockEntity.SLOT_COUNT;
-    public static final int HEADER = 13;
+    public static final int HEADER = 14;
 
     private final ContainerLevelAccess access;
     private final ContainerData data;
@@ -44,11 +44,13 @@ public final class CombustionGeneratorMenu extends PortConfigurationMenu {
                     case 5 -> machine.efficiencyBp();
                     case 6 -> Math.min(32767, machine.burnTicks());
                     case 7 -> Math.min(32767, machine.burnTotal());
-                    case 8 -> Math.min(32767, machine.totalSolidRemainingTicks() / 20);
+                    // One full stack of coal blocks exceeds a signed menu short.
+                    case 8 -> (machine.totalSolidRemainingTicks() / 20) & 0x7fff;
                     case 9 -> Math.min(32767, machine.totalLavaRemainingTicks() / 20);
                     case 10 -> machine.conditionCode();
                     case 11 -> machine.history().count();
                     case 12 -> machine.history().cursor();
+                    case 13 -> (machine.totalSolidRemainingTicks() / 20) >>> 15;
                     default -> machine.history().physical((i - HEADER) / ThermalHistory.SIZE, (i - HEADER) % ThermalHistory.SIZE);
                 };
             }
@@ -107,7 +109,7 @@ public final class CombustionGeneratorMenu extends PortConfigurationMenu {
     public int efficiencyBp() { return data.get(5); }
     public int burnTicks() { return data.get(6); }
     public int burnTotal() { return data.get(7); }
-    public int solidRemainingSeconds() { return data.get(8); }
+    public int solidRemainingSeconds() { return data.get(8) | (data.get(13) << 15); }
     public int lavaRemainingSeconds() { return data.get(9); }
     public int conditionCode() { return data.get(10); }
     public int count() { return Math.clamp(data.get(11), 0, ThermalHistory.SIZE); }

@@ -1,6 +1,8 @@
 package br.com.quantumindustries.client.render;
 
 import br.com.quantumindustries.ModItems;
+import br.com.quantumindustries.block.BiofuelMachineBlock;
+import br.com.quantumindustries.client.gui.WorkshopTheme;
 import br.com.quantumindustries.block.entity.BellowsEjectorBlockEntity;
 import br.com.quantumindustries.block.entity.CombustionGeneratorBlockEntity;
 import br.com.quantumindustries.block.entity.CopperCableBlockEntity;
@@ -95,17 +97,24 @@ public final class DynamoInspectionHud {
             }
             lines.add(Component.translatable(key + "fuel", bio.storedFluid(), bio.fluidCapacity()));
             if (player.isShiftKeyDown()) {
-                lines.add(Component.translatable(key + (bio.generator() ? "generator_ports" : "vat_ports")));
+                var state = bio.getBlockState();
+                var side = hit.getDirection();
+                var port = BiofuelMachineBlock.port(state, side);
+                lines.add(faceName(side).copy().append(" · ").append(Component.translatable(
+                        key + "face." + port.name().toLowerCase(Locale.ROOT))));
+                lines.add(Component.translatable(key + (bio.generator() ? "feed_engine" : "feed_vat"),
+                        faceName(BiofuelMachineBlock.input(state)), faceName(BiofuelMachineBlock.output(state))));
+                if (!bio.generator()) lines.add(Component.translatable(key + "collect", faceName(BiofuelMachineBlock.front(state))));
             } else {
                 lines.add(Component.translatable(key + "hint"));
             }
-            br.com.quantumindustries.client.inspection.InspectionCard.draw(g, minecraft, bio, lines);
+            InspectionCard.draw(g, minecraft, bio, lines);
             return;
         }
 
-        if (blockEntity instanceof br.com.quantumindustries.block.entity.RotaryConversionBlockEntity rotor && rotor.isGenerator()) {
+        if (hasGoggles && blockEntity instanceof RotaryConversionBlockEntity rotor && rotor.isGenerator()) {
             int bottom = AlternatorInspectionHud.draw(g, minecraft, rotor);
-            if (hasGoggles && player.isShiftKeyDown()) {
+            if (player.isShiftKeyDown()) {
                 InspectionSnapshot snap = ClientInspectionCache.forPos(hit.getBlockPos());
                 if (snap != null && snap.kind() == InspectionSnapshot.Kind.MECHANICAL) {
                     drawMechanical(g, minecraft, snap, bottom + 6, g.guiHeight() - PANEL_TOP, true);
@@ -218,7 +227,7 @@ public final class DynamoInspectionHud {
         var label = Component.translatable("gui.quantumindustries.connection.changed",
                 Component.translatable("gui.quantumindustries.connection.face." + side.getName()), mode.label());
         int width = Math.max(168, minecraft.font.width(label) + 16);
-        br.com.quantumindustries.client.gui.QuiTheme.panel(g,7,top,width,21);
+        WorkshopTheme.plate(g,7,top,width,21);
         g.text(minecraft.font, label, 14, top + 7, color, false);
     }
 
@@ -279,7 +288,7 @@ public final class DynamoInspectionHud {
         g.pose().pushMatrix();
         try {
             g.pose().translate(7, top).scale(scale).translate(-7, -PANEL_TOP);
-            br.com.quantumindustries.client.gui.QuiTheme.panel(g,7,7,width,boxBottom-7);
+            WorkshopTheme.plate(g,7,7,width,boxBottom-7);
             g.text(minecraft.font, target.inspectTitle(), 14, 13, 0xFFF4DCB9, false);
             g.text(minecraft.font, Component.translatable("gui.quantumindustries.dynamo.energy", energy, max), 14, 25, 0xFFF4EEE6, false);
             g.text(minecraft.font, Component.translatable("gui.quantumindustries.dynamo.charge", percent), 14, 36, 0xFFF4EEE6, false);
@@ -338,7 +347,7 @@ public final class DynamoInspectionHud {
         g.pose().pushMatrix();
         try {
             g.pose().translate(7, top).scale(scale).translate(-7, -PANEL_TOP);
-            br.com.quantumindustries.client.gui.QuiTheme.panel(g,7,PANEL_TOP,width,bottom-PANEL_TOP);
+            WorkshopTheme.plate(g,7,PANEL_TOP,width,bottom-PANEL_TOP);
             drawTelemetryLines(g, game, lines, 14, PANEL_TOP + 6, 0xFFF4DCB9);
             int barWidth = width - 14;
             g.fill(14, barTop, 14 + barWidth, barTop + 6, 0xFF45382F);
@@ -381,7 +390,7 @@ public final class DynamoInspectionHud {
         g.pose().pushMatrix();
         try {
             g.pose().translate(7f, (float) top).scale(scale);
-            br.com.quantumindustries.client.gui.QuiTheme.panel(g,0,0,width,height);
+            WorkshopTheme.plate(g,0,0,width,height);
             drawTelemetryLines(g, game, lines, 7, 6, 0xFFFFCB9C);
         } finally {
             g.pose().popMatrix();
@@ -491,7 +500,7 @@ public final class DynamoInspectionHud {
         g.pose().pushMatrix();
         try {
             g.pose().translate(7f, (float) top).scale(scale);
-            br.com.quantumindustries.client.gui.QuiTheme.panel(g,0,0,width,height);
+            WorkshopTheme.plate(g,0,0,width,height);
             for (int i = 0; i < lines.size(); i++) {
                 int color = i == 0 ? 0xFFF4DCB9 : i == 1
                         ? (snap.powered() ? 0xFF83A276 : moving ? 0xFFE4AE62 : 0xFFC16A4B)
@@ -596,7 +605,7 @@ public final class DynamoInspectionHud {
         g.pose().pushMatrix();
         g.pose().translate(7, top);
         g.pose().scale(scale, scale);
-        br.com.quantumindustries.client.gui.QuiTheme.panel(g,0,0,width,height);
+        WorkshopTheme.plate(g,0,0,width,height);
         drawTelemetryLines(g, minecraft, lines, 7, 6, 0xFFF4DCB9);
         g.pose().popMatrix();
         return top + Math.round(height * scale);
@@ -608,51 +617,32 @@ public final class DynamoInspectionHud {
         MachineStatusInspectable.State state = machine.statusState();
 
         var font = minecraft.font;
-        int textWidth = Math.min(194, g.guiWidth() - 2 * PANEL_TOP - 12);
+        int textWidth = Math.clamp(g.guiWidth() / 2 - 36, 122, 182);
         var heading = font.split(title, textWidth);
         var lines = font.split(detail, textWidth);
         int contentWidth = 106;
         for (var line : heading) contentWidth = Math.max(contentWidth, font.width(line));
         for (var line : lines) contentWidth = Math.max(contentWidth, font.width(line));
-        int innerW = contentWidth + 12;
+        int innerW = contentWidth + 25;
         int left = PANEL_TOP;
         int right = left + innerW;
         // Keep the crosshair and sight glasses unobstructed, including at large GUI scales.
-        int top = right + 100 < g.guiWidth() / 2 ? PANEL_TOP : 58;
-        int bottom = top + 11 + 10 * (heading.size() + lines.size());
+        int top = InspectionCard.top(g, innerW);
+        int bottom = top + 15 + 10 * (heading.size() + lines.size());
 
-        int borderColor = switch (state) {
-            case WORKING -> 0xFFE59B3A;
-            case READY   -> 0xFF72C466;
-            case BLOCKED -> 0xFFD9644A;
-            case IDLE    -> 0xFF8A7968;
-        };
-        int detailColor = switch (state) {
-            case WORKING -> 0xFFFFD885;
-            case READY   -> 0xFFA6F29B;
-            case BLOCKED -> 0xFFFFA58A;
-            case IDLE    -> 0xFFC7BFB6;
-        };
-
-        br.com.quantumindustries.client.gui.QuiTheme.panel(g,left-1,top-1,right-left+2,bottom-top+2);
-        int y = top + 4;
+        int detailColor = InspectionCard.stateColor(state);
+        WorkshopTheme.plate(g, left - 1, top - 1, right - left + 2, bottom - top + 2);
+        WorkshopTheme.lamp(g, right - 15, top + 4, detailColor);
+        int y = top + 5;
         for (var line : heading) {
-            g.text(font, line, left + 6, y, 0xFFF4DCB9, false);
+            g.text(font, line, left + 6, y, WorkshopTheme.TEXT, false);
             y += 10;
         }
         for (var line : lines) {
             g.text(font, line, left + 6, y, detailColor, false);
             y += 10;
         }
-
-        int barLeft = left + 6;
-        int barRight = right - 6;
-        int barTop = bottom - 6;
-        g.fill(barLeft, barTop, barRight, barTop + 3, 0xFF3A3028);
-        float progress = Math.clamp(machine.statusProgress(), 0.0f, 1.0f);
-        if (progress > 0.0f) {
-            int fillW = Math.max(2, Math.round((barRight - barLeft) * progress));
-            g.fill(barLeft, barTop, barLeft + fillW, barTop + 3, borderColor);
-        }
+        int progress = Math.round(Math.clamp(machine.statusProgress(), 0f, 1f) * 1000);
+        WorkshopTheme.meter(g, left + 6, bottom - 8, innerW - 12, 5, progress, 1000, detailColor);
     }
 }

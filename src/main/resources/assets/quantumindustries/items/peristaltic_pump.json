@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "quantumindustries:block/peristaltic_pump"
+    "model": "quantumindustries:item/peristaltic_pump"
   }
 }

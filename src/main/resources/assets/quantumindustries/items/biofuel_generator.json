@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "quantumindustries:block/biofuel_generator"
+    "model": "quantumindustries:item/biofuel_generator"
   }
 }

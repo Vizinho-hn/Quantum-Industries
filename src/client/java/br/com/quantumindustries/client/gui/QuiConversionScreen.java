@@ -22,9 +22,11 @@ abstract class QuiConversionScreen<M extends PortConfigurationMenu> extends QuiM
         super(menu, inventory, title, block.asItem().getDefaultInstance());
     }
 
+    boolean hideSlotsOnPage() { return page == Page.PORTS; }
+
     @Override protected void init() {
         super.init();
-        menu.showingFaces = page == Page.PORTS;
+        hideMachineSlots(hideSlotsOnPage());
         pageButton("monitor", Page.MONITOR, 7, 102);
         pageButton("steam.supply", Page.SUPPLY, 112, 88);
         pageButton("diagnostics", Page.DIAGNOSTICS, 203, 89);

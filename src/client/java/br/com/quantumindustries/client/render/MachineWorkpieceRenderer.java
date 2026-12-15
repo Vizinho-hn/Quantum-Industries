@@ -66,6 +66,10 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
     }
 
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(ModBlocks.LOAD_RELAY_ENTITY.get(), MachineWorkpieceRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.PIEZO_SWITCH_ENTITY.get(), MachineWorkpieceRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.LEAD_ACID_ACCUMULATOR_ENTITY.get(), MachineWorkpieceRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.PERISTALTIC_PUMP_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.ELECTRIC_SAWMILL_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.COMBUSTION_GENERATOR_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.ELECTRIC_FURNACE_ENTITY.get(), MachineWorkpieceRenderer::new);
@@ -95,7 +99,9 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         state.gameTime = level.getGameTime();
         state.facing = entity.getBlockState().getValueOrElse(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
 
-        if (state.assembly == ProcessAssembly.FURNACE || state.assembly == ProcessAssembly.SAWMILL
+        if (state.assembly == ProcessAssembly.RELAY || state.assembly == ProcessAssembly.PIEZO
+                || state.assembly == ProcessAssembly.ACCUMULATOR || state.assembly == ProcessAssembly.PUMP
+                || state.assembly == ProcessAssembly.FURNACE || state.assembly == ProcessAssembly.SAWMILL
                 || entity instanceof CombustionGeneratorBlockEntity) {
             MachinePose snapshot = MachinePose.capture(entity, partialTick);
             state.turns = snapshot.turns();

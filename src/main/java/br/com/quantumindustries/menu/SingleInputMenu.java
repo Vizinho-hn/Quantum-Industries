@@ -63,6 +63,7 @@ abstract class SingleInputMenu<T extends BlockEntity> extends PortConfigurationM
 
     @Override public final ItemStack quickMoveStack(Player player, int index) {
         if (index < 0 || index >= slots.size() || !stillValid(player)) return ItemStack.EMPTY;
+        if (showingFaces) return moveWithinInventory(player, index);
         var slot = getSlot(index);
         var stack = slot.getItem();
         if (stack.isEmpty()) return ItemStack.EMPTY;

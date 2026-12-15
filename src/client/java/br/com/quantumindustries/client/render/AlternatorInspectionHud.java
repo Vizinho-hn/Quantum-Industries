@@ -1,6 +1,8 @@
 package br.com.quantumindustries.client.render;
 
 import br.com.quantumindustries.ModItems;
+import br.com.quantumindustries.client.gui.WorkshopTheme;
+import br.com.quantumindustries.client.inspection.InspectionCard;
 import br.com.quantumindustries.block.entity.RotaryConversionBlockEntity;
 import br.com.quantumindustries.energy.GeneratorModel;
 import net.minecraft.client.Minecraft;
@@ -51,14 +53,15 @@ public final class AlternatorInspectionHud {
 
         int width = 316;
         int height = 236;
-        float scale = Math.min(1f, Math.min((g.guiWidth() - 14f) / width, (g.guiHeight() - 14f) / height));
+        int top = InspectionCard.top(g, width);
+        float scale = Math.min(1f, Math.min((g.guiWidth() / 2f - 14f) / width, (g.guiHeight() - top - 38f) / height));
 
         g.pose().pushMatrix();
         try {
-            g.pose().translate(7, 7).scale(scale);
+            g.pose().translate(7, top).scale(scale);
 
             // Moldura industrial padrao Quantum Industries
-            br.com.quantumindustries.client.gui.QuiTheme.panel(g,0,0,width,height);
+            WorkshopTheme.plate(g,0,0,width,height);
 
             // Cabecalho
             g.fakeItem(new ItemStack(ModItems.COPPER_COIL.get()), 10, 8);
@@ -205,7 +208,7 @@ public final class AlternatorInspectionHud {
         } finally {
             g.pose().popMatrix();
         }
-        return 7 + Math.round(height * scale);
+        return top + Math.round(height * scale);
     }
 
     private static void drawBadge(GuiGraphicsExtractor g, Minecraft game, int rightX, int y,

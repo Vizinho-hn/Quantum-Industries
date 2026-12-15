@@ -7,8 +7,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 /** Enamel instruments, cast iron and copper for the early industrial workshop. */
-final class WorkshopTheme {
-    static final int TEXT = 0xfffff1d6, MUTED = 0xffd0c3ae, ACCENT = 0xffffc579,
+public final class WorkshopTheme {
+    public static final int TEXT = 0xfffff1d6, MUTED = 0xffd0c3ae, ACCENT = 0xffffc579,
             POWER = 0xffffd680, GOOD = 0xffa9db87, HOT = 0xffff936c, COLD = 0xff93cdd4,
             EDGE = 0xff777268, IDLE = 0xffbdb6aa, MECHANICAL = 0xfff3b77d, GAS = 0xffe7d8bd;
     private static final int INK = 0xff281d16, SHADOW = 0xff18181a;
@@ -49,6 +49,17 @@ final class WorkshopTheme {
         g.fill(x + w - 1, y + 1, x + w, y + h - 1, dark);
     }
 
+    /** Small iron inspection plate. Keep the centre clear for the machine itself. */
+    public static void plate(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+        if (w < 7 || h < 7) return;
+        bevel(g, x, y, w, h, SHADOW, 0xff191719, 0xff100f10);
+        bevel(g, x + 1, y + 1, w - 2, h - 2, 0xff403e3a, 0xff847e6d, 0xff4e4942);
+        bevel(g, x + 2, y + 2, w - 4, h - 4, 0xff282a2b, 0xff393938, 0xff222221);
+        g.fill(x + 6, y + 1, x + w - 6, y + 2, 0xffb1794a);
+        g.fill(x + 3, y + 3, x + 5, y + 5, 0xffd1a46b);
+        g.fill(x + w - 5, y + 3, x + w - 3, y + 5, 0xffd1a46b);
+    }
+
     static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h) {
         if (w < 5 || h < 5) return;
         bevel(g, x, y, w, h, 0xff343335, SHADOW, 0xff6b6966);
@@ -68,14 +79,14 @@ final class WorkshopTheme {
         return active ? TEXT : IDLE;
     }
 
-    static void lamp(GuiGraphicsExtractor g, int x, int y, int color) {
+    public static void lamp(GuiGraphicsExtractor g, int x, int y, int color) {
         bevel(g, x, y, 9, 9, SHADOW, 0xffba9862, 0xff66442d);
         g.fill(x + 2, y + 2, x + 7, y + 7, color);
         g.fill(x + 2, y + 6, x + 7, y + 7, 0x55000000);
         g.fill(x + 3, y + 2, x + 5, y + 3, 0xaaffffff);
     }
 
-    static void meter(GuiGraphicsExtractor g, int x, int y, int w, int h, int value, int max, int color) {
+    public static void meter(GuiGraphicsExtractor g, int x, int y, int w, int h, int value, int max, int color) {
         if (w < 5 || h < 3) return;
         bevel(g, x, y, w, h, 0xff151718, 0xff121213, EDGE);
         int inset = h < 6 ? 1 : 2;
@@ -92,6 +103,22 @@ final class WorkshopTheme {
             int tick = x + 2 + i * (w - 4) / 10;
             g.fill(tick, y + 1, tick + 1, y + (i == 5 ? h - 2 : 3), 0x94171512);
         }
+    }
+
+    static void sightGlass(GuiGraphicsExtractor g, int x, int y, int value, int max, int tint) {
+        int height = max <= 0 ? 0 : Math.clamp(Math.round(value * 47f / max), 0, 47);
+        bevel(g, x, y, 14, 57, 0xff181b1c, SHADOW, EDGE);
+        g.fill(x + 2, y + 5, x + 12, y + 52, 0xff374647);
+        if (height > 0) {
+            g.fill(x + 2, y + 52 - height, x + 12, y + 52, tint);
+            g.fill(x + 2, y + 52 - height, x + 12, y + 53 - height, 0x75fff9df);
+        }
+        for (int dy = 5; dy <= 52; dy += 6)
+            g.fill(x + (dy % 12 == 5 ? 7 : 9), y + dy, x + 12, y + dy + 1, 0xaa13191a);
+        g.fill(x + 3, y + 5, x + 4, y + 52, 0x66e6fbf7);
+        g.fill(x + 11, y + 5, x + 12, y + 52, 0x6631160e);
+        for (int dy : new int[]{1, 52})
+            bevel(g, x - 1, y + dy, 16, 4, 0xffac693c, 0xffdaa773, 0xff6f4026);
     }
 
     static void gauge(GuiGraphicsExtractor g, int x, int y, int value, int max) {

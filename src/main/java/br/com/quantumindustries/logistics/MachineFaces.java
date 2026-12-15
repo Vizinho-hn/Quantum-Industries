@@ -1,6 +1,7 @@
 package br.com.quantumindustries.logistics;
 
 import br.com.quantumindustries.block.IndustrialCircuitSwitchBlock;
+import br.com.quantumindustries.block.BiofuelMachineBlock;
 import br.com.quantumindustries.block.entity.*;
 import br.com.quantumindustries.energy.EnergyPorts;
 import net.minecraft.core.BlockPos;
@@ -32,11 +33,20 @@ public final class MachineFaces {
     }
 
     public static ConnectionMode physical(BlockEntity machine,Medium medium,Direction face){
+        if (machine instanceof BiofuelMachineBlockEntity) {
+            return switch (BiofuelMachineBlock.port(machine.getBlockState(), face)) {
+                case POWER_OUT -> medium == Medium.ENERGY ? ConnectionMode.PUSH : ConnectionMode.NONE;
+                case SCRAPS_IN -> medium == Medium.ITEMS ? ConnectionMode.PULL : ConnectionMode.NONE;
+                case RESIDUE_OUT -> medium == Medium.ITEMS ? ConnectionMode.PUSH : ConnectionMode.NONE;
+                default -> ConnectionMode.NONE;
+            };
+        }
         if(medium==Medium.ITEMS)return (machine instanceof ElectromechanicalPressBlockEntity || machine instanceof WireDrawingBenchBlockEntity || machine instanceof ElectricSawmillBlockEntity || machine instanceof ElectricAlloySmelterBlockEntity || machine instanceof ElectricFurnaceBlockEntity || machine instanceof CombustionGeneratorBlockEntity || machine instanceof ThermalGeneratorBlockEntity)?ConnectionMode.AUTO:ConnectionMode.NONE;
         if(!EnergyPorts.connects(machine.getBlockState(),face))return ConnectionMode.NONE;
         return (machine instanceof ThermoelectricGeneratorBlockEntity || machine instanceof CombustionGeneratorBlockEntity || machine instanceof ThermalGeneratorBlockEntity)?ConnectionMode.PUSH:ConnectionMode.PULL;
     }
     public static ConnectionMode effective(BlockEntity machine,Medium medium,Direction face){
+        if (machine instanceof BiofuelMachineBlockEntity && face != null) return physical(machine, medium, face);
         if(!(machine instanceof Owner owner)||face==null)return ConnectionMode.AUTO;
         var physical=physical(machine,medium,face);
         var configured=owner.faces().mode(medium,face);

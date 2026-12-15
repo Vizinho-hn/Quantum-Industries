@@ -169,6 +169,7 @@ public final class ElectricFurnaceMenu extends PortConfigurationMenu {
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         if (!stillValid(player) || index < 0 || index >= slots.size()) return ItemStack.EMPTY;
+        if (showingFaces) return moveWithinInventory(player, index);
         Slot slot = slots.get(index);
         if (!slot.hasItem()) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem();
