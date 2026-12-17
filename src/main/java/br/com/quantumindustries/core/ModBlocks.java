@@ -23,6 +23,8 @@ import net.neoforged.bus.api.IEventBus;
 import br.com.quantumindustries.production.MillworkBlock;
 import br.com.quantumindustries.production.MillworkBlockEntity;
 import net.neoforged.neoforge.registries.DeferredHolder;
+import br.com.quantumindustries.production.PlantBlock;
+import br.com.quantumindustries.production.PlantBlockEntity;
 import java.util.Set;
 
 public class ModBlocks {
@@ -35,6 +37,26 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MillworkBlockEntity>> MILLWORK_ENTITY =
             BLOCK_ENTITIES.register("millwork", () -> new BlockEntityType<>(MillworkBlockEntity::new,
                     Set.of(STONE_MILL.get(), SCREW_PRESS.get()), false));
+
+    private static DeferredBlock<PlantBlock> plant(String name) {
+        return BLOCKS.registerBlock(name, PlantBlock::new, p -> p.strength(3.5f).sound(SoundType.METAL).noOcclusion());
+    }
+    public static final DeferredBlock<PlantBlock> PRECISION_LATHE = plant("precision_lathe");
+    public static final DeferredBlock<PlantBlock> ATMOSPHERIC_COLLECTOR = plant("atmospheric_collector");
+    public static final DeferredBlock<PlantBlock> AIR_COMPRESSOR = plant("air_compressor");
+    public static final DeferredBlock<PlantBlock> HEAT_EXCHANGER = plant("heat_exchanger");
+    public static final DeferredBlock<PlantBlock> CRYOGENIC_COLUMN = plant("cryogenic_column");
+    public static final DeferredBlock<PlantBlock> ELECTROLYTIC_CELL = plant("electrolytic_cell");
+    public static final DeferredBlock<Block> REFLUX_HEAD = BLOCKS.registerSimpleBlock("reflux_head",
+            p -> p.strength(3f).noOcclusion().sound(SoundType.COPPER));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PlantBlockEntity>> PLANT_ENTITY =
+            BLOCK_ENTITIES.register("plant", () -> new BlockEntityType<>(PlantBlockEntity::new,
+                    Set.of(PRECISION_LATHE.get(),
+                            ATMOSPHERIC_COLLECTOR.get(),
+                            AIR_COMPRESSOR.get(),
+                            HEAT_EXCHANGER.get(),
+                            CRYOGENIC_COLUMN.get(),
+                            ELECTROLYTIC_CELL.get()), false));
 
     public static final DeferredBlock<br.com.quantumindustries.block.ElectricalNetworkAnalyzerBlock> ELECTRICAL_NETWORK_ANALYZER =
             BLOCKS.registerBlock("electrical_network_analyzer",br.com.quantumindustries.block.ElectricalNetworkAnalyzerBlock::new,props->props.strength(2.5F).noOcclusion());

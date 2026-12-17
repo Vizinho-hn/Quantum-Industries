@@ -155,7 +155,8 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
             // The caller still has to draw the baked frame.
             // A virtual shaft angle is not a charge or flow reading.
             ProcessAssembly assembly = ProcessAssembly.of(state);
-            MachinePose preview = assembly == ProcessAssembly.EJECTOR
+            MachinePose preview = state.getBlock() instanceof br.com.quantumindustries.production.PlantBlock
+                    || assembly == ProcessAssembly.EJECTOR
                     || assembly == ProcessAssembly.ACCUMULATOR || assembly == ProcessAssembly.PUMP
                     || assembly == ProcessAssembly.VAT || assembly == ProcessAssembly.BIOFUEL
                     || assembly == ProcessAssembly.PIEZO || assembly == ProcessAssembly.RELAY
@@ -226,7 +227,7 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
             float turns = motion.turns();
             if (process == ProcessAssembly.MOTOR || process == ProcessAssembly.GENERATOR)
                 turns *= QksBlockEntityRenderer.worldAxisSign(Direction.Axis.X, facing);
-            process.draw(pose, turns,
+            process.draw(pose, turns, motion.fill(),
                     bone -> QksCompiledModel.submitBone(bone, pose.last(), consumer, FULL_BRIGHT, color));
             if (biofuel) BiofuelTankRenderer.preview(process, motion.fill(), pose, buffers);
         } else if (name.equals("steam_engine") || name.equals("steam_engine_head")) {

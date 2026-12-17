@@ -1,0 +1,18 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "electrolytic_cell",
+  "feed": {
+    "id": "quantumindustries:copper_solution",
+    "count": 1
+  },
+  "result": {
+    "id": "minecraft:copper_ingot",
+    "count": 2
+  },
+  "residue": {
+    "id": "minecraft:glass_bottle",
+    "count": 1
+  },
+  "ticks": 80,
+  "power": 6
+}

@@ -12,6 +12,13 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "src/main/resources/assets/quantumindustries"
 # Groups in this list are submitted by the block entity renderer only, never baked twice.
 PROJECTS = {
+    "industrial/electrolytic_cell": ("electrodes", "electrolyte"),
+    "industrial/reflux_head": (),
+    "industrial/cryogenic_column": ("float",),
+    "industrial/heat_exchanger": ("fan",),
+    "industrial/air_compressor": ("crank", "piston_0", "rod_0", "piston_1", "rod_1"),
+    "industrial/atmospheric_collector": ("impeller",),
+    "industrial/precision_lathe": ("chuck", "toolslide"),
     "mechanical/screw_press": ("tommy_bar", "spindle", "follower"),
     "mechanical/stone_mill": ("runner",),
     "industrial/bellows_ejector": ("folds", "piston", "ramrod"),
@@ -43,6 +50,7 @@ PROJECTS = {
 LIT_TEXTURES = {"electric_sawmill", "electric_furnace", "electric_alloy_smelter", "wire_drawing_bench"}
 # An inventory item has no consumables, installed modules or running lights.
 ACTIVE_ONLY = {
+    "industrial/electrolytic_cell": {"electrolyte"},
     "industrial/load_relay": {"alarm"},
     "industrial/steam_boiler": {"water", "embers"},
     "industrial/thermoelectric_generator": {"indicator", "output", "copper", "aluminum", "cooler"},

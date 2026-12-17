@@ -23,6 +23,7 @@ public final class ClientMenus {
     public static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenuTypes.ELECTRICAL_NETWORK_ANALYZER_MENU.get(), br.com.quantumindustries.client.gui.ElectricalNetworkAnalyzerScreen::new);
         event.register(ModMenuTypes.RADIO_TOWER_MENU.get(), br.com.quantumindustries.client.gui.RadioTowerScreen::new);
+        event.register(ModMenuTypes.PLANT_MENU.get(), br.com.quantumindustries.client.gui.PlantScreen::new);
         event.register(ModMenuTypes.BIOFUEL_MENU.get(), br.com.quantumindustries.client.gui.BiofuelScreen::new);
         event.register(ModMenuTypes.WIRE_DRAWING_MENU.get(), br.com.quantumindustries.client.gui.WireDrawingScreen::new);
         event.register(ModMenuTypes.PRESS_MENU.get(), br.com.quantumindustries.client.gui.PressScreen::new);

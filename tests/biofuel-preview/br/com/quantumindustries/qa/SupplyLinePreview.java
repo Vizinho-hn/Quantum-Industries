@@ -99,7 +99,7 @@ public final class SupplyLinePreview {
         camera(player, pos, distance, yaw, pitch, .5);
     }
 
-    private static void camera(ServerPlayer player, BlockPos pos, double distance, float yaw, float pitch, double centreY) {
+    static void camera(ServerPlayer player, BlockPos pos, double distance, float yaw, float pitch, double centreY) {
         double angle = Math.toRadians(yaw);
         player.connection.teleport(pos.getX() + .5 + Math.sin(angle) * distance,
                 pos.getY() + centreY - player.getEyeHeight() + distance * Math.tan(Math.toRadians(pitch)),

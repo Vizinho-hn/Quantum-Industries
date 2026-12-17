@@ -14,6 +14,13 @@ PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
 ROTATIONS = {
+    "electrolytic_cell": (1, set()),
+    "reflux_head": (1, set()),
+    "cryogenic_column": (1, set()),
+    "heat_exchanger": (2, {"fan"}),
+    "air_compressor": (2, {"crank"}),
+    "atmospheric_collector": (1, {"impeller"}),
+    "precision_lathe": (0, {"chuck"}),
     "stone_mill": (1, {"runner"}),
     "screw_press": (1, {"tommy_bar"}),
     "bellows_ejector": (2, set()),
@@ -81,6 +88,19 @@ def transform(box, owner, name, phase):
             center[2] += 1.5 * math.sin(math.tau * phase)
     elif group in ("high", "low"):
         center[1] += (1 if group == "low" else -1) * (1 - math.cos(phase * math.tau))
+    elif group == "toolslide":
+        center[0] += 3 * (1 - abs(phase * 2 - 1))
+    elif name == "air_compressor" and group.startswith(("piston_", "rod_")):
+        travel = .75 * (1 - math.cos(phase * math.tau + int(group[-1]) * math.pi))
+        if group.startswith("rod_"):
+            center[1] += travel / 2
+            ext[1] += travel / 2
+        else:
+            center[1] += travel
+    elif name == "cryogenic_column" and group == "float":
+        center[1] += phase * 8
+    elif name == "electrolytic_cell" and group == "electrodes":
+        center[1] -= 2 * phase
     elif group == "ram":
         center[1] -= phase * 4
     elif name == "screw_press" and group in ("spindle", "follower"):

@@ -1,0 +1,14 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "air_compressor",
+  "feed": {
+    "id": "quantumindustries:filtered_cinder",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:compressed_cinder",
+    "count": 1
+  },
+  "ticks": 70,
+  "power": 6
+}

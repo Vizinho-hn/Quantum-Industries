@@ -1,0 +1,14 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "heat_exchanger",
+  "feed": {
+    "id": "quantumindustries:compressed_air",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:liquid_air",
+    "count": 1
+  },
+  "ticks": 80,
+  "power": 6
+}

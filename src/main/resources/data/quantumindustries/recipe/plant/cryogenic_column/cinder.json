@@ -1,0 +1,18 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "cryogenic_column",
+  "feed": {
+    "id": "quantumindustries:liquid_cinder",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:cinder_crystal",
+    "count": 1
+  },
+  "residue": {
+    "id": "quantumindustries:empty_cylinder",
+    "count": 1
+  },
+  "ticks": 140,
+  "power": 9
+}

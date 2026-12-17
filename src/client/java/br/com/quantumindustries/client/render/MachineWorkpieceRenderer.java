@@ -9,6 +9,7 @@ import br.com.quantumindustries.block.entity.WireDrawingBenchBlockEntity;
 import br.com.quantumindustries.client.renderer.CombustionGeneratorTankRenderer;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.production.MillworkBlockEntity;
+import br.com.quantumindustries.production.PlantBlockEntity;
 import br.com.quantumindustries.client.kinetic.QksCompiledModel;
 import br.com.quantumindustries.client.kinetic.QksModelCache;
 import net.minecraft.util.LightCoordsUtil;
@@ -61,12 +62,13 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         long gameTime;
         boolean kiln, pouring, mill;
         ProcessAssembly assembly;
-        float turns, lavaFill;
+        float turns, lavaFill, progress;
         float runnerAngle;
         float compression, heat, melt, ripple;
     }
 
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(ModBlocks.PLANT_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.MILLWORK_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.BELLOWS_EJECTOR_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.LOAD_RELAY_ENTITY.get(), MachineWorkpieceRenderer::new);
@@ -97,11 +99,17 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         state.assembly = ProcessAssembly.of(entity.getBlockState());
         state.turns = 0;
         state.lavaFill = 0;
+        state.progress = 0;
         Level level = entity.getLevel();
         if (level == null) return;
         state.gameTime = level.getGameTime();
         state.facing = entity.getBlockState().getValueOrElse(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
 
+        if (entity instanceof PlantBlockEntity plant) {
+            state.turns = plant.turns(partialTick);
+            state.progress = plant.visualProgress(partialTick);
+            return;
+        }
         if (entity instanceof MillworkBlockEntity millwork) {
             state.turns = millwork.phase(partialTick);
             resolve(state.item, millwork.input(), level);
@@ -183,7 +191,7 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         pose.translate(.5f, 0, .5f);
         pose.mulPose(Axis.YP.rotationDegrees(180 - state.facing.toYRot()));
         pose.translate(-.5f, 0, -.5f);
-        if (state.assembly != null) state.assembly.submit(pose, state.turns, collector, state.lightCoords);
+        if (state.assembly != null) state.assembly.submit(pose, state.turns, state.progress, collector, state.lightCoords);
         if (state.lavaFill > 0) CombustionGeneratorTankRenderer.submit(state.lavaFill, pose, collector);
         if (state.assembly == ProcessAssembly.STONE_MILL || state.assembly == ProcessAssembly.SCREW_PRESS) {
             boolean press = state.assembly == ProcessAssembly.SCREW_PRESS;

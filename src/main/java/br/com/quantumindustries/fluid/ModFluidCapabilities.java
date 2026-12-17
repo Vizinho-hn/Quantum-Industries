@@ -18,6 +18,8 @@ public final class ModFluidCapabilities {
     }
 
     public static void register(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.PLANT_ENTITY.get(), (be, side) -> be.port(side));
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.PLANT_ENTITY.get(), (be, side) -> be.terminal(side));
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.MILLWORK_ENTITY.get(),
                 (machine, side) -> machine.port(side));
         registerEnergy(event, ModBlocks.MANUAL_DYNAMO_ENTITY.get(), ManualDynamoBlockEntity::energyPort);

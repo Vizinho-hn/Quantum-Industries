@@ -1,0 +1,18 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "electrolytic_cell",
+  "feed": {
+    "id": "minecraft:raw_copper",
+    "count": 1
+  },
+  "additive": {
+    "id": "quantumindustries:hydrochloric_acid",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:copper_solution",
+    "count": 1
+  },
+  "ticks": 40,
+  "power": 3
+}

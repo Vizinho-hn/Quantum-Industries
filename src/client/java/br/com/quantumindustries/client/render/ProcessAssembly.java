@@ -14,6 +14,12 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Only moving parts. The same local transforms serve world, engineering and machine previews. */
 public enum ProcessAssembly {
+    PRECISION_LATHE("precision_lathe"),
+    ATMOSPHERIC_COLLECTOR("atmospheric_collector"),
+    AIR_COMPRESSOR("air_compressor"),
+    HEAT_EXCHANGER("heat_exchanger"),
+    CRYOGENIC_COLUMN("cryogenic_column"),
+    ELECTROLYTIC_CELL("electrolytic_cell"),
     STONE_MILL("stone_mill"),
     SCREW_PRESS("screw_press"),
     EJECTOR("bellows_ejector"),
@@ -41,6 +47,12 @@ public enum ProcessAssembly {
     }
 
     public static ProcessAssembly of(BlockState state) {
+        if (state.is(ModBlocks.PRECISION_LATHE.get())) return PRECISION_LATHE;
+        if (state.is(ModBlocks.ATMOSPHERIC_COLLECTOR.get())) return ATMOSPHERIC_COLLECTOR;
+        if (state.is(ModBlocks.AIR_COMPRESSOR.get())) return AIR_COMPRESSOR;
+        if (state.is(ModBlocks.HEAT_EXCHANGER.get())) return HEAT_EXCHANGER;
+        if (state.is(ModBlocks.CRYOGENIC_COLUMN.get())) return CRYOGENIC_COLUMN;
+        if (state.is(ModBlocks.ELECTROLYTIC_CELL.get())) return ELECTROLYTIC_CELL;
         if (state.is(ModBlocks.STONE_MILL.get())) return STONE_MILL;
         if (state.is(ModBlocks.SCREW_PRESS.get())) return SCREW_PRESS;
         if (state.is(ModBlocks.BELLOWS_EJECTOR.get())) return EJECTOR;
@@ -63,13 +75,38 @@ public enum ProcessAssembly {
     }
 
     public void submit(PoseStack pose, float turns, SubmitNodeCollector collector, int light) {
-        draw(pose, turns, bone -> collector.submitCustomGeometry(pose, RenderTypes.entityCutout(texture),
+        submit(pose, turns, 0, collector, light);
+    }
+
+    public void submit(PoseStack pose, float turns, float progress, SubmitNodeCollector collector, int light) {
+        draw(pose, turns, progress, bone -> collector.submitCustomGeometry(pose, RenderTypes.entityCutout(texture),
                 (pass, consumer) -> QksCompiledModel.submitBone(bone, pass, consumer, light)));
     }
 
-    public void draw(PoseStack pose, float turns, Consumer<CompiledBone> submit) {
+    public void draw(PoseStack pose, float turns, float progress, Consumer<CompiledBone> submit) {
         var parts = QksModelCache.get(model);
         switch (this) {
+            case PRECISION_LATHE -> {
+                rotate(pose, parts.bone("chuck"), Axis.XP, turns * 1.5f, submit);
+                pose.pushPose();
+                pose.translate(3 * (1 - Math.abs(2 * progress - 1)) / 16, 0, 0);
+                submit.accept(parts.bone("toolslide"));
+                pose.popPose();
+            }
+            case ATMOSPHERIC_COLLECTOR -> rotate(pose, parts.bone("impeller"), Axis.YP, turns, submit);
+            case HEAT_EXCHANGER -> rotate(pose, parts.bone("fan"), Axis.ZP, turns * 2, submit);
+            case AIR_COMPRESSOR -> {
+                rotate(pose, parts.bone("crank"), Axis.ZP, turns, submit);
+                float travel = .75f * (1 - (float) Math.cos(turns * Math.TAU));
+                piston(pose, parts.bone("rod_0"), parts.bone("piston_0"), travel, submit);
+                piston(pose, parts.bone("rod_1"), parts.bone("piston_1"), 1.5f - travel, submit);
+            }
+            case CRYOGENIC_COLUMN -> slide(pose, parts.bone("float"), progress * 8, submit);
+            case ELECTROLYTIC_CELL -> {
+                if (progress > 0) submit.accept(parts.bone("electrolyte"));
+                float immersion = Math.min(1, 5 * Math.min(progress, 1 - progress));
+                slide(pose, parts.bone("electrodes"), -2 * immersion, submit);
+            }
             case STONE_MILL -> rotate(pose, parts.bone("runner"), Axis.YP, turns, submit);
             case SCREW_PRESS -> {
                 float travel = screwTravel(turns);
@@ -135,6 +172,17 @@ public enum ProcessAssembly {
     static float stroke(float phase) {
         float t = Math.clamp((.5f - Math.abs(phase - .5f)) / .45f, 0, 1);
         return t * t * (3 - 2 * t);
+    }
+
+    private static void piston(PoseStack pose, CompiledBone rod, CompiledBone piston,
+            float travel, Consumer<CompiledBone> submit) {
+        slide(pose, piston, travel, submit);
+        pose.pushPose();
+        pose.translate(0, rod.pivotY(), 0);
+        pose.scale(1, 1 + travel, 1);
+        pose.translate(0, -rod.pivotY(), 0);
+        submit.accept(rod);
+        pose.popPose();
     }
 
     static float screwTravel(float phase) {

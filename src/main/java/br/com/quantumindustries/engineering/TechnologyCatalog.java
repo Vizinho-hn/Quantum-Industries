@@ -77,9 +77,55 @@ public final class TechnologyCatalog {
                 "minecraft/ice:-", "minecraft/magma_block:-");
         group(nodes, Family.PRODUCTS, 1, "minecraft/sunflower:-", "oilseed_meal:-", "plant_grease:-",
                 "quartz_grit:-", "fiber_filter:-", "minecraft/quartz:-", "minecraft/paper:-");
+        group(nodes, Family.METALLURGY, 2, "precision_lathe", "electrolytic_cell");
+        group(nodes, Family.SCIENCE, 2, "atmospheric_collector", "air_compressor", "heat_exchanger", "cryogenic_column",
+                "reflux_head:cryogenic_column");
+        group(nodes, Family.PRODUCTS, 2, "copper_impeller:-", "polished_lens:-", "silicon_wafer:-", "copper_solution:-",
+                "empty_cylinder:-", "oxygen_cylinder:-", "nitrogen_cylinder:-",
+                "cinder_crystal:-", "echo_condensate:-", "cooled_wafer:-",
+                "filtered_air:-", "compressed_air:-", "liquid_air:-",
+                "filtered_cinder:-", "compressed_cinder:-", "liquid_cinder:-",
+                "filtered_echo:-", "compressed_echo:-", "liquid_echo:-");
         NODES = java.util.Collections.unmodifiableMap(nodes);
 
         var edges = new ArrayList<Edge>();
+        link(edges, Relation.POWER, "copper_busbar>precision_lathe", "copper_busbar>atmospheric_collector",
+                "copper_busbar>air_compressor", "copper_busbar>heat_exchanger",
+                "copper_busbar>cryogenic_column", "copper_busbar>electrolytic_cell");
+        link(edges, Relation.ITEM, "pneumatic_tube>precision_lathe", "precision_lathe>pneumatic_tube",
+                "pneumatic_tube>atmospheric_collector",
+                "atmospheric_collector>pneumatic_tube",
+                "pneumatic_tube>air_compressor", "air_compressor>pneumatic_tube",
+                "pneumatic_tube>heat_exchanger", "heat_exchanger>pneumatic_tube",
+                "pneumatic_tube>cryogenic_column", "cryogenic_column>pneumatic_tube",
+                "pneumatic_tube>electrolytic_cell",
+                "electrolytic_cell>pneumatic_tube");
+        link(edges, Relation.ENVIRONMENT, "minecraft/ice>heat_exchanger", "reflux_head>cryogenic_column");
+        link(edges, Relation.PROCESS, "plant_grease>precision_lathe", "minecraft/copper_ingot>precision_lathe",
+                "precision_lathe>copper_impeller", "quartz_grit>precision_lathe",
+                "precision_lathe>polished_lens", "fiber_filter>atmospheric_collector",
+                "empty_cylinder>atmospheric_collector",
+                "atmospheric_collector>filtered_air", "filtered_air>air_compressor",
+                "air_compressor>compressed_air", "compressed_air>heat_exchanger",
+                "heat_exchanger>liquid_air", "liquid_air>cryogenic_column",
+                "atmospheric_collector>filtered_cinder",
+                "filtered_cinder>air_compressor", "air_compressor>compressed_cinder",
+                "compressed_cinder>heat_exchanger", "heat_exchanger>liquid_cinder",
+                "liquid_cinder>cryogenic_column",
+                "atmospheric_collector>filtered_echo", "filtered_echo>air_compressor",
+                "air_compressor>compressed_echo", "compressed_echo>heat_exchanger",
+                "heat_exchanger>liquid_echo", "liquid_echo>cryogenic_column",
+                "cryogenic_column>oxygen_cylinder",
+                "cryogenic_column>nitrogen_cylinder",
+                "cryogenic_column>cinder_crystal", "cryogenic_column>echo_condensate",
+                "nitrogen_cylinder>heat_exchanger",
+                "oxygen_cylinder>electrolytic_cell", "quartz_grit>electrolytic_cell",
+                "electrolytic_cell>silicon_wafer", "silicon_wafer>heat_exchanger",
+                "heat_exchanger>cooled_wafer", "electrolytic_cell>copper_solution",
+                "copper_solution>electrolytic_cell",
+                "electrolytic_cell>minecraft/copper_ingot");
+        link(edges, Relation.CRAFT, "copper_impeller>atmospheric_collector", "copper_impeller>air_compressor",
+                "copper_impeller>heat_exchanger", "copper_impeller>cryogenic_column");
         link(edges, Relation.MOTION, "mechanical_shaft_block>stone_mill", "mechanical_shaft_block>screw_press");
         link(edges, Relation.PROCESS, "minecraft/sunflower>stone_mill", "stone_mill>oilseed_meal",
                 "oilseed_meal>screw_press", "screw_press>plant_grease", "minecraft/quartz>stone_mill",
@@ -123,6 +169,11 @@ public final class TechnologyCatalog {
                 "copper_busbar>insulated_conduit", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
         EDGES = List.copyOf(edges);
         CHAINS = List.of(
+                chain("air", ChainKind.PRODUCTION, "fiber_filter", "atmospheric_collector", "filtered_air", "air_compressor",
+                        "compressed_air", "heat_exchanger", "liquid_air", "cryogenic_column",
+                        "nitrogen_cylinder"),
+                chain("wafer", ChainKind.PRODUCTION, "minecraft/quartz", "stone_mill", "quartz_grit", "electrolytic_cell", "silicon_wafer",
+                        "heat_exchanger", "cooled_wafer"),
                 chain("generation", ChainKind.FLOW, "primitive_water_wheel", "mechanical_shaft_block", "manual_dynamo", "copper_busbar",
                         "lead_acid_accumulator", "insulated_conduit", "electric_sawmill"),
                 chain("steam", ChainKind.FLOW, "peristaltic_pump", "fluid_pipe", "steam_boiler", "gas_pipe", "steam_engine", "mechanical_shaft_block"),

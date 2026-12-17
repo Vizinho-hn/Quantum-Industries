@@ -133,6 +133,7 @@ public final class ItemRouting {
     public static ItemStack extractMatching(ServerLevel level, BlockPos pos, int maximum, Predicate<ItemStack> accepted) {
         if (!level.hasChunkAt(pos) || maximum <= 0) return ItemStack.EMPTY;
         var entity = endpointEntity(level, pos);
+        if (entity instanceof ProductionPort machine) return machine.takeMatching(maximum, accepted);
         if (entity instanceof ElectricSawmillBlockEntity sawmill) return sawmill.extractMatchingOutput(maximum, accepted);
         if (entity instanceof Container container) {
             ItemStack lastRejected = ItemStack.EMPTY;

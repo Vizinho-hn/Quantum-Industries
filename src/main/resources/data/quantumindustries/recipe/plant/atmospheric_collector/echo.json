@@ -1,0 +1,19 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "atmospheric_collector",
+  "feed": {
+    "id": "quantumindustries:empty_cylinder",
+    "count": 1
+  },
+  "additive": {
+    "id": "quantumindustries:fiber_filter",
+    "count": 3
+  },
+  "result": {
+    "id": "quantumindustries:filtered_echo",
+    "count": 1
+  },
+  "ticks": 90,
+  "power": 7,
+  "dimension": "minecraft:the_end"
+}

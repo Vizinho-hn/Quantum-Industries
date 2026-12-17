@@ -8,6 +8,10 @@
 
 Moa sementes no Moinho de Pedra e extraia graxa com a Prensa Mecânica de Fuso. As duas máquinas funcionam à mão ou por eixo. O Ejetor Mecânico comprime o fole quando um pacote chega ao tubo.
 
+Transforme a graxa em rotores no torno e construa uma linha de separação do ar. Uma coluna de dois blocos produz oxigênio e nitrogênio. No Nether e no End, a mesma oficina processa amostras de outros céus.
+
+[![Seis máquinas industriais dentro do Minecraft](docs/qa/expansao/atmosfera.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/atmosfera.mp4)
+
 ![Moinho e prensa em funcionamento](docs/qa/expansao/moinho-prensa.jpg)
 
 ## Como começar

@@ -1,6 +1,13 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:reflux_head",
+    "quantumindustries:electrolytic_cell",
+    "quantumindustries:cryogenic_column",
+    "quantumindustries:heat_exchanger",
+    "quantumindustries:air_compressor",
+    "quantumindustries:atmospheric_collector",
+    "quantumindustries:precision_lathe",
     "quantumindustries:stone_mill",
     "quantumindustries:biomass_vat",
     "quantumindustries:biofuel_generator",

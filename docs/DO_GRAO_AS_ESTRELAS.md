@@ -22,3 +22,34 @@ Para trabalhar sem intervenção, encaixe um eixo com força disponível atrás 
 Veja as capturas em movimento do [moinho](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/mill.mp4) e da [prensa](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/press.mp4). Os vídeos são sequências de quadros da oficina no jogo, sem áudio. As fontes editáveis estão em [stone_mill.bbmodel](../design/mechanical/stone_mill.bbmodel) e [screw_press.bbmodel](../design/mechanical/screw_press.bbmodel). Os atlas de 64 × 64 ficam embutidos nos projetos.
 
 O cenário de cliente de `tests/biofuel-preview.init.gradle` com `-PproductionPreview=millwork` recebe um mundo descartável em `-PbiofuelSeed` e uma pasta de execução própria em `-PbiofuelPreviewDir`. Ele verifica o saldo de três sementes até a graxa e a recusa de uma carga incompleta. Acrescente `-PcaptureFrames=true` para gravar o movimento quadro a quadro.
+
+## A linha de ar
+
+![Torno com mandril e carro de corte, coletor com hélice, compressor, trocador sobre gelo, coluna com condensador e célula com eletrodos](qa/expansao/atmosfera.jpg)
+
+[Ver as seis máquinas em movimento no Minecraft](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/atmosfera.mp4)
+
+Ligue um cabo atrás de cada máquina. Olhando de frente, coloque o tubo de entrada à esquerda e o de saída à direita ou por baixo. Também dá para operar com o inventário. Cada estação acumula até 4.800 FE e recebe no máximo 64 FE por tick. O cartão mostra o lote completo e o custo total. As setas servem para consulta. **Seguir carga** seleciona a receita compatível com os materiais presentes.
+
+![Painel do torno durante um corte de cobre](qa/expansao/torno.jpg)
+
+1. Faça quatro rotores no **Torno de Precisão**. Cada um usa dois lingotes de cobre, uma graxa e 240 FE. Use um rotor em cada uma das quatro máquinas da linha de ar. O torno também usina engrenagens de ferro ou bronze. Uma vidraça e quartzo moído dão uma lente polida.
+2. Abra espaço diretamente acima do **Coletor Atmosférico**. Na Superfície, carregue um cilindro vazio e um filtro de fibras. O coletor gasta 150 FE.
+3. Com 300 FE, o **Compressor de Pistões** comprime a amostra no próprio cilindro.
+4. Instale o **Trocador de Calor** sobre uma fonte de água ou gelo comum, compactado ou azul. Ele usa 480 FE para liquefazer o ar. A base permanece no lugar.
+5. Monte a **Coluna Criogênica** com o **Condensador de Refluxo** diretamente em cima. O ar liquefeito e um segundo cilindro vazio rendem nitrogênio e oxigênio, cada um no seu recipiente. Essa separação gasta 800 FE. A linha completa soma **1.730 FE** antes de contar a fabricação das peças.
+6. Na **Célula Eletrolítica**, combine duas porções de quartzo moído e um eletrólito galvânico para obter duas lâminas de silício e recuperar o frasco. Leve as lâminas e o nitrogênio ao trocador. Com mais 1.170 FE entre as duas etapas, saem duas lâminas criotratadas e um cilindro vazio. O oxigênio dá uma segunda rota para a célula, com dois lingotes por ferro bruto e retorno do cilindro. Para cobre, processe o minério bruto com ácido clorídrico e passe a solução pela célula de novo.
+
+### Os outros céus
+
+| Onde coletar | Filtros por cilindro | Produto da torre | Consumo da linha |
+| --- | --- | --- | --- |
+| Superfície | 1 | Nitrogênio e oxigênio | 1.730 FE |
+| Nether | 2 | Cristal de cinza e cilindro vazio | 2.660 FE |
+| End | 3 | Condensado de eco e cilindro vazio | 3.490 FE |
+
+O Nether e o End usam atmosferas fictícias. Só a coleta precisa acontecer na dimensão de origem. O segundo cilindro só é necessário para o ar da Superfície. A máquina espera se faltar energia, espaço para qualquer um dos produtos, refrigeração ou o topo da torre. A pausa mantém o andamento do lote.
+
+### Como estender a linha
+
+O servidor lê as [receitas de processamento](../src/main/resources/data/quantumindustries/recipe/plant). Cada arquivo define uma estação, carga principal, segundo material opcional, produto, eventual retorno, duração em ticks e gasto por tick. Uma receita de coleta exige um identificador de dimensão. Dimensões sem perfil ficam sem coleta. Os projetos originais de 64 × 64 estão em [design/industrial](../design/industrial). A cena de cliente usa `-PproductionPreview=plant` no mesmo cenário da primeira oficina. Ela acompanha os FE recebidos e gastos, a pausa no meio do corte, os bloqueios físicos da linha e a retirada de oxigênio mesmo com nitrogênio na outra saída.

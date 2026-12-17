@@ -122,13 +122,13 @@ public final class BiofuelPanelPreview {
         return null;
     }
 
-    private static void press(Minecraft game, String key) {
+    static void press(Minecraft game, String key) {
         Button button = find(game, key);
         if (button == null) throw new AssertionError("Missing " + key + " on " + game.screen);
         click(game, button.getX() + button.getWidth() * .5, button.getY() + button.getHeight() * .5, false);
     }
 
-    private static void click(Minecraft game, double x, double y, boolean shift) {
+    static void click(Minecraft game, double x, double y, boolean shift) {
         var screen = game.screen;
         double cx = screen.width / 2d, cy = screen.height / 2d;
         double scale = Math.min(1d, Math.min((screen.width - 4d) / 416, (screen.height - 4d) / 282));

@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "quantumindustries:block/heat_exchanger",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "quantumindustries:block/heat_exchanger",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "quantumindustries:block/heat_exchanger",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "quantumindustries:block/heat_exchanger",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "atmospheric_collector",
+  "feed": {
+    "id": "quantumindustries:empty_cylinder",
+    "count": 1
+  },
+  "additive": {
+    "id": "quantumindustries:fiber_filter",
+    "count": 2
+  },
+  "result": {
+    "id": "quantumindustries:filtered_cinder",
+    "count": 1
+  },
+  "ticks": 70,
+  "power": 5,
+  "dimension": "minecraft:the_nether"
+}

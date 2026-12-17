@@ -1,0 +1,18 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "precision_lathe",
+  "feed": {
+    "id": "minecraft:glass_pane",
+    "count": 1
+  },
+  "additive": {
+    "id": "quantumindustries:quartz_grit",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:polished_lens",
+    "count": 1
+  },
+  "ticks": 54,
+  "power": 3
+}

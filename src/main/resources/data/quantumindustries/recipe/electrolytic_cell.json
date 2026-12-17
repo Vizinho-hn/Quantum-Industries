@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "C C",
+    "GLG",
+    "IPI"
+  ],
+  "key": {
+    "C": "quantumindustries:copper_wire",
+    "G": "minecraft:glass",
+    "L": "quantumindustries:galvanic_electrolyte",
+    "I": "quantumindustries:iron_sheet",
+    "P": "quantumindustries:copper_coil"
+  },
+  "result": {
+    "id": "quantumindustries:electrolytic_cell",
+    "count": 1
+  }
+}

@@ -58,6 +58,7 @@ Consulte o [Sistema de pesquisa científica](docs/RESEARCH_SYSTEM.md), a [arquit
 - [x] Oficina mecânica: serraria manual, eixos funcionais e roda-d'água.
 - [x] Receitas JSON de processamento, sincronização nativa e prévias automáticas no caderno.
 - [x] Testes automatizados da cadeia em survival com suprimentos preparados, reinício real, carga compartilhada, inventários e chunks.
+- [x] Torno de Precisão, Célula Eletrolítica e [linha de ar em três dimensões](docs/DO_GRAO_AS_ESTRELAS.md#a-linha-de-ar) com 21 lotes iniciais, seis painéis, coluna de dois blocos e categorias no JEI.
 - [x] Moinho de Pedra e Prensa Mecânica de Fuso com operação manual, entrada QKS, tubos, receitas no JEI e [produção de graxa e filtros](docs/DO_GRAO_AS_ESTRELAS.md).
 - [ ] Guincho de Mineração e Bomba Mecânica.
 - [ ] Ciência aplicada ao cotidiano: validar Moedor Manual de Grãos, farinha, massa e Pão Rústico em survival; modelo 3D provisório e ícones temporários.

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IPI",
+    "RMK",
+    "SCS"
+  ],
+  "key": {
+    "I": "quantumindustries:iron_sheet",
+    "P": "minecraft:piston",
+    "R": "quantumindustries:copper_impeller",
+    "M": "quantumindustries:electric_motor",
+    "K": "quantumindustries:mechanical_shaft",
+    "S": "minecraft:stone",
+    "C": "quantumindustries:copper_coil"
+  },
+  "result": {
+    "id": "quantumindustries:air_compressor",
+    "count": 1
+  }
+}

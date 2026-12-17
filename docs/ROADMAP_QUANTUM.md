@@ -152,6 +152,8 @@ O esforço acompanha o benefício. Melhorias cotidianas usam recursos simples. E
 
 ### 🌫️ Coletor Atmosférico e separação
 
+A [linha jogável inicial](DO_GRAO_AS_ESTRELAS.md#a-linha-de-ar) combina coleta e filtragem, transporta misturas em cilindros e separa lotes numa coluna de dois blocos. O resfriamento usa uma base fria e custo em FE. A simulação de pressão, pureza e vazão contínua continua no planejamento.
+
 ```mermaid
 flowchart LR
   DIM["Dimensão: perfil atmosférico"] --> COLL["Coletor atmosférico"]
@@ -167,10 +169,10 @@ flowchart LR
   THERM --> CRYO
 ```
 
-- [ ] Coletor extrai **mistura**, nunca átomos diretamente.
-- [ ] Perfis atmosféricos orientados a dados por dimensão (Overworld, Nether, End e dimensões modded).
+- [x] Coletor extrai **mistura**, nunca átomos diretamente.
+- [x] Perfis atmosféricos orientados a dados por dimensão (Overworld, Nether, End e dimensões modded).
 - [ ] Overworld inspirado na Terra (N₂, O₂, Ar, traços de CO₂); Nether/End são **ficção declarada pelo mod**.
-- [ ] Tentar coletar em dimensão sem atmosfera deve exibir impedimento, não gerar gás padrão.
+- [x] Tentar coletar em dimensão sem atmosfera deve exibir impedimento, não gerar gás padrão.
 - [ ] Balancear **custo total maior** de operação em dimensões avançadas, com máquinas, filtros, riscos e infraestrutura; não é lei física universal.
 - [ ] O separador criogênico depende de resfriamento e compressão adequados. A separação industrial de N₂ e O₂ usa níveis de temperatura e pressão próprios.
 - [ ] Reservatórios, pureza, vazão, FE/t, recuperação pós-restart e testes anti-dupe.
