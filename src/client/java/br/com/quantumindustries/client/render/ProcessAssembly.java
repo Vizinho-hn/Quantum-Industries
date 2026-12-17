@@ -14,6 +14,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Only moving parts. The same local transforms serve world, engineering and machine previews. */
 public enum ProcessAssembly {
+    STONE_MILL("stone_mill"),
+    SCREW_PRESS("screw_press"),
     EJECTOR("bellows_ejector"),
     RELAY("load_relay"),
     PIEZO("piezo_switch"),
@@ -39,6 +41,8 @@ public enum ProcessAssembly {
     }
 
     public static ProcessAssembly of(BlockState state) {
+        if (state.is(ModBlocks.STONE_MILL.get())) return STONE_MILL;
+        if (state.is(ModBlocks.SCREW_PRESS.get())) return SCREW_PRESS;
         if (state.is(ModBlocks.BELLOWS_EJECTOR.get())) return EJECTOR;
         if (state.is(ModBlocks.LOAD_RELAY.get())) return RELAY;
         if (state.is(ModBlocks.PIEZO_SWITCH.get())) return PIEZO;
@@ -66,6 +70,19 @@ public enum ProcessAssembly {
     public void draw(PoseStack pose, float turns, Consumer<CompiledBone> submit) {
         var parts = QksModelCache.get(model);
         switch (this) {
+            case STONE_MILL -> rotate(pose, parts.bone("runner"), Axis.YP, turns, submit);
+            case SCREW_PRESS -> {
+                float travel = screwTravel(turns);
+                rotate(pose, parts.bone("tommy_bar"), Axis.YP, travel / 3, submit);
+                slide(pose, parts.bone("follower"), -travel, submit);
+                var spindle = parts.bone("spindle");
+                pose.pushPose();
+                pose.translate(0, spindle.pivotY(), 0);
+                pose.scale(1, 1 + travel / 2, 1);
+                pose.translate(0, -spindle.pivotY(), 0);
+                submit.accept(spindle);
+                pose.popPose();
+            }
             case EJECTOR -> {
                 // Compress the leather against the fixed nozzle. The rear sleeve extends by the
                 // same distance, keeping both ends in contact throughout the four-unit stroke.
@@ -118,6 +135,10 @@ public enum ProcessAssembly {
     static float stroke(float phase) {
         float t = Math.clamp((.5f - Math.abs(phase - .5f)) / .45f, 0, 1);
         return t * t * (3 - 2 * t);
+    }
+
+    static float screwTravel(float phase) {
+        return (float) (1.5 * (1 - Math.cos(phase * Math.TAU)));
     }
 
     private static void stretchZ(PoseStack pose, CompiledBone bone, float scale, Consumer<CompiledBone> draw) {

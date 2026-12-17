@@ -20,6 +20,7 @@ import br.com.quantumindustries.block.entity.SteamBoilerBlockEntity;
 import br.com.quantumindustries.block.entity.ThermoelectricGeneratorBlockEntity;
 import br.com.quantumindustries.block.entity.WireDrawingBenchBlockEntity;
 import br.com.quantumindustries.energy.ThermoelectricModel;
+import br.com.quantumindustries.production.MillworkBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
@@ -38,6 +39,9 @@ public record MachinePose(boolean active, float turns, float fill, float flame, 
             return new MachinePose(lit, bench.reelPhase(partial), 0);
         if (entity instanceof ElectricAlloySmelterBlockEntity smelter)
             return new MachinePose(lit, smelter.agitatorTurns(partial), 0);
+        if (entity instanceof MillworkBlockEntity machine)
+            return new MachinePose(machine.statusState() == MachineStatusInspectable.State.WORKING,
+                    machine.phase(partial), 0);
         if (entity instanceof BellowsEjectorBlockEntity ejector) {
             float compression = ejector.compression(partial);
             return new MachinePose(compression > 0, compression, 0);

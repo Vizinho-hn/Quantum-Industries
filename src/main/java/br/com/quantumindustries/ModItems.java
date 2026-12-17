@@ -157,6 +157,12 @@ public class ModItems {
     public static final DeferredItem<Item> GENERATOR_STATOR = ITEMS.registerSimpleItem("generator_stator");
     public static final DeferredItem<Item> PRIMITIVE_RECTIFIER = ITEMS.registerSimpleItem("primitive_rectifier");
     public static final DeferredItem<Item> VOLTAGE_REGULATOR = ITEMS.registerSimpleItem("voltage_regulator");
+    public static final DeferredItem<BlockItem> STONE_MILL = ITEMS.registerSimpleBlockItem(ModBlocks.STONE_MILL);
+    public static final DeferredItem<BlockItem> SCREW_PRESS = ITEMS.registerSimpleBlockItem(ModBlocks.SCREW_PRESS);
+    public static final DeferredItem<Item> PLANT_GREASE = ITEMS.registerSimpleItem("plant_grease");
+    public static final DeferredItem<Item> OILSEED_MEAL = ITEMS.registerSimpleItem("oilseed_meal");
+    public static final DeferredItem<Item> FIBER_FILTER = ITEMS.registerSimpleItem("fiber_filter");
+    public static final DeferredItem<Item> QUARTZ_GRIT = ITEMS.registerSimpleItem("quartz_grit");
     public static final DeferredItem<Item> FLOUR = ITEMS.registerSimpleItem("flour");
     public static final DeferredItem<Item> WOOD_PULP = ITEMS.registerSimpleItem("wood_pulp");
     public static final DeferredItem<Item> BREAD_DOUGH = ITEMS.registerSimpleItem("bread_dough");

@@ -4,17 +4,19 @@ allprojects {
         def seed = file(providers.gradleProperty('biofuelSeed').getOrElse('build/cable-verification/world/world'))
         def lang = providers.gradleProperty('biofuelLang').getOrElse('pt_br')
         def scale = providers.gradleProperty('biofuelScale').getOrElse('2')
+        def production = providers.gradleProperty('productionPreview').getOrElse('')
         def stations = providers.gradleProperty('biofuelStations').getOrElse('false') == 'true'
         def panels = providers.gradleProperty('biofuelPanels').getOrElse('false') == 'true'
         def line = providers.gradleProperty('biofuelLine').getOrElse('false') == 'true'
         def noJei = providers.gradleProperty('biofuelWithoutJei').getOrElse('false') == 'true'
-        if ([stations, panels, line].count { it } > 1) throw new GradleException('Choose one client scenario.')
+        if ([stations, panels, line, !production.isEmpty()].count { it } > 1) throw new GradleException('Choose one client scenario.')
         if (noJei) configurations.localRuntime.exclude group: 'mezz.jei'
         sourceSets.main.java.srcDir('tests/biofuel-preview')
         neoForge.runs.client {
             gameDirectory = root
+            systemProperty 'quantumindustries.productionPreview', production
             systemProperty 'quantumindustries.workshopStations', stations.toString()
-            systemProperty 'quantumindustries.biofuelPreview', (!panels && !line && !stations).toString()
+            systemProperty 'quantumindustries.biofuelPreview', (!panels && !line && !stations && production.isEmpty()).toString()
             systemProperty 'quantumindustries.biofuelLine', line.toString()
             systemProperty 'quantumindustries.biofuelPanels', panels.toString()
             systemProperty 'quantumindustries.withoutJei', noJei.toString()

@@ -2,6 +2,14 @@
 
 **Um mod de Minecraft sobre ciência, engenharia e indústria.** Monte uma oficina, transforme minérios e madeira em componentes e ligue máquinas por eixos, cabos e tubos. O protótipo jogável inclui processamento mecânico, geração e armazenamento de energia, transporte industrial e análise de materiais.
 
+## Do grão às estrelas
+
+[Baixar o JAR desta edição](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/quantumindustries-0.1.0.jar) · [Guia de produção e vídeos](docs/DO_GRAO_AS_ESTRELAS.md)
+
+Moa sementes no Moinho de Pedra e extraia graxa com a Prensa Mecânica de Fuso. As duas máquinas funcionam à mão ou por eixo. O Ejetor Mecânico comprime o fole quando um pacote chega ao tubo.
+
+![Moinho e prensa em funcionamento](docs/qa/expansao/moinho-prensa.jpg)
+
 ## Como começar
 
 A progressão industrial por eras foi encerrada. Hoje você avança ao reunir recursos, montar processos e construir a infraestrutura para sustentá-los. Use o livro de receitas do Minecraft para consultar a fabricação. Desative o filtro de itens fabricáveis para ver também as receitas que ainda precisam de ingredientes. Com JEI instalado, consulte insumos e produtos dos processos de cada máquina.

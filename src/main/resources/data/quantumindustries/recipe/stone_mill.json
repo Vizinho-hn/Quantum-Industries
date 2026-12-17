@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "AGA",
+    "PPP"
+  ],
+  "key": {
+    "S": "quantumindustries:mechanical_shaft",
+    "A": "minecraft:smooth_stone_slab",
+    "G": "quantumindustries:iron_gear",
+    "P": "#minecraft:planks"
+  },
+  "result": {
+    "id": "quantumindustries:stone_mill",
+    "count": 1
+  }
+}

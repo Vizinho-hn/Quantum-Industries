@@ -1,5 +1,7 @@
 package br.com.quantumindustries.logistics;
 
+import br.com.quantumindustries.production.ProductionPort;
+
 import br.com.quantumindustries.block.IndustrialCircuitSwitchBlock;
 import br.com.quantumindustries.block.BiofuelMachineBlock;
 import br.com.quantumindustries.block.entity.*;
@@ -33,6 +35,7 @@ public final class MachineFaces {
     }
 
     public static ConnectionMode physical(BlockEntity machine,Medium medium,Direction face){
+        if (medium == Medium.ITEMS && machine instanceof ProductionPort port) return port.itemMode(face);
         if (machine instanceof BiofuelMachineBlockEntity) {
             return switch (BiofuelMachineBlock.port(machine.getBlockState(), face)) {
                 case POWER_OUT -> medium == Medium.ENERGY ? ConnectionMode.PUSH : ConnectionMode.NONE;
@@ -46,6 +49,7 @@ public final class MachineFaces {
         return (machine instanceof ThermoelectricGeneratorBlockEntity || machine instanceof CombustionGeneratorBlockEntity || machine instanceof ThermalGeneratorBlockEntity)?ConnectionMode.PUSH:ConnectionMode.PULL;
     }
     public static ConnectionMode effective(BlockEntity machine,Medium medium,Direction face){
+        if (medium == Medium.ITEMS && machine instanceof ProductionPort port) return port.itemMode(face);
         if (machine instanceof BiofuelMachineBlockEntity && face != null) return physical(machine, medium, face);
         if(!(machine instanceof Owner owner)||face==null)return ConnectionMode.AUTO;
         var physical=physical(machine,medium,face);

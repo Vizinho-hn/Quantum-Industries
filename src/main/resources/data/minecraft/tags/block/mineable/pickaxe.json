@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:stone_mill",
     "quantumindustries:biomass_vat",
     "quantumindustries:biofuel_generator",
     "quantumindustries:radio_tower",

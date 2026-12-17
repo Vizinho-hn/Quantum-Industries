@@ -52,7 +52,8 @@ public final class TechnologyCatalog {
         var nodes = new LinkedHashMap<Identifier, Node>();
         group(nodes, Family.MECHANICS, 1, "primitive_water_wheel:hydraulic_power", "medium_water_wheel", "large_water_wheel",
                 "mechanical_shaft_block:mechanical_transmission", "compact_gearbox", "small_cogwheel", "large_cogwheel",
-                "mechanical_pulley", "drive_belt", "mechanical_sawmill:rotational_science", "manual_grain_mill");
+                "mechanical_pulley", "drive_belt", "mechanical_sawmill:rotational_science", "manual_grain_mill",
+                "stone_mill", "screw_press");
         group(nodes, Family.STORAGE, 1, "gravity_winch", "mainspring_drum", "iron_flywheel");
         group(nodes, Family.STORAGE, 2, "lead_acid_accumulator:electrical_power");
         group(nodes, Family.ELECTRICITY, 1, "manual_dynamo:manual_dynamo_design");
@@ -74,9 +75,18 @@ public final class TechnologyCatalog {
         group(nodes, Family.PRODUCTS, 1, "copper_wire:copper_wire", "copper_coil:-", "copper_sheet:-", "bronze_ingot:-", "tin_ingot:-", "flour:-",
                 "minecraft/oak_log:-", "minecraft/oak_planks:-", "minecraft/wheat:-", "minecraft/copper_ingot:-",
                 "minecraft/ice:-", "minecraft/magma_block:-");
+        group(nodes, Family.PRODUCTS, 1, "minecraft/sunflower:-", "oilseed_meal:-", "plant_grease:-",
+                "quartz_grit:-", "fiber_filter:-", "minecraft/quartz:-", "minecraft/paper:-");
         NODES = java.util.Collections.unmodifiableMap(nodes);
 
         var edges = new ArrayList<Edge>();
+        link(edges, Relation.MOTION, "mechanical_shaft_block>stone_mill", "mechanical_shaft_block>screw_press");
+        link(edges, Relation.PROCESS, "minecraft/sunflower>stone_mill", "stone_mill>oilseed_meal",
+                "oilseed_meal>screw_press", "screw_press>plant_grease", "minecraft/quartz>stone_mill",
+                "stone_mill>quartz_grit", "minecraft/paper>screw_press", "screw_press>fiber_filter",
+                "minecraft/wheat>stone_mill", "stone_mill>flour");
+        link(edges, Relation.ITEM, "pneumatic_tube>stone_mill", "stone_mill>pneumatic_tube",
+                "pneumatic_tube>screw_press", "screw_press>pneumatic_tube");
         link(edges, Relation.MOTION, "primitive_water_wheel>mechanical_shaft_block", "medium_water_wheel>mechanical_shaft_block",
                 "large_water_wheel>mechanical_shaft_block", "steam_engine>mechanical_shaft_block",
                 "electric_motor>mechanical_shaft_block", "mechanical_shaft_block>small_cogwheel",
@@ -118,6 +128,8 @@ public final class TechnologyCatalog {
                 chain("steam", ChainKind.FLOW, "peristaltic_pump", "fluid_pipe", "steam_boiler", "gas_pipe", "steam_engine", "mechanical_shaft_block"),
                 chain("reduction", ChainKind.FLOW, "primitive_water_wheel", "mechanical_shaft_block", "small_cogwheel", "large_cogwheel"),
                 chain("planks", ChainKind.PRODUCTION, "minecraft/oak_log", "mechanical_sawmill", "electric_sawmill", "minecraft/oak_planks"),
+                chain("lubrication", ChainKind.PRODUCTION, "minecraft/sunflower", "stone_mill", "oilseed_meal",
+                        "screw_press", "plant_grease"),
                 chain("flour", ChainKind.PRODUCTION, "minecraft/wheat", "manual_grain_mill", "flour"),
                 chain("bronze", ChainKind.PRODUCTION, "minecraft/copper_ingot", "tin_ingot", "bellows_alloy_kiln", "electric_alloy_smelter", "bronze_ingot"),
                 chain("coil", ChainKind.PRODUCTION, "minecraft/copper_ingot", "forming_bench", "copper_sheet", "wire_drawing_bench", "copper_wire", "copper_coil"),

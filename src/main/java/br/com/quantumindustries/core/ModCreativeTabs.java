@@ -67,6 +67,12 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.MECHANICAL_SAWMILL.get());
                     output.accept(ModItems.ELECTRIC_SAWMILL.get());
                     output.accept(ModItems.MANUAL_GRAIN_MILL.get());
+                    output.accept(ModItems.STONE_MILL.get());
+                    output.accept(ModItems.SCREW_PRESS.get());
+                    output.accept(ModItems.PLANT_GREASE.get());
+                    output.accept(ModItems.OILSEED_MEAL.get());
+                    output.accept(ModItems.FIBER_FILTER.get());
+                    output.accept(ModItems.QUARTZ_GRIT.get());
                     output.accept(ModItems.FLOUR.get());
                     output.accept(ModItems.WOOD_PULP.get());
                     output.accept(ModItems.BREAD_DOUGH.get());

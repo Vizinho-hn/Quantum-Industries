@@ -20,11 +20,22 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.bus.api.IEventBus;
 
+import br.com.quantumindustries.production.MillworkBlock;
+import br.com.quantumindustries.production.MillworkBlockEntity;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import java.util.Set;
 
 public class ModBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks("quantumindustries");
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(net.minecraft.core.registries.Registries.BLOCK_ENTITY_TYPE, "quantumindustries");
+    public static final DeferredBlock<MillworkBlock> STONE_MILL = BLOCKS.registerBlock("stone_mill",
+            MillworkBlock::new, p -> p.strength(3).noOcclusion().sound(SoundType.STONE));
+    public static final DeferredBlock<MillworkBlock> SCREW_PRESS = BLOCKS.registerBlock("screw_press",
+            MillworkBlock::new, p -> p.strength(2.5f).noOcclusion().sound(SoundType.WOOD));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MillworkBlockEntity>> MILLWORK_ENTITY =
+            BLOCK_ENTITIES.register("millwork", () -> new BlockEntityType<>(MillworkBlockEntity::new,
+                    Set.of(STONE_MILL.get(), SCREW_PRESS.get()), false));
+
     public static final DeferredBlock<br.com.quantumindustries.block.ElectricalNetworkAnalyzerBlock> ELECTRICAL_NETWORK_ANALYZER =
             BLOCKS.registerBlock("electrical_network_analyzer",br.com.quantumindustries.block.ElectricalNetworkAnalyzerBlock::new,props->props.strength(2.5F).noOcclusion());
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>,BlockEntityType<br.com.quantumindustries.block.entity.ElectricalNetworkAnalyzerBlockEntity>> ELECTRICAL_NETWORK_ANALYZER_ENTITY =

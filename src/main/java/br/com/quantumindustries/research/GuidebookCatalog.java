@@ -204,6 +204,8 @@ public final class GuidebookCatalog {
         machine("gravity_winch", "mechanical_energy_storage", 1, () -> new ItemStack(ModItems.GRAVITY_WINCH.get())),
         machine("mainspring_drum", "mechanical_energy_storage", 1, () -> new ItemStack(ModItems.MAINSPRING_DRUM.get())),
         machine("permanent_magnet", "basic_magnetism", 1, () -> new ItemStack(ModItems.PERMANENT_MAGNET.get())),
+        machine("stone_mill", null, 1, () -> new ItemStack(ModItems.STONE_MILL.get())),
+        machine("screw_press", null, 1, () -> new ItemStack(ModItems.SCREW_PRESS.get())),
         machine("manual_grain_mill", "material_observation", 1, () -> new ItemStack(ModItems.MANUAL_GRAIN_MILL.get())),
         machine("small_cogwheel", "mechanical_transmission", 1, () -> new ItemStack(ModItems.SMALL_COGWHEEL.get())),
         machine("large_cogwheel", "mechanical_transmission", 1, () -> new ItemStack(ModItems.LARGE_COGWHEEL.get())),

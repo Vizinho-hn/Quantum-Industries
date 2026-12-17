@@ -14,6 +14,8 @@ PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
 ROTATIONS = {
+    "stone_mill": (1, {"runner"}),
+    "screw_press": (1, {"tommy_bar"}),
     "bellows_ejector": (2, set()),
     "load_relay": (2, set()),
     "piezo_switch": (2, set()),
@@ -65,6 +67,8 @@ def transform(box, owner, name, phase):
         center[j] = pivot[j] + dx * math.sin(theta) + dy * math.cos(theta)
     if group in rotors:
         turns = phase * {"steam_boiler": .5, "electric_sawmill": 4, "lead_acid_accumulator": 130 / 360}.get(name, 1)
+        if name == "screw_press":
+            turns = .5 * (1 - math.cos(phase * math.tau))
         delta = turns * math.tau
         theta += delta
         pivot = owner["origin"]
@@ -79,6 +83,15 @@ def transform(box, owner, name, phase):
         center[1] += (1 if group == "low" else -1) * (1 - math.cos(phase * math.tau))
     elif group == "ram":
         center[1] -= phase * 4
+    elif name == "screw_press" and group in ("spindle", "follower"):
+        travel = 3 * (1 - math.cos(phase * math.tau)) / 2
+        if group == "spindle":
+            pivot = owner["origin"][1]
+            scale = 1 + travel / 2
+            center[1] = pivot + (center[1] - pivot) * scale
+            ext[1] *= scale
+        else:
+            center[1] -= travel
     elif group in ("folds", "ramrod"):
         pivot = owner["origin"][2]
         scale = 1 - .5 * phase if group == "folds" else 1 + 4 * phase / 1.5
