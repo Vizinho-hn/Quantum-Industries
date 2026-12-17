@@ -14,6 +14,7 @@ PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
 ROTATIONS = {
+    "bellows_ejector": (2, set()),
     "load_relay": (2, set()),
     "piezo_switch": (2, set()),
     "lead_acid_accumulator": (2, {"needle"}),
@@ -78,6 +79,13 @@ def transform(box, owner, name, phase):
         center[1] += (1 if group == "low" else -1) * (1 - math.cos(phase * math.tau))
     elif group == "ram":
         center[1] -= phase * 4
+    elif group in ("folds", "ramrod"):
+        pivot = owner["origin"][2]
+        scale = 1 - .5 * phase if group == "folds" else 1 + 4 * phase / 1.5
+        center[2] = pivot + (center[2] - pivot) * scale
+        ext[2] *= scale
+    elif group == "piston":
+        center[2] -= phase * 4
     elif group == "bridge":
         center[1] += phase * 2
     elif group == "tread":

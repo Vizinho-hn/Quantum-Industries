@@ -2,6 +2,7 @@ package br.com.quantumindustries.client.render;
 
 import br.com.quantumindustries.block.SteamHeadBlock;
 import br.com.quantumindustries.block.IndustrialConversionBlock;
+import br.com.quantumindustries.block.entity.BellowsEjectorBlockEntity;
 import br.com.quantumindustries.block.entity.BiofuelMachineBlockEntity;
 import br.com.quantumindustries.block.entity.CombustionGeneratorBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricAlloySmelterBlockEntity;
@@ -37,6 +38,10 @@ public record MachinePose(boolean active, float turns, float fill, float flame, 
             return new MachinePose(lit, bench.reelPhase(partial), 0);
         if (entity instanceof ElectricAlloySmelterBlockEntity smelter)
             return new MachinePose(lit, smelter.agitatorTurns(partial), 0);
+        if (entity instanceof BellowsEjectorBlockEntity ejector) {
+            float compression = ejector.compression(partial);
+            return new MachinePose(compression > 0, compression, 0);
+        }
         if (entity instanceof LoadRelayBlockEntity relay)
             return new MachinePose(!relay.outputPaused(), relay.contactLift(partial), 0);
         if (entity instanceof PiezoSwitchBlockEntity plate) {

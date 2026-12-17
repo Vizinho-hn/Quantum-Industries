@@ -41,7 +41,7 @@ import static br.com.quantumindustries.qa.SupplyLinePreview.camera;
 public final class WorkshopStationsPreview {
     private enum View {
         BRAZIER, HEATING, GLOW, DECANTER, WATER, SETTLING, PRODUCTS,
-        EJECTOR, SORTER, SORTER_B, TRANSPORT, EJECT, CHECK_PATH, REVERSE, FINISHED
+        EJECTOR, SORTER, SORTER_B, TRANSPORT, EJECT, CHECK_PATH, ROUTED, REVERSE, FINISHED
     }
     private static volatile View requested = View.values()[0], applied;
     private static volatile boolean ready, captured;
@@ -140,6 +140,8 @@ public final class WorkshopStationsPreview {
                 case EJECT -> camera(player, ORIGIN.east(2), 1.48, 164, 18);
                 case CHECK_PATH -> {
                     camera(player, ORIGIN, 1.68, 213, 19);
+                }
+                case ROUTED -> {
                     if (chest(level, ORIGIN.north()).getItem(0).getCount() != 3
                             || !chest(level, ORIGIN.west()).getItem(0).isEmpty()) throw new AssertionError("First route");
                 }
@@ -193,7 +195,9 @@ public final class WorkshopStationsPreview {
             case GLOW -> 68;
             case SETTLING -> 70;
             case PRODUCTS -> 72;
-            case EJECT, REVERSE -> 48;
+            case CHECK_PATH -> 28;
+            case EJECT -> 18;
+            case REVERSE -> 48;
             default -> 28;
         };
         if (saving || frames < 6 || sceneAge < delay) return;

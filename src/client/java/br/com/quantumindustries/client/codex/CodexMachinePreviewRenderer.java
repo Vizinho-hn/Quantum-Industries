@@ -155,7 +155,8 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
             // The caller still has to draw the baked frame.
             // A virtual shaft angle is not a charge or flow reading.
             ProcessAssembly assembly = ProcessAssembly.of(state);
-            MachinePose preview = assembly == ProcessAssembly.ACCUMULATOR || assembly == ProcessAssembly.PUMP
+            MachinePose preview = assembly == ProcessAssembly.EJECTOR
+                    || assembly == ProcessAssembly.ACCUMULATOR || assembly == ProcessAssembly.PUMP
                     || assembly == ProcessAssembly.VAT || assembly == ProcessAssembly.BIOFUEL
                     || assembly == ProcessAssembly.PIEZO || assembly == ProcessAssembly.RELAY
                     ? MachinePose.IDLE : new MachinePose(false, angle / 360, 0);

@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Only moving parts. The same local transforms serve world, engineering and machine previews. */
 public enum ProcessAssembly {
+    EJECTOR("bellows_ejector"),
     RELAY("load_relay"),
     PIEZO("piezo_switch"),
     ACCUMULATOR("lead_acid_accumulator"),
@@ -38,6 +39,7 @@ public enum ProcessAssembly {
     }
 
     public static ProcessAssembly of(BlockState state) {
+        if (state.is(ModBlocks.BELLOWS_EJECTOR.get())) return EJECTOR;
         if (state.is(ModBlocks.LOAD_RELAY.get())) return RELAY;
         if (state.is(ModBlocks.PIEZO_SWITCH.get())) return PIEZO;
         if (state.is(ModBlocks.LEAD_ACID_ACCUMULATOR.get())) return ACCUMULATOR;
@@ -64,6 +66,17 @@ public enum ProcessAssembly {
     public void draw(PoseStack pose, float turns, Consumer<CompiledBone> submit) {
         var parts = QksModelCache.get(model);
         switch (this) {
+            case EJECTOR -> {
+                // Compress the leather against the fixed nozzle. The rear sleeve extends by the
+                // same distance, keeping both ends in contact throughout the four-unit stroke.
+                float travel = 4 * Math.clamp(turns, 0f, 1f);
+                stretchZ(pose, parts.bone("folds"), 1 - travel / 8, submit);
+                pose.pushPose();
+                pose.translate(0, 0, -travel / 16);
+                submit.accept(parts.bone("piston"));
+                pose.popPose();
+                stretchZ(pose, parts.bone("ramrod"), 1 + travel / 1.5f, submit);
+            }
             case PRESS -> slide(pose, parts.bone("ram"), -4 * stroke(turns), submit);
             case RELAY -> slide(pose, parts.bone("bridge"), 2 * turns, submit);
             case PIEZO -> slide(pose, parts.bone("tread"), -.5f * turns, submit);
@@ -105,6 +118,15 @@ public enum ProcessAssembly {
     static float stroke(float phase) {
         float t = Math.clamp((.5f - Math.abs(phase - .5f)) / .45f, 0, 1);
         return t * t * (3 - 2 * t);
+    }
+
+    private static void stretchZ(PoseStack pose, CompiledBone bone, float scale, Consumer<CompiledBone> draw) {
+        pose.pushPose();
+        pose.translate(0, 0, bone.pivotZ());
+        pose.scale(1, 1, scale);
+        pose.translate(0, 0, -bone.pivotZ());
+        draw.accept(bone);
+        pose.popPose();
     }
 
     private static void slide(PoseStack pose, CompiledBone bone, float units, Consumer<CompiledBone> draw) {
