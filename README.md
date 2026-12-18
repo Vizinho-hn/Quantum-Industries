@@ -12,6 +12,10 @@ Transforme a graxa em rotores no torno e construa uma linha de separação do ar
 
 [![Seis máquinas industriais dentro do Minecraft](docs/qa/expansao/atmosfera.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/atmosfera.mp4)
 
+Na Era III, grave um filme de difração e alinhe o decompositor, o Banco Atômico e o montador. Recupere e reconstrua materiais usando seis saldos independentes. Consulte os [custos e a primeira reconstrução](docs/DO_GRAO_AS_ESTRELAS.md#arquivo-de-matéria).
+
+[![Arquivo de matéria em três blocos](docs/qa/expansao/banco.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/materia.mp4)
+
 ![Moinho e prensa em funcionamento](docs/qa/expansao/moinho-prensa.jpg)
 
 ## Como começar

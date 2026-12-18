@@ -86,9 +86,32 @@ public final class TechnologyCatalog {
                 "filtered_air:-", "compressed_air:-", "liquid_air:-",
                 "filtered_cinder:-", "compressed_cinder:-", "liquid_cinder:-",
                 "filtered_echo:-", "compressed_echo:-", "liquid_echo:-");
+        group(nodes, Family.SCIENCE, 3, "material_analyzer", "matter_decomposer", "atomic_bank", "matter_assembler");
+        group(nodes, Family.PRODUCTS, 3, "material_blueprint:-", "analysis_film:-", "element_cell:-", "minecraft/diamond:-",
+                "graphite_dust:-", "minecraft/iron_ingot:-");
         NODES = java.util.Collections.unmodifiableMap(nodes);
 
         var edges = new ArrayList<Edge>();
+        link(edges, Relation.POWER, "copper_busbar>material_analyzer", "copper_busbar>atomic_bank");
+        link(edges, Relation.ITEM, "pneumatic_tube>material_analyzer", "material_analyzer>pneumatic_tube",
+                "pneumatic_tube>atomic_bank", "atomic_bank>pneumatic_tube");
+        link(edges, Relation.PROCESS, "analysis_film>material_analyzer", "material_analyzer>material_blueprint",
+                "material_blueprint>atomic_bank", "oxygen_cylinder>matter_decomposer",
+                "silicon_wafer>matter_decomposer", "matter_decomposer>atomic_bank",
+                "atomic_bank>matter_assembler", "atomic_bank>element_cell",
+                "element_cell>atomic_bank", "echo_condensate>matter_assembler",
+                "minecraft/copper_ingot>matter_decomposer",
+                "matter_assembler>minecraft/copper_ingot",
+                "minecraft/iron_ingot>matter_decomposer",
+                "matter_assembler>minecraft/iron_ingot",
+                "tin_ingot>matter_decomposer", "matter_assembler>tin_ingot",
+                "minecraft/diamond>matter_decomposer",
+                "matter_assembler>minecraft/diamond",
+                "graphite_dust>matter_decomposer", "matter_assembler>graphite_dust",
+                "minecraft/quartz>matter_decomposer",
+                "matter_assembler>minecraft/quartz");
+        link(edges, Relation.CRAFT, "cooled_wafer>material_analyzer", "cooled_wafer>atomic_bank",
+                "polished_lens>material_analyzer", "cinder_crystal>matter_decomposer");
         link(edges, Relation.POWER, "copper_busbar>precision_lathe", "copper_busbar>atmospheric_collector",
                 "copper_busbar>air_compressor", "copper_busbar>heat_exchanger",
                 "copper_busbar>cryogenic_column", "copper_busbar>electrolytic_cell");
@@ -169,6 +192,10 @@ public final class TechnologyCatalog {
                 "copper_busbar>insulated_conduit", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
         EDGES = List.copyOf(edges);
         CHAINS = List.of(
+                chain("lattice", ChainKind.PRODUCTION, "analysis_film", "material_analyzer", "material_blueprint", "atomic_bank",
+                        "matter_assembler"),
+                chain("crystal", ChainKind.PRODUCTION, "graphite_dust", "matter_decomposer", "atomic_bank", "matter_assembler",
+                        "minecraft/diamond"),
                 chain("air", ChainKind.PRODUCTION, "fiber_filter", "atmospheric_collector", "filtered_air", "air_compressor",
                         "compressed_air", "heat_exchanger", "liquid_air", "cryogenic_column",
                         "nitrogen_cylinder"),

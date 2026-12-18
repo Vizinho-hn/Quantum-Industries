@@ -25,6 +25,9 @@ import br.com.quantumindustries.production.MillworkBlockEntity;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import br.com.quantumindustries.production.PlantBlock;
 import br.com.quantumindustries.production.PlantBlockEntity;
+import br.com.quantumindustries.matter.BankBlock;
+import br.com.quantumindustries.matter.BankArm;
+import br.com.quantumindustries.matter.AtomicBank;
 import java.util.Set;
 
 public class ModBlocks {
@@ -46,6 +49,7 @@ public class ModBlocks {
     public static final DeferredBlock<PlantBlock> AIR_COMPRESSOR = plant("air_compressor");
     public static final DeferredBlock<PlantBlock> HEAT_EXCHANGER = plant("heat_exchanger");
     public static final DeferredBlock<PlantBlock> CRYOGENIC_COLUMN = plant("cryogenic_column");
+    public static final DeferredBlock<PlantBlock> MATERIAL_ANALYZER = plant("material_analyzer");
     public static final DeferredBlock<PlantBlock> ELECTROLYTIC_CELL = plant("electrolytic_cell");
     public static final DeferredBlock<Block> REFLUX_HEAD = BLOCKS.registerSimpleBlock("reflux_head",
             p -> p.strength(3f).noOcclusion().sound(SoundType.COPPER));
@@ -56,8 +60,21 @@ public class ModBlocks {
                             AIR_COMPRESSOR.get(),
                             HEAT_EXCHANGER.get(),
                             CRYOGENIC_COLUMN.get(),
-                            ELECTROLYTIC_CELL.get()), false));
+                            ELECTROLYTIC_CELL.get(),
+                            MATERIAL_ANALYZER.get()), false));
 
+    private static DeferredBlock<BankBlock> bankModule(String name) {
+        return BLOCKS.registerBlock(name, BankBlock::new, p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    }
+    public static final DeferredBlock<BankBlock> ATOMIC_BANK = bankModule("atomic_bank");
+    public static final DeferredBlock<BankBlock> MATTER_DECOMPOSER = bankModule("matter_decomposer");
+    public static final DeferredBlock<BankBlock> MATTER_ASSEMBLER = bankModule("matter_assembler");
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AtomicBank>> ATOMIC_BANK_ENTITY =
+            BLOCK_ENTITIES.register("atomic_bank", () -> new BlockEntityType<>(AtomicBank::new,
+                    Set.of(ATOMIC_BANK.get()), false));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BankArm>> BANK_ARM_ENTITY =
+            BLOCK_ENTITIES.register("bank_arm", () -> new BlockEntityType<>(BankArm::new,
+                    Set.of(MATTER_DECOMPOSER.get(), MATTER_ASSEMBLER.get()), false));
     public static final DeferredBlock<br.com.quantumindustries.block.ElectricalNetworkAnalyzerBlock> ELECTRICAL_NETWORK_ANALYZER =
             BLOCKS.registerBlock("electrical_network_analyzer",br.com.quantumindustries.block.ElectricalNetworkAnalyzerBlock::new,props->props.strength(2.5F).noOcclusion());
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>,BlockEntityType<br.com.quantumindustries.block.entity.ElectricalNetworkAnalyzerBlockEntity>> ELECTRICAL_NETWORK_ANALYZER_ENTITY =

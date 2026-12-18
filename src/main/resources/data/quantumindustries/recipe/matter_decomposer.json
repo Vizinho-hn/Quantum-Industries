@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PTP",
+    "CGC",
+    "IBI"
+  ],
+  "key": {
+    "P": "minecraft:piston",
+    "T": "minecraft:amethyst_shard",
+    "C": "quantumindustries:copper_coil",
+    "G": "quantumindustries:cinder_crystal",
+    "I": "quantumindustries:iron_sheet",
+    "B": "quantumindustries:bronze_gear"
+  },
+  "result": {
+    "id": "quantumindustries:matter_decomposer",
+    "count": 1
+  }
+}

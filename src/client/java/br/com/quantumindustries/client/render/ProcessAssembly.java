@@ -14,6 +14,10 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Only moving parts. The same local transforms serve world, engineering and machine previews. */
 public enum ProcessAssembly {
+    MATERIAL_ANALYZER("material_analyzer"),
+    MATTER_DECOMPOSER("matter_decomposer"),
+    ATOMIC_BANK("atomic_bank"),
+    MATTER_ASSEMBLER("matter_assembler"),
     PRECISION_LATHE("precision_lathe"),
     ATMOSPHERIC_COLLECTOR("atmospheric_collector"),
     AIR_COMPRESSOR("air_compressor"),
@@ -47,6 +51,10 @@ public enum ProcessAssembly {
     }
 
     public static ProcessAssembly of(BlockState state) {
+        if (state.is(ModBlocks.MATERIAL_ANALYZER.get())) return MATERIAL_ANALYZER;
+        if (state.is(ModBlocks.MATTER_DECOMPOSER.get())) return MATTER_DECOMPOSER;
+        if (state.is(ModBlocks.ATOMIC_BANK.get())) return ATOMIC_BANK;
+        if (state.is(ModBlocks.MATTER_ASSEMBLER.get())) return MATTER_ASSEMBLER;
         if (state.is(ModBlocks.PRECISION_LATHE.get())) return PRECISION_LATHE;
         if (state.is(ModBlocks.ATMOSPHERIC_COLLECTOR.get())) return ATMOSPHERIC_COLLECTOR;
         if (state.is(ModBlocks.AIR_COMPRESSOR.get())) return AIR_COMPRESSOR;
@@ -86,6 +94,28 @@ public enum ProcessAssembly {
     public void draw(PoseStack pose, float turns, float progress, Consumer<CompiledBone> submit) {
         var parts = QksModelCache.get(model);
         switch (this) {
+            case MATERIAL_ANALYZER -> {
+                // Each quarter-turn has a short exposure dwell at the detent.
+                float step = progress * 8;
+                float sweep = Math.clamp((step % 1 - .45f) / .55f, 0f, 1f);
+                rotate(pose, parts.bone("turret"), Axis.YP,
+                        ((int) step + sweep * sweep * (3 - 2 * sweep)) / 4f, submit);
+            }
+            case ATOMIC_BANK -> rotate(pose, parts.bone("vault"), Axis.YP, turns * .25f, submit);
+            case MATTER_DECOMPOSER -> {
+                rotate(pose, parts.bone("mill_a"), Axis.XP, turns * .75f, submit);
+                rotate(pose, parts.bone("mill_b"), Axis.XP, turns * -.75f, submit);
+            }
+            case MATTER_ASSEMBLER -> {
+                float close = (float) Math.pow(Math.sin(progress * Math.PI), 2);
+                for (int side = 1; side >= -1; side -= 2) {
+                    pose.pushPose();
+                    pose.translate(side * 1.5f * close / 16, 0, 0);
+                    submit.accept(parts.bone(side > 0 ? "needle_l" : "needle_r"));
+                    pose.popPose();
+                }
+                slide(pose, parts.bone("clamp"), -.5f * close, submit);
+            }
             case PRECISION_LATHE -> {
                 rotate(pose, parts.bone("chuck"), Axis.XP, turns * 1.5f, submit);
                 pose.pushPose();

@@ -1,0 +1,7 @@
+{
+  "type": "quantumindustries:atomic",
+  "material": "graphite",
+  "synthesize": true,
+  "ticks": 55,
+  "power": 8
+}

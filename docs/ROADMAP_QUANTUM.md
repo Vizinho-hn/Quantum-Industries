@@ -182,16 +182,16 @@ flowchart LR
 
 - [x] Piloto de **quartzo** acessível em **Documentos → Abrir arquivo científico → Relatório de Pesquisa → Análise de quartzo**. O MK1 faz a triagem e registra um resultado inconclusivo. O MK2 identifica o quartzo por difração. O MK3 registra composição e estrutura, com pureza desconhecida. A Bancada de Engenharia Mecânica e a Estação de Engenharia Industrial oferecem MK1. MK2 e MK3 requerem a estação industrial, e MK3 exige **Caracterização Atômica**.
 - [x] **Blueprint Material** versionado do quartzo, exportável após MK3. Grafite e diamante são casos de referência para validação de estrutura. A Planta Industrial é o documento do arranjo de uma instalação. Veja [caracterização e blueprints](MATERIAL_BLUEPRINTS.md).
-- [ ] Remodelar o **Analisador de Materiais** (*Material Analyzer*) para a **Era 3**, marco de planejamento. O [bloco legado `empirical_assay_bench`](design/bancada-de-ensaio/README.md) continua no jogo, fora da jornada recomendada. Os métodos e o funcionamento da remodelação permanecem em aberto.
+- [x] **Analisador de Materiais** na Era III com ID próprio, filme de difração, cinco materiais e coexistência com o bloco legado.
 - [ ] Avaliar propostas de caracterização avançada como espectroscopia óptica ou Raman, magnetismo, composição elementar e estrutura molecular ou cristalina. Esses métodos são opções de design, independentes do piloto existente.
 - [ ] Modelar limites de detecção, pureza e evidência insuficiente. Preservar os registros do jogador e a compatibilidade dos IDs legados.
 
 ## 6. Matéria programável
 
 - [ ] `MaterialRegistry` / `MaterialBlueprintRegistry` orientados a dados.
-- [ ] **Decomposer** converte materiais permitidos em estoques de elementos equivalentes; condições e rendimento.
-- [ ] **Banco Atômico** registra C, O, Si, Fe, Cu, Sn etc. separadamente, com unidades normalizadas por massa/mol, **não átomos livres armazenados literalmente**.
-- [ ] **Matter Assembler** reconstrói **matérias-primas** suportadas a partir dos blueprints. A operação usa estoque, energia e tempo.
+- [x] **Decompositor** recupera equivalentes de oito materiais e devolve os cilindros de oxigênio vazios.
+- [x] **Banco Atômico** registra C, O, Si, Fe, Cu e Sn separadamente em unidades inteiras normalizadas pela fórmula do jogo.
+- [x] **Matter Assembler** reconstrói **matérias-primas** suportadas a partir dos blueprints. A operação usa estoque, energia e tempo.
 - [ ] Evitar EMC universal, matérias-primas sem limites e receitas que produzem recursos infinitos.
 - [ ] Reserva/debito atômico de estoque, dados de rede sob autoridade do servidor, testes anti-duplicação e multiplayer.
 - [ ] Exemplo integrado: cobre + estanho → processamento de bronze → engrenagens por máquinas; nada de engrenagem criada diretamente pelo banco.

@@ -196,6 +196,14 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
         fitted(g, status, 324, 10, 79, 1f, stateColor);
         fitted(g, playerInventoryTitle, 16, 200, 100, .9f, TEXT);
     }
+    void labBadge(GuiGraphicsExtractor g, int era) {
+        int x = leftPos + 357, y = topPos + 249;
+        g.fill(x, y, x + 33, y + 16, 0xff171719);
+        g.fill(x + 1, y + 1, x + 32, y + 15, 0xff568782);
+        g.fill(x + 2, y + 2, x + 31, y + 14, 0xff254c50);
+        String label = era == 3 ? "III" : "IV";
+        g.text(font, label, x + 17 - font.width(label) / 2, y + 4, 0xffe6eee3, false);
+    }
     void finish(GuiGraphicsExtractor g,int mx,int my,float pt) {
         for(var slot:menu.slots) if(slot.isActive()) slot(g,leftPos+slot.x,topPos+slot.y);
         super.extractContents(g,mx,my,pt);

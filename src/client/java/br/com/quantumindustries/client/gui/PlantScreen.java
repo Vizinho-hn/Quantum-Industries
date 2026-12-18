@@ -4,6 +4,8 @@ import br.com.quantumindustries.client.production.PlantRecipes;
 import br.com.quantumindustries.menu.PlantMenu;
 import br.com.quantumindustries.production.PlantBlockEntity;
 import br.com.quantumindustries.production.PlantRecipe;
+import br.com.quantumindustries.production.Station;
+import br.com.quantumindustries.research.MaterialBlueprintItem;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -86,6 +88,44 @@ public final class PlantScreen extends QuiMachineScreen<PlantMenu> {
         for (int i = 0; i < 4; i++) illustration(g, recipe.stack(i), i < 2 ? 109 : 246, 144 + i % 2 * 18, mx, my);
     }
 
+    /** A schematic of the archived structure. No purity value can be inferred from a film. */
+    private boolean showAnalysis(GuiGraphicsExtractor g) {
+        var card = MaterialBlueprintItem.read(menu.getSlot(2).getItem());
+        if (card.isEmpty() || menu.reason() == PlantBlockEntity.Reason.RUNNING) return false;
+        var blueprint = card.get();
+        panelAt(g, 121, 27, 139, 69);
+        int left = leftPos + 127, top = topPos + 34;
+        g.fill(left, top, left + 51, top + 54, 0xff111f28);
+        g.fill(left + 1, top + 1, left + 50, top + 53, 0xff203546);
+        String symbol = blueprint.composition().keySet().iterator().next();
+        var lattice = blueprint.structure();
+        boolean layered = lattice.equals("hexagonal_layered");
+        int spacing = lattice.equals("beta_tin") ? 12 : 9;
+        for (int row = -2; row <= 2; row++) {
+            for (int col = -2; col <= 2; col++) {
+                int x = left + 25 + col * 9 + (layered ? (row & 1) * 4 : 0), y = top + 27 + row * spacing;
+                boolean dark = switch (lattice) {
+                    case "body_centered" -> (row + col) % 2 != 0;
+                    case "face_centered" -> (row & 1) != 0 && (col & 1) != 0;
+                    case "cubic_diamond" -> (row + col) % 2 != 0 || (row + col) % 4 != 0 && (row & 1) == 0;
+                    default -> false;
+                };
+                boolean beam = row == 0 && col == 0;
+                int radius = beam ? 3 : dark ? 0 : 1;
+                g.fill(x - radius, y - radius, x + radius + 1, y + radius + 1,
+                        beam ? 0xffffd280 : dark ? 0xff4e7882 : 0xff76b9bd);
+                if (!dark) g.fill(x, y, x + 1, y + 1, 0xffffffff);
+            }
+        }
+        fitted(g, tr("bank.plate", symbol), 183, 38, 71, .9f, ACCENT);
+        fitted(g, Component.translatable("gui.quantumindustries.material_blueprint." + blueprint.materialId()),
+                183, 52, 71, 1f, TEXT);
+        fitted(g, Component.translatable("gui.quantumindustries.material_blueprint.structure." + lattice),
+                183, 66, 71, .91f, COLD);
+        fitted(g, tr("bank.purity"), 183, 80, 71, .84f, MUTED);
+        return true;
+    }
+
     @Override public void extractContents(GuiGraphicsExtractor g, int mx, int my, float pt) {
         int color = switch (menu.reason()) {
             case RUNNING, READY -> GOOD;
@@ -101,7 +141,8 @@ public final class PlantScreen extends QuiMachineScreen<PlantMenu> {
         for (int i = 0; i < 4; i++) lane(g, i, i < 2 ? 36 : 293, 53 + i % 2 * 29, i < 2 ? 76 : 84);
         fitted(g, tr("plant.feed_port"), 15, 104, 97, .87f, MUTED);
         fitted(g, tr("plant.out_port"), 272, 104, 106, .87f, MUTED);
-        modelAt(g, 121, 27, 139, 69, 29, 20);
+        if (menu.station != Station.MATERIAL_ANALYZER || !showAnalysis(g))
+            modelAt(g, 121, 27, 139, 69, 29, 20);
         panelAt(g, 121, 97, 139, 24);
         boolean ready = menu.reason() == PlantBlockEntity.Reason.READY;
         int percent = ready ? 100 : menu.duration() == 0 ? 0 : 100 * menu.progress() / menu.duration();
@@ -115,6 +156,7 @@ public final class PlantScreen extends QuiMachineScreen<PlantMenu> {
         bar(g, 298, 227, 91, 8, menu.energy(), PlantBlockEntity.CAPACITY, POWER);
         fitted(g, Component.literal(menu.draw() + " FE/t"), 298, 240, 56, .95f, POWER);
         fitted(g, tr("plant.back"), 298, 255, 57, .86f, MUTED);
+        if (menu.station == Station.MATERIAL_ANALYZER) labBadge(g, 3);
         finish(g, mx, my, pt);
     }
 }

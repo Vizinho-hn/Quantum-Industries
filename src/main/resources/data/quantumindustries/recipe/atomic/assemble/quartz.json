@@ -1,0 +1,7 @@
+{
+  "type": "quantumindustries:atomic",
+  "material": "quartz",
+  "synthesize": true,
+  "ticks": 100,
+  "power": 14
+}

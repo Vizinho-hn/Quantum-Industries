@@ -1,0 +1,7 @@
+{
+  "type": "quantumindustries:atomic",
+  "material": "diamond",
+  "synthesize": false,
+  "ticks": 90,
+  "power": 10
+}

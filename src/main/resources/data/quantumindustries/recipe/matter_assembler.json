@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PLP",
+    "CWC",
+    "IBI"
+  ],
+  "key": {
+    "P": "minecraft:sticky_piston",
+    "L": "quantumindustries:polished_lens",
+    "C": "quantumindustries:copper_coil",
+    "W": "quantumindustries:cooled_wafer",
+    "I": "quantumindustries:iron_sheet",
+    "B": "quantumindustries:bronze_gear"
+  },
+  "result": {
+    "id": "quantumindustries:matter_assembler",
+    "count": 1
+  }
+}

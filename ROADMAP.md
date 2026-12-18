@@ -2,7 +2,7 @@
 
 Este roadmap acompanha entregas por sistema. [x] registra trabalho integrado ou documentado, não validação final. [ ] marca pendências. Produção e operação seguem requisitos de fabricação, recursos e condições físicas; pesquisa científica não forma bloqueio global de produção.
 
-A Bancada de Ensaio Empírico (`empirical_assay_bench`) é a versão antiga do Analisador de Materiais, ainda presente como legado nesta build com 13 materiais, quatro métodos e 52 descobertas individuais. Ela está fora da rota inicial e será remodelada e reposicionada no planejamento da Era 3; sua nova função, receita e aparência ainda não estão definidas. O piloto instrumental de quartzo é distinto e está integrado às estações de engenharia: MK1 nas duas; MK2 e MK3 na Estação de Engenharia Industrial. MK3 e emissão de Blueprint exigem `atomic_characterization`.
+A Bancada de Ensaio Empírico (`empirical_assay_bench`) é a versão antiga do Analisador de Materiais, ainda presente como legado nesta build com 13 materiais, quatro métodos e 52 descobertas individuais. Ela permanece fora da rota inicial. O novo Analisador de Materiais da Era III tem ID próprio e grava cinco tipos de filme sem substituir os registros antigos. O piloto instrumental de quartzo é distinto e está integrado às estações de engenharia: MK1 nas duas; MK2 e MK3 na Estação de Engenharia Industrial. MK3 e emissão de Blueprint exigem `atomic_characterization`.
 
 `scientific_analyzer_tier_1` é a Bancada de Engenharia Mecânica e `scientific_analyzer` é a Estação de Engenharia Industrial. Ambas abrem em Projetos; registros científicos ficam em Documentos. O Códice abre com filtros legados de pesquisa, que não representam etapas de fabricação.
 
@@ -58,6 +58,7 @@ Consulte o [Sistema de pesquisa científica](docs/RESEARCH_SYSTEM.md), a [arquit
 - [x] Oficina mecânica: serraria manual, eixos funcionais e roda-d'água.
 - [x] Receitas JSON de processamento, sincronização nativa e prévias automáticas no caderno.
 - [x] Testes automatizados da cadeia em survival com suprimentos preparados, reinício real, carga compartilhada, inventários e chunks.
+- [x] [Banco Atômico de três blocos](docs/DO_GRAO_AS_ESTRELAS.md#arquivo-de-matéria), Analisador de Materiais, cápsulas, seis blueprints e recuperação de matérias-primas.
 - [x] Torno de Precisão, Célula Eletrolítica e [linha de ar em três dimensões](docs/DO_GRAO_AS_ESTRELAS.md#a-linha-de-ar) com 21 lotes iniciais, seis painéis, coluna de dois blocos e categorias no JEI.
 - [x] Moinho de Pedra e Prensa Mecânica de Fuso com operação manual, entrada QKS, tubos, receitas no JEI e [produção de graxa e filtros](docs/DO_GRAO_AS_ESTRELAS.md).
 - [ ] Guincho de Mineração e Bomba Mecânica.

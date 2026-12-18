@@ -99,6 +99,11 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.FILTERED_ECHO.get());
                     output.accept(ModItems.COMPRESSED_ECHO.get());
                     output.accept(ModItems.LIQUID_ECHO.get());
+                    output.accept(ModItems.MATERIAL_ANALYZER.get());
+                    output.accept(ModItems.MATTER_DECOMPOSER.get());
+                    output.accept(ModItems.ATOMIC_BANK.get());
+                    output.accept(ModItems.MATTER_ASSEMBLER.get());
+                    output.accept(ModItems.ANALYSIS_FILM.get());
                     output.accept(ModItems.FLOUR.get());
                     output.accept(ModItems.WOOD_PULP.get());
                     output.accept(ModItems.BREAD_DOUGH.get());

@@ -1,0 +1,7 @@
+{
+  "type": "quantumindustries:atomic",
+  "material": "copper",
+  "synthesize": true,
+  "ticks": 60,
+  "power": 12
+}

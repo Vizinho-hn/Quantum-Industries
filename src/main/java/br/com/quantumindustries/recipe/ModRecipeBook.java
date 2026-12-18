@@ -19,6 +19,7 @@ public final class ModRecipeBook {
     public static void onDatapackSync(OnDatapackSyncEvent event) {
         event.sendRecipes(ModRecipes.MECHANICAL_PROCESSING_TYPE.get());
         event.sendRecipes(ModRecipes.PLANT_TYPE.get());
+        event.sendRecipes(ModRecipes.ATOMIC_TYPE.get());
         event.getRelevantPlayers().forEach(ModRecipeBook::sync);
     }
 

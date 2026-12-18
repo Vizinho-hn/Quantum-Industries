@@ -1,0 +1,31 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "material_analyzer",
+  "feed": {
+    "id": "quantumindustries:graphite_dust"
+  },
+  "additive": {
+    "id": "quantumindustries:analysis_film"
+  },
+  "result": {
+    "id": "quantumindustries:material_blueprint",
+    "components": {
+      "minecraft:custom_data": {
+        "material": "graphite",
+        "version": 1,
+        "proportion_basis": 1,
+        "composition": {
+          "C": 1
+        },
+        "structure": "hexagonal_layered",
+        "purity": "unknown",
+        "evidence": "quantumindustries:carbon_structure_reference"
+      }
+    }
+  },
+  "residue": {
+    "id": "quantumindustries:graphite_dust"
+  },
+  "ticks": 90,
+  "power": 12
+}

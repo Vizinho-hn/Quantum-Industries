@@ -25,6 +25,7 @@ public record MaterialBlueprint(String materialId, int version, Map<String, Inte
 
     private boolean supportedMaterial() {
         return switch (materialId) {
+            case "copper", "iron", "tin" -> equals(metal(materialId));
             case "quartz" -> composition.equals(Map.of("Si", 1, "O", 2)) && proportionBasis == 3
                     && "trigonal".equals(structure) && "quantumindustries:quartz_mk3_characterization".equals(evidence);
             case "graphite" -> composition.equals(Map.of("C", 1)) && proportionBasis == 1
@@ -37,6 +38,23 @@ public record MaterialBlueprint(String materialId, int version, Map<String, Inte
 
     public boolean conservesFormulaUnits() {
         return complete() && composition.values().stream().mapToInt(Integer::intValue).sum() == proportionBasis;
+    }
+
+    /** The film records lattice as well as composition. A metal name alone is not evidence. */
+    public static MaterialBlueprint metal(String id) {
+        String symbol = switch (id) {
+            case "copper" -> "Cu";
+            case "iron" -> "Fe";
+            case "tin" -> "Sn";
+            default -> throw new IllegalArgumentException("No diffraction reference for " + id);
+        };
+        String lattice = switch (id) {
+            case "copper" -> "face_centered";
+            case "iron" -> "body_centered";
+            default -> "beta_tin";
+        };
+        return new MaterialBlueprint(id, CURRENT_VERSION, Map.of(symbol, 1), 1, lattice, "unknown",
+                "quantumindustries:diffraction_" + id);
     }
 
     public static MaterialBlueprint quartz() {

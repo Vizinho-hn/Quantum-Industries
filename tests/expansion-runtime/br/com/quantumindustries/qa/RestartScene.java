@@ -1,0 +1,78 @@
+package br.com.quantumindustries.qa;
+
+import com.mojang.authlib.GameProfile;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/** Only included by tests/expansion.init.gradle. Two server processes share a single disposable world. */
+@EventBusSubscriber(modid = "quantumindustries")
+public abstract class RestartScene {
+    protected static final BlockPos ORIGIN = new BlockPos(8, 148, 8);
+    protected final boolean resumed = Boolean.getBoolean("quantumindustries.resume");
+    protected final ServerLevel level;
+    protected int ticks;
+    private int checks;
+    private static RestartScene scene;
+
+    protected RestartScene(ServerLevel level) { this.level = level; }
+    protected abstract void start() throws Exception;
+    protected abstract boolean tick() throws Exception;
+    protected void check(boolean condition, String message) {
+        checks++;
+        if (!condition) throw new AssertionError("tick " + ticks + " " + message);
+    }
+    protected FakePlayer player(String name) {
+        var id = UUID.nameUUIDFromBytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var user = new FakePlayer(level, new GameProfile(id, name));
+        user.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+        user.setPos(ORIGIN.getCenter().add(0, 0, 2.5));
+        return user;
+    }
+    protected void place(BlockPos pos, Block block) {
+        var state = block.defaultBlockState();
+        if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING))
+            state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH);
+        level.setBlockAndUpdate(pos, state);
+    }
+
+    @SubscribeEvent public static void boot(ServerStartedEvent event) throws Exception {
+        var level = event.getServer().overworld();
+        scene = switch (System.getProperty("quantumindustries.expansion", "")) {
+            case "matter" -> new MatterRestart(level);
+            default -> null;
+        };
+        if (scene == null) return;
+        try {
+            level.setChunkForced(0, 0, true);
+            scene.start();
+        } catch (Throwable failure) { scene.finish(failure); }
+    }
+    @SubscribeEvent public static void post(ServerTickEvent.Post event) throws Exception {
+        if (scene == null) return;
+        try {
+            if (++scene.ticks > 2400) throw new AssertionError("No completion after 2400 ticks");
+            if (scene.tick()) scene.finish(null);
+        } catch (Throwable failure) { scene.finish(failure); }
+    }
+    private void finish(Throwable error) throws Exception {
+        scene = null;
+        String label = getClass().getSimpleName() + (resumed ? " after restart" : " before restart");
+        String result = (error == null ? "PASS " + label + ", " + checks + " checks in " + ticks + " ticks"
+                : "FAIL " + label + " " + error) + "\n";
+        Files.writeString(Path.of("../result-" + resumed + ".txt"), result);
+        if (error != null) error.printStackTrace();
+        level.getServer().halt(false);
+    }
+}

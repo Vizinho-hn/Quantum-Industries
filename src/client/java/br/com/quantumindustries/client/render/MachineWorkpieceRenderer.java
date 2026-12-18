@@ -68,6 +68,8 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
     }
 
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(ModBlocks.ATOMIC_BANK_ENTITY.get(), MachineWorkpieceRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.BANK_ARM_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.PLANT_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.MILLWORK_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.BELLOWS_EJECTOR_ENTITY.get(), MachineWorkpieceRenderer::new);
@@ -105,9 +107,19 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         state.gameTime = level.getGameTime();
         state.facing = entity.getBlockState().getValueOrElse(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
 
-        if (entity instanceof PlantBlockEntity plant) {
-            state.turns = plant.turns(partialTick);
-            state.progress = plant.visualProgress(partialTick);
+        if (entity instanceof PlantBlockEntity || entity instanceof br.com.quantumindustries.matter.AtomicBank
+                || entity instanceof br.com.quantumindustries.matter.BankArm) {
+            var snapshot = MachinePose.capture(entity, partialTick);
+            state.turns = snapshot.turns();
+            state.progress = snapshot.fill();
+            if (entity instanceof PlantBlockEntity plant && state.assembly == ProcessAssembly.MATERIAL_ANALYZER) {
+                var specimen = plant.stack(0).isEmpty() ? plant.stack(3) : plant.stack(0);
+                resolve(state.item, specimen, level);
+                state.x = .5f;
+                state.y = 6.2f / 16;
+                state.z = 5.9f / 16;
+                state.scale = .32f;
+            }
             return;
         }
         if (entity instanceof MillworkBlockEntity millwork) {

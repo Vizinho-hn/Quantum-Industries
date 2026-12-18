@@ -189,6 +189,13 @@ public class ModItems {
     public static final DeferredItem<Item> FILTERED_ECHO = ITEMS.registerSimpleItem("filtered_echo");
     public static final DeferredItem<Item> COMPRESSED_ECHO = ITEMS.registerSimpleItem("compressed_echo");
     public static final DeferredItem<Item> LIQUID_ECHO = ITEMS.registerSimpleItem("liquid_echo");
+    public static final DeferredItem<BlockItem> MATERIAL_ANALYZER = ITEMS.registerSimpleBlockItem(ModBlocks.MATERIAL_ANALYZER);
+    public static final DeferredItem<BlockItem> MATTER_DECOMPOSER = ITEMS.registerSimpleBlockItem(ModBlocks.MATTER_DECOMPOSER);
+    public static final DeferredItem<BlockItem> ATOMIC_BANK = ITEMS.registerSimpleBlockItem(ModBlocks.ATOMIC_BANK);
+    public static final DeferredItem<BlockItem> MATTER_ASSEMBLER = ITEMS.registerSimpleBlockItem(ModBlocks.MATTER_ASSEMBLER);
+    public static final DeferredItem<br.com.quantumindustries.matter.ElementCellItem> ELEMENT_CELL =
+            ITEMS.registerItem("element_cell", br.com.quantumindustries.matter.ElementCellItem::new);
+    public static final DeferredItem<Item> ANALYSIS_FILM = ITEMS.registerSimpleItem("analysis_film");
     public static final DeferredItem<Item> FLOUR = ITEMS.registerSimpleItem("flour");
     public static final DeferredItem<Item> WOOD_PULP = ITEMS.registerSimpleItem("wood_pulp");
     public static final DeferredItem<Item> BREAD_DOUGH = ITEMS.registerSimpleItem("bread_dough");

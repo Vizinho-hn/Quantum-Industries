@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:matter_assembler",
+    "quantumindustries:atomic_bank",
+    "quantumindustries:matter_decomposer",
+    "quantumindustries:material_analyzer",
     "quantumindustries:reflux_head",
     "quantumindustries:electrolytic_cell",
     "quantumindustries:cryogenic_column",

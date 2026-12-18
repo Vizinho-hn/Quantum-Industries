@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BLB",
+    "WCW",
+    "ISI"
+  ],
+  "key": {
+    "B": "minecraft:tinted_glass",
+    "L": "quantumindustries:polished_lens",
+    "W": "quantumindustries:copper_wire",
+    "C": "quantumindustries:cooled_wafer",
+    "I": "quantumindustries:iron_sheet",
+    "S": "quantumindustries:copper_coil"
+  },
+  "result": {
+    "id": "quantumindustries:material_analyzer",
+    "count": 1
+  }
+}

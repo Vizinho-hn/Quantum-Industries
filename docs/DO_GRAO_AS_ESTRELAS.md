@@ -53,3 +53,38 @@ O Nether e o End usam atmosferas fictícias. Só a coleta precisa acontecer na d
 ### Como estender a linha
 
 O servidor lê as [receitas de processamento](../src/main/resources/data/quantumindustries/recipe/plant). Cada arquivo define uma estação, carga principal, segundo material opcional, produto, eventual retorno, duração em ticks e gasto por tick. Uma receita de coleta exige um identificador de dimensão. Dimensões sem perfil ficam sem coleta. Os projetos originais de 64 × 64 estão em [design/industrial](../design/industrial). A cena de cliente usa `-PproductionPreview=plant` no mesmo cenário da primeira oficina. Ela acompanha os FE recebidos e gastos, a pausa no meio do corte, os bloqueios físicos da linha e a retirada de oxigênio mesmo com nitrogênio na outra saída.
+
+## Arquivo de matéria
+
+![Da esquerda para a direita, decompositor, banco e montador no jogo](qa/expansao/banco.jpg)
+
+[Veja o analisador, os rolos e as pinças em movimento](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/materia.mp4)
+
+### Primeira reconstrução
+
+1. Faça filme de difração com três vidraças, dois papéis e uma bolsa de tinta brilhante. Leve um filme e um lingote de cobre ao **Analisador de Materiais**. O filme registra a estrutura, o lingote volta intacto e a segunda saída precisa ficar livre.
+2. De frente para a instalação, alinhe **Decompositor de Matéria**, **Banco Atômico** e **Montador de Matéria**, todos voltados para você. Conecte energia atrás do bloco central. Cada lado funciona assim que o braço correspondente estiver instalado.
+3. Abra qualquer um dos três blocos. Coloque o blueprint sobre **Cu**. Insira o lingote devolvido pelo analisador na entrada de amostras. Os dois rolos depositam uma unidade de Cu no saldo.
+4. Selecione **Cu** e clique em **+1**. As pinças entregam um lingote. O blueprint fica no arquivo. Esse primeiro ciclo custa 1.080 FE pelo documento, 320 FE pela recuperação e 720 FE pela montagem.
+5. Para transportar os saldos, termine a fila, esvazie o retorno e clique em **Encapsular**. Insira a cápsula no novo banco. O depósito precisa caber inteiro. Desmontar o centro também solta os itens e uma cápsula se houver saldo.
+
+![O filme de cobre revelado e a montagem com a reserva de duas unidades](qa/expansao/materia.jpg)
+
+### Equivalentes e custos da oficina
+
+| Carga ou produto | Saldo por unidade | Recuperação | Montagem |
+| --- | --- | --- | --- |
+| Lingote de cobre | Cu | 320 FE | 720 FE |
+| Lingote de estanho | Sn | 320 FE | 720 FE |
+| Lingote de ferro | Fe | 400 FE | 864 FE |
+| Quartzo | Si + 2 O | 480 FE | 1.400 FE |
+| Pó de grafite | C | 240 FE | 440 FE |
+| Diamante | C | 900 FE | 9.600 FE e 1 condensado de eco |
+| Lâmina de silício | Si | 336 FE | Somente recuperação |
+| Cilindro de oxigênio | 2 O e devolução do cilindro | 384 FE | Somente recuperação |
+
+Os valores representam unidades de jogo. O arquivo distingue a rede em camadas do grafite e a rede cúbica do diamante, embora ambos tenham carbono. O diagrama do filme é ilustrativo. As estruturas metálicas e as duas de carbono usam o analisador. O quartzo continua a exigir o [documento MK3](MATERIAL_BLUEPRINTS.md) emitido na Estação de Engenharia Industrial.
+
+O banco comporta até 4.096 unidades por elemento e até 24.000 FE. Recebe até 96 FE por tick. Tubos alimentam o centro por cima e retiram produtos por baixo. Os documentos ficam fora dessas rotas. A fila pede até 64 unidades do mesmo material. Se faltar matéria, o decompositor ainda pode reabastecer o banco. Cancelar um pedido não recupera os FE já usados. Se faltar o braço no meio do trabalho, o progresso fica guardado.
+
+As [taxas do banco](../src/main/resources/data/quantumindustries/recipe/atomic) são ajustáveis em pacotes de dados. A fórmula e a lista de matérias-primas permanecem sob validação do servidor. O cenário de cliente usa `-PproductionPreview=matter`. O comando `bash tools/verify-expansion.sh matter` levanta duas vezes um servidor de desenvolvimento local em uma pasta de mundo descartável.

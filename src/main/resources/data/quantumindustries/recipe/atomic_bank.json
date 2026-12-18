@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GLG",
+    "SWS",
+    "IBI"
+  ],
+  "key": {
+    "G": "minecraft:tinted_glass",
+    "L": "quantumindustries:polished_lens",
+    "S": "quantumindustries:constantan_coil",
+    "W": "quantumindustries:cooled_wafer",
+    "I": "quantumindustries:iron_sheet",
+    "B": "minecraft:ender_chest"
+  },
+  "result": {
+    "id": "quantumindustries:atomic_bank",
+    "count": 1
+  }
+}

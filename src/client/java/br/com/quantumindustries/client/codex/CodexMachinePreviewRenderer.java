@@ -156,6 +156,7 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
             // A virtual shaft angle is not a charge or flow reading.
             ProcessAssembly assembly = ProcessAssembly.of(state);
             MachinePose preview = state.getBlock() instanceof br.com.quantumindustries.production.PlantBlock
+                    || state.getBlock() instanceof br.com.quantumindustries.matter.BankBlock
                     || assembly == ProcessAssembly.EJECTOR
                     || assembly == ProcessAssembly.ACCUMULATOR || assembly == ProcessAssembly.PUMP
                     || assembly == ProcessAssembly.VAT || assembly == ProcessAssembly.BIOFUEL

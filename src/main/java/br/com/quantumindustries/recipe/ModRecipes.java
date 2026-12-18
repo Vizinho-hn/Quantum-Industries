@@ -2,6 +2,7 @@ package br.com.quantumindustries.recipe;
 
 import br.com.quantumindustries.QuantumIndustries;
 import br.com.quantumindustries.production.PlantRecipe;
+import br.com.quantumindustries.matter.AtomicRecipe;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -23,6 +24,13 @@ public final class ModRecipes {
             });
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<PlantRecipe>> PLANT =
             SERIALIZERS.register("plant", () -> new RecipeSerializer<>(PlantRecipe.CODEC, PlantRecipe.STREAM_CODEC));
+
+    public static final DeferredHolder<RecipeType<?>, RecipeType<AtomicRecipe>> ATOMIC_TYPE =
+            TYPES.register("atomic", () -> new RecipeType<AtomicRecipe>() {
+                @Override public String toString() { return "quantumindustries:atomic"; }
+            });
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<AtomicRecipe>> ATOMIC =
+            SERIALIZERS.register("atomic", () -> new RecipeSerializer<>(AtomicRecipe.CODEC, AtomicRecipe.STREAM_CODEC));
 
     public static final DeferredHolder<RecipeType<?>, RecipeType<MechanicalProcessingRecipe>> MECHANICAL_PROCESSING_TYPE =
             TYPES.register("mechanical_processing", () -> new RecipeType<MechanicalProcessingRecipe>() {

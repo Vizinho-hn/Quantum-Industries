@@ -22,14 +22,14 @@ O fluxo de exportação disponível gera o blueprint de quartzo, com `Si: 1, O: 
 
 Leitores rejeitam versões desconhecidas, fórmulas incompletas, elementos incompatíveis com o material, estruturas incorretas, bases desbalanceadas e evidências ausentes. A validação também exige que a soma dos coeficientes de uma unidade de fórmula seja igual à base declarada.
 
-## Contrato futuro do Banco Atômico
+## Banco Atômico
 
-O piloto entrega os registros materiais e o contrato de balanço. A máquina Banco Atômico e sua integração com o Quantum Computer estão planejadas.
+O [banco físico de três blocos](DO_GRAO_AS_ESTRELAS.md#arquivo-de-matéria) usa os registros de material e o contrato de balanço. O Analisador de Materiais grava filmes para cobre, estanho, ferro, grafite e diamante. As análises preservam a amostra. A rota de exportação de quartzo permanece no piloto MK3.
 
 - Estoques e proporções usam unidades inteiras normalizadas por elemento. Uma unidade representa a parcela daquele elemento na fórmula do jogo. Uma unidade de fórmula de quartzo exige um átomo de silício e dois de oxigênio.
 - A entrada requer blueprint completo e versão suportada, quantidade positiva de unidades de fórmula e estoque suficiente de cada elemento. O estoque mantém os materiais excedentes.
 - `MaterialBankContract.plan` valida sem alterar o estoque e recebe também o crédito de FE disponível. Blueprint incompleto ou incompatível com composição ou estrutura do ID, estoque negativo, falta de elementos, crédito insuficiente, overflow ou quantidade zero rejeitam o plano sem débito.
-- O custo operacional de referência é 100 FE por átomo reconstruído, equivalente a 300 FE por unidade de fórmula de quartzo. Esse é um parâmetro inicial do contrato futuro.
-- Cada unidade de fórmula aprovada gera uma unidade do item de matéria-prima do blueprint. A lista inicial aceita quartzo, pó de grafite e diamante. Itens complexos permanecem sob as receitas e máquinas industriais existentes.
+- O custo operacional de referência é 100 FE por átomo reconstruído, equivalente a 300 FE por unidade de fórmula de quartzo. Esse é o piso do contrato. Cada máquina cobra os FE e o tempo da receita ativa.
+- Cada unidade de fórmula aprovada gera uma unidade do item de matéria-prima do blueprint. A lista aceita cobre, estanho, ferro, quartzo, pó de grafite e diamante. Itens complexos permanecem sob as receitas e máquinas industriais existentes.
 
 `MaterialBlueprintCheck` cobre proporção, conservação de sobra, custo, crédito de FE, rejeição de dados incompletos, composição incompatível com o ID e o caso de grafite e diamante com composição igual e estrutura distinta.

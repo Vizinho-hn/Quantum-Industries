@@ -14,6 +14,10 @@ PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
 ROTATIONS = {
+    "matter_assembler": (1, set()),
+    "matter_decomposer": (0, {"mill_a", "mill_b"}),
+    "atomic_bank": (1, {"vault"}),
+    "material_analyzer": (1, {"turret"}),
     "electrolytic_cell": (1, set()),
     "reflux_head": (1, set()),
     "cryogenic_column": (1, set()),
@@ -76,6 +80,8 @@ def transform(box, owner, name, phase):
         turns = phase * {"steam_boiler": .5, "electric_sawmill": 4, "lead_acid_accumulator": 130 / 360}.get(name, 1)
         if name == "screw_press":
             turns = .5 * (1 - math.cos(phase * math.tau))
+        if name == "matter_decomposer" and group == "mill_b":
+            turns = -turns
         delta = turns * math.tau
         theta += delta
         pivot = owner["origin"]
@@ -101,6 +107,10 @@ def transform(box, owner, name, phase):
         center[1] += phase * 8
     elif name == "electrolytic_cell" and group == "electrodes":
         center[1] -= 2 * phase
+    elif name == "matter_assembler" and group in ("needle_l", "needle_r"):
+        center[0] += (1 if group == "needle_l" else -1) * 1.5 * phase
+    elif name == "matter_assembler" and group == "clamp":
+        center[1] -= .5 * phase
     elif group == "ram":
         center[1] -= phase * 4
     elif name == "screw_press" and group in ("spindle", "follower"):

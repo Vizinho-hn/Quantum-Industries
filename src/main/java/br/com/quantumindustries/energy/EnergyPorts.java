@@ -14,7 +14,8 @@ public final class EnergyPorts {
         if (state.getBlock() instanceof br.com.quantumindustries.block.VoltaicPileBlock) {
             return face == Direction.DOWN;
         }
-        if (state.getBlock() instanceof br.com.quantumindustries.production.PlantBlock)
+        if (state.getBlock() instanceof br.com.quantumindustries.production.PlantBlock
+                || state.is(br.com.quantumindustries.core.ModBlocks.ATOMIC_BANK.get()))
             return face == null || face == state.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite();
         if (state.getBlock() instanceof BiofuelMachineBlock)
             return BiofuelMachineBlock.port(state, face) == BiofuelMachineBlock.Port.POWER_OUT;
