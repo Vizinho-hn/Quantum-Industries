@@ -51,6 +51,9 @@ public abstract class RestartScene {
         var level = event.getServer().overworld();
         scene = switch (System.getProperty("quantumindustries.expansion", "")) {
             case "central" -> new CentralRestart(level);
+            case "yard" -> new YardRestart(level);
+            case "reactor" -> new ReactorRestart(level);
+            case "crystal" -> new CrystalRestart(level);
             case "matter" -> new MatterRestart(level);
             case "orders" -> new OrdersRestart(level);
             case "origin" -> new OriginRestart(level);

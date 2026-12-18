@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PGP",
+    "HBH",
+    "PGP"
+  ],
+  "key": {
+    "P": "minecraft:iron_nugget",
+    "G": "minecraft:glass",
+    "H": "quantumindustries:copper_sheet",
+    "B": "minecraft:bucket"
+  },
+  "result": {
+    "id": "quantumindustries:water_inlet",
+    "count": 2
+  }
+}

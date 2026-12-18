@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GTG",
+    "PCP",
+    "SBS"
+  ],
+  "key": {
+    "G": "quantumindustries:gantry_rail",
+    "T": "quantumindustries:gantry_trolley",
+    "P": "quantumindustries:etched_processor",
+    "C": "quantumindustries:control_case",
+    "S": "quantumindustries:invar_sheet",
+    "B": "quantumindustries:data_bus"
+  },
+  "result": {
+    "id": "quantumindustries:dispatch_yard",
+    "count": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "induction_crucible",
+  "feed": {
+    "id": "quantumindustries:spent_matrix",
+    "count": 2
+  },
+  "result": {
+    "id": "quantumindustries:refractory_brick",
+    "count": 1
+  },
+  "ticks": 60,
+  "power": 10,
+  "additive": {
+    "id": "minecraft:clay_ball",
+    "count": 1
+  }
+}

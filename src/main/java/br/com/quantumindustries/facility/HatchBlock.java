@@ -27,8 +27,8 @@ import static net.minecraft.world.level.block.state.properties.BlockStatePropert
 
 public final class HatchBlock extends BaseEntityBlock {
     public enum Type {
-        FE_INLET, CRYOGENIC_INLET, MATERIAL_INLET, MATERIAL_OUTLET, STOCK_READER;
-        public boolean power() { return this == FE_INLET; }
+        FE_INLET, CRYOGENIC_INLET, MATERIAL_INLET, MATERIAL_OUTLET, STOCK_READER, WATER_INLET, FE_OUTLET;
+        public boolean power() { return this == FE_INLET || this == FE_OUTLET; }
         public boolean input() { return this == MATERIAL_INLET || this == CRYOGENIC_INLET; }
         public boolean output() { return this == MATERIAL_OUTLET || this == CRYOGENIC_INLET; }
     }
@@ -69,6 +69,17 @@ public final class HatchBlock extends BaseEntityBlock {
     }
     @Override protected InteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
+        if (type == Type.WATER_INLET && held.is(net.minecraft.world.item.Items.WATER_BUCKET)) {
+            if (player instanceof ServerPlayer user && user.mayBuild() && !user.isSpectator()
+                    && level.mayInteract(user, pos) && user.distanceToSqr(pos.getCenter()) <= 64
+                    && level.getBlockEntity(pos) instanceof ServiceHatch hatch && hatch.accessible(user.getUUID())
+                    && hit.getDirection() == hatch.face()) {
+                hatch.assign(user.getUUID());
+                net.neoforged.neoforge.transfer.fluid.FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection(), null);
+                user.sendOverlayMessage(hatch.statusDetail());
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (!type.input() || held.isEmpty()) return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (player instanceof ServerPlayer user && level.getBlockEntity(pos) instanceof ServiceHatch hatch)
             hatch.touch(user, held);

@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "quantumindustries:block/gantry_rail",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "quantumindustries:block/gantry_rail",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "quantumindustries:block/gantry_rail",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "quantumindustries:block/gantry_rail",
+      "y": 270
+    }
+  }
+}

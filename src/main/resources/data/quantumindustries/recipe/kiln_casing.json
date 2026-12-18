@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BSB",
+    "SFS",
+    "BSB"
+  ],
+  "key": {
+    "B": "quantumindustries:refractory_brick",
+    "S": "minecraft:iron_nugget",
+    "F": "quantumindustries:steel_sheet"
+  },
+  "result": {
+    "id": "quantumindustries:kiln_casing",
+    "count": 16
+  }
+}

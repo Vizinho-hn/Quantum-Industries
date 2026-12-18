@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BCB",
+    "PDP",
+    "BCB"
+  ],
+  "key": {
+    "B": "quantumindustries:containment_band",
+    "C": "quantumindustries:excitation_coil",
+    "P": "quantumindustries:etched_processor",
+    "D": "minecraft:amethyst_block"
+  },
+  "result": {
+    "id": "quantumindustries:converter_core",
+    "count": 1
+  }
+}

@@ -16,6 +16,9 @@ import net.minecraft.world.level.block.state.BlockState;
 public enum ProcessAssembly {
     CALIBRATION_CHAMBER("calibration_chamber"),
     CABINET_CONSOLE("cabinet_console"),
+    DISPATCH_YARD("dispatch_yard"),
+    CORE_REACTOR("core_reactor"),
+    CRYSTAL_REACTOR("crystal_reactor"),
     RETURN_STATION("return_station"),
     RETURN_ANTENNA("return_antenna"),
     ORIGIN_BEACON("origin_beacon"),
@@ -62,6 +65,9 @@ public enum ProcessAssembly {
     public static ProcessAssembly of(BlockState state) {
         if (state.is(ModBlocks.CALIBRATION_CHAMBER.get())) return CALIBRATION_CHAMBER;
         if (state.is(ModBlocks.CABINET_CONSOLE.get())) return CABINET_CONSOLE;
+        if (state.is(ModBlocks.DISPATCH_YARD.get())) return DISPATCH_YARD;
+        if (state.is(ModBlocks.CORE_REACTOR.get())) return CORE_REACTOR;
+        if (state.is(ModBlocks.CRYSTAL_REACTOR.get())) return CRYSTAL_REACTOR;
         if (state.is(ModBlocks.RETURN_STATION.get())) return RETURN_STATION;
         if (state.is(ModBlocks.RETURN_ANTENNA.get())) return RETURN_ANTENNA;
         if (state.is(ModBlocks.ORIGIN_BEACON.get())) return ORIGIN_BEACON;
@@ -122,6 +128,9 @@ public enum ProcessAssembly {
         switch (this) {
             case CALIBRATION_CHAMBER -> rotate(pose, parts.bone("turret"), Axis.YP, turns, submit);
             case CABINET_CONSOLE -> rotate(pose, parts.bone("drive"), Axis.ZP, turns, submit);
+            case DISPATCH_YARD -> rotate(pose, parts.bone("drive"), Axis.YP, turns, submit);
+            case CORE_REACTOR -> rotate(pose, parts.bone("regulator"), Axis.ZP, turns, submit);
+            case CRYSTAL_REACTOR -> rotate(pose, parts.bone("prism"), Axis.YP, turns, submit);
             case RETURN_STATION -> {
                 rotate(pose, parts.bone("takeup"), Axis.ZP, turns, submit);
                 rotate(pose, parts.bone("supply"), Axis.ZP, turns, submit);

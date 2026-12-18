@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SGS",
+    "PEP",
+    "SGS"
+  ],
+  "key": {
+    "S": "minecraft:iron_nugget",
+    "G": "minecraft:gold_nugget",
+    "P": "quantumindustries:invar_sheet",
+    "E": "minecraft:end_stone"
+  },
+  "result": {
+    "id": "quantumindustries:resonant_strut",
+    "count": 8
+  }
+}

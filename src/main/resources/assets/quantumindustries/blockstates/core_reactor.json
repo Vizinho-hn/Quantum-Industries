@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "quantumindustries:block/core_reactor",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "quantumindustries:block/core_reactor",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "quantumindustries:block/core_reactor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "quantumindustries:block/core_reactor",
+      "y": 270
+    }
+  }
+}

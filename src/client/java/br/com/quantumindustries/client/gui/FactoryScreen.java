@@ -233,7 +233,7 @@ public final class FactoryScreen extends QuiMachineScreen<FactoryMenu> {
         draw(g, msg("delivery", index.delivery), 17, 105, 168, TEXT);
         draw(g, msg("power", index.energy, index.capacity), 205, 57, 169, POWER);
         ratio(g, 205, 71, 168, index.energy, index.capacity, POWER);
-        draw(g, msg("nitrogen", index.nitrogen), 205, 82, 169, COLD);
+        draw(g, msg("fluid", index.nitrogen, index.water), 205, 82, 169, COLD);
         draw(g, msg("warmest", index.heat / 10), 205, 98, 169, index.heat >= 800 ? HOT : MINT);
         ratio(g, 205, 112, 168, index.heat, 1000, HOT);
         box(g, 8, 131, 376, 113);
@@ -376,7 +376,7 @@ public final class FactoryScreen extends QuiMachineScreen<FactoryMenu> {
         if (current.capacity() > 0) {
             draw(g, msg("power", current.energy(), current.capacity()), 212, 124, 162, POWER);
             ratio(g, 212, 138, 160, current.energy(), current.capacity(), POWER);
-            draw(g, msg("thermal", current.coolant(), current.heat() / 10), 212, 153, 162, COLD);
+            draw(g, msg("loop", current.coolant(), current.water(), current.heat() / 10), 212, 153, 162, COLD);
         } else if (!current.warning()) {
             draw(g, msg("readonly"), 212, 127, 162, MINT);
             draw(g, msg("through"), 212, 146, 162, COLD);
