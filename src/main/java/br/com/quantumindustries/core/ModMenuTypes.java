@@ -32,6 +32,9 @@ public class ModMenuTypes {
     public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.WireDrawingMenu>> WIRE_DRAWING_MENU =
             MENU_TYPES.register("wire_drawing_bench", () -> IMenuTypeExtension.create(
                     (id, inv, buf) -> new br.com.quantumindustries.menu.WireDrawingMenu(id, inv, buf.readBlockPos())));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.FacilityMenu>> FACILITY_MENU =
+            MENU_TYPES.register("facility", () -> IMenuTypeExtension.create(
+                    (id, inv, buf) -> new br.com.quantumindustries.menu.FacilityMenu(id, inv, buf.readBlockPos())));
     public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.StationMenu>> RETURN_MENU =
             MENU_TYPES.register("return_station", () -> IMenuTypeExtension.create(
                     (id, inv, buf) -> new br.com.quantumindustries.menu.StationMenu(id, inv, buf.readBlockPos())));

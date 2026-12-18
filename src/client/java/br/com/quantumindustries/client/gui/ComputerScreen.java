@@ -202,7 +202,7 @@ public final class ComputerScreen extends QuiMachineScreen<ComputerMenu> {
         fitted(g, tr("energy"), 298, 201, 89, .9f, COLD);
         fitted(g, Component.literal(menu.energy() + " / " + QuantumComputer.CAPACITY), 298, 215, 92, .92f, TEXT);
         bar(g, 298, 227, 91, 8, menu.energy(), QuantumComputer.CAPACITY, POWER);
-        fitted(g, tr("cpu.fee"), 298, 240, 82, .82f, POWER);
+        fitted(g, tr("cpu.fee", menu.fee()), 298, 240, 82, .82f, POWER);
         fitted(g, tr("plant.back"), 298, 255, 57, .85f, MUTED);
         finish(g, mx, my, pt);
     }

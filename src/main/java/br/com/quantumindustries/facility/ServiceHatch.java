@@ -1,0 +1,235 @@
+package br.com.quantumindustries.facility;
+
+import br.com.quantumindustries.ModItems;
+import br.com.quantumindustries.block.entity.EnergyInspectable;
+import br.com.quantumindustries.block.entity.MachineStatusInspectable;
+import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.energy.CableNetwork;
+import br.com.quantumindustries.energy.MachineEnergyPort;
+import br.com.quantumindustries.energy.TransferBudget;
+import br.com.quantumindustries.logistics.ConnectionMode;
+import br.com.quantumindustries.logistics.MachineItemSlot;
+import br.com.quantumindustries.production.ProductionPort;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.transfer.CombinedResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+
+import static br.com.quantumindustries.facility.HatchBlock.Type.*;
+import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
+
+/** Resources live in the hatch, including any gas left after partially emptying a cylinder. */
+public final class ServiceHatch extends BlockEntity implements ProductionPort, EnergyInspectable, MachineStatusInspectable {
+    public static final int CAPACITY = 64000, RATE = 512, CYLINDER = 1000;
+    private final HatchBlock.Type type;
+    private final SimpleEnergyHandler store = new SimpleEnergyHandler(CAPACITY, RATE, RATE);
+    private final MachineEnergyPort terminal;
+    private final ResourceHandler<ItemResource> slots;
+    private UUID owner;
+    private ItemStack feed = ItemStack.EMPTY, product = ItemStack.EMPTY;
+    private int gas, signal = -1;
+    private boolean dirty;
+
+    public ServiceHatch(BlockPos pos, BlockState state) {
+        super(ModBlocks.HATCH_ENTITY.get(), pos, state);
+        type = ((HatchBlock) state.getBlock()).type();
+        terminal = type.power() ? new MachineEnergyPort(this, store, () -> type == FE_INLET,
+                () -> type != FE_INLET, new TransferBudget(RATE), this::dirty) : null;
+        ResourceHandler<ItemResource> input = type.input()
+                ? new MachineItemSlot(this, () -> feed, stack -> feed = stack, this::accepts, 64, before -> dirty()) : null;
+        ResourceHandler<ItemResource> output = type.output()
+                ? new MachineItemSlot(this, () -> product, stack -> product = stack, null, 64, before -> dirty()) : null;
+        slots = input == null ? output : output == null ? input : new CombinedResourceHandler<>(input, output);
+    }
+
+    public HatchBlock.Type type() { return type; }
+    public Direction face() { return getBlockState().getValue(HORIZONTAL_FACING); }
+    public boolean accessible(UUID user) { return user != null && (owner == null || user.equals(owner)); }
+    public void assign(UUID user) { if (owner == null) { owner = user; dirty(); } }
+    public int comparator() {
+        if (type.power()) return fill(energy(), capacity());
+        if (type == CRYOGENIC_INLET) return fill(coolant(), 64 * CYLINDER);
+        var stack = type.input() ? feed : product;
+        return stack.isEmpty() ? 0 : fill(stack.getCount(), stack.getMaxStackSize());
+    }
+    private static int fill(int value, int max) { return value > 0 ? Math.min(15, 1 + 14 * value / max) : 0; }
+    @Override public Component inspectTitle() { return statusTitle(); }
+    @Override public Component inspectDetail() { return statusDetail(); }
+    @Override public Component statusTitle() { return getBlockState().getBlock().getName(); }
+    @Override public State statusState() { return comparator() > 0 ? State.READY : State.IDLE; }
+    @Override public float statusProgress() { return comparator() / 15f; }
+    @Override public Component statusDetail() {
+        if (type.power()) return Component.literal(energy() + " / " + capacity() + " FE");
+        if (type == CRYOGENIC_INLET) return Facility.tr("nitrogen", coolant(), product.getCount());
+        var stack = type.input() ? feed : product;
+        return stack.isEmpty() ? Facility.tr("empty") : Component.literal(stack.getCount() + " × ").append(stack.getHoverName());
+    }
+
+    public EnergyHandler electric(Direction direction) { return direction == null || direction == face() ? terminal : null; }
+    @Override public int capacity() { return type.power() ? CAPACITY : 0; }
+    @Override public int energy() { return (int) store.getAmountAsLong(); }
+    @Override public boolean acceptsBatteryDischarge() { return type == FE_INLET; }
+    @Override public int receiveEnergy(int amount) { return type == FE_INLET ? terminal.receiveNow(amount) : 0; }
+    @Override public int extractEnergy(int amount) { return type.power() && type != FE_INLET ? terminal.extractNow(amount) : 0; }
+
+    boolean draw(int amount) {
+        if (!usable() || type != FE_INLET || amount < 0 || amount > energy()) return false;
+        store.set(energy() - amount);
+        dirty();
+        return true;
+    }
+    boolean deposit(int amount) {
+        if (!usable() || !type.power() || type == FE_INLET || amount < 0 || amount > capacity() - energy()) return false;
+        store.set(energy() + amount);
+        dirty();
+        return true;
+    }
+
+    private boolean usable() { return level instanceof ServerLevel && !isRemoved(); }
+    private boolean accepts(ItemStack stack) {
+        if (stack.isEmpty() || !type.input() || !ItemStack.isSameItemSameComponents(stack, new ItemStack(stack.getItem()))) return false;
+        return type == MATERIAL_INLET || type == CRYOGENIC_INLET && stack.is(ModItems.NITROGEN_CYLINDER.get());
+    }
+    private static boolean room(ItemStack stock, ItemStack more) {
+        return !more.isEmpty() && (stock.isEmpty() || ItemStack.isSameItemSameComponents(stock, more))
+                && stock.getCount() <= more.getMaxStackSize() - more.getCount();
+    }
+    public ResourceHandler<ItemResource> items(Direction side) {
+        return side == null || side == face() ? slots : null;
+    }
+    @Override public ConnectionMode itemMode(Direction side) {
+        if (items(side) == null) return ConnectionMode.NONE;
+        return type.input() && type.output() ? ConnectionMode.AUTO : type.input() ? ConnectionMode.PULL : ConnectionMode.PUSH;
+    }
+    @Override public boolean canSupply(ItemStack stack) {
+        return usable() && accepts(stack) && room(feed, stack.copyWithCount(1));
+    }
+    @Override public boolean supply(ItemStack stack) {
+        if (!canSupply(stack)) return false;
+        int n = Math.min(stack.getCount(), stack.getMaxStackSize() - feed.getCount());
+        if (feed.isEmpty()) feed = stack.split(n);
+        else { feed.grow(n); stack.shrink(n); }
+        dirty();
+        return true;
+    }
+    public ItemStack stock() { return feed.copy(); }
+    ItemStack pull(int count) {
+        if (!usable() || count <= 0 || feed.getCount() < count) return ItemStack.EMPTY;
+        var taken = feed.split(count);
+        dirty();
+        return taken;
+    }
+    public boolean fits(ItemStack result) { return usable() && type.output() && room(product, result); }
+    boolean put(ItemStack result) {
+        if (!fits(result)) return false;
+        if (product.isEmpty()) product = result.copy();
+        else product.grow(result.getCount());
+        dirty();
+        return true;
+    }
+    @Override public ItemStack product() { return product.copy(); }
+    @Override public ItemStack takeProduct(int limit) {
+        if (!usable() || product.isEmpty() || limit <= 0) return ItemStack.EMPTY;
+        var taken = product.split(limit);
+        dirty();
+        return taken;
+    }
+
+    public int coolant() { return type == CRYOGENIC_INLET ? gas + CYLINDER * feed.getCount() : 0; }
+    public boolean available(int amount) {
+        if (!usable() || type != CRYOGENIC_INLET || amount < 0 || amount > CYLINDER) return false;
+        return gas >= amount || feed.is(ModItems.NITROGEN_CYLINDER.get()) && fits(new ItemStack(ModItems.EMPTY_CYLINDER.get()));
+    }
+    boolean cool(int amount) {
+        if (!available(amount)) return false;
+        if (gas < amount) {
+            feed.shrink(1);
+            put(new ItemStack(ModItems.EMPTY_CYLINDER.get()));
+            gas += CYLINDER;
+        }
+        gas -= amount;
+        dirty();
+        return true;
+    }
+
+    public void touch(ServerPlayer user, ItemStack held) {
+        if (!usable() || user.level() != level || user.isSpectator() || !user.mayBuild() || !accessible(user.getUUID())
+                || !user.level().mayInteract(user, worldPosition) || user.distanceToSqr(worldPosition.getCenter()) > 64) return;
+        assign(user.getUUID());
+        if (!held.isEmpty()) supply(user.getAbilities().instabuild ? held.copy() : held);
+        else if (!product.isEmpty()) user.getInventory().placeItemBackInInventory(takeProduct(64));
+        else if (user.isShiftKeyDown() && !feed.isEmpty()) user.getInventory().placeItemBackInInventory(pull(feed.getCount()));
+        user.sendOverlayMessage(statusDetail());
+    }
+
+    private void dirty() { setChanged(); dirty = true; }
+    public void tick() {
+        if (!(level instanceof ServerLevel server)) return;
+        if (type.power() && type != FE_INLET && energy() > 0)
+            CableNetwork.transfer(server, worldPosition, this::energy, this::extractEnergy, RATE);
+        if (dirty && (server.getGameTime() + worldPosition.asLong()) % 5 == 0) {
+            dirty = false;
+            int current = comparator();
+            if (current != signal) {
+                signal = current;
+                server.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+            }
+            server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+    @Override public void onLoad() {
+        super.onLoad();
+        if (type.power() && level instanceof ServerLevel server) CableNetwork.invalidate(server);
+    }
+    @Override public void setRemoved() {
+        if (type.power() && level instanceof ServerLevel server) CableNetwork.invalidate(server);
+        super.setRemoved();
+    }
+    @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (level instanceof ServerLevel server) {
+            if (!feed.isEmpty()) Block.popResource(server, pos, feed);
+            if (!product.isEmpty()) Block.popResource(server, pos, product);
+            feed = product = ItemStack.EMPTY;
+        }
+    }
+    @Override protected void saveAdditional(ValueOutput out) {
+        super.saveAdditional(out);
+        if (owner != null) out.store("owner", UUIDUtil.CODEC, owner);
+        if (!feed.isEmpty()) out.store("feed", ItemStack.CODEC, feed);
+        if (!product.isEmpty()) out.store("out", ItemStack.CODEC, product);
+        out.putInt("energy", energy());
+        out.putInt("gas", gas);
+    }
+    @Override protected void loadAdditional(ValueInput in) {
+        super.loadAdditional(in);
+        owner = in.read("owner", UUIDUtil.CODEC).orElse(null);
+        feed = in.read("feed", ItemStack.CODEC).filter(this::accepts).orElse(ItemStack.EMPTY);
+        product = type.output() ? in.read("out", ItemStack.CODEC).orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
+        store.set(Math.clamp(in.getIntOr("energy", 0), 0, capacity()));
+        gas = type == CRYOGENIC_INLET ? Math.clamp(in.getIntOr("gas", 0), 0, CYLINDER - 1) : 0;
+    }
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registry) {
+        var tag = saveCustomOnly(registry);
+        tag.remove("owner");
+        return tag;
+    }
+    @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
+}

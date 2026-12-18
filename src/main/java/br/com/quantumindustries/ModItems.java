@@ -215,6 +215,21 @@ public class ModItems {
     public static final DeferredItem<Item> TRANSMISSION_DRIVE = ITEMS.registerSimpleItem("transmission_drive");
     public static final DeferredItem<Item> ORBITAL_PLAN = ITEMS.registerItem("orbital_plan",
             br.com.quantumindustries.relay.OrbitalPlanItem::new);
+    public static final DeferredItem<BlockItem> INVAR_FRAME = ITEMS.registerSimpleBlockItem(ModBlocks.INVAR_FRAME);
+    public static final DeferredItem<BlockItem> MEMORY_RACK = ITEMS.registerSimpleBlockItem(ModBlocks.MEMORY_RACK);
+    public static final DeferredItem<BlockItem> COOLING_FIN = ITEMS.registerSimpleBlockItem(ModBlocks.COOLING_FIN);
+    public static final DeferredItem<BlockItem> DATA_SOCKET = ITEMS.registerSimpleBlockItem(ModBlocks.DATA_SOCKET);
+    public static final DeferredItem<BlockItem> OPTICAL_CRADLE = ITEMS.registerSimpleBlockItem(ModBlocks.OPTICAL_CRADLE);
+    public static final DeferredItem<BlockItem> FE_INLET = ITEMS.registerSimpleBlockItem(ModBlocks.FE_INLET);
+    public static final DeferredItem<BlockItem> CRYOGENIC_INLET = ITEMS.registerSimpleBlockItem(ModBlocks.CRYOGENIC_INLET);
+    public static final DeferredItem<BlockItem> MATERIAL_INLET = ITEMS.registerSimpleBlockItem(ModBlocks.MATERIAL_INLET);
+    public static final DeferredItem<BlockItem> MATERIAL_OUTLET = ITEMS.registerSimpleBlockItem(ModBlocks.MATERIAL_OUTLET);
+    public static final DeferredItem<BlockItem> CALIBRATION_CHAMBER = ITEMS.registerSimpleBlockItem(ModBlocks.CALIBRATION_CHAMBER);
+    public static final DeferredItem<BlockItem> CABINET_CONSOLE = ITEMS.registerSimpleBlockItem(ModBlocks.CABINET_CONSOLE);
+    public static final DeferredItem<Item> OPTICAL_CAPSULE = ITEMS.registerSimpleItem("optical_capsule");
+    public static final DeferredItem<Item> RAW_CORE = ITEMS.registerSimpleItem("raw_core");
+    public static final DeferredItem<Item> CALIBRATED_CORE = ITEMS.registerSimpleItem("calibrated_core");
+    public static final DeferredItem<Item> CONTROL_CASE = ITEMS.registerSimpleItem("control_case");
     public static final DeferredItem<Item> FLOUR = ITEMS.registerSimpleItem("flour");
     public static final DeferredItem<Item> WOOD_PULP = ITEMS.registerSimpleItem("wood_pulp");
     public static final DeferredItem<Item> BREAD_DOUGH = ITEMS.registerSimpleItem("bread_dough");

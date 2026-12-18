@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RLR",
+    "SGS"
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "L": "quantumindustries:polished_lens",
+    "S": "quantumindustries:invar_sheet",
+    "G": "minecraft:glass"
+  },
+  "result": {
+    "id": "quantumindustries:optical_capsule",
+    "count": 1
+  }
+}

@@ -348,6 +348,12 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;
         if (commission != null && commission.orphaned(server, worldPosition)) release(commission, false);
+        if (commission != null && commission.paused(server)) {
+            boolean transition = reason != Reason.PAUSED;
+            reason = Reason.PAUSED;
+            update(transition);
+            return;
+        }
         var previous = reason;
         reason = work(server);
         update(reason != previous);

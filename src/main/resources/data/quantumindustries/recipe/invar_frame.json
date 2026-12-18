@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SIS",
+    "I I",
+    "SIS"
+  ],
+  "key": {
+    "S": "quantumindustries:invar_sheet",
+    "I": "minecraft:iron_nugget"
+  },
+  "result": {
+    "id": "quantumindustries:invar_frame",
+    "count": 8
+  }
+}

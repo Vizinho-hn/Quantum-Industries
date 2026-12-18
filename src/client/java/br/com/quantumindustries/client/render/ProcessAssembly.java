@@ -14,6 +14,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Only moving parts. The same local transforms serve world, engineering and machine previews. */
 public enum ProcessAssembly {
+    CALIBRATION_CHAMBER("calibration_chamber"),
+    CABINET_CONSOLE("cabinet_console"),
     RETURN_STATION("return_station"),
     RETURN_ANTENNA("return_antenna"),
     ORIGIN_BEACON("origin_beacon"),
@@ -58,6 +60,8 @@ public enum ProcessAssembly {
     }
 
     public static ProcessAssembly of(BlockState state) {
+        if (state.is(ModBlocks.CALIBRATION_CHAMBER.get())) return CALIBRATION_CHAMBER;
+        if (state.is(ModBlocks.CABINET_CONSOLE.get())) return CABINET_CONSOLE;
         if (state.is(ModBlocks.RETURN_STATION.get())) return RETURN_STATION;
         if (state.is(ModBlocks.RETURN_ANTENNA.get())) return RETURN_ANTENNA;
         if (state.is(ModBlocks.ORIGIN_BEACON.get())) return ORIGIN_BEACON;
@@ -116,6 +120,8 @@ public enum ProcessAssembly {
     public void draw(PoseStack pose, float turns, float progress, Consumer<CompiledBone> submit) {
         var parts = QksModelCache.get(model);
         switch (this) {
+            case CALIBRATION_CHAMBER -> rotate(pose, parts.bone("turret"), Axis.YP, turns, submit);
+            case CABINET_CONSOLE -> rotate(pose, parts.bone("drive"), Axis.ZP, turns, submit);
             case RETURN_STATION -> {
                 rotate(pose, parts.bone("takeup"), Axis.ZP, turns, submit);
                 rotate(pose, parts.bone("supply"), Axis.ZP, turns, submit);

@@ -100,9 +100,28 @@ public final class TechnologyCatalog {
         group(nodes, Family.PRODUCTS, 4, "origin_star:-");
         group(nodes, Family.SCIENCE, 4, "return_station", "return_antenna");
         group(nodes, Family.PRODUCTS, 4, "transmission_drive:-", "orbital_plan:-");
+        group(nodes, Family.SCIENCE, 4, "calibration_chamber", "cabinet_console");
+        group(nodes, Family.LOGISTICS, 4, "fe_inlet:cabinet_console", "cryogenic_inlet:cabinet_console",
+                "material_inlet:cabinet_console", "material_outlet:cabinet_console",
+                "invar_frame:cabinet_console", "memory_rack:cabinet_console",
+                "cooling_fin:cabinet_console", "data_socket:cabinet_console",
+                "optical_cradle:cabinet_console");
+        group(nodes, Family.PRODUCTS, 4, "optical_capsule:-", "raw_core:-", "calibrated_core:-", "control_case:-");
         NODES = java.util.Collections.unmodifiableMap(nodes);
 
         var edges = new ArrayList<Edge>();
+        link(edges, Relation.DATA, "data_bus>data_socket", "data_socket>quantum_computer");
+        link(edges, Relation.POWER, "copper_busbar>fe_inlet");
+        link(edges, Relation.ITEM, "nitrogen_cylinder>cryogenic_inlet", "raw_core>material_inlet",
+                "material_outlet>calibrated_core");
+        link(edges, Relation.PROCESS, "optical_capsule>circuit_engraver", "circuit_engraver>raw_core",
+                "raw_core>calibration_chamber", "calibration_chamber>calibrated_core",
+                "control_case>circuit_engraver", "calibrated_core>circuit_engraver",
+                "circuit_engraver>cabinet_console");
+        link(edges, Relation.ENVIRONMENT, "optical_cradle>calibration_chamber", "invar_frame>calibration_chamber",
+                "memory_rack>cabinet_console", "quantum_computer>cabinet_console",
+                "cooling_fin>cabinet_console", "cryogenic_inlet>cabinet_console",
+                "fe_inlet>cabinet_console");
         link(edges, Relation.POWER, "copper_busbar>return_station");
         link(edges, Relation.PROCESS, "precision_lathe>transmission_drive", "return_station>orbital_plan");
         link(edges, Relation.ENVIRONMENT, "return_antenna>return_station");
@@ -239,6 +258,9 @@ public final class TechnologyCatalog {
                 "copper_busbar>insulated_conduit", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
         EDGES = List.copyOf(edges);
         CHAINS = List.of(
+                chain("calibrate", ChainKind.PRODUCTION, "optical_capsule", "circuit_engraver", "raw_core", "calibration_chamber",
+                        "calibrated_core"),
+                chain("parallel", ChainKind.PRODUCTION, "calibrated_core", "circuit_engraver", "cabinet_console"),
                 chain("return", ChainKind.PRODUCTION, "bronze_gear", "precision_lathe", "transmission_drive", "return_station",
                         "orbital_plan"),
                 chain("origin", ChainKind.PRODUCTION, "circuit_engraver", "stellar_compass", "origin_beacon", "origin_star"),

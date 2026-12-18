@@ -1,6 +1,8 @@
 package br.com.quantumindustries.orders;
 
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.facility.Cabinet;
+import net.minecraft.core.UUIDUtil;
 import br.com.quantumindustries.logistics.ConnectionMode;
 import br.com.quantumindustries.logistics.MachineItemSlot;
 import br.com.quantumindustries.matter.AtomicBank;
@@ -44,7 +46,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
     public enum StateCode {
         IDLE, RUNNING, COMPLETE, PAUSED, POWER, WIRE, CONFLICT, TOO_LONG, UNLOADED, DETACHED, LOST,
         CANCELLED, STOCK, OUTPUT, MISSING, MACHINE, BUSY, CARD, CYCLE, COMPLEX, CELL_POWER, COOLANT,
-        VENT, HEAD, PROFILE, RECIPE, BLOCKED;
+        VENT, HEAD, PROFILE, RECIPE, BLOCKED, CABINET;
         public Component text() {
             return Component.translatable("gui.quantumindustries.cpu.state." + name().toLowerCase(Locale.ROOT));
         }
@@ -59,9 +61,11 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
     private final List<Order> queue = new ArrayList<>();
     private final int[] balances = new int[ElementStock.SYMBOLS.size()];
     private UUID owner;
-    private Commission commission;
-    private BlockPos endpoint;
-    private int activeOrder, serial;
+    private record Run(Commission ticket, BlockPos endpoint, int order) {}
+    private final List<Run> flights = new ArrayList<>(QUEUE);
+    private BlockPos cabinetPos;
+    private long fees;
+    private int serial;
     private boolean paused, exporting;
     private RequestPart keep;
     private int threshold;
@@ -77,7 +81,55 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
     }
     public SimpleContainer inventory() { return goods; }
     public boolean owns(Commission ticket, BlockPos pos) {
-        return !isRemoved() && ticket.equals(commission) && pos.equals(endpoint);
+        if (isRemoved()) return false;
+        for (var run : flights) if (ticket.equals(run.ticket) && pos.equals(run.endpoint)) return true;
+        return false;
+    }
+    public boolean ownedBy(UUID actor) { return actor != null && actor.equals(owner); }
+    public boolean linkedTo(BlockPos pos) { return pos.equals(cabinetPos); }
+    public boolean canLink(Cabinet cabinet) {
+        return cabinet.getLevel() == level && !cabinet.isRemoved() && cabinet.ownedBy(owner)
+                && cabinet.computerPos().equals(worldPosition) && (cabinetPos == null || linkedTo(cabinet.getBlockPos()));
+    }
+    public boolean link(Cabinet cabinet) {
+        if (!(level instanceof ServerLevel) || !canLink(cabinet)) return false;
+        cabinetPos = cabinet.getBlockPos().immutable();
+        inventoryChanged();
+        return true;
+    }
+    public boolean unlink(ServerPlayer user, Cabinet cabinet) {
+        if (!canUse(user) || cabinetPos == null || !level.hasChunkAt(cabinetPos)) return false;
+        var actual = level.getBlockEntity(cabinetPos);
+        if (actual instanceof Cabinet bound && (bound != cabinet || bound.enabled() || !bound.canUse(user))) return false;
+        cabinetPos = null;
+        inventoryChanged();
+        return true;
+    }
+    private Cabinet cabinet() {
+        return cabinetPos != null && level != null && level.hasChunkAt(cabinetPos)
+                && level.getBlockEntity(cabinetPos) instanceof Cabinet it && canLink(it) ? it : null;
+    }
+    public boolean workAllowed() {
+        if (cabinetPos == null) return true;
+        var hub = cabinet();
+        return hub != null && hub.permits(this);
+    }
+    public boolean monitoringFee(Cabinet cabinet) {
+        if (!linkedTo(cabinet.getBlockPos()) || !canLink(cabinet) || !spend(1)) return false;
+        fees++;
+        return true;
+    }
+    public int inFlight() { return flights.size(); }
+    public long fees() { return fees; }
+    public int dispatchCost() { var rack = cabinet(); return rack == null ? OrderPlanner.START_COST : rack.fee(); }
+    private void cancelled(ServerLevel server, Run run) {
+        if (!server.hasChunkAt(run.endpoint) || !(server.getBlockEntity(run.endpoint) instanceof WorkCell cell)
+                || !run.ticket.equals(cell.commission())) return;
+        var network = WorkshopNetwork.scan(server, worldPosition);
+        var copy = !network.oversized() && !network.conflict() && network.reaches(run.endpoint)
+                ? goods.afterReturn(cell.cargo()) : null;
+        cell.release(run.ticket, copy != null);
+        if (copy != null) goods.apply(copy);
     }
     public boolean bind(ServerPlayer player) {
         if (owner == null && player.level() == level && player.mayBuild() && !player.isSpectator()
@@ -112,9 +164,9 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
     public int threshold() { return threshold; }
     public boolean exporting() { return exporting; }
     public boolean paused() { return paused; }
-    public BlockPos destination() { return endpoint; }
-    public boolean occupied() { return commission != null; }
-    public int activeSerial() { return activeOrder; }
+    public BlockPos destination() { return occupied() ? flights.getFirst().endpoint : null; }
+    public boolean occupied() { return !flights.isEmpty(); }
+    public int activeSerial() { return occupied() ? flights.getFirst().order : 0; }
 
     private void inventoryChanged() {
         if (level instanceof ServerLevel) {
@@ -168,18 +220,12 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
             keep = null;
             threshold = 0;
         }
-        if (commission != null && order.serial == activeOrder) {
-            if (server.hasChunkAt(endpoint) && server.getBlockEntity(endpoint) instanceof WorkCell cell
-                    && commission.equals(cell.commission())) {
-                var network = WorkshopNetwork.scan(server, worldPosition);
-                var copy = !network.oversized() && !network.conflict() && network.reaches(endpoint)
-                        ? goods.afterReturn(cell.cargo()) : null;
-                cell.release(commission, copy != null);
-                if (copy != null) goods.apply(copy);
-            }
-            // An unloaded endpoint retains the actual inputs. Its orphan check unlocks them on load.
-            clearCommission();
+        for (var run : List.copyOf(flights)) if (run.order == order.serial) {
+            cancelled(server, run);
+            // A sleeping endpoint keeps its physical inputs. The orphan check releases it on load.
+            flights.remove(run);
         }
+        if (!occupied()) progress = 0;
         state = status(StateCode.CANCELLED, order.part.item(), 0);
         inventoryChanged();
         update(true);
@@ -245,13 +291,9 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
             for (int i = 0; i < balances.length; i++) balances[i] += bank.balance(i);
         }
     }
-    private void clearCommission() {
-        commission = null;
-        endpoint = null;
-        activeOrder = progress = 0;
-        changed();
-    }
-    private StateCode follow(ServerLevel level, WorkshopNetwork network) {
+    private StateCode follow(ServerLevel level, WorkshopNetwork network, Run run) {
+        var endpoint = run.endpoint;
+        var commission = run.ticket;
         if (!level.hasChunkAt(endpoint)) return StateCode.UNLOADED;
         if (!network.reaches(endpoint)) {
             if (level.getBlockEntity(endpoint) instanceof WorkCell cell && commission.equals(cell.commission()))
@@ -259,7 +301,8 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         }
         if (!(level.getBlockEntity(endpoint) instanceof WorkCell cell) || !commission.equals(cell.commission())) {
             // Breaking a workstation already drops its physical inventory. Never materialize a replacement here.
-            clearCommission();
+            flights.remove(run);
+            changed();
             paused = true;
             return StateCode.LOST;
         }
@@ -269,7 +312,8 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
             network.signal(level, endpoint);
             cell.release(commission, true);
             goods.apply(restored);
-            clearCommission();
+            flights.remove(run);
+            changed();
             operations++;
             steps = Math.max(0, steps - 1);
             return StateCode.RUNNING;
@@ -301,15 +345,15 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         return StateCode.BLOCKED;
     }
     private StateCode operate(ServerLevel level) {
-        if (commission == null && paused) {
+        if (!occupied() && paused) {
             snapshot(WorkshopNetwork.scan(level, worldPosition));
             return state == StateCode.LOST ? state : StateCode.PAUSED;
         }
-        if (commission == null && queue.isEmpty() && keep != null) {
+        if (!occupied() && queue.isEmpty() && keep != null) {
             int missing = threshold - goods.count(keep.item(), true);
             if (missing > 0) enqueue(keep, missing, true);
         }
-        if (commission == null && !queue.isEmpty()) {
+        if (!occupied() && !queue.isEmpty()) {
             var order = queue.getFirst();
             Item target = order.part.item();
             if (goods.count(target, false) > 0) {
@@ -333,7 +377,15 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         snapshot(network);
         if (network.oversized()) return StateCode.TOO_LONG;
         if (network.conflict()) return StateCode.CONFLICT;
-        if (commission != null) return follow(level, network);
+        if (occupied()) {
+            var result = StateCode.RUNNING;
+            for (var run : List.copyOf(flights)) {
+                var code = follow(level, network, run);
+                if (code != StateCode.RUNNING && result != StateCode.LOST) result = code;
+            }
+            if (!occupied()) progress = 0;
+            return result;
+        }
         if (queue.isEmpty()) {
             steps = quote = 0;
             if (state == StateCode.COMPLETE || state == StateCode.CANCELLED) return state;
@@ -344,21 +396,38 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         var order = queue.getFirst();
         var plan = planner.plan(level, network, goods.counts(), order.part.item());
         steps = plan.batches();
-        quote = plan.energy();
+        quote = Math.max(0, plan.energy() - (OrderPlanner.START_COST - dispatchCost()) * plan.batches());
         if (plan.next() == null) return status(plan.reason(), plan.hint(), plan.amount());
-        if (energy() < OrderPlanner.START_COST) return status(StateCode.POWER);
-        var next = plan.next();
-        var after = goods.afterWithdrawal(next.inputs());
-        if (after == null) return status(StateCode.MISSING, plan.hint(), 1);
-        var ticket = Commission.issue(worldPosition);
-        if (!next.submit(ticket)) return status(StateCode.BUSY, plan.hint(), 1);
-        // Station and ledger are changed in a single server tick. No speculative item remains here.
-        commission = ticket;
-        endpoint = next.pos();
-        activeOrder = order.serial;
-        goods.apply(after);
-        spend(OrderPlanner.START_COST);
-        network.signal(level, endpoint);
+        var rack = cabinet();
+        int lanes = rack == null ? 1 : rack.lanes();
+        int fee = rack == null ? OrderPlanner.START_COST : rack.fee();
+        if (energy() < fee) return status(StateCode.POWER);
+        // Each lane gets a distinct workstation and a new snapshot of what is still on the shelf.
+        // Parallelize direct recipes only. A dependency is collected and replanned before another batch.
+        for (var row : queue) {
+            int outstanding = row.remaining() - goods.count(row.part.item(), false);
+            if (outstanding <= 0 || flights.size() == lanes || energy() < fee) continue;
+            var request = row == order ? plan : planner.plan(level, network, goods.counts(), row.part.item());
+            while (request.next() != null && outstanding > 0 && flights.size() < lanes && energy() >= fee) {
+                var step = request.next();
+                boolean direct = request.batches() == 1 && step.output().is(row.part.item());
+                if (!flights.isEmpty() && !direct) break;
+                var after = goods.afterWithdrawal(step.inputs());
+                if (after == null) break;
+                var ticket = Commission.issue(worldPosition);
+                if (!step.submit(ticket)) break;
+                flights.add(new Run(ticket, step.pos(), row.serial));
+                goods.apply(after);
+                spend(fee);
+                fees += fee;
+                network.signal(level, step.pos());
+                if (!direct) break;
+                outstanding -= step.output().getCount();
+                if (outstanding > 0 && flights.size() < lanes && energy() >= fee)
+                    request = planner.plan(level, network, goods.counts(), row.part.item());
+            }
+            if (row == order && flights.isEmpty()) return status(StateCode.BUSY, plan.hint(), 1);
+        }
         return status(StateCode.RUNNING, plan.hint(), 0);
     }
 
@@ -370,9 +439,10 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
             return;
         }
         var previous = state;
-        state = operate(server);
-        wait = commission != null ? 4 : queue.isEmpty() && keep == null ? 39 : state == StateCode.RUNNING ? 1 : 9;
-        update(previous != state || commission != null);
+        state = cabinetPos != null && !workAllowed() && (occupied() || !queue.isEmpty() || keep != null)
+                ? StateCode.CABINET : operate(server);
+        wait = occupied() ? 4 : queue.isEmpty() && keep == null ? 39 : state == StateCode.RUNNING ? 1 : 9;
+        update(previous != state || occupied());
     }
     public float phase(float partial) {
         float elapsed = level != null && state == StateCode.RUNNING && level.isClientSide()
@@ -394,8 +464,8 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
     @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         super.preRemoveSideEffects(pos, state);
         if (!(level instanceof ServerLevel server)) return;
-        if (commission != null && server.hasChunkAt(endpoint) && server.getBlockEntity(endpoint) instanceof WorkCell cell)
-            cell.release(commission, false);
+        for (var run : flights) if (server.hasChunkAt(run.endpoint)
+                && server.getBlockEntity(run.endpoint) instanceof WorkCell cell) cell.release(run.ticket, false);
         for (int i = 0; i < SIZE; i++) Block.popResource(server, pos, goods.removeItemNoUpdate(i));
     }
 
@@ -422,10 +492,19 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
             out.putInt("delivered_" + i, order.delivered);
             out.putBoolean("auto_" + i, order.automatic);
         }
-        if (commission != null) {
-            commission.write(out);
-            out.putLong("destination", endpoint.asLong());
-            out.putInt("active", activeOrder);
+        if (cabinetPos != null) out.store("cabinet", BlockPos.CODEC, cabinetPos);
+        out.putLong("fees", fees);
+        if (occupied()) {
+            var first = flights.getFirst();
+            first.ticket.write(out);
+            out.putLong("destination", first.endpoint.asLong());
+            out.putInt("active", first.order);
+            for (int i = 1; i < flights.size(); i++) {
+                var run = flights.get(i);
+                out.store("ticket_" + i, UUIDUtil.CODEC, run.ticket.serial());
+                out.store("endpoint_" + i, BlockPos.CODEC, run.endpoint);
+                out.putInt("active_" + i, run.order);
+            }
             out.putInt("steps", steps);
             out.putInt("estimate", quote);
             out.putString("workpiece", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(hint).toString());
@@ -458,17 +537,27 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
             if (part != null && total > 0 && total <= 64 && done >= 0 && done < total)
                 queue.add(new Order(in.getIntOr("id_" + i, 0), part, total, done, in.getBooleanOr("auto_" + i, false)));
         }
-        commission = Commission.read(in);
-        activeOrder = in.getIntOr("active", 0);
-        endpoint = null;
-        if (commission != null && commission.controller().equals(worldPosition)
-                && queue.stream().anyMatch(order -> order.serial == activeOrder)) {
-            endpoint = BlockPos.of(in.getLongOr("destination", 0));
+        cabinetPos = in.read("cabinet", BlockPos.CODEC).orElse(null);
+        fees = Math.max(0, in.getLongOr("fees", 0));
+        flights.clear();
+        // Lane zero retains the original one-block save format.
+        for (int i = 0; i < QUEUE; i++) {
+            var ticket = i == 0 ? Commission.read(in) : in.read("ticket_" + i, UUIDUtil.CODEC)
+                    .map(id -> new Commission(worldPosition, id)).orElse(null);
+            var target = i == 0 ? BlockPos.of(in.getLongOr("destination", 0))
+                    : in.read("endpoint_" + i, BlockPos.CODEC).orElse(null);
+            int active = in.getIntOr(i == 0 ? "active" : "active_" + i, 0);
+            if (ticket != null && ticket.controller().equals(worldPosition) && target != null
+                    && queue.stream().anyMatch(order -> order.serial == active)
+                    && flights.stream().noneMatch(run -> run.ticket.equals(ticket) || run.endpoint.equals(target)))
+                flights.add(new Run(ticket, target, active));
+        }
+        if (occupied()) {
             steps = Math.clamp(in.getIntOr("steps", 0), 0, 256);
             quote = Math.max(0, in.getIntOr("estimate", 0));
             var id = net.minecraft.resources.Identifier.tryParse(in.getStringOr("workpiece", ""));
             hint = id == null ? Items.AIR : net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id);
-        } else commission = null;
+        }
         wait = 0;
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registry) {

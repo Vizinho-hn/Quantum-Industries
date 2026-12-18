@@ -1,0 +1,18 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "circuit_engraver",
+  "feed": {
+    "id": "quantumindustries:control_case",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:cabinet_console",
+    "count": 1
+  },
+  "ticks": 80,
+  "power": 10,
+  "additive": {
+    "id": "quantumindustries:calibrated_core",
+    "count": 1
+  }
+}

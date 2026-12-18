@@ -22,7 +22,7 @@ public final class ComputerMenu extends PortConfigurationMenu {
     public static final List<Integer> AMOUNTS = List.of(1, 4, 16, 64);
     public static final int ORDER = 1000, KEEP = 2000, FORGET = 301, PAUSE = 302, RESUME = 303,
             OPEN = 304, CLOSE = 305, ROW_ACTION = 16384;
-    private static final int METRICS = 21, ORDERS = METRICS + 6, DATA = (ORDERS + QUEUE * 5) * 2;
+    private static final int METRICS = 22, ORDERS = METRICS + 6, DATA = (ORDERS + QUEUE * 5) * 2;
     private final QuantumComputer desk;
     private final Player viewer;
     private final ContainerData data;
@@ -87,10 +87,12 @@ public final class ComputerMenu extends PortConfigurationMenu {
             case 18 -> desk.occupied() ? 1 : 0;
             case 19 -> desk.activeSerial();
             case 20 -> desk.banks();
+            case 21 -> desk.dispatchCost();
             default -> 0;
         };
     }
     private int read(int n) { return data.get(2 * n) & 0xffff | data.get(2 * n + 1) << 16; }
+    public int fee() { return read(21); }
     public int energy() { return read(0); }
     public StateCode state() { return StateCode.values()[read(1)]; }
     public int queued() { return read(2); }

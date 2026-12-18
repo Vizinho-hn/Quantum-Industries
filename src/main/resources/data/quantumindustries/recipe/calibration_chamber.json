@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SGS",
+    "LPL",
+    "SGS"
+  ],
+  "key": {
+    "S": "quantumindustries:invar_sheet",
+    "G": "minecraft:glass",
+    "L": "quantumindustries:polished_lens",
+    "P": "quantumindustries:etched_processor"
+  },
+  "result": {
+    "id": "quantumindustries:calibration_chamber",
+    "count": 1
+  }
+}

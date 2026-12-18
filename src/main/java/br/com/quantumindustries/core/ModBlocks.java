@@ -39,6 +39,11 @@ import br.com.quantumindustries.relay.ReturnStation;
 import br.com.quantumindustries.relay.ReturnStationBlock;
 import br.com.quantumindustries.relay.AntennaBlock;
 import br.com.quantumindustries.relay.ReturnAntenna;
+import br.com.quantumindustries.facility.ModuleBlock;
+import br.com.quantumindustries.facility.HatchBlock;
+import br.com.quantumindustries.facility.ServiceHatch;
+import br.com.quantumindustries.facility.ConsoleBlock;
+import br.com.quantumindustries.facility.Facility;
 import java.util.Set;
 
 public class ModBlocks {
@@ -119,6 +124,46 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ReturnAntenna>> RETURN_ANTENNA_ENTITY =
             BLOCK_ENTITIES.register("return_antenna", () -> new BlockEntityType<>(ReturnAntenna::new,
                     Set.of(RETURN_ANTENNA.get()), false));
+    public static final DeferredBlock<ModuleBlock> INVAR_FRAME =
+            BLOCKS.registerBlock("invar_frame", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> MEMORY_RACK =
+            BLOCKS.registerBlock("memory_rack", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> COOLING_FIN =
+            BLOCKS.registerBlock("cooling_fin", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> DATA_SOCKET =
+            BLOCKS.registerBlock("data_socket", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> OPTICAL_CRADLE =
+            BLOCKS.registerBlock("optical_cradle", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<HatchBlock> FE_INLET =
+            BLOCKS.registerBlock("fe_inlet", props -> new HatchBlock(props, HatchBlock.Type.FE_INLET),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<HatchBlock> CRYOGENIC_INLET =
+            BLOCKS.registerBlock("cryogenic_inlet", props -> new HatchBlock(props, HatchBlock.Type.CRYOGENIC_INLET),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<HatchBlock> MATERIAL_INLET =
+            BLOCKS.registerBlock("material_inlet", props -> new HatchBlock(props, HatchBlock.Type.MATERIAL_INLET),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<HatchBlock> MATERIAL_OUTLET =
+            BLOCKS.registerBlock("material_outlet", props -> new HatchBlock(props, HatchBlock.Type.MATERIAL_OUTLET),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> CALIBRATION_CHAMBER =
+            BLOCKS.registerBlock("calibration_chamber", props -> new ConsoleBlock(props, ConsoleBlock.Type.CALIBRATION_CHAMBER),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> CABINET_CONSOLE =
+            BLOCKS.registerBlock("cabinet_console", props -> new ConsoleBlock(props, ConsoleBlock.Type.CABINET_CONSOLE),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ServiceHatch>> HATCH_ENTITY =
+            BLOCK_ENTITIES.register("service_hatch", () -> new BlockEntityType<>(ServiceHatch::new,
+                    Set.of(FE_INLET.get(), CRYOGENIC_INLET.get(), MATERIAL_INLET.get(), MATERIAL_OUTLET.get()), false));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Facility>> FACILITY_ENTITY =
+            BLOCK_ENTITIES.register("facility", () -> new BlockEntityType<>(Facility::create,
+                    Set.of(CALIBRATION_CHAMBER.get(), CABINET_CONSOLE.get()), false));
     public static final DeferredBlock<br.com.quantumindustries.block.ElectricalNetworkAnalyzerBlock> ELECTRICAL_NETWORK_ANALYZER =
             BLOCKS.registerBlock("electrical_network_analyzer",br.com.quantumindustries.block.ElectricalNetworkAnalyzerBlock::new,props->props.strength(2.5F).noOcclusion());
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>,BlockEntityType<br.com.quantumindustries.block.entity.ElectricalNetworkAnalyzerBlockEntity>> ELECTRICAL_NETWORK_ANALYZER_ENTITY =

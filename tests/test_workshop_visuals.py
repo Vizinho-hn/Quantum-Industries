@@ -14,6 +14,17 @@ PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
 ROTATIONS = {
+    "calibration_chamber": (1, {"turret"}),
+    "cabinet_console": (2, {"drive"}),
+    "material_outlet": (2, set()),
+    "material_inlet": (2, set()),
+    "cryogenic_inlet": (2, set()),
+    "fe_inlet": (2, set()),
+    "optical_cradle": (1, set()),
+    "data_socket": (2, set()),
+    "cooling_fin": (1, set()),
+    "memory_rack": (1, set()),
+    "invar_frame": (1, set()),
     "return_antenna": (2, {"polarizer"}),
     "return_station": (2, {"takeup", "supply"}),
     "resonance_pylon": (1, {"collar"}),

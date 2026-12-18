@@ -18,6 +18,8 @@ public final class ModFluidCapabilities {
     }
 
     public static void register(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.HATCH_ENTITY.get(), (be, side) -> be.electric(side));
+        event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.HATCH_ENTITY.get(), (be, side) -> be.items(side));
         event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.RETURN_STATION_ENTITY.get(), (be, side) -> be.terminal(side));
         event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.ORIGIN_BEACON_ENTITY.get(), (be, side) -> be.terminal(side));
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.COMPUTER_ENTITY.get(), (be, side) -> be.port(side));

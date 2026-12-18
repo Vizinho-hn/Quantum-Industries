@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SGS",
+    "WPW",
+    "SGS"
+  ],
+  "key": {
+    "S": "quantumindustries:invar_sheet",
+    "G": "minecraft:glass",
+    "W": "quantumindustries:copper_wire",
+    "P": "quantumindustries:etched_processor"
+  },
+  "result": {
+    "id": "quantumindustries:control_case",
+    "count": 1
+  }
+}

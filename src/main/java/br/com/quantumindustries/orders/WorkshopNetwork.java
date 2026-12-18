@@ -33,7 +33,7 @@ public final class WorkshopNetwork {
                 var next = pos.relative(d);
                 if (network.parent.containsKey(next) || !level.hasChunkAt(next)) continue;
                 var state = level.getBlockState(next);
-                if (state.getBlock() instanceof DataBusBlock) {
+                if (state.getBlock() instanceof DataBusBlock || state.is(br.com.quantumindustries.core.ModBlocks.DATA_SOCKET.get())) {
                     if (++network.cables > MAX_CABLES) {
                         network.oversized = true;
                         return network;

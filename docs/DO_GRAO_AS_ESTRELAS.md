@@ -170,3 +170,38 @@ Em mundos novos, a cápsula procura um espaço livre sobre terreno natural perto
 Mantenha os dois postos e o caminho carregados. Faltou energia ou algo bloqueou a linha entre as antenas? Corrija e aguarde. O rolo continua da marca em que parou. **Encerrar** descarta a chamada em andamento. Se substituir uma base, encerre a chamada na outra e selecione novamente o modo. Para recuperar a planta depois de perder tudo, instale uma nova base com antena perto da origem e leve papel.
 
 [Ver o envio e a resposta](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/retorno.mp4). Os sons da partida foram sincronizados com as capturas na edição. Os modelos da [estação](../design/industrial/return_station.bbmodel) e da [antena](../design/industrial/return_antenna.bbmodel) abrem no Blockbench. O ensaio de cliente usa `-PproductionPreview=relay`. O cenário `bash tools/verify-expansion.sh relay` executa os dois pedidos do torno e usa dois operadores simulados, interrompe o sinal, salva durante a devolução e confere a entrega após reiniciar.
+
+## Computação em paralelo
+
+[![Câmara em serviço, três gabinetes e quatro tornos](qa/expansao/gabinetes.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/gabinetes.mp4)
+
+A fila, o estoque e as entregas ficam no Computador Quântico. O gabinete amplia a capacidade de despachar lotes independentes. Para ver quatro serviços simultâneos, ligue quatro Tornos de Precisão aos mesmos cabos de dados, alimente cada um com energia e peça um lote grande de engrenagens. Uma etapa que usa o produto de outra espera a entrega.
+
+### A primeira calibração
+
+1. Grave a Cápsula Óptica com um quartzo na Gravadora de Circuitos. A gravação usa 400 FE e produz um Núcleo Bruto.
+2. Coloque a **Câmara de Calibração** no centro da frente de um espaço de 3×3×3. Abra **Planta** e pressione **Projetar**. A projeção fica no mundo com a tela fechada. Passe o mouse nas células para ver bloco, coordenadas e frente. **Localizar** leva à camada do primeiro erro.
+3. Monte as camadas à mão ou use **Montar** com as peças no inventário. A assistência coloca somente peças do andar escolhido em espaços livres e respeita as permissões de construção. No criativo, dispensa os materiais. Se encontrar algo ocupando um encaixe, confira a indicação do console.
+4. Coloque o Núcleo Bruto na entrada da esquerda, forneça energia por trás e um cilindro de nitrogênio na lateral direita. Pressione **Ligar** e acompanhe os dez pulsos na câmara. Cada leitura concluída debita 120 FE e 50 mB. O ciclo usa 1.200 FE e 500 mB. O restante do nitrogênio fica na entrada. Recolha o cilindro vazio.
+5. Retire o núcleo calibrado da saída frontal direita. Grave um Gabinete de Controle com esse núcleo por mais 800 FE para obter o **Console de Computação**.
+
+### Dimensionamento
+
+| Estrutura | Canais máximos | FE por despacho normal | Dissipadores para carga plena | N₂ por canal ocupado a cada 5 ticks |
+| --- | ---: | ---: | ---: | ---: |
+| Computador avulso | 1 | 40 | 0 | 0 |
+| 3×3×3 | 2 | 32 | 1 | 1 mB |
+| 5×5×4 | 3 | 26 | 3 | 2 mB |
+| 7×7×5 | 4 | 20 | 4 | 3 mB |
+
+Escolha o tamanho com as setas antes de montar. Energia à esquerda, nitrogênio à direita e dados na tomada traseira. O computador fica no interior, um bloco acima da base. **Abrir rede** dá acesso a ele. Instale dissipadores extras nos encaixes azuis da cobertura. Com trabalho em andamento, a supervisão custa mais 1 FE a cada 5 ticks. Os custos de fabricação continuam a cargo de cada máquina.
+
+- **Automático** limita os canais ao que os dissipadores aguentam.
+- **Econômico** mantém um canal.
+- **Turbo** libera todos os canais por mais 4 FE por despacho. Se a carga térmica ultrapassar a dissipação, o calor sobe. A proteção dispara em 85% e aguarda 30% para voltar. Instale mais dissipadores ou mude o perfil para sustentar a produção.
+
+Uma peça removida ou invertida interrompe os trabalhos vinculados. Corrija a montagem e eles retomam o progresso. Para redimensionar, termine os pedidos, pare o console e desengate o computador antes de desmontar. Guarde as peças e recupere o conteúdo de cada porta.
+
+[Ver a demonstração](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/gabinetes.mp4) · [Câmara no Blockbench](../design/industrial/calibration_chamber.bbmodel) · [Console no Blockbench](../design/industrial/cabinet_console.bbmodel)
+
+O cenário de servidor `bash tools/verify-expansion.sh facility` salva com quatro trabalhos em curso, reinicia, desmonta uma parte e força o limite de temperatura. O cenário de cliente usa `-PproductionPreview=cabinet`.

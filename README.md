@@ -28,6 +28,10 @@ A [Estação de Retorno](docs/DO_GRAO_AS_ESTRELAS.md#a-segunda-transmissão) une
 
 ![Moinho e prensa em funcionamento](docs/qa/expansao/moinho-prensa.jpg)
 
+Expanda o [Computador Quântico](docs/DO_GRAO_AS_ESTRELAS.md#computação-em-paralelo) até quatro canais de produção. Na planta do console, consulte as peças por andar, projete os encaixes no terreno e acompanhe a refrigeração.
+
+[![Calibração e gabinetes em três escalas](docs/qa/expansao/gabinetes.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/gabinetes.mp4)
+
 ## Como começar
 
 A progressão industrial por eras foi encerrada. Hoje você avança ao reunir recursos, montar processos e construir a infraestrutura para sustentá-los. Use o livro de receitas do Minecraft para consultar a fabricação. Desative o filtro de itens fabricáveis para ver também as receitas que ainda precisam de ingredientes. Com JEI instalado, consulte insumos e produtos dos processos de cada máquina.

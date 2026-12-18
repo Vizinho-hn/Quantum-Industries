@@ -21,6 +21,10 @@ public record Commission(BlockPos controller, UUID serial) {
             return new Commission(BlockPos.of(in.getLongOr("desk_pos", 0)), UUID.fromString(id));
         } catch (IllegalArgumentException malformed) { return null; }
     }
+    public boolean paused(ServerLevel level) {
+        return !level.hasChunkAt(controller)
+                || !(level.getBlockEntity(controller) instanceof QuantumComputer computer) || !computer.workAllowed();
+    }
     public boolean orphaned(ServerLevel level, BlockPos endpoint) {
         if (!level.hasChunkAt(controller)) return false;
         return !(level.getBlockEntity(controller) instanceof QuantumComputer computer && computer.owns(this, endpoint));

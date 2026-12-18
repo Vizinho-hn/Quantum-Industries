@@ -62,7 +62,9 @@ public final class ComputerBlock extends BaseEntityBlock {
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level,
             BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer user && level.getBlockEntity(pos) instanceof QuantumComputer computer) {
-            if (computer.bind(user))
+            if (player.isShiftKeyDown() && computer.unlink(user, null))
+                user.sendOverlayMessage(br.com.quantumindustries.facility.Facility.tr("detached"));
+            else if (computer.bind(user))
                 user.openMenu(new SimpleMenuProvider((id, inv, viewer) -> new ComputerMenu(id, inv, pos),
                         computer.statusTitle()), pos);
             else user.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("gui.quantumindustries.cpu.private"));

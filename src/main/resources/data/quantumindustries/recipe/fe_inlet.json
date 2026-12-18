@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SCS",
+    "GBG",
+    "SCS"
+  ],
+  "key": {
+    "S": "minecraft:iron_nugget",
+    "C": "quantumindustries:copper_wire",
+    "G": "minecraft:glass",
+    "B": "quantumindustries:copper_busbar"
+  },
+  "result": {
+    "id": "quantumindustries:fe_inlet",
+    "count": 2
+  }
+}

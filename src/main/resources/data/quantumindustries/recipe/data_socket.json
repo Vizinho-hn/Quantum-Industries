@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FFF",
+    "CDC",
+    "FFF"
+  ],
+  "key": {
+    "F": "minecraft:iron_nugget",
+    "C": "quantumindustries:invar_sheet",
+    "D": "quantumindustries:data_bus"
+  },
+  "result": {
+    "id": "quantumindustries:data_socket",
+    "count": 2
+  }
+}

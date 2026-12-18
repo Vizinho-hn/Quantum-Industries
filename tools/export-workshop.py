@@ -12,6 +12,17 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "src/main/resources/assets/quantumindustries"
 # Groups in this list are submitted by the block entity renderer only, never baked twice.
 PROJECTS = {
+    "industrial/calibration_chamber": ("turret",),
+    "industrial/cabinet_console": ("drive",),
+    "industrial/material_outlet": (),
+    "industrial/material_inlet": (),
+    "industrial/cryogenic_inlet": (),
+    "industrial/fe_inlet": (),
+    "industrial/optical_cradle": (),
+    "industrial/data_socket": (),
+    "industrial/cooling_fin": (),
+    "industrial/memory_rack": (),
+    "industrial/invar_frame": (),
     "industrial/return_antenna": ("polarizer",),
     "industrial/return_station": ("takeup", "supply"),
     "industrial/resonance_pylon": ("collar",),

@@ -11,6 +11,8 @@ public final class EnergyPorts {
     private EnergyPorts() {}
 
     public static boolean connects(BlockState state, Direction face) {
+        if (state.getBlock() instanceof br.com.quantumindustries.facility.HatchBlock hatch)
+            return hatch.type().power() && (face == null || face == state.getValue(BlockStateProperties.HORIZONTAL_FACING));
         if (state.getBlock() instanceof br.com.quantumindustries.block.VoltaicPileBlock) {
             return face == Direction.DOWN;
         }

@@ -52,7 +52,7 @@ public final class DataBusBlock extends Block {
         return state.getBlock() instanceof PlantBlock || state.is(ModBlocks.ATOMIC_BANK.get())
                 || state.is(ModBlocks.QUANTUM_COMPUTER.get());
     }
-    private static boolean link(BlockState state) { return state.getBlock() instanceof DataBusBlock || terminal(state); }
+    private static boolean link(BlockState state) { return state.getBlock() instanceof DataBusBlock || state.is(ModBlocks.DATA_SOCKET.get()) || terminal(state); }
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockState state = defaultBlockState();
         var level = context.getLevel();
