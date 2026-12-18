@@ -7,6 +7,7 @@ import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.facility.Blueprint;
 import br.com.quantumindustries.facility.Cabinet;
 import br.com.quantumindustries.facility.Calibration;
+import br.com.quantumindustries.facility.DispatchYard;
 import br.com.quantumindustries.facility.Facility;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -36,10 +37,14 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 public final class FacilityRenderer implements BlockEntityRenderer<Facility, FacilityRenderer.Frame> {
     private static final Identifier RAY = Identifier.fromNamespaceAndPath("quantumindustries", "textures/block/origin_ray.png");
     private final ItemModelResolver items;
+    private record Pallet(float x, int count, ItemStackRenderState model) {}
     private record Ghost(Vec3 pos, Vec3 arrow, int color, boolean first) {}
     public static final class Frame extends BlockEntityRenderState {
         final List<Ghost> ghosts = new ArrayList<>();
         final ItemStackRenderState specimen = new ItemStackRenderState();
+        final ItemStackRenderState trolley = new ItemStackRenderState();
+        final List<Pallet> pallets = new ArrayList<>();
+        float slide, lift;
         ProcessAssembly assembly;
         float facing, motion, time;
         int tier, heat, load, step;
@@ -55,6 +60,8 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         BlockEntityRenderer.super.extractRenderState(machine, f, partial, camera, overlay);
         f.ghosts.clear();
         f.specimen.clear();
+        f.trolley.clear();
+        f.pallets.clear();
         f.assembly = ProcessAssembly.of(machine.getBlockState());
         var level = machine.getLevel();
         if (level == null) return;
@@ -68,6 +75,19 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         f.step = machine.progress();
         if (machine instanceof Calibration && f.step > 0 && f.step < machine.duration())
             items.updateForTopItem(f.specimen, new ItemStack(ModItems.RAW_CORE.get()), ItemDisplayContext.FIXED, level, null, 0);
+        if (machine instanceof DispatchYard yard && yard.complete()) {
+            items.updateForTopItem(f.trolley, new ItemStack(ModItems.GANTRY_TROLLEY.get()), ItemDisplayContext.NONE, level, null, 0);
+            items.updateForTopItem(f.specimen, yard.cargo(), ItemDisplayContext.NONE, level, null, 0);
+            f.slide = yard.trolleyX(partial);
+            f.lift = yard.trolleyY(partial);
+            for (int i = 0; i < yard.bays(); i++) {
+                if (yard.target(i) == null || yard.stored(i) <= 0) continue;
+                var model = new ItemStackRenderState();
+                items.updateForTopItem(model, yard.target(i).icon(), ItemDisplayContext.NONE, level, null, 0);
+                int count = Math.clamp(1 + yard.stored(i) / 5, 1, 3);
+                f.pallets.add(new Pallet(.5f - yard.offset(i), count, model));
+            }
+        }
         if (!machine.projected()) return;
         for (var cell : machine.plan().cells()) {
             if (cell.layer() != machine.layer()) continue;
@@ -93,7 +113,8 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         pose.mulPose(Axis.YP.rotationDegrees(f.facing));
         pose.translate(-.5, 0, -.5);
         f.assembly.submit(pose, f.motion / 60, f.active ? 1 : 0, collector, f.lightCoords);
-        if (!f.specimen.isEmpty()) {
+        if (!f.trolley.isEmpty()) trolley(f, pose, collector);
+        else if (!f.specimen.isEmpty()) {
             pose.pushPose();
             pose.translate(.5, 1.5, 1.5);
             pose.mulPose(Axis.YP.rotationDegrees(f.motion * 3.5f));
@@ -103,6 +124,40 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         }
         if (f.active) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                 (matrix, out) -> cycle(new BeamMesh(matrix, out), f));
+        pose.popPose();
+    }
+
+    private static void trolley(Frame f, PoseStack pose, SubmitNodeCollector collector) {
+        for (var pallet : f.pallets) for (int i = 0; i < pallet.count; i++) {
+            pose.pushPose();
+            pose.translate(pallet.x, 1.246, 1.28 + .42 * i);
+            pose.mulPose(Axis.YP.rotationDegrees(180));
+            pose.mulPose(Axis.XP.rotationDegrees(15));
+            pose.scale(.69f, .69f, .69f);
+            pallet.model.submit(pose, collector, f.lightCoords, 655360, 0);
+            pose.popPose();
+        }
+        pose.pushPose();
+        pose.translate(.5 + f.slide, 0, .5);
+        pose.pushPose();
+        pose.translate(0, f.tier + 1.67, 0);
+        pose.scale(.67f, .67f, .67f);
+        f.trolley.submit(pose, collector, f.lightCoords, 655360, 0);
+        pose.popPose();
+        if (!f.specimen.isEmpty()) {
+            collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY), (matrix, out) -> {
+                var m = new BeamMesh(matrix, out);
+                for (int i : new int[]{-1, 1}) {
+                    var base = new Vec3(.16 * i, f.lift + .03, 0);
+                    m.beam(new Vec3(.24 * i, f.tier + 1.52, 0), base, .043, 0xd59341, 255);
+                    m.sparkle(base, .1, 0x73fff5);
+                }
+            });
+            pose.translate(0, f.lift, 0);
+            pose.mulPose(Axis.YP.rotationDegrees(180 + 9 * (float) Math.sin(f.motion * .15)));
+            pose.scale(.42f, .42f, .42f);
+            f.specimen.submit(pose, collector, f.lightCoords, 655360, 0);
+        }
         pose.popPose();
     }
 
@@ -133,6 +188,61 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             mesh.beam(new Vec3(.5, 1, 1.5), new Vec3(.5, 2, 1.5), .05 + pulse * .065, 0x77fff1, 245);
             ring(mesh, new Vec3(.5, 1.25 + pulse * .50, 1.5), .41, 0x83faff, .027);
             mesh.sparkle(new Vec3(.5, 1.5, 1.5), .24 + .21 * pulse, 0xffcc72);
+        } else if (f.assembly == ProcessAssembly.CRYSTAL_REACTOR) {
+            int r = 2 + f.tier;
+            var center = new Vec3(.5, 2.2 + .19 * Math.sin(f.motion * Math.TAU / 60), .5 + r);
+            double pulse = .5 + .5 * Math.cos(f.motion * Math.TAU / 30);
+            for (int i = 0; i < 4; i++) {
+                double a = i * Math.TAU / 4;
+                var head = new Vec3(.5 + Math.sin(a) * (r - .45), r + 1.56, .5 + r + Math.cos(a) * (r - .45));
+                double t = (f.motion / 20 + .25 * i) % 1;
+                var tip = center.lerp(head, t);
+                mesh.beam(center, head, .112, 0xb970ff, 174);
+                mesh.beam(tip, center.lerp(head, Math.min(t + .25, 1)), .057, 0x9effff, 247);
+                mesh.sparkle(head, .19 + pulse * .12, 0x7cfff5);
+                mesh.sparkle(tip, .21, 0xf9c2ff);
+            }
+            ring(mesh, new Vec3(.5, 1.10, .5 + r), .98 + .18 * pulse, 0x8a57dd, .051);
+        } else if (f.assembly == ProcessAssembly.CORE_REACTOR) {
+            int r = 3 + f.tier;
+            Vec3 core = new Vec3(.5, r - .5, r + .5);
+            double pulse = .5 + .5 * Math.cos(f.motion * Math.TAU / 30);
+            double span = r - 2.13;
+            ring(mesh, core, .85 + pulse * .33, 0xffdc75, .18);
+            // Broken, luminous helices can be followed even through the window mullions.
+            for (int strand = 0; strand < 2; strand++) {
+                Vec3 previous = null;
+                for (int k = 0; k <= 32; k++) {
+                    double t = k / 32d;
+                    double a = Math.TAU * (f.motion / 60 + strand * .5 + t * 1.25);
+                    double radius = .79 + .6 * Math.sin(t * Math.PI) + .16 * pulse;
+                    Vec3 point = core.add(radius * Math.sin(a), (2 * t - 1) * (span * .83), radius * Math.cos(a));
+                    if (previous != null && k % 8 > 0) {
+                        mesh.beam(previous, point, .19, 0xff5017, 185);
+                        mesh.beam(previous, point, .085, 0xffd077, 240);
+                    }
+                    if (k % 8 == 1) mesh.sparkle(point, .19, 0xfffbcb);
+                    previous = point;
+                }
+            }
+            for (int side : new int[]{-1, 1}) {
+                double height = side * (.25 + span * pulse * .63);
+                ring(mesh, core.add(0, height, 0), 1.1 + span * .43, 0xff7526, .127);
+                for (int i = 0; i < 4; i++) {
+                    double a = (f.motion / 40 * side + i * .25) * Math.TAU;
+                    Vec3 tail = core.add(Math.sin(a) * 1.17, -.24 * side, Math.cos(a) * 1.17);
+                    Vec3 head = core.add(Math.sin(a + .8) * (1.1 + span * .43), height,
+                            Math.cos(a + .8) * (1.1 + span * .43));
+                    mesh.beam(tail, head, .14, 0xff9f2c, 217);
+                    mesh.sparkle(head, .31 + .18 * pulse, 0xffffb3);
+                }
+            }
+            for (int i = 0; i < 12; i++) {
+                double t = (f.motion / 45 + .083333 * i) % 1;
+                double a = Math.TAU * (t * .21 + .39 * i);
+                Vec3 p = core.add(.86 * Math.sin(a), span * (2 * t - 1), .86 * Math.cos(a));
+                mesh.beam(p, p.add(0, .32, 0), .046, 0xffbb40, (int) (250 * Math.sin(Math.PI * t)));
+            }
         } else if (f.assembly == ProcessAssembly.CABINET_CONSOLE) {
             int r = f.tier + 1;
             int tone = f.heat > 650 ? 0xff7145 : 0x54fcd9;
@@ -158,7 +268,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
     }
     @Override public AABB getRenderBoundingBox(Facility machine) {
         var box = new AABB(machine.getBlockPos());
-        if (!machine.projected() && !machine.running()) return box;
+        if (!machine.projected() && !machine.running() && !(machine instanceof DispatchYard)) return box;
         var plan = machine.plan();
         int side = Math.max(plan.depth(), plan.width());
         return box.inflate(side + 1, 1, side + 1).expandTowards(0, plan.height(), 0);

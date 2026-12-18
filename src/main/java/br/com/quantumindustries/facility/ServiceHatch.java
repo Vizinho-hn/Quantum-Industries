@@ -41,6 +41,8 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
     private final HatchBlock.Type type;
     private final SimpleEnergyHandler store = new SimpleEnergyHandler(CAPACITY, RATE, RATE);
     private final MachineEnergyPort terminal;
+    private final TransferBudget budget;
+    private final WaterFeed water;
     private final ResourceHandler<ItemResource> slots;
     private UUID owner;
     private ItemStack feed = ItemStack.EMPTY, product = ItemStack.EMPTY;
@@ -50,8 +52,10 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
     public ServiceHatch(BlockPos pos, BlockState state) {
         super(ModBlocks.HATCH_ENTITY.get(), pos, state);
         type = ((HatchBlock) state.getBlock()).type();
+        water = type == WATER_INLET ? new WaterFeed(this, this::dirty) : null;
+        budget = type.power() ? new TransferBudget(RATE) : null;
         terminal = type.power() ? new MachineEnergyPort(this, store, () -> type == FE_INLET,
-                () -> type != FE_INLET, new TransferBudget(RATE), this::dirty) : null;
+                () -> type == FE_OUTLET, budget, this::dirty) : null;
         ResourceHandler<ItemResource> input = type.input()
                 ? new MachineItemSlot(this, () -> feed, stack -> feed = stack, this::accepts, 64, before -> dirty()) : null;
         ResourceHandler<ItemResource> output = type.output()
@@ -65,6 +69,7 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
     public boolean accessible(UUID user) { return user != null && (owner == null || user.equals(owner)); }
     public void assign(UUID user) { if (owner == null) { owner = user; dirty(); } }
     public int comparator() {
+        if (water != null) return fill(water(), WaterFeed.CAPACITY);
         if (type.power()) return fill(energy(), capacity());
         if (type == CRYOGENIC_INLET) return fill(coolant(), 64 * CYLINDER);
         var stack = type.input() ? feed : product;
@@ -77,12 +82,19 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
     @Override public State statusState() { return comparator() > 0 ? State.READY : State.IDLE; }
     @Override public float statusProgress() { return comparator() / 15f; }
     @Override public Component statusDetail() {
+        if (water != null) return Facility.tr("water.level", water(), WaterFeed.CAPACITY);
         if (type == STOCK_READER) return br.com.quantumindustries.orders.FactoryReport.tr("reader");
         if (type.power()) return Component.literal(energy() + " / " + capacity() + " FE");
         if (type == CRYOGENIC_INLET) return Facility.tr("nitrogen", coolant(), product.getCount());
         var stack = type.input() ? feed : product;
         return stack.isEmpty() ? Facility.tr("empty") : Component.literal(stack.getCount() + " × ").append(stack.getHoverName());
     }
+
+    public int water() { return water == null ? 0 : water.amount(); }
+    public ResourceHandler<net.neoforged.neoforge.transfer.fluid.FluidResource> fluid(Direction side) {
+        return water == null ? null : water.inlet(side);
+    }
+    boolean consumeWater(int amount) { return water != null && water.consume(amount); }
 
     public EnergyHandler electric(Direction direction) { return direction == null || direction == face() ? terminal : null; }
     @Override public int capacity() { return type.power() ? CAPACITY : 0; }
@@ -184,8 +196,8 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
     private void dirty() { setChanged(); dirty = true; }
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;
-        if (type.power() && type != FE_INLET && energy() > 0)
-            CableNetwork.transfer(server, worldPosition, this::energy, this::extractEnergy, RATE);
+        if (type == FE_OUTLET && energy() > 0)
+            CableNetwork.transfer(server, worldPosition, this::energy, this::extractEnergy, budget.extractRemaining(server.getGameTime()));
         if (dirty && (server.getGameTime() + worldPosition.asLong()) % 5 == 0) {
             dirty = false;
             int current = comparator();
@@ -219,10 +231,12 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
         if (!product.isEmpty()) out.store("out", ItemStack.CODEC, product);
         out.putInt("energy", energy());
         out.putInt("gas", gas);
+        if (water != null) water.save(out);
     }
     @Override protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
         owner = in.read("owner", UUIDUtil.CODEC).orElse(null);
+        if (water != null) water.load(in);
         feed = in.read("feed", ItemStack.CODEC).filter(this::accepts).orElse(ItemStack.EMPTY);
         product = type.output() ? in.read("out", ItemStack.CODEC).orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
         store.set(Math.clamp(in.getIntOr("energy", 0), 0, capacity()));

@@ -235,3 +235,80 @@ Abra o **Computador Quântico** e pressione **Central**, no canto inferior direi
 [Vídeo da consulta](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/central.mp4) · [Leitor no Blockbench](../design/industrial/stock_reader.bbmodel)
 
 Reproduza a consulta com `-PproductionPreview=central` e a verificação em servidor com `bash tools/verify-expansion.sh central`. O cenário do vídeo abastece o banco com uma célula de exemplo e simula uma queda de cabo durante a busca.
+
+## Pátio de Expedição
+
+[![Ponte do pátio, programação das rotas e reposição de cobre](qa/expansao/patio.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/patio.mp4)
+
+Use o Pátio quando quiser manter várias linhas abastecidas. Cada saída da frente guarda uma peça e uma meta. O estoque de um barril servido pelo tubo fica fora dessa meta. Se o tubo retirar a produção continuamente, a rota continuará encomendando.
+
+| Pátio | Saídas e entradas | Limite por viagem | Custo por item enviado | Ida e retorno |
+| --- | ---: | ---: | ---: | ---: |
+| 5×5×3 | 2 de cada | 4 | 6 FE | 45 ticks |
+| 7×7×4 | 4 de cada | 8 | 4 FE | 40 ticks |
+| 9×9×5 | 6 de cada | 16 | 2 FE | 35 ticks |
+
+1. Fabrique um Carro de Içamento, Trilhos de Pórtico e o Pátio de Expedição. Escolha o tamanho no console e monte as camadas da planta. As mesas de roletes alinham as entradas traseiras e as saídas frontais.
+2. Conecte a tomada traseira ao Cabo de Dados de **um** Computador Quântico do mesmo jogador. Abra o computador e ative **Liberar saída**. Ligue FE no lado esquerdo do pátio e alimente o computador e as máquinas de produção.
+3. Abasteça as entradas traseiras com tubos ou à mão. O Pátio transfere materiais para as entradas do computador por 2 FE cada. As portas de trás alimentam um estoque comum. Os Leitores de Estoque continuam só para consulta.
+4. Em **Rotas**, escolha o número da saída, clique no item, selecione uma meta de 1, 4, 8, 16, 32 ou 64 e pressione **Gravar meta**. O limite da pilha é respeitado. Volte a **Operação** e ligue.
+5. Conecte os tubos na frente das saídas. Um comparador junto ao console mede a fração de metas completas. Com três das quatro atendidas, o sinal vale 11. Todas completas dão 15.
+
+O perfil **Produzir e distribuir** usa as entregas já disponíveis e encomenda as unidades que faltam. **Somente distribuir** escoa o que estiver pronto. **Produzir com sinal de redstone** permite novos envios quando o console recebe sinal. Uma viagem já iniciada termina. A energia do envio é debitada na retirada da carga.
+
+No vídeo, a segunda saída mantém 16 barras de cobre. Ao retirar 12, confira o movimento do carro e o retorno a 16. Para trocar o produto, retire a peça anterior. Uma saída bloqueada mostra a posição a corrigir. Para recuperar uma carga interrompida, pare e use **Desengatar**. Ao interromper uma rota, o computador deixa de iniciar novos lotes dela. O que já estava sendo fabricado volta ao estoque ao terminar.
+
+[Vídeo do Pátio](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/patio.mp4) · [Console](../design/industrial/dispatch_yard.bbmodel) · [Carro](../design/industrial/gantry_trolley.bbmodel) · [Trilho](../design/industrial/gantry_rail.bbmodel) · [Mesa](../design/industrial/dispatch_track.bbmodel)
+
+Use `-PproductionPreview=yard` para o cenário visual e `bash tools/verify-expansion.sh yard` para o servidor com reinício, interrupção da ponte, falta de receita, saída obstruída, sinal de redstone e perda de rede.
+
+## Reator de Núcleo
+
+[![Três usinas, janela de conversão, alarme e medição da saída](qa/expansao/reator.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/reator.mp4)
+
+Uma Carga de Núcleo combina ametista, redstone e cerâmica refratária. A receita rende duas unidades. O reator converte cada unidade em eletricidade e uma Matriz Exaurida. As grandezas são regras fictícias do jogo.
+
+**De onde vem a ideia?** Em uma usina nuclear de fissão, o núcleo é a região do reator onde o combustível libera calor. Em usinas como as de Angra, um circuito leva esse calor até um gerador de vapor. O vapor gira a turbina acoplada ao gerador elétrico. No Quantum Industries, essa cadeia é condensada em pulsos de FE. A receita de ametista faz parte da ficção do mod.
+
+| Planta | Dissipadores de base → nominais | Potência de base → nominal | Pulsos e produção por carga | Água por carga |
+| --- | ---: | ---: | ---: | ---: |
+| 7×7×5 | 2 → 2 | 160 FE/t | 40 × 800 = 32.000 FE | 1.000 mB |
+| 9×9×7 | 2 → 4 | 145 → 290 FE/t | 36 × 1.450 = 52.200 FE | 1.800 mB |
+| 11×11×9 | 4 → 8 | 240 → 480 FE/t | 32 × 2.400 = 76.800 FE | 3.200 mB |
+
+1. Reserve a área atrás do console. Escolha a planta, confira **Materiais** e use o projetor por camada. Deixe o miolo vazio ao redor da coluna. Procure os pontos azuis das aletas nos quatro cantos.
+2. De frente para o console, forneça água no lado esquerdo da usina por tubos ou baldes na face da entrada. A capacidade é de 16 baldes. Conecte a rede elétrica no lado direito. A saída guarda 64.000 FE e fornece até 512 FE por tick entre cabo e consumidores externos.
+3. Na frente, ponha a carga à esquerda do console e recolha a matriz à direita. Ligue no perfil **Automático**. Se faltarem aletas opcionais, ele espaça os pulsos. **Nominal** exige a quantidade da tabela. **Redstone** acompanha o sinal junto ao console.
+4. Acompanhe o núcleo pela janela e a produção no painel. A margem compara os dissipadores instalados com os necessários para a potência plena. A energia gerada fica registrada mesmo depois de escoar. A Central da Fábrica lê o conteúdo **atual** das portas quando há Cabo de Dados junto ao console.
+5. Se a estrutura quebrar, faltar água ou a saída lotar durante a conversão, corrija a causa e clique em **Ligar**. Cada pulso concluído mantém seu crédito e seu gasto. A planta fica travada até o fim do lote. Desmontar o próprio console com uma conversão em curso devolve a matriz gasta.
+
+Para uma estação isolada, os 32.000 FE da versão pequena cabem na porta duas vezes. Para aproveitar uma carga inteira na grande, escoe pelo menos 12.800 FE durante o ciclo, começando com a saída vazia. Recicle duas matrizes com uma bola de argila no Cadinho de Indução para recuperar um Tijolo Refratário.
+
+[Vídeo da usina](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/reator.mp4) · [Console](../design/industrial/core_reactor.bbmodel) · [Câmara](../design/industrial/converter_core.bbmodel) · [Visor](../design/industrial/pulse_window.bbmodel)
+
+Para reproduzir a cena, use `-PproductionPreview=reactor`. O cenário `bash tools/verify-expansion.sh reactor` monta em sobrevivência e reinicia o servidor com quatro pulsos registrados e 51 mB no tanque.
+
+## Reator de Cristal do End
+
+[![Prismas e captação no End em duas potências](qa/expansao/cristal.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/cristal.mp4)
+
+**A ideia vem do próprio jogo.** No Minecraft, o cristal emite um feixe que cura o dragão. Na oficina, os prismas captam um feixe fictício para gerar FE. Na física, a luz transporta energia. Uma célula fotovoltaica pode converter parte dela em eletricidade, enquanto um prisma desvia a luz. A conversão do feixe e o consumo de N₂ são regras desta máquina.
+
+Para alimentar um posto distante, leve ao End um console, as peças da planta, obsidiana, um Cristal do End e cilindros de nitrogênio. O console usa Condensado de Eco da linha atmosférica do End. Reserve uma área isolada de projéteis. O cristal mantém o comportamento normal do Minecraft, inclusive o risco de explosão ao sofrer dano.
+
+| Planta | Dissipadores de base → nominais | Potência de base → nominal | FE por pulso | N₂ por pulso |
+| --- | ---: | ---: | ---: | ---: |
+| 5×5×4 | 2 → 2 | 80 FE/t | 400 | 8 mB |
+| 7×7×5 | 2 → 4 | 80 → 160 FE/t | 800 | 12 mB |
+| 9×9×6 | 4 → 8 | 150 → 300 FE/t | 1.500 | 16 mB |
+
+1. Confira as setas dos quatro prismas de captação. Aponte as lentes para a obsidiana do centro. Termine a estrutura antes de colocar o cristal no pedestal.
+2. Ligue a porta da direita a um consumidor ou acumulador. Pela esquerda, entregue os cilindros e recolha os vazios. Um tubo pode fazer esse serviço. Se a porta de retorno lotar, retire os vazios para liberar outro cilindro.
+3. Use **Automático** para aproveitar a refrigeração instalada. Cada pulso nominal leva cinco ticks. **Nominal** pausa se o número de dissipadores cair. **Redstone** só gera com o console energizado por sinal.
+4. Confira a carga e a saída. A captação pausa quando falta o cristal, o resfriamento acaba ou a energia fica represada. Ela retorna sozinha após a correção. Use **Parar** para imobilizar o conjunto durante manutenção.
+
+O reator grande entrega 62 pulsos com um cilindro cheio. Os 8 mB restantes se somam ao próximo. O cristal permanece no pedestal. Um segundo cristal sobreposto bloqueia a captação.
+
+[Vídeo no End](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/cristal.mp4) · [Console](../design/industrial/crystal_reactor.bbmodel) · [Prisma](../design/industrial/prism_head.bbmodel) · [Coluna](../design/industrial/resonant_strut.bbmodel)
+
+Reproduza a cena com `-PproductionPreview=crystal` e o cenário de recarga com `bash tools/verify-expansion.sh crystal`.

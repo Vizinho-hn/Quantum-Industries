@@ -17,6 +17,8 @@ Consulte o [Sistema de pesquisa científica](docs/RESEARCH_SYSTEM.md), a [arquit
 
 - [x] [Central da Fábrica](docs/DO_GRAO_AS_ESTRELAS.md#central-da-fábrica) com consulta por item e local, saldos por elemento e por banco, mapa de cabos por nível, energia, refrigeração, fila e avisos. O Leitor de Estoque incorpora contêineres compatíveis sem retirar nada.
 
+- [x] [Pátio de Expedição](docs/DO_GRAO_AS_ESTRELAS.md#pátio-de-expedição) com carro de içamento, metas independentes, reposição automática, leitura pelo comparador e acionamento por redstone.
+
 ## Entregas integradas de referência
 
 - [x] Gerador Térmico com carvão/carvão vegetal, lava, calor residual, buffer FE, saída por cabos, automação, HUD QUI, Códice, mapa tecnológico e categoria JEI.

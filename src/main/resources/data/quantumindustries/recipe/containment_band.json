@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PWP",
+    "HSH",
+    "PWP"
+  ],
+  "key": {
+    "P": "minecraft:iron_nugget",
+    "W": "quantumindustries:copper_wire",
+    "H": "quantumindustries:kiln_casing",
+    "S": "quantumindustries:steel_sheet"
+  },
+  "result": {
+    "id": "quantumindustries:containment_band",
+    "count": 8
+  }
+}

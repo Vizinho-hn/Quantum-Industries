@@ -36,6 +36,8 @@ A [Central da Fábrica](docs/DO_GRAO_AS_ESTRELAS.md#central-da-fábrica) reúne 
 
 [![Busca de cobre e saldos dos bancos](docs/qa/expansao/central.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/central.mp4)
 
+Programe o [Pátio de Expedição](docs/DO_GRAO_AS_ESTRELAS.md#pátio-de-expedição) para manter até seis saídas abastecidas. O carro transporta as peças do computador até as linhas de montagem. [Veja a reposição em movimento](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/patio.mp4).
+
 ## Como começar
 
 A progressão industrial por eras foi encerrada. Hoje você avança ao reunir recursos, montar processos e construir a infraestrutura para sustentá-los. Use o livro de receitas do Minecraft para consultar a fabricação. Desative o filtro de itens fabricáveis para ver também as receitas que ainda precisam de ingredientes. Com JEI instalado, consulte insumos e produtos dos processos de cada máquina.

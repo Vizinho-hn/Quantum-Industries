@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SLS",
+    "GAG",
+    "SCS"
+  ],
+  "key": {
+    "S": "quantumindustries:resonant_strut",
+    "L": "quantumindustries:polished_lens",
+    "G": "minecraft:glass",
+    "A": "minecraft:amethyst_block",
+    "C": "quantumindustries:excitation_coil"
+  },
+  "result": {
+    "id": "quantumindustries:prism_head",
+    "count": 2
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " R ",
+    "BAB",
+    " R "
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "A": "minecraft:amethyst_shard",
+    "B": "quantumindustries:refractory_brick"
+  },
+  "result": {
+    "id": "quantumindustries:core_charge",
+    "count": 2
+  }
+}

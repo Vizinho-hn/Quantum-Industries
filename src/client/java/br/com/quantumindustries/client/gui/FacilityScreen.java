@@ -1,7 +1,10 @@
 package br.com.quantumindustries.client.gui;
 
 import br.com.quantumindustries.facility.Blueprint;
+import br.com.quantumindustries.facility.DispatchYard;
+import br.com.quantumindustries.orders.RequestPart;
 import br.com.quantumindustries.facility.Facility;
+import br.com.quantumindustries.facility.GeneratorFacility;
 import br.com.quantumindustries.facility.ServiceHatch;
 import br.com.quantumindustries.menu.FacilityMenu;
 import java.util.EnumMap;
@@ -24,6 +27,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
     private int page, materialPage;
     private Button earlier, later;
     private boolean visited;
+    private YardPanel yard;
 
     public FacilityScreen(FacilityMenu menu, Inventory inv, Component title) {
         super(menu, inv, title, new ItemStack(inv.player.level().getBlockState(menu.position).getBlock()));
@@ -43,9 +47,15 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             page = menu.machine().complete() ? 0 : 1;
             visited = true;
         }
-        tab("facility.work", null, 10, 29, 88, 16, () -> page == 0, () -> page = 0);
-        tab("facility.drawing", null, 100, 29, 88, 16, () -> page == 1, () -> page = 1);
-        tab("facility.bill", null, 190, 29, 90, 16, () -> page == 2, () -> page = 2);
+        boolean routes = menu.machine() instanceof DispatchYard;
+        int width = routes ? 68 : 90;
+        tab("facility.work", null, 10, 29, width - 2, 16, () -> page == 0, () -> page = 0);
+        tab("facility.drawing", null, 10 + width, 29, width - 2, 16, () -> page == 1, () -> page = 1);
+        tab("facility.bill", null, 10 + width * 2, 29, width - 2, 16, () -> page == 2, () -> page = 2);
+        if (routes) {
+            tab("yard.routes", null, 214, 29, 66, 16, () -> page == 3, () -> page = 3);
+            yard = new YardPanel();
+        }
         key(SMALLER, 290, 29, 19, "‹");
         key(LARGER, 363, 29, 19, "›");
         key(BELOW, 14, 240, 21, "–");
@@ -160,6 +170,115 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         fitted(g, tr("facility.hover"), 151, 166, 218, .9f, MUTED);
         fitted(g, tr("facility.layer", m.layer()), 44, 245, 62, 1f, TEXT);
     }
+
+    private final class YardPanel {
+        private int lane, amount = 1;
+        private RequestPart part = RequestPart.BRONZE_GEAR;
+        private final Button[] lanes = new Button[DispatchYard.MAX];
+        private final Button[] amounts = new Button[DispatchYard.TARGETS.size()];
+        private final Button[] parts = new Button[RequestPart.ALL.size()];
+        private final Button apply, erase;
+
+        YardPanel() {
+            for (int i = 0; i < lanes.length; i++) {
+                int n = i;
+                lanes[i] = tab("yard.select", Integer.toString(i + 1), 15, 61 + 20 * i, 21, 17,
+                        () -> lane == n, () -> select(n));
+            }
+            for (int i = 0; i < amounts.length; i++) {
+                int n = i;
+                amounts[i] = tab("yard.amount", String.valueOf(DispatchYard.TARGETS.get(n)), 14 + i * 28, 240, 26, 17,
+                        () -> amount == n, () -> amount = n);
+            }
+            for (var entry : RequestPart.ALL) {
+                var item = entry.icon();
+                int i = entry.ordinal();
+                var key = new Button(Button.builder(item.getHoverName(), b -> part = entry)
+                        .bounds(leftPos + 192 + i % 10 * 18, topPos + 59 + i / 10 * 19, 18, 18)) {
+                    @Override protected void extractDefaultLabel(net.minecraft.client.gui.ActiveTextCollector collector) {}
+                    @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float pt) {
+                        g.fill(getX(), getY(), getX() + 18, getY() + 18, isHoveredOrFocused() ? ACCENT : part == entry ? MINT : GRID);
+                        g.fill(getX() + 1, getY() + 1, getX() + 17, getY() + 17, CRT);
+                        g.item(item, getX() + 1, getY() + 1);
+                    }
+                };
+                key.setTooltip(net.minecraft.client.gui.components.Tooltip.create(item.getHoverName()));
+                parts[i] = addRenderableWidget(key);
+            }
+            apply = tab("yard.set", null, 190, 240, 93, 17, () -> false, () -> save(part));
+            erase = tab("yard.off", null, 286, 240, 91, 17, () -> false, () -> save(null));
+        }
+        private void select(int at) {
+            var machine = (DispatchYard) menu.machine();
+            lane = at;
+            if (machine.target(at) != null) {
+                part = machine.target(at);
+                amount = Math.max(0, DispatchYard.TARGETS.indexOf(machine.goal(at)));
+            }
+        }
+        private void save(RequestPart item) {
+            if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId,
+                    FacilityMenu.OPTION + DispatchYard.rule(lane, item, amount));
+        }
+        void keys(DispatchYard y) {
+            lane = Math.min(lane, y.bays() - 1);
+            for (int i = 0; i < lanes.length; i++) lanes[i].visible = page == 3 && i < y.bays();
+            for (var key : amounts) key.visible = page == 3;
+            for (var key : parts) key.visible = page == 3;
+            apply.visible = erase.visible = page == 3;
+            apply.active = lane != y.lane();
+            erase.active = apply.active && y.target(lane) != null;
+        }
+        void draw(GuiGraphicsExtractor g, DispatchYard y, int mx, int my, boolean edit) {
+            box(g, 12, 54, 171, 129, CRT);
+            for (int i = 0; i < y.bays(); i++) {
+                int py = 61 + i * 20;
+                var target = y.target(i);
+                int ink = y.stored(i) < 0 ? HOT : y.stored(i) >= y.goal(i) ? MINT : POWER;
+                box(g, 37, py, 142, 18, edit && lane == i ? 0xff29504e : 0xff1a3038);
+                if (!edit) fitted(g, Component.literal(Integer.toString(i + 1)), 21, py + 5, 11, .96f, i == y.lane() ? POWER : COLD);
+                if (target == null) fitted(g, tr("yard.empty"), 44, py + 5, 126, .91f, MUTED);
+                else {
+                    var stack = target.icon();
+                    g.item(stack, leftPos + 39, topPos + py + 1);
+                    fitted(g, stack.getHoverName(), 59, py + 5, 80, .88f, TEXT);
+                    var count = Component.literal(y.stored(i) < 0 ? "!" : y.stored(i) + "/" + y.goal(i));
+                    fitted(g, count, 144, py + 5, 33, .88f, ink);
+                }
+                if (mx - leftPos >= 37 && mx - leftPos < 179 && my - topPos >= py && my - topPos < py + 18)
+                    g.setTooltipForNextFrame(tr("yard.at", y.exit(i).toShortString(), y.sent(i)), mx, my);
+            }
+            if (edit) {
+                var chosen = part.icon();
+                int n = Math.min(chosen.getMaxStackSize(), DispatchYard.TARGETS.get(amount));
+                fitted(g, tr("yard.plan", lane + 1, n, chosen.getHoverName()), 192, 144, 181, .93f, ACCENT);
+                fitted(g, tr("yard.exit", y.exit(lane).toShortString()), 192, 162, 181, .92f, COLD);
+            } else {
+                for (int i = 0; i < 4; i++) fitted(g, y.line(i), 192, 60 + i * 16, 181, .94f, i == 0 ? ACCENT : TEXT);
+                bar(g, 192, 123, 181, 5, y.charge(), ServiceHatch.CAPACITY, POWER);
+                fitted(g, tr("facility.dispatch_yard.mode." + y.mode()), 192, 137, 181, .92f, MINT);
+                fitted(g, tr("yard.lift"), 192, 155, 181, .85f, MUTED);
+                bar(g, 192, 168, 181, 6, y.progress(), y.duration(), MINT);
+            }
+        }
+    }
+
+    private void generator(GuiGraphicsExtractor g, GeneratorFacility m) {
+        box(g, 13, 55, 153, 125, CRT);
+        fitted(g, tr("generator.delivery", m.lastOutput(), m.pulseFE() / 5), 20, 62, 138, .94f, POWER);
+        fitted(g, tr("generator.buffer", m.charge(), ServiceHatch.CAPACITY), 20, 76, 138, .9f, TEXT);
+        bar(g, 20, 89, 137, 6, m.charge(), ServiceHatch.CAPACITY, POWER);
+        fitted(g, tr(m.wet() ? "generator.water" : "facility.coolant", m.supply()), 20, 103, 138, .98f, COLD);
+        fitted(g, tr("generator.feed", m.fluidCost(), m.pulseTicks()), 20, 116, 138, .93f, TEXT);
+        fitted(g, tr("generator.temp", m.heat() / 10, m.margin()), 20, 132, 138, .93f, m.margin() < 0 ? POWER : MINT);
+        bar(g, 20, 145, 137, 6, m.heat(), 1000, m.heat() > 650 ? HOT : GOOD);
+        fitted(g, tr("generator.fins", m.fins(), m.fullCooling()), 20, 160, 138, .93f, COLD);
+        for (int i = 0; i < 4; i++) fitted(g, m.line(i), 176, 61 + i * 17, 198, .96f, i == 0 ? ACCENT : TEXT);
+        fitted(g, tr("generator.next", m.pulseFE(), m.pulseTicks()), 176, 131, 198, .93f, COLD);
+        bar(g, 176, 146, 197, 7, m.condition() == Facility.Condition.COMPLETE ? m.duration() : m.progress(), m.duration(), MINT);
+        fitted(g, tr("generator.mode." + m.mode()), 176, 161, 198, .94f, POWER);
+    }
+
     private void work(GuiGraphicsExtractor g, Facility m) {
         box(g, 13, 55, 153, 125, CRT);
         fitted(g, tr("facility.energy"), 20, 63, 132, .93f, POWER);
@@ -181,6 +300,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         var m = menu.machine();
         if (m == null || minecraft.level == null) return;
         keys(m);
+        if (yard != null) yard.keys((DispatchYard) m);
         int ink = switch (m.statusState()) {
             case IDLE -> MUTED;
             case WORKING -> MINT;
@@ -198,10 +318,13 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         fitted(g, switch (page) {
             case 1 -> tr("facility.guide");
             case 2 -> tr("facility.checklist");
+            case 3 -> tr("yard.how");
             default -> m.line(4);
         }, 15, 219, 362, .95f, COLD);
         if (page == 1) map(g, m, mx, my);
         else if (page == 2) materials(g, m);
+        else if (yard != null) yard.draw(g, (DispatchYard) m, mx, my, page == 3);
+        else if (m instanceof GeneratorFacility plant) generator(g, plant);
         else work(g, m);
         finish(g, mx, my, pt);
     }

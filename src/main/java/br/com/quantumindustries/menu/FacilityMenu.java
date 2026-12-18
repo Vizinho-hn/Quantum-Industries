@@ -9,6 +9,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 public final class FacilityMenu extends PortConfigurationMenu {
+    public static final int OPTION = 1024;
     private final Facility machine;
     private final Player viewer;
 
@@ -25,6 +26,7 @@ public final class FacilityMenu extends PortConfigurationMenu {
     @Override public boolean clickMenuButton(Player player, int action) {
         if (!(player instanceof ServerPlayer user) || player.containerMenu != this || !stillValid(player)) return false;
         if (action == OPEN_CODEX) return super.clickMenuButton(player, action);
+        if (action >= OPTION) return machine.configure(user, action - OPTION);
         if (action < 0 || action >= Facility.Action.values().length) return false;
         return machine.command(user, Facility.Action.values()[action]);
     }
