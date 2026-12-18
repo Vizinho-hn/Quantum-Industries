@@ -372,7 +372,8 @@ class WorkshopVisuals(unittest.TestCase):
                 continue
             with self.subTest(path=path):
                 model, _ = project_data(path)
-                self.assertEqual(model["resolution"], {"width": 64, "height": 64})
+                side = 128 if path == "mechanical/stone_mill" else 64
+                self.assertEqual(model["resolution"], {"width": side, "height": side})
                 for box in model["elements"]:
                     size = [b - a for a, b in zip(box["from"], box["to"])]
                     self.assertGreaterEqual(min(size), .5, box["name"])
