@@ -122,16 +122,16 @@ public final class MillworkPreview {
                     if (!br.com.quantumindustries.mechanical.KineticNetworkManager.snapshot(level, ORIGIN).powered()
                             || !mill.supply(new ItemStack(Items.PUMPKIN_SEEDS, 3)))
                         throw new AssertionError("Mill shaft not powered or input rejected");
-                    camera(player, ORIGIN, 1.04, -56, 20, .38);
+                    camera(player, ORIGIN, 1.22, -56, 24, .53);
                 }
-                case FACETS -> camera(player, ORIGIN, 1.03, 220, 23, .34);
+                case FACETS -> camera(player, ORIGIN, 1.23, 220, 28, .53);
                 case YIELD -> {
                     var mill = machine(level, ORIGIN);
                     if (!mill.input().isEmpty() || !mill.product().is(ModItems.OILSEED_MEAL.get())
                             || mill.product().getCount() != 3) throw new AssertionError("Shaft meal yield");
                     System.out.println("MILL_SHAFT_PASS 3 seeds -> 3 meal without strokes");
                     mill.takeProduct(3);
-                    camera(player, ORIGIN, 1.02, 147, 19, .35);
+                    camera(player, ORIGIN, 1.20, 147, 24, .53);
                 }
                 case PAIR -> {
                     level.setBlockAndUpdate(ORIGIN.east(), Blocks.BARREL.defaultBlockState());

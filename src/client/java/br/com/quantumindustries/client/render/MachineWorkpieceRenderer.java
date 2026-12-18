@@ -232,7 +232,7 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         if (state.lavaFill > 0) CombustionGeneratorTankRenderer.submit(state.lavaFill, pose, collector);
         if (state.assembly == ProcessAssembly.STONE_MILL || state.assembly == ProcessAssembly.SCREW_PRESS) {
             boolean press = state.assembly == ProcessAssembly.SCREW_PRESS;
-            float stock = press ? 4.78f : 10.6f;
+            float stock = press ? 4.78f : 14.5f;
             float slot = press ? 1.98f : .65f;
             float squeeze = press ? 1 - .25f * ProcessAssembly.screwTravel(state.turns) : 1;
             pose.pushPose();
