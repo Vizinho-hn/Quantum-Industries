@@ -14,6 +14,8 @@ PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
 ROTATIONS = {
+    "resonance_pylon": (1, {"collar"}),
+    "origin_beacon": (1, {"azimuth", "planetary"}),
     "data_bus_core": (1, set()),
     "data_bus_side": (1, set()),
     "data_bus": (1, set()),
@@ -86,6 +88,8 @@ def transform(box, owner, name, phase):
         turns = phase * {"steam_boiler": .5, "electric_sawmill": 4, "lead_acid_accumulator": 130 / 360}.get(name, 1)
         if name == "screw_press":
             turns = .5 * (1 - math.cos(phase * math.tau))
+        if name == "origin_beacon" and group == "planetary":
+            turns *= -2
         if name == "matter_decomposer" and group == "mill_b":
             turns = -turns
         delta = turns * math.tau

@@ -96,9 +96,18 @@ public final class TechnologyCatalog {
         group(nodes, Family.PRODUCTS, 2, "bronze_gear:-");
         group(nodes, Family.PRODUCTS, 3, "etched_processor:-", "phase_chip:-", "cinder_prism:-");
         group(nodes, Family.PRODUCTS, 4, "phase_rotor:-", "stellar_compass:-");
+        group(nodes, Family.SCIENCE, 4, "origin_beacon", "resonance_pylon");
+        group(nodes, Family.PRODUCTS, 4, "origin_star:-");
         NODES = java.util.Collections.unmodifiableMap(nodes);
 
         var edges = new ArrayList<Edge>();
+        link(edges, Relation.POWER, "copper_busbar>origin_beacon");
+        link(edges, Relation.PROCESS, "stellar_compass>origin_beacon", "origin_beacon>origin_star",
+                "bronze_gear>resonance_pylon", "polished_lens>resonance_pylon",
+                "cinder_crystal>resonance_pylon", "echo_condensate>resonance_pylon");
+        link(edges, Relation.ENVIRONMENT, "resonance_pylon>origin_beacon");
+        link(edges, Relation.CRAFT, "cooled_wafer>origin_beacon", "phase_chip>origin_beacon",
+                "polished_lens>origin_beacon");
         link(edges, Relation.POWER, "copper_busbar>induction_crucible", "copper_busbar>circuit_engraver",
                 "copper_busbar>quantum_computer");
         link(edges, Relation.ITEM, "pneumatic_tube>induction_crucible", "induction_crucible>pneumatic_tube",
@@ -223,6 +232,7 @@ public final class TechnologyCatalog {
                 "copper_busbar>insulated_conduit", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
         EDGES = List.copyOf(edges);
         CHAINS = List.of(
+                chain("origin", ChainKind.PRODUCTION, "circuit_engraver", "stellar_compass", "origin_beacon", "origin_star"),
                 chain("circuit", ChainKind.PRODUCTION, "cooled_wafer", "circuit_engraver", "etched_processor", "quantum_computer"),
                 chain("compass", ChainKind.PRODUCTION, "phase_chip", "precision_lathe", "phase_rotor", "circuit_engraver", "stellar_compass"),
                 chain("orders", ChainKind.FLOW, "quantum_computer", "data_bus", "induction_crucible"),

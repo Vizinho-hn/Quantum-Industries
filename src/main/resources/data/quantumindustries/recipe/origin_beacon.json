@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LWL",
+    "GPG",
+    "ICI"
+  ],
+  "key": {
+    "L": "quantumindustries:polished_lens",
+    "W": "quantumindustries:cooled_wafer",
+    "P": "quantumindustries:phase_chip",
+    "G": "quantumindustries:electrum_ingot",
+    "I": "quantumindustries:invar_ingot",
+    "C": "quantumindustries:copper_coil"
+  },
+  "result": {
+    "id": "quantumindustries:origin_beacon",
+    "count": 1
+  }
+}

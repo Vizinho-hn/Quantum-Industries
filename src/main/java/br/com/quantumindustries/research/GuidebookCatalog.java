@@ -343,6 +343,8 @@ public final class GuidebookCatalog {
         machine("circuit_engraver", null, 3, () -> new ItemStack(ModItems.CIRCUIT_ENGRAVER.get())),
         machine("data_bus", null, 4, () -> new ItemStack(ModItems.DATA_BUS.get())),
         machine("quantum_computer", null, 4, () -> new ItemStack(ModItems.QUANTUM_COMPUTER.get())),
+        machine("resonance_pylon", null, 4, () -> new ItemStack(ModItems.RESONANCE_PYLON.get())),
+        machine("origin_beacon", null, 4, () -> new ItemStack(ModItems.ORIGIN_BEACON.get())),
         machine("biomass_vat", "fluid_hydrostatics", 2, () -> new ItemStack(ModItems.BIOMASS_VAT.get())),
         machine("biofuel_generator", "electromagnetic_induction", 2, () -> new ItemStack(ModItems.BIOFUEL_GENERATOR.get())),
         machine("thermal_generator", "electric_alloy_smelting", 2, () -> new ItemStack(ModItems.THERMAL_GENERATOR.get())),

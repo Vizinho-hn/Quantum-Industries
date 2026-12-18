@@ -31,6 +31,10 @@ import br.com.quantumindustries.matter.AtomicBank;
 import br.com.quantumindustries.orders.QuantumComputer;
 import br.com.quantumindustries.orders.ComputerBlock;
 import br.com.quantumindustries.orders.DataBusBlock;
+import br.com.quantumindustries.origin.ObservatoryBlock;
+import br.com.quantumindustries.origin.OriginBeacon;
+import br.com.quantumindustries.origin.ResonancePylon;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import java.util.Set;
 
 public class ModBlocks {
@@ -87,6 +91,20 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<QuantumComputer>> COMPUTER_ENTITY =
             BLOCK_ENTITIES.register("quantum_computer", () -> new BlockEntityType<>(QuantumComputer::new,
                     Set.of(QUANTUM_COMPUTER.get()), false));
+    public static final DeferredBlock<ObservatoryBlock> ORIGIN_BEACON =
+            BLOCKS.registerBlock("origin_beacon", p -> new ObservatoryBlock(p, true),
+                    p -> p.strength(4f).sound(SoundType.COPPER).noOcclusion()
+                            .lightLevel(s -> s.getValue(BlockStateProperties.LIT) ? 14 : 3));
+    public static final DeferredBlock<ObservatoryBlock> RESONANCE_PYLON =
+            BLOCKS.registerBlock("resonance_pylon", p -> new ObservatoryBlock(p, false),
+                    p -> p.strength(3f).sound(SoundType.COPPER).noOcclusion()
+                            .lightLevel(s -> s.getValue(BlockStateProperties.LIT) ? 10 : 0));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<OriginBeacon>> ORIGIN_BEACON_ENTITY =
+            BLOCK_ENTITIES.register("origin_beacon", () -> new BlockEntityType<>(OriginBeacon::new,
+                    Set.of(ORIGIN_BEACON.get()), false));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ResonancePylon>> RESONANCE_PYLON_ENTITY =
+            BLOCK_ENTITIES.register("resonance_pylon", () -> new BlockEntityType<>(ResonancePylon::new,
+                    Set.of(RESONANCE_PYLON.get()), false));
     public static final DeferredBlock<br.com.quantumindustries.block.ElectricalNetworkAnalyzerBlock> ELECTRICAL_NETWORK_ANALYZER =
             BLOCKS.registerBlock("electrical_network_analyzer",br.com.quantumindustries.block.ElectricalNetworkAnalyzerBlock::new,props->props.strength(2.5F).noOcclusion());
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>,BlockEntityType<br.com.quantumindustries.block.entity.ElectricalNetworkAnalyzerBlockEntity>> ELECTRICAL_NETWORK_ANALYZER_ENTITY =

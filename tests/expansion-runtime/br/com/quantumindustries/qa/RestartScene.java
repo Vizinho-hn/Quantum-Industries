@@ -52,6 +52,7 @@ public abstract class RestartScene {
         scene = switch (System.getProperty("quantumindustries.expansion", "")) {
             case "matter" -> new MatterRestart(level);
             case "orders" -> new OrdersRestart(level);
+            case "origin" -> new OriginRestart(level);
             default -> null;
         };
         if (scene == null) return;

@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "quantumindustries:block/resonance_pylon",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "quantumindustries:block/resonance_pylon",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "quantumindustries:block/resonance_pylon",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "quantumindustries:block/resonance_pylon",
+      "y": 270
+    }
+  }
+}

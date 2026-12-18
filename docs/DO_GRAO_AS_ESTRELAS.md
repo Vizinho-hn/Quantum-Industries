@@ -122,3 +122,32 @@ O custo desse percurso é de **11.782 FE**, incluindo 40 FE por envio. Sobram do
 - A produção depende de blocos carregados e da atmosfera da dimensão. Traga o cristal de cinza do Nether e o condensado de eco do End. Um cabo atende apenas a própria dimensão.
 
 Os [projetos do Blockbench](../design/industrial) incluem o terminal com dois carretéis, a gravadora com carro e cabeçote separados, o cadinho com banho móvel e os conectores do cabo. Os projetos usam atlas de 64 × 64. O cenário de cliente usa `-PproductionPreview=orders` e o ensaio de reinicialização da rede usa `bash tools/verify-expansion.sh orders`.
+
+## O eco da cratera
+
+[![O relógio de latão, o pedestal e a estrela em funcionamento](qa/expansao/farol.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/farol.mp4)
+
+A Bússola Estelar encontrou quatro notas no sinal do cofre. Para ouvi-las, leve a bússola para uma área plana de **5 × 5 na Superfície**. Use a bússola no chão, no centro. As partículas marcam os cantos da construção. Coloque os blocos no mesmo nível.
+
+```text
+P · · · P
+· · · · ·
+· · F · ·
+· · · · ·
+P · · · P
+```
+
+Coloque o **Farol de Origem** em F e alimente a traseira com FE. Os quatro **Pedestais de Ressonância** ocupam P. Deixe o céu aberto acima do farol e o bloco imediatamente acima de cada pedestal livre. Dê uma amostra diferente a cada pedestal com o botão direito. A ordem é livre. Na tabela, o número é a intensidade que um comparador lê no pedestal.
+
+| Sinal | Amostra | Onde obter |
+| --- | --- | --- |
+| 1 | Engrenagem de bronze | Torno de Precisão |
+| 2 | Lente polida | Vidraça e quartzo moído no torno |
+| 3 | Cristal de cinza | Linha de ar no Nether |
+| 4 | Condensado de eco | Linha de ar no End |
+
+Clique no centro com a bússola e aguarde uma noite limpa. O planetário gira, as quatro notas se unem e um rastro responde no céu. A leitura usa **40 FE por tick por 300 ticks**. O farol recebe até 128 FE por tick e armazena 16.000 FE. Sem energia, com a chegada do dia ou com uma peça fora do lugar, o progresso fica guardado. Clique no mostrador para conferir a condição de retomada.
+
+A **Estrela de Origem** toma o lugar da bússola. O comparador do farol chega a 15. Com o conjunto montado, 2 FE por tick sustentam Pressa e Visão Noturna em um raio de 24 blocos. Quem depositou uma peça pode retirá-la agachando e clicando de mão vazia. Retirar a bússola antes da resposta encerra a tentativa e perde o trabalho parcial. As quatro amostras permanecem nos pedestais.
+
+[Ver o encontro com a estrela](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/farol.mp4). A montagem usa quadros capturados no jogo e os três sons do mod sincronizados na edição. As fontes incluem [farol](../design/industrial/origin_beacon.bbmodel) e [pedestal](../design/industrial/resonance_pylon.bbmodel). O cenário de cliente usa `-PproductionPreview=origin`. O ensaio `bash tools/verify-expansion.sh origin` reinicia o mundo durante a observação, remove um canto, fecha o céu e verifica o consumo e a devolução das peças.

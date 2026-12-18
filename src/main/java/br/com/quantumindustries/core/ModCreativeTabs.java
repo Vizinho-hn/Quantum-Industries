@@ -113,6 +113,9 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.CINDER_PRISM.get());
                     output.accept(ModItems.PHASE_ROTOR.get());
                     output.accept(ModItems.STELLAR_COMPASS.get());
+                    output.accept(ModItems.ORIGIN_BEACON.get());
+                    output.accept(ModItems.RESONANCE_PYLON.get());
+                    output.accept(ModItems.ORIGIN_STAR.get());
                     output.accept(ModItems.FLOUR.get());
                     output.accept(ModItems.WOOD_PULP.get());
                     output.accept(ModItems.BREAD_DOUGH.get());

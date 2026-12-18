@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:resonance_pylon",
+    "quantumindustries:origin_beacon",
     "quantumindustries:data_bus",
     "quantumindustries:quantum_computer",
     "quantumindustries:circuit_engraver",

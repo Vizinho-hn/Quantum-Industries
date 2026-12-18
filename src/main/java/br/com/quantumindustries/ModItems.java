@@ -204,7 +204,12 @@ public class ModItems {
     public static final DeferredItem<Item> PHASE_CHIP = ITEMS.registerSimpleItem("phase_chip");
     public static final DeferredItem<Item> CINDER_PRISM = ITEMS.registerSimpleItem("cinder_prism");
     public static final DeferredItem<Item> PHASE_ROTOR = ITEMS.registerSimpleItem("phase_rotor");
-    public static final DeferredItem<Item> STELLAR_COMPASS = ITEMS.registerSimpleItem("stellar_compass");
+    public static final DeferredItem<Item> STELLAR_COMPASS = ITEMS.registerItem("stellar_compass",
+            br.com.quantumindustries.origin.StellarCompassItem::new);
+    public static final DeferredItem<BlockItem> ORIGIN_BEACON = ITEMS.registerSimpleBlockItem(ModBlocks.ORIGIN_BEACON);
+    public static final DeferredItem<BlockItem> RESONANCE_PYLON = ITEMS.registerSimpleBlockItem(ModBlocks.RESONANCE_PYLON);
+    public static final DeferredItem<Item> ORIGIN_STAR = ITEMS.registerItem("origin_star",
+            p -> new Item(p.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
     public static final DeferredItem<Item> FLOUR = ITEMS.registerSimpleItem("flour");
     public static final DeferredItem<Item> WOOD_PULP = ITEMS.registerSimpleItem("wood_pulp");
     public static final DeferredItem<Item> BREAD_DOUGH = ITEMS.registerSimpleItem("bread_dough");

@@ -14,6 +14,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Only moving parts. The same local transforms serve world, engineering and machine previews. */
 public enum ProcessAssembly {
+    ORIGIN_BEACON("origin_beacon"),
+    RESONANCE_PYLON("resonance_pylon"),
     INDUCTION_CRUCIBLE("induction_crucible"),
     CIRCUIT_ENGRAVER("circuit_engraver"),
     QUANTUM_COMPUTER("quantum_computer"),
@@ -54,6 +56,8 @@ public enum ProcessAssembly {
     }
 
     public static ProcessAssembly of(BlockState state) {
+        if (state.is(ModBlocks.ORIGIN_BEACON.get())) return ORIGIN_BEACON;
+        if (state.is(ModBlocks.RESONANCE_PYLON.get())) return RESONANCE_PYLON;
         if (state.is(ModBlocks.INDUCTION_CRUCIBLE.get())) return INDUCTION_CRUCIBLE;
         if (state.is(ModBlocks.CIRCUIT_ENGRAVER.get())) return CIRCUIT_ENGRAVER;
         if (state.is(ModBlocks.QUANTUM_COMPUTER.get())) return QUANTUM_COMPUTER;
@@ -94,7 +98,8 @@ public enum ProcessAssembly {
 
     public void submit(PoseStack pose, float turns, float progress, SubmitNodeCollector collector, int light) {
         draw(pose, turns, progress, bone -> {
-            boolean glowing = this == INDUCTION_CRUCIBLE && ("metal_pool".equals(bone.name()) || bone.name().startsWith("fill_"))
+            boolean glowing = this == ORIGIN_BEACON && progress > 0 && "zenith".equals(bone.name())
+                    || this == INDUCTION_CRUCIBLE && ("metal_pool".equals(bone.name()) || bone.name().startsWith("fill_"))
                     || this == CIRCUIT_ENGRAVER && "shine".equals(bone.name())
                     || this == QUANTUM_COMPUTER && "indicator".equals(bone.name());
             int brightness = glowing ? 0x00F000F0 : light;
@@ -106,6 +111,12 @@ public enum ProcessAssembly {
     public void draw(PoseStack pose, float turns, float progress, Consumer<CompiledBone> submit) {
         var parts = QksModelCache.get(model);
         switch (this) {
+            case ORIGIN_BEACON -> {
+                rotate(pose, parts.bone("azimuth"), Axis.YP, turns, submit);
+                rotate(pose, parts.bone("planetary"), Axis.YP, -2 * turns, submit);
+                submit.accept(parts.bone("zenith"));
+            }
+            case RESONANCE_PYLON -> rotate(pose, parts.bone("collar"), Axis.YP, turns, submit);
             case QUANTUM_COMPUTER -> {
                 rotate(pose, parts.bone("supply"), Axis.ZP, turns * .5f, submit);
                 rotate(pose, parts.bone("takeup"), Axis.ZP, turns * .75f, submit);
