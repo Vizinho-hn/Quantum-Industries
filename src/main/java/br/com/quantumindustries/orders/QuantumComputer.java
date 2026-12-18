@@ -105,7 +105,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         inventoryChanged();
         return true;
     }
-    private Cabinet cabinet() {
+    Cabinet cabinet() {
         return cabinetPos != null && level != null && level.hasChunkAt(cabinetPos)
                 && level.getBlockEntity(cabinetPos) instanceof Cabinet it && canLink(it) ? it : null;
     }

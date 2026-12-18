@@ -87,6 +87,8 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
     public boolean complete() { return faults == 0 && matched == plan().required(); }
     public boolean enabled() { return enabled; }
     public boolean projected() { return projected; }
+    /** Items held inside the controller, separate from the physical service hatches. */
+    public java.util.List<ItemStack> workInProgress() { return java.util.List.of(); }
     public boolean running() { return condition == Condition.RUNNING; }
     public int comparator() { return running() ? 1 + (int) (13 * statusProgress()) : condition == Condition.COMPLETE ? 15 : 0; }
     public float motion(float partial) {

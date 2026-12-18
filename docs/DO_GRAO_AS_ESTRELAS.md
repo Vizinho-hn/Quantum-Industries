@@ -205,3 +205,33 @@ Uma peça removida ou invertida interrompe os trabalhos vinculados. Corrija a mo
 [Ver a demonstração](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/gabinetes.mp4) · [Câmara no Blockbench](../design/industrial/calibration_chamber.bbmodel) · [Console no Blockbench](../design/industrial/cabinet_console.bbmodel)
 
 O cenário de servidor `bash tools/verify-expansion.sh facility` salva com quatro trabalhos em curso, reinicia, desmonta uma parte e força o limite de temperatura. O cenário de cliente usa `-PproductionPreview=cabinet`.
+
+## Central da Fábrica
+
+[![Visão geral, busca e saldos do banco na Central](qa/expansao/central.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/central.mp4)
+
+Abra o **Computador Quântico** e pressione **Central**, no canto inferior direito. Se o computador estiver num gabinete, use **Abrir rede** no console. O painel se atualiza a cada meio segundo enquanto estiver aberto. Para voltar aos pedidos, use a seta do canto superior direito.
+
+### Conecte a oficina
+
+- Ligue o Cabo de Dados ao computador, às máquinas de produção e ao bloco central de cada Banco Atômico. Um gabinete vinculado aparece junto com o computador. Para outras estruturas, leve um cabo até o console.
+- Para incluir um baú ou barril, coloque um **Leitor de Estoque** com a traseira contra ele e o visor de barras virado para fora. Ligue o cabo ao leitor. Em um baú duplo, basta um leitor. A lista mostra as coordenadas de cada metade e soma cada pilha uma vez.
+- O leitor também consulta máquinas compatíveis do mod que expõem telemetria ou uma porta de itens. Baús trancados, obstruídos, com tesouro ainda por gerar ou sem permissão ficam de fora. A Central não abre contêineres dentro de itens. Personalizações ficam agrupadas por tipo.
+- Mantenha um computador por rede, com até 96 cabos e tomadas. A Central acompanha a parte carregada da dimensão atual. Se desconectar um ramo durante a consulta, a última posição permanece visível até fechar a tela. Os totais são recalculados imediatamente na próxima leitura.
+
+### Leia as seis abas
+
+| Aba | O que procurar |
+| --- | --- |
+| Resumo | Total físico, estoque disponível ao computador, reservas em curso, entregas, FE armazenados, nitrogênio, maior temperatura relativa e avisos. Clique no aviso para localizar a causa. |
+| Itens | Pressione **Ctrl+F** e procure por nome sem acentos ou identificador. O botão ao lado de Tudo alterna a situação. Use A / 9 para mudar a ordenação. Selecione o item e depois um local para ver a ficha. |
+| Banco Atômico | Confira os seis elementos, os braços e os projetos de cada banco. Use as setas para comparar. O total da rede é informativo. Uma montagem usa um banco de cada vez. |
+| Dispositivos | Clique num bloco para ler as coordenadas, o estado, o progresso e as reservas de energia e refrigeração disponíveis. |
+| Pedidos | Acompanhe até quatro pedidos, as quantidades concluídas e as falhas na produção. Volte ao computador para alterar a fila. |
+| Mapa | Siga o caminho do computador até cada ponto. Passe o mouse sobre uma máquina, clique nela para abrir a ficha e use as setas para isolar um andar. A roda do mouse amplia a planta em torno do ponteiro. |
+
+**Guardado** inclui o que está nos baús. Para o computador poder usar essas peças, abasteça a entrada com tubos ou coloque os itens no próprio computador. **Reservado** indica materiais ou resultados de uma tarefa em andamento. **Entrega** indica a saída do computador. Os saldos dos elementos ficam separados dos itens físicos.
+
+[Vídeo da consulta](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/central.mp4) · [Leitor no Blockbench](../design/industrial/stock_reader.bbmodel)
+
+Reproduza a consulta com `-PproductionPreview=central` e a verificação em servidor com `bash tools/verify-expansion.sh central`. O cenário do vídeo abastece o banco com uma célula de exemplo e simula uma queda de cabo durante a busca.

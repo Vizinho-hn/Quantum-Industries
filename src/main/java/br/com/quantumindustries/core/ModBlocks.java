@@ -124,6 +124,9 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ReturnAntenna>> RETURN_ANTENNA_ENTITY =
             BLOCK_ENTITIES.register("return_antenna", () -> new BlockEntityType<>(ReturnAntenna::new,
                     Set.of(RETURN_ANTENNA.get()), false));
+    public static final DeferredBlock<HatchBlock> STOCK_READER =
+            BLOCKS.registerBlock("stock_reader", props -> new HatchBlock(props, HatchBlock.Type.STOCK_READER),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
     public static final DeferredBlock<ModuleBlock> INVAR_FRAME =
             BLOCKS.registerBlock("invar_frame", ModuleBlock::new,
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
@@ -160,7 +163,8 @@ public class ModBlocks {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ServiceHatch>> HATCH_ENTITY =
             BLOCK_ENTITIES.register("service_hatch", () -> new BlockEntityType<>(ServiceHatch::new,
-                    Set.of(FE_INLET.get(), CRYOGENIC_INLET.get(), MATERIAL_INLET.get(), MATERIAL_OUTLET.get()), false));
+                    Set.of(FE_INLET.get(),
+                            STOCK_READER.get(), CRYOGENIC_INLET.get(), MATERIAL_INLET.get(), MATERIAL_OUTLET.get()), false));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Facility>> FACILITY_ENTITY =
             BLOCK_ENTITIES.register("facility", () -> new BlockEntityType<>(Facility::create,
                     Set.of(CALIBRATION_CHAMBER.get(), CABINET_CONSOLE.get()), false));

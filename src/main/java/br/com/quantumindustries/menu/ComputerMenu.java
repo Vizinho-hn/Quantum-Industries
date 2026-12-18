@@ -21,7 +21,7 @@ import static br.com.quantumindustries.orders.QuantumComputer.*;
 public final class ComputerMenu extends PortConfigurationMenu {
     public static final List<Integer> AMOUNTS = List.of(1, 4, 16, 64);
     public static final int ORDER = 1000, KEEP = 2000, FORGET = 301, PAUSE = 302, RESUME = 303,
-            OPEN = 304, CLOSE = 305, ROW_ACTION = 16384;
+            OPEN = 304, CLOSE = 305, FACTORY = 306, ROW_ACTION = 16384;
     private static final int METRICS = 22, ORDERS = METRICS + 6, DATA = (ORDERS + QUEUE * 5) * 2;
     private final QuantumComputer desk;
     private final Player viewer;
@@ -133,6 +133,12 @@ public final class ComputerMenu extends PortConfigurationMenu {
     @Override public boolean clickMenuButton(Player player, int id) {
         if (!(player instanceof ServerPlayer) || player.containerMenu != this || !stillValid(player)) return false;
         if (id == OPEN_CODEX) return super.clickMenuButton(player, id);
+        if (id == FACTORY && getCarried().isEmpty()) {
+            ((ServerPlayer) player).openMenu(new net.minecraft.world.SimpleMenuProvider(
+                    (index, inv, user) -> new FactoryMenu(index, inv, position),
+                    br.com.quantumindustries.orders.FactoryReport.tr("title")), position);
+            return true;
+        }
         int size = RequestPart.ALL.size() * AMOUNTS.size();
         if (id >= ORDER && id < ORDER + size || id >= KEEP && id < KEEP + size) {
             int slot = id >= KEEP ? id - KEEP : id - ORDER;

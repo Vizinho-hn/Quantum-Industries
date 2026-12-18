@@ -14,6 +14,7 @@ PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
 ROTATIONS = {
+    "stock_reader": (1, set()),
     "calibration_chamber": (1, {"turret"}),
     "cabinet_console": (2, {"drive"}),
     "material_outlet": (2, set()),

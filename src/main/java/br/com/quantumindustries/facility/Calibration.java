@@ -41,6 +41,7 @@ public final class Calibration extends Facility {
         b.air(0, 1, 1);
         return b.build();
     }
+    @Override public java.util.List<ItemStack> workInProgress() { return java.util.List.of(specimen.copy()); }
     public int readings() { return progress / 20; }
     @Override public int duration() { return 200; }
     @Override public boolean hasClear() { return !specimen.isEmpty() && !enabled; }

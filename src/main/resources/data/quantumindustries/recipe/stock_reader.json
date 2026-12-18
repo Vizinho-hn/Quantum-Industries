@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SGS",
+    "LDL",
+    "SWS"
+  ],
+  "key": {
+    "S": "minecraft:iron_nugget",
+    "G": "minecraft:glass",
+    "L": "quantumindustries:polished_lens",
+    "D": "quantumindustries:data_bus",
+    "W": "quantumindustries:copper_wire"
+  },
+  "result": {
+    "id": "quantumindustries:stock_reader",
+    "count": 2
+  }
+}

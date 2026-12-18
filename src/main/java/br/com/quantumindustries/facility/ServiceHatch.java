@@ -61,6 +61,7 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
 
     public HatchBlock.Type type() { return type; }
     public Direction face() { return getBlockState().getValue(HORIZONTAL_FACING); }
+    public boolean ownedBy(UUID user) { return user != null && user.equals(owner); }
     public boolean accessible(UUID user) { return user != null && (owner == null || user.equals(owner)); }
     public void assign(UUID user) { if (owner == null) { owner = user; dirty(); } }
     public int comparator() {
@@ -76,6 +77,7 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
     @Override public State statusState() { return comparator() > 0 ? State.READY : State.IDLE; }
     @Override public float statusProgress() { return comparator() / 15f; }
     @Override public Component statusDetail() {
+        if (type == STOCK_READER) return br.com.quantumindustries.orders.FactoryReport.tr("reader");
         if (type.power()) return Component.literal(energy() + " / " + capacity() + " FE");
         if (type == CRYOGENIC_INLET) return Facility.tr("nitrogen", coolant(), product.getCount());
         var stack = type.input() ? feed : product;

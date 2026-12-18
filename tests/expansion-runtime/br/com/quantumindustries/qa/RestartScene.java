@@ -50,6 +50,7 @@ public abstract class RestartScene {
     @SubscribeEvent public static void boot(ServerStartedEvent event) throws Exception {
         var level = event.getServer().overworld();
         scene = switch (System.getProperty("quantumindustries.expansion", "")) {
+            case "central" -> new CentralRestart(level);
             case "matter" -> new MatterRestart(level);
             case "orders" -> new OrdersRestart(level);
             case "origin" -> new OriginRestart(level);

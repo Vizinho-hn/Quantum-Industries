@@ -13,6 +13,10 @@ Consulte o [Sistema de pesquisa científica](docs/RESEARCH_SYSTEM.md), a [arquit
 - [x] Câmara de Calibração, dez leituras, planta por camada, montagem com peças do jogador e projeção no terreno.
 - [x] Computador independente e gabinetes em três tamanhos com uma fila persistente, dois a quatro canais, custo de despacho variável e limite térmico. [Construção e vídeo](docs/DO_GRAO_AS_ESTRELAS.md#computação-em-paralelo).
 
+### Gestão da fábrica
+
+- [x] [Central da Fábrica](docs/DO_GRAO_AS_ESTRELAS.md#central-da-fábrica) com consulta por item e local, saldos por elemento e por banco, mapa de cabos por nível, energia, refrigeração, fila e avisos. O Leitor de Estoque incorpora contêineres compatíveis sem retirar nada.
+
 ## Entregas integradas de referência
 
 - [x] Gerador Térmico com carvão/carvão vegetal, lava, calor residual, buffer FE, saída por cabos, automação, HUD QUI, Códice, mapa tecnológico e categoria JEI.

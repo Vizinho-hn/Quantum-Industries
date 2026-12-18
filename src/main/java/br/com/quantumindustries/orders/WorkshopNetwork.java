@@ -1,5 +1,7 @@
 package br.com.quantumindustries.orders;
 
+import br.com.quantumindustries.facility.Facility;
+import br.com.quantumindustries.facility.ServiceHatch;
 import br.com.quantumindustries.matter.AtomicBank;
 import br.com.quantumindustries.production.PlantBlockEntity;
 import br.com.quantumindustries.production.Station;
@@ -19,8 +21,13 @@ public final class WorkshopNetwork {
     private final Map<BlockPos, BlockPos> parent = new HashMap<>();
     private final List<PlantBlockEntity> plants = new ArrayList<>();
     private final List<AtomicBank> banks = new ArrayList<>();
+    private final List<Facility> sites = new ArrayList<>();
+    private final List<ServiceHatch> readers = new ArrayList<>();
     private boolean conflict, oversized;
+    private final List<BlockPos> lines = new ArrayList<>();
     private int cables;
+    List<BlockPos> lines() { return lines; }
+    BlockPos parentOf(BlockPos pos) { return parent.get(pos); }
 
     public static WorkshopNetwork scan(ServerLevel level, BlockPos base) {
         var network = new WorkshopNetwork();
@@ -40,11 +47,14 @@ public final class WorkshopNetwork {
                     }
                     network.parent.put(next, pos);
                     queue.addLast(next);
+                    network.lines.add(next);
                 } else if (!pos.equals(base) && DataBusBlock.terminal(state)) {
                     var entity = level.getBlockEntity(next);
                     if (entity instanceof QuantumComputer) network.conflict = true;
                     else if (entity instanceof PlantBlockEntity machine) network.plants.add(machine);
                     else if (entity instanceof AtomicBank bank) network.banks.add(bank);
+                    else if (entity instanceof Facility site) network.sites.add(site);
+                    else if (entity instanceof ServiceHatch reader) network.readers.add(reader);
                     else continue;
                     network.parent.put(next, pos);
                 }
@@ -54,7 +64,10 @@ public final class WorkshopNetwork {
     }
 
     public int cables() { return cables; }
-    public int deviceCount() { return plants.size() + banks.size(); }
+    public int deviceCount() { return plants.size() + banks.size() + sites.size() + readers.size(); }
+    public List<Facility> sites() { return sites; }
+    List<PlantBlockEntity> plants() { return plants; }
+    List<ServiceHatch> readers() { return readers; }
     public boolean conflict() { return conflict; }
     public boolean oversized() { return oversized; }
     public boolean reaches(BlockPos pos) { return parent.containsKey(pos); }

@@ -67,6 +67,7 @@ public final class ComputerScreen extends QuiMachineScreen<ComputerMenu> {
     }
     @Override protected void init() {
         super.init();
+        tab("central.open", null, 297, 253, 56, 16, () -> false, () -> action(FACTORY));
         tab("cpu.queue", null, 193, 31, 48, 14, () -> page == 0, () -> page(0));
         tab("cpu.parts", null, 243, 31, 74, 14, () -> page == 1, () -> page(1));
         tab("cpu.network", null, 319, 31, 59, 14, () -> page == 2, () -> page(2));
@@ -203,7 +204,6 @@ public final class ComputerScreen extends QuiMachineScreen<ComputerMenu> {
         fitted(g, Component.literal(menu.energy() + " / " + QuantumComputer.CAPACITY), 298, 215, 92, .92f, TEXT);
         bar(g, 298, 227, 91, 8, menu.energy(), QuantumComputer.CAPACITY, POWER);
         fitted(g, tr("cpu.fee", menu.fee()), 298, 240, 82, .82f, POWER);
-        fitted(g, tr("plant.back"), 298, 255, 57, .85f, MUTED);
         finish(g, mx, my, pt);
     }
 }

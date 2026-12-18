@@ -230,6 +230,7 @@ public class ModItems {
     public static final DeferredItem<Item> RAW_CORE = ITEMS.registerSimpleItem("raw_core");
     public static final DeferredItem<Item> CALIBRATED_CORE = ITEMS.registerSimpleItem("calibrated_core");
     public static final DeferredItem<Item> CONTROL_CASE = ITEMS.registerSimpleItem("control_case");
+    public static final DeferredItem<BlockItem> STOCK_READER = ITEMS.registerSimpleBlockItem(ModBlocks.STOCK_READER);
     public static final DeferredItem<Item> FLOUR = ITEMS.registerSimpleItem("flour");
     public static final DeferredItem<Item> WOOD_PULP = ITEMS.registerSimpleItem("wood_pulp");
     public static final DeferredItem<Item> BREAD_DOUGH = ITEMS.registerSimpleItem("bread_dough");

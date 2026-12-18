@@ -107,9 +107,11 @@ public final class TechnologyCatalog {
                 "cooling_fin:cabinet_console", "data_socket:cabinet_console",
                 "optical_cradle:cabinet_console");
         group(nodes, Family.PRODUCTS, 4, "optical_capsule:-", "raw_core:-", "calibrated_core:-", "control_case:-");
+        group(nodes, Family.LOGISTICS, 4, "stock_reader");
         NODES = java.util.Collections.unmodifiableMap(nodes);
 
         var edges = new ArrayList<Edge>();
+        link(edges, Relation.DATA, "data_bus>stock_reader", "stock_reader>quantum_computer");
         link(edges, Relation.DATA, "data_bus>data_socket", "data_socket>quantum_computer");
         link(edges, Relation.POWER, "copper_busbar>fe_inlet");
         link(edges, Relation.ITEM, "nitrogen_cylinder>cryogenic_inlet", "raw_core>material_inlet",
@@ -258,6 +260,7 @@ public final class TechnologyCatalog {
                 "copper_busbar>insulated_conduit", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
         EDGES = List.copyOf(edges);
         CHAINS = List.of(
+                chain("survey", ChainKind.PRODUCTION, "data_bus", "stock_reader", "quantum_computer"),
                 chain("calibrate", ChainKind.PRODUCTION, "optical_capsule", "circuit_engraver", "raw_core", "calibration_chamber",
                         "calibrated_core"),
                 chain("parallel", ChainKind.PRODUCTION, "calibrated_core", "circuit_engraver", "cabinet_console"),

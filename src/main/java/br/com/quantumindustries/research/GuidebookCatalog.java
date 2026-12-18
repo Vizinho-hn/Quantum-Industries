@@ -349,6 +349,7 @@ public final class GuidebookCatalog {
         machine("return_antenna", null, 4, () -> new ItemStack(ModItems.RETURN_ANTENNA.get())),
         machine("calibration_chamber", null, 4, () -> new ItemStack(ModItems.CALIBRATION_CHAMBER.get())),
         machine("cabinet_console", null, 4, () -> new ItemStack(ModItems.CABINET_CONSOLE.get())),
+        machine("stock_reader", null, 4, () -> new ItemStack(ModItems.STOCK_READER.get())),
         machine("biomass_vat", "fluid_hydrostatics", 2, () -> new ItemStack(ModItems.BIOMASS_VAT.get())),
         machine("biofuel_generator", "electromagnetic_induction", 2, () -> new ItemStack(ModItems.BIOFUEL_GENERATOR.get())),
         machine("thermal_generator", "electric_alloy_smelting", 2, () -> new ItemStack(ModItems.THERMAL_GENERATOR.get())),

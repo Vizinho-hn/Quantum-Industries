@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:stock_reader",
     "quantumindustries:cabinet_console",
     "quantumindustries:calibration_chamber",
     "quantumindustries:material_outlet",

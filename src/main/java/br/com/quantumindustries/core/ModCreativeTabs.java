@@ -135,6 +135,7 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.RAW_CORE.get());
                     output.accept(ModItems.CALIBRATED_CORE.get());
                     output.accept(ModItems.CONTROL_CASE.get());
+                    output.accept(ModItems.STOCK_READER.get());
                     output.accept(ModItems.FLOUR.get());
                     output.accept(ModItems.WOOD_PULP.get());
                     output.accept(ModItems.BREAD_DOUGH.get());

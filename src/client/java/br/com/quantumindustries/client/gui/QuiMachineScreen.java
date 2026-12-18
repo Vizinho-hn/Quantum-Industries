@@ -115,7 +115,7 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
     private float fit() {
         return Math.min(1f, Math.min((width-4f)/W,(height-4f)/H));
     }
-    private double logical(double coordinate, int extent) {
+    final double logical(double coordinate, int extent) {
         return (coordinate-extent/2f)/fit()+extent/2f;
     }
     private net.minecraft.client.input.MouseButtonEvent logical(net.minecraft.client.input.MouseButtonEvent event) {
