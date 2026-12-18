@@ -28,7 +28,7 @@ import static br.com.quantumindustries.qa.SupplyLinePreview.camera;
 
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class MillworkPreview {
-    private enum View { STONE, TURN, MEAL, SCREW, SQUEEZE, GREASE, PAIR, AXLE, INVENTORY }
+    private enum View { STONE, TURN, MEAL, SCREW, SQUEEZE, GREASE, DRIVE, COUPLING, FACETS, YIELD, PAIR, AXLE, INVENTORY }
     private static final boolean RUN = "millwork".equals(System.getProperty("quantumindustries.productionPreview"));
     private static final boolean CLIPS = Boolean.getBoolean("quantumindustries.captureFrames");
     private static volatile View requested = View.STONE, applied;
@@ -53,6 +53,12 @@ public final class MillworkPreview {
         }
         if (ticks < 35) return;
         View view = requested;
+        if (view == View.YIELD && applied == View.FACETS) {
+            var mill = machine(level, ORIGIN);
+            if (age % 40 == 0) System.out.println("MILL_SHAFT " + age + " " + mill.input()
+                    + " -> " + mill.product() + " progress=" + mill.statusProgress());
+            if (!mill.input().isEmpty() && ++age < 600) return;
+        }
         if (view != applied) {
             age = 0;
             switch (view) {
@@ -92,6 +98,40 @@ public final class MillworkPreview {
                     if (!press.input().isEmpty() || !press.product().is(ModItems.PLANT_GREASE.get())
                             || press.product().getCount() != 1) throw new AssertionError("Grease yield");
                     camera(player, PRESS, 1.61, 158, 14);
+                }
+                case DRIVE -> {
+                    var wheel = ORIGIN.north(3);
+                    for (int i = 1; i <= 2; i++)
+                        level.setBlockAndUpdate(ORIGIN.north(i), ModBlocks.MECHANICAL_SHAFT_BLOCK.get()
+                                .defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.Z));
+                    level.setBlockAndUpdate(wheel, ModBlocks.PRIMITIVE_WATER_WHEEL.get().defaultBlockState()
+                            .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
+                    var water = wheel.east();
+                    for (var cell : java.util.List.of(water, water.above()))
+                        for (var face : Direction.Plane.HORIZONTAL)
+                            if (!cell.relative(face).equals(wheel))
+                                level.setBlockAndUpdate(cell.relative(face), Blocks.GLASS.defaultBlockState());
+                    level.setBlockAndUpdate(water.below(), Blocks.AIR.defaultBlockState());
+                    level.setBlockAndUpdate(water.above(), Blocks.WATER.defaultBlockState());
+                    level.setBlockAndUpdate(water, Blocks.WATER.defaultBlockState()
+                            .setValue(BlockStateProperties.LEVEL, 8));
+                    camera(player, ORIGIN.north(), 2.35, -70, 23, .4);
+                }
+                case COUPLING -> {
+                    var mill = machine(level, ORIGIN);
+                    if (!br.com.quantumindustries.mechanical.KineticNetworkManager.snapshot(level, ORIGIN).powered()
+                            || !mill.supply(new ItemStack(Items.PUMPKIN_SEEDS, 3)))
+                        throw new AssertionError("Mill shaft not powered or input rejected");
+                    camera(player, ORIGIN, 1.04, -56, 20, .38);
+                }
+                case FACETS -> camera(player, ORIGIN, 1.03, 220, 23, .34);
+                case YIELD -> {
+                    var mill = machine(level, ORIGIN);
+                    if (!mill.input().isEmpty() || !mill.product().is(ModItems.OILSEED_MEAL.get())
+                            || mill.product().getCount() != 3) throw new AssertionError("Shaft meal yield");
+                    System.out.println("MILL_SHAFT_PASS 3 seeds -> 3 meal without strokes");
+                    mill.takeProduct(3);
+                    camera(player, ORIGIN, 1.02, 147, 19, .35);
                 }
                 case PAIR -> {
                     level.setBlockAndUpdate(ORIGIN.east(), Blocks.BARREL.defaultBlockState());
@@ -141,14 +181,16 @@ public final class MillworkPreview {
             frames = 0;
             if (view == View.INVENTORY) {
                 Files.writeString(game.gameDirectory.toPath().resolve("capture-complete.txt"),
-                        "PASS 3 seeds → 3 meal → 1 plant grease. 16 strokes, no early presses. 9 views.");
+                        "PASS 3 seeds → 3 meal → 1 plant grease. 16 strokes, no early presses. 3 additional seeds milled by shaft. 13 views.");
                 game.stop();
             } else requested = View.values()[view.ordinal() + 1];
             return;
         }
         game.options.hideGui = view != View.INVENTORY;
-        if (++frames > 300) throw new AssertionError("Timeout at " + view);
+        if (++frames > 1200) throw new AssertionError("Timeout at " + view);
         int delay = switch (view) {
+            case DRIVE -> 80;
+            case FACETS -> 50;
             case STONE -> 57;
             case TURN -> 113;
             case SQUEEZE -> 48;
