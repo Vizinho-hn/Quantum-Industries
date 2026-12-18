@@ -14,6 +14,9 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Only moving parts. The same local transforms serve world, engineering and machine previews. */
 public enum ProcessAssembly {
+    INDUCTION_CRUCIBLE("induction_crucible"),
+    CIRCUIT_ENGRAVER("circuit_engraver"),
+    QUANTUM_COMPUTER("quantum_computer"),
     MATERIAL_ANALYZER("material_analyzer"),
     MATTER_DECOMPOSER("matter_decomposer"),
     ATOMIC_BANK("atomic_bank"),
@@ -51,6 +54,9 @@ public enum ProcessAssembly {
     }
 
     public static ProcessAssembly of(BlockState state) {
+        if (state.is(ModBlocks.INDUCTION_CRUCIBLE.get())) return INDUCTION_CRUCIBLE;
+        if (state.is(ModBlocks.CIRCUIT_ENGRAVER.get())) return CIRCUIT_ENGRAVER;
+        if (state.is(ModBlocks.QUANTUM_COMPUTER.get())) return QUANTUM_COMPUTER;
         if (state.is(ModBlocks.MATERIAL_ANALYZER.get())) return MATERIAL_ANALYZER;
         if (state.is(ModBlocks.MATTER_DECOMPOSER.get())) return MATTER_DECOMPOSER;
         if (state.is(ModBlocks.ATOMIC_BANK.get())) return ATOMIC_BANK;
@@ -87,13 +93,46 @@ public enum ProcessAssembly {
     }
 
     public void submit(PoseStack pose, float turns, float progress, SubmitNodeCollector collector, int light) {
-        draw(pose, turns, progress, bone -> collector.submitCustomGeometry(pose, RenderTypes.entityCutout(texture),
-                (pass, consumer) -> QksCompiledModel.submitBone(bone, pass, consumer, light)));
+        draw(pose, turns, progress, bone -> {
+            boolean glowing = this == INDUCTION_CRUCIBLE && ("metal_pool".equals(bone.name()) || bone.name().startsWith("fill_"))
+                    || this == CIRCUIT_ENGRAVER && "shine".equals(bone.name())
+                    || this == QUANTUM_COMPUTER && "indicator".equals(bone.name());
+            int brightness = glowing ? 0x00F000F0 : light;
+            collector.submitCustomGeometry(pose, RenderTypes.entityCutout(texture),
+                    (pass, consumer) -> QksCompiledModel.submitBone(bone, pass, consumer, brightness));
+        });
     }
 
     public void draw(PoseStack pose, float turns, float progress, Consumer<CompiledBone> submit) {
         var parts = QksModelCache.get(model);
         switch (this) {
+            case QUANTUM_COMPUTER -> {
+                rotate(pose, parts.bone("supply"), Axis.ZP, turns * .5f, submit);
+                rotate(pose, parts.bone("takeup"), Axis.ZP, turns * .75f, submit);
+                if (progress > 0) slide(pose, parts.bone("indicator"), 5.5f * (turns % 1), submit);
+            }
+            case INDUCTION_CRUCIBLE -> {
+                rotate(pose, parts.bone("rotor"), Axis.YP, turns * .5f, submit);
+                if (progress > 0) {
+                    float level = Math.min(1, 4 * Math.min(progress, 1 - progress));
+                    slide(pose, parts.bone("metal_pool"), 2.5f * level, submit);
+                    if (level >= .1f) submit.accept(parts.bone("fill_0"));
+                    if (level >= .5f) submit.accept(parts.bone("fill_1"));
+                    if (level >= .9f) submit.accept(parts.bone("fill_2"));
+                }
+            }
+            case CIRCUIT_ENGRAVER -> {
+                // The bridge carries the head. The lens sweeps across four tracks and returns home.
+                float z = 5 * Math.min(progress / .91f, (1 - progress) / .09f);
+                float x = 2.5f * (1 - (float) Math.cos(Math.TAU * 4 * Math.min(1, progress / .91f)));
+                pose.pushPose();
+                pose.translate(0, 0, z / 16);
+                submit.accept(parts.bone("carriage"));
+                pose.translate(x / 16, 0, 0);
+                submit.accept(parts.bone("tip"));
+                if (progress > 0 && progress < .91f) submit.accept(parts.bone("shine"));
+                pose.popPose();
+            }
             case MATERIAL_ANALYZER -> {
                 // Each quarter-turn has a short exposure dwell at the detent.
                 float step = progress * 8;

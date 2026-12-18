@@ -51,6 +51,7 @@ public abstract class RestartScene {
         var level = event.getServer().overworld();
         scene = switch (System.getProperty("quantumindustries.expansion", "")) {
             case "matter" -> new MatterRestart(level);
+            case "orders" -> new OrdersRestart(level);
             default -> null;
         };
         if (scene == null) return;

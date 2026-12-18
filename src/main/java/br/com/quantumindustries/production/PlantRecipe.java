@@ -20,7 +20,7 @@ import net.minecraft.world.level.Level;
 /** Data pack processing, including the atmosphere profile for each supported dimension. */
 public record PlantRecipe(Station station, ItemStackTemplate feed, Optional<ItemStackTemplate> additive,
         ItemStackTemplate result, Optional<ItemStackTemplate> residue, int ticks, int power,
-        Optional<Identifier> dimension) implements Recipe<PlantRecipe.Batch> {
+        Optional<Identifier> dimension, boolean controller) implements Recipe<PlantRecipe.Batch> {
 
     public record Batch(Station machine, ItemStack first, ItemStack second) implements RecipeInput {
         @Override public int size() { return 2; }
@@ -41,7 +41,8 @@ public record PlantRecipe(Station station, ItemStackTemplate feed, Optional<Item
             ItemStackTemplate.CODEC.optionalFieldOf("residue").forGetter(PlantRecipe::residue),
             Codec.intRange(1, 12000).fieldOf("ticks").forGetter(PlantRecipe::ticks),
             Codec.intRange(1, 64).fieldOf("power").forGetter(PlantRecipe::power),
-            Identifier.CODEC.optionalFieldOf("dimension").forGetter(PlantRecipe::dimension)
+            Identifier.CODEC.optionalFieldOf("dimension").forGetter(PlantRecipe::dimension),
+            Codec.BOOL.optionalFieldOf("controller", false).forGetter(PlantRecipe::controller)
     ).apply(instance, PlantRecipe::new)).validate(PlantRecipe::validate);
 
     public static final StreamCodec<RegistryFriendlyByteBuf, PlantRecipe> STREAM_CODEC =
@@ -94,7 +95,7 @@ public record PlantRecipe(Station station, ItemStackTemplate feed, Optional<Item
     }
 
     @Override public boolean matches(Batch batch, Level level) {
-        return batch.machine == station && available(level) && ready(batch.first, batch.second);
+        return !controller && batch.machine == station && available(level) && ready(batch.first, batch.second);
     }
     @Override public ItemStack assemble(Batch input) { return result.create(); }
     @Override public boolean showNotification() { return false; }

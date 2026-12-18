@@ -16,7 +16,9 @@ public enum Station implements StringRepresentable {
     HEAT_EXCHANGER,
     CRYOGENIC_COLUMN,
     ELECTROLYTIC_CELL,
-    MATERIAL_ANALYZER;
+    MATERIAL_ANALYZER,
+    INDUCTION_CRUCIBLE,
+    CIRCUIT_ENGRAVER;
 
     private final String id = name().toLowerCase(Locale.ROOT);
     public static final StringRepresentable.EnumCodec<Station> CODEC = StringRepresentable.fromEnum(Station::values);

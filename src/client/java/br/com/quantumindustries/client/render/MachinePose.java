@@ -40,6 +40,10 @@ public record MachinePose(boolean active, float turns, float fill, float flame, 
             return new MachinePose(lit, bench.reelPhase(partial), 0);
         if (entity instanceof ElectricAlloySmelterBlockEntity smelter)
             return new MachinePose(lit, smelter.agitatorTurns(partial), 0);
+        if (entity instanceof br.com.quantumindustries.orders.QuantumComputer desk) {
+            boolean active = desk.state() == br.com.quantumindustries.orders.QuantumComputer.StateCode.RUNNING;
+            return new MachinePose(active, desk.phase(partial), active ? Math.max(.01f, desk.statusProgress()) : 0);
+        }
         if (entity instanceof br.com.quantumindustries.matter.AtomicBank bank)
             return new MachinePose(bank.running(), bank.turns(partial), bank.visualProgress(partial));
         if (entity instanceof br.com.quantumindustries.matter.BankArm arm) {

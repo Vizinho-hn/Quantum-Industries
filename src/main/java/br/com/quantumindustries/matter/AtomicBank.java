@@ -6,6 +6,9 @@ import br.com.quantumindustries.logistics.ConnectionMode;
 import br.com.quantumindustries.logistics.MachineItemSlot;
 import br.com.quantumindustries.production.PoweredMachine;
 import br.com.quantumindustries.production.ProductionPort;
+import br.com.quantumindustries.orders.Commission;
+import br.com.quantumindustries.orders.WorkCell;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -33,7 +36,7 @@ import net.neoforged.neoforge.transfer.item.ItemResource;
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 
 /** One durable ledger and one item inventory for all three blocks. No material moves until the final tick. */
-public final class AtomicBank extends PoweredMachine implements ProductionPort {
+public final class AtomicBank extends PoweredMachine implements ProductionPort, WorkCell {
     public static final int CAPACITY = 24000, RATE = 96, MAX_ORDER = 64;
     public static final int FEED = 0, CATALYST = 1, CARDS = 2, PRODUCT = 8, RETURN = 9, SLOTS = 10;
     public enum Reason {
@@ -48,6 +51,8 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort {
         @Override public void setChanged() { contentsChanged(); }
         @Override public boolean canPlaceItem(int slot, ItemStack stack) { return accepts(slot, stack); }
     };
+    private Commission commission;
+    private boolean suppliedReagent;
     private RecipeMap source;
     private AtomicRecipe.Library library = AtomicRecipe.Library.EMPTY;
     private MatterMaterial target = MatterMaterial.COPPER, working;
@@ -60,7 +65,7 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort {
         super(ModBlocks.ATOMIC_BANK_ENTITY.get(), pos, state, CAPACITY, RATE);
     }
     public boolean canUse(ServerPlayer player) {
-        return level == player.level() && !isRemoved() && player.isAlive() && !player.isSpectator()
+        return !reservedForDesk() && level == player.level() && !isRemoved() && player.isAlive() && !player.isSpectator()
                 && player.mayBuild() && level.mayInteract(player, worldPosition)
                 && player.distanceToSqr(worldPosition.getCenter()) <= 64;
     }
@@ -133,7 +138,7 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort {
         if (level instanceof ServerLevel) changed();
     }
     public boolean accepts(int lane, ItemStack stack) {
-        if (!(level instanceof ServerLevel) || isRemoved() || stack.isEmpty()) return false;
+        if (reservedForDesk() || !(level instanceof ServerLevel) || isRemoved() || stack.isEmpty()) return false;
         if (lane == FEED) return stack.is(ModItems.ELEMENT_CELL.get())
                 ? !ElementCellItem.contents(stack).isEmpty() : library().forSample(stack) != null;
         if (lane == CATALYST) return ItemStack.isSameItemSameComponents(stack, MatterMaterial.DIAMOND.reagent());
@@ -160,7 +165,7 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort {
     @Override public ItemStack product() { return stack(PRODUCT).isEmpty() ? stack(RETURN) : stack(PRODUCT); }
     @Override public ItemStack takeProduct(int limit) { return takeMatching(limit, ignored -> true); }
     @Override public ItemStack takeMatching(int limit, Predicate<ItemStack> accepted) {
-        if (!(level instanceof ServerLevel) || isRemoved() || limit < 1) return ItemStack.EMPTY;
+        if (reservedForDesk() || !(level instanceof ServerLevel) || isRemoved() || limit < 1) return ItemStack.EMPTY;
         for (int i = PRODUCT; i < SLOTS; i++) {
             var original = stack(i);
             if (!original.isEmpty() && accepted.test(original.copyWithCount(Math.min(limit, original.getCount()))))
@@ -180,8 +185,49 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort {
         else stack(i).grow(next.getCount());
     }
 
+    @Override public Commission commission() { return commission; }
+    public boolean canDispatch() {
+        return level instanceof ServerLevel && !isRemoved() && !reservedForDesk() && working == null
+                && !paused && pending == 0 && stack(FEED).isEmpty() && stack(PRODUCT).isEmpty() && attached(true);
+    }
+    public ItemStack requiredItem(MatterMaterial material) {
+        var reagent = material.reagent();
+        return !reagent.isEmpty() && !ItemStack.isSameItemSameComponents(stack(CATALYST), reagent)
+                ? reagent : ItemStack.EMPTY;
+    }
+    public boolean begin(Commission ticket, MatterMaterial material, ItemStack catalyst) {
+        if (!canDispatch() || ticket == null || material.blueprint().isEmpty() || !installed(material)
+                || !ItemStack.matches(requiredItem(material), catalyst)
+                || !catalyst.isEmpty() && !stack(CATALYST).isEmpty()) return false;
+        var rate = library().synthesis().get(material);
+        if (rate == null || stock.quote(material.blueprint().get(), rate.cost()).isEmpty() || !request(material, 1)) return false;
+        commission = ticket;
+        suppliedReagent = !catalyst.isEmpty();
+        if (suppliedReagent) inventory.setItem(CATALYST, catalyst);
+        changed();
+        return true;
+    }
+    @Override public boolean completed() {
+        return reservedForDesk() && pending == 0 && !stack(PRODUCT).isEmpty();
+    }
+    @Override public List<ItemStack> cargo() {
+        if (!reservedForDesk()) return List.of();
+        if (completed()) return List.of(stack(PRODUCT).copy());
+        return suppliedReagent && !stack(CATALYST).isEmpty() ? List.of(stack(CATALYST).copy()) : List.of();
+    }
+    @Override public void release(Commission ticket, boolean transferred) {
+        if (!(level instanceof ServerLevel) || commission == null || !commission.equals(ticket)) return;
+        if (transferred) {
+            inventory.removeItemNoUpdate(PRODUCT);
+            if (suppliedReagent) inventory.removeItemNoUpdate(CATALYST);
+        }
+        commission = null;
+        suppliedReagent = false;
+        cancel();
+    }
+
     public boolean request(MatterMaterial material, int count) {
-        if (!(level instanceof ServerLevel) || isRemoved() || count < 1 || count > MAX_ORDER - pending
+        if (reservedForDesk() || !(level instanceof ServerLevel) || isRemoved() || count < 1 || count > MAX_ORDER - pending
                 || pending > 0 && material != target || !installed(material)
                 || !library().synthesis().containsKey(material)) return false;
         target = material;
@@ -190,18 +236,18 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort {
         return true;
     }
     public void setPaused(boolean value) {
-        if (!(level instanceof ServerLevel) || paused == value) return;
+        if (reservedForDesk() || !(level instanceof ServerLevel) || paused == value) return;
         paused = value;
         changed();
     }
     public void cancel() {
-        if (!(level instanceof ServerLevel)) return;
+        if (reservedForDesk() || !(level instanceof ServerLevel)) return;
         pending = 0;
         if (assembling) clearJob();
         changed();
     }
     public boolean pack() {
-        if (!(level instanceof ServerLevel) || isRemoved() || working != null || pending != 0 || !stack(RETURN).isEmpty())
+        if (reservedForDesk() || !(level instanceof ServerLevel) || isRemoved() || working != null || pending != 0 || !stack(RETURN).isEmpty())
             return false;
         var cell = drain();
         if (cell.isEmpty()) return false;
@@ -301,6 +347,7 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort {
     }
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;
+        if (commission != null && commission.orphaned(server, worldPosition)) release(commission, false);
         var previous = reason;
         reason = work(server);
         update(reason != previous);
@@ -340,6 +387,10 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort {
         super.saveAdditional(out);
         for (int i = 0; i < SLOTS; i++) if (!stack(i).isEmpty()) out.store("slot_" + i, ItemStack.CODEC, stack(i));
         for (String s : ElementStock.SYMBOLS) out.putInt("stock_" + s, stock.get(s));
+        if (commission != null) {
+            commission.write(out);
+            out.putBoolean("supplied_reagent", suppliedReagent);
+        }
         out.putString("target", target.getSerializedName());
         out.putInt("pending", pending);
         if (working != null) out.putString("working", working.getSerializedName());
@@ -354,6 +405,8 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort {
         super.loadAdditional(in);
         for (int i = 0; i < SLOTS; i++) inventory.getItems().set(i, in.read("slot_" + i, ItemStack.CODEC).orElse(ItemStack.EMPTY));
         for (String s : ElementStock.SYMBOLS) stock.restore(s, in.getIntOr("stock_" + s, 0));
+        commission = Commission.read(in);
+        suppliedReagent = in.getBooleanOr("supplied_reagent", false);
         target = MatterMaterial.CODEC.byName(in.getStringOr("target", ""));
         pending = Math.clamp(in.getIntOr("pending", 0), 0, MAX_ORDER);
         if (target == null || !MatterMaterial.ARCHIVE.contains(target)) {

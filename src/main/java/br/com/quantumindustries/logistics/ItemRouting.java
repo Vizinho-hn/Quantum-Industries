@@ -87,6 +87,8 @@ public final class ItemRouting {
     public static ItemStack preview(ServerLevel level, BlockPos pos, int maximum) {
         if (!level.hasChunkAt(pos) || maximum <= 0) return ItemStack.EMPTY;
         BlockEntity blockEntity = endpointEntity(level, pos);
+        if (blockEntity instanceof br.com.quantumindustries.orders.WorkCell cell && cell.reservedForDesk())
+            return ItemStack.EMPTY;
         if (blockEntity instanceof ProductionPort machine) return previewStack(machine.product(), maximum);
         if (blockEntity instanceof ElectricSawmillBlockEntity saw) return previewStack(saw.previewOutput(), maximum);
         if (blockEntity instanceof MechanicalSawmillBlockEntity saw) return previewStack(saw.output(), maximum);

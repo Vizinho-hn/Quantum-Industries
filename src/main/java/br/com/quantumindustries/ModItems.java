@@ -196,6 +196,15 @@ public class ModItems {
     public static final DeferredItem<br.com.quantumindustries.matter.ElementCellItem> ELEMENT_CELL =
             ITEMS.registerItem("element_cell", br.com.quantumindustries.matter.ElementCellItem::new);
     public static final DeferredItem<Item> ANALYSIS_FILM = ITEMS.registerSimpleItem("analysis_film");
+    public static final DeferredItem<BlockItem> INDUCTION_CRUCIBLE = ITEMS.registerSimpleBlockItem(ModBlocks.INDUCTION_CRUCIBLE);
+    public static final DeferredItem<BlockItem> CIRCUIT_ENGRAVER = ITEMS.registerSimpleBlockItem(ModBlocks.CIRCUIT_ENGRAVER);
+    public static final DeferredItem<BlockItem> QUANTUM_COMPUTER = ITEMS.registerSimpleBlockItem(ModBlocks.QUANTUM_COMPUTER);
+    public static final DeferredItem<BlockItem> DATA_BUS = ITEMS.registerSimpleBlockItem(ModBlocks.DATA_BUS);
+    public static final DeferredItem<Item> ETCHED_PROCESSOR = ITEMS.registerSimpleItem("etched_processor");
+    public static final DeferredItem<Item> PHASE_CHIP = ITEMS.registerSimpleItem("phase_chip");
+    public static final DeferredItem<Item> CINDER_PRISM = ITEMS.registerSimpleItem("cinder_prism");
+    public static final DeferredItem<Item> PHASE_ROTOR = ITEMS.registerSimpleItem("phase_rotor");
+    public static final DeferredItem<Item> STELLAR_COMPASS = ITEMS.registerSimpleItem("stellar_compass");
     public static final DeferredItem<Item> FLOUR = ITEMS.registerSimpleItem("flour");
     public static final DeferredItem<Item> WOOD_PULP = ITEMS.registerSimpleItem("wood_pulp");
     public static final DeferredItem<Item> BREAD_DOUGH = ITEMS.registerSimpleItem("bread_dough");

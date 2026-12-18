@@ -16,7 +16,7 @@ public final class TechnologyCatalog {
         MOTION(0xFFD78A4D), POWER(0xFFEBCD59), ITEM(0xFF56B987), FLUID(0xFF5CA9EA),
         GAS(0xFFA380D3), HEAT(0xFFE57769), CONVERSION(0xFF62C7C8), CRAFT(0xFFACB5BC),
         PROCESS(0xFF73C9A3), ALTERNATIVE(0xFFB0A2D1), CHARGE(0xFFEBCD59),
-        DISCHARGE(0xFFE2AD69), ENVIRONMENT(0xFFE57769);
+        DISCHARGE(0xFFE2AD69), ENVIRONMENT(0xFFE57769), DATA(0xFF77D9E0);
         private final int color;
         Relation(int color) { this.color = color; }
         public int color() { return color; }
@@ -89,9 +89,40 @@ public final class TechnologyCatalog {
         group(nodes, Family.SCIENCE, 3, "material_analyzer", "matter_decomposer", "atomic_bank", "matter_assembler");
         group(nodes, Family.PRODUCTS, 3, "material_blueprint:-", "analysis_film:-", "element_cell:-", "minecraft/diamond:-",
                 "graphite_dust:-", "minecraft/iron_ingot:-");
+        group(nodes, Family.METALLURGY, 3, "induction_crucible");
+        group(nodes, Family.SCIENCE, 3, "circuit_engraver");
+        group(nodes, Family.SCIENCE, 4, "quantum_computer");
+        group(nodes, Family.LOGISTICS, 4, "data_bus");
+        group(nodes, Family.PRODUCTS, 2, "bronze_gear:-");
+        group(nodes, Family.PRODUCTS, 3, "etched_processor:-", "phase_chip:-", "cinder_prism:-");
+        group(nodes, Family.PRODUCTS, 4, "phase_rotor:-", "stellar_compass:-");
         NODES = java.util.Collections.unmodifiableMap(nodes);
 
         var edges = new ArrayList<Edge>();
+        link(edges, Relation.POWER, "copper_busbar>induction_crucible", "copper_busbar>circuit_engraver",
+                "copper_busbar>quantum_computer");
+        link(edges, Relation.ITEM, "pneumatic_tube>induction_crucible", "induction_crucible>pneumatic_tube",
+                "pneumatic_tube>circuit_engraver", "circuit_engraver>pneumatic_tube",
+                "pneumatic_tube>quantum_computer", "quantum_computer>pneumatic_tube");
+        link(edges, Relation.DATA, "quantum_computer>data_bus", "data_bus>induction_crucible",
+                "data_bus>precision_lathe", "data_bus>circuit_engraver",
+                "data_bus>atomic_bank", "data_bus>heat_exchanger",
+                "data_bus>atmospheric_collector", "data_bus>electrolytic_cell",
+                "data_bus>air_compressor", "data_bus>cryogenic_column");
+        link(edges, Relation.PROCESS, "minecraft/copper_ingot>induction_crucible", "tin_ingot>induction_crucible",
+                "induction_crucible>bronze_ingot", "bronze_ingot>precision_lathe",
+                "precision_lathe>bronze_gear", "cooled_wafer>circuit_engraver",
+                "copper_wire>circuit_engraver", "circuit_engraver>etched_processor",
+                "etched_processor>circuit_engraver",
+                "echo_condensate>circuit_engraver", "circuit_engraver>phase_chip",
+                "phase_chip>precision_lathe", "bronze_gear>precision_lathe",
+                "precision_lathe>phase_rotor", "polished_lens>circuit_engraver",
+                "cinder_crystal>circuit_engraver", "circuit_engraver>cinder_prism",
+                "phase_rotor>circuit_engraver", "cinder_prism>circuit_engraver",
+                "circuit_engraver>stellar_compass");
+        link(edges, Relation.CRAFT, "etched_processor>quantum_computer", "cooled_wafer>quantum_computer",
+                "polished_lens>quantum_computer", "copper_wire>data_bus",
+                "copper_coil>induction_crucible", "cooled_wafer>circuit_engraver");
         link(edges, Relation.POWER, "copper_busbar>material_analyzer", "copper_busbar>atomic_bank");
         link(edges, Relation.ITEM, "pneumatic_tube>material_analyzer", "material_analyzer>pneumatic_tube",
                 "pneumatic_tube>atomic_bank", "atomic_bank>pneumatic_tube");
@@ -192,6 +223,9 @@ public final class TechnologyCatalog {
                 "copper_busbar>insulated_conduit", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
         EDGES = List.copyOf(edges);
         CHAINS = List.of(
+                chain("circuit", ChainKind.PRODUCTION, "cooled_wafer", "circuit_engraver", "etched_processor", "quantum_computer"),
+                chain("compass", ChainKind.PRODUCTION, "phase_chip", "precision_lathe", "phase_rotor", "circuit_engraver", "stellar_compass"),
+                chain("orders", ChainKind.FLOW, "quantum_computer", "data_bus", "induction_crucible"),
                 chain("lattice", ChainKind.PRODUCTION, "analysis_film", "material_analyzer", "material_blueprint", "atomic_bank",
                         "matter_assembler"),
                 chain("crystal", ChainKind.PRODUCTION, "graphite_dust", "matter_decomposer", "atomic_bank", "matter_assembler",

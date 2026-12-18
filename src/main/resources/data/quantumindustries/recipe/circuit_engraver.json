@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PLP",
+    "MWM",
+    "ICI"
+  ],
+  "key": {
+    "P": "minecraft:piston",
+    "L": "quantumindustries:polished_lens",
+    "M": "quantumindustries:mechanical_shaft",
+    "W": "quantumindustries:cooled_wafer",
+    "I": "quantumindustries:iron_sheet",
+    "C": "quantumindustries:copper_coil"
+  },
+  "result": {
+    "id": "quantumindustries:circuit_engraver",
+    "count": 1
+  }
+}

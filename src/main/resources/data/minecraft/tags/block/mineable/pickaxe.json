@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:data_bus",
+    "quantumindustries:quantum_computer",
+    "quantumindustries:circuit_engraver",
+    "quantumindustries:induction_crucible",
     "quantumindustries:matter_assembler",
     "quantumindustries:atomic_bank",
     "quantumindustries:matter_decomposer",

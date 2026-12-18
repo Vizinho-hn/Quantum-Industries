@@ -16,6 +16,10 @@ Na Era III, grave um filme de difração e alinhe o decompositor, o Banco Atômi
 
 [![Arquivo de matéria em três blocos](docs/qa/expansao/banco.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/materia.mp4)
 
+Organize uma [rede de produção](docs/DO_GRAO_AS_ESTRELAS.md#a-primeira-encomenda). Peça uma Bússola Estelar no Computador Quântico e acompanhe os sete lotes entre o cadinho, o torno e a gravadora. A fila persiste ao sair do mundo.
+
+[![Computador, cadinho e gravadora durante uma encomenda](docs/qa/expansao/rede.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/rede.mp4)
+
 ![Moinho e prensa em funcionamento](docs/qa/expansao/moinho-prensa.jpg)
 
 ## Como começar

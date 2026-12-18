@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "WRW",
+    "GGG"
+  ],
+  "key": {
+    "G": "minecraft:glass_pane",
+    "W": "quantumindustries:copper_wire",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "quantumindustries:data_bus",
+    "count": 12
+  }
+}

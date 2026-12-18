@@ -68,6 +68,7 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
     }
 
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(ModBlocks.COMPUTER_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.ATOMIC_BANK_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.BANK_ARM_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.PLANT_ENTITY.get(), MachineWorkpieceRenderer::new);
@@ -108,7 +109,8 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         state.facing = entity.getBlockState().getValueOrElse(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
 
         if (entity instanceof PlantBlockEntity || entity instanceof br.com.quantumindustries.matter.AtomicBank
-                || entity instanceof br.com.quantumindustries.matter.BankArm) {
+                || entity instanceof br.com.quantumindustries.matter.BankArm
+                || entity instanceof br.com.quantumindustries.orders.QuantumComputer) {
             var snapshot = MachinePose.capture(entity, partialTick);
             state.turns = snapshot.turns();
             state.progress = snapshot.fill();

@@ -4,6 +4,9 @@ import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.logistics.ConnectionMode;
 import br.com.quantumindustries.logistics.MachineItemSlot;
 import br.com.quantumindustries.recipe.ModRecipes;
+import br.com.quantumindustries.orders.Commission;
+import br.com.quantumindustries.orders.WorkCell;
+import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
@@ -31,7 +34,7 @@ import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 
 /** Two independent input/output lanes. No resource is consumed until both products fit. */
-public final class PlantBlockEntity extends PoweredMachine implements ProductionPort {
+public final class PlantBlockEntity extends PoweredMachine implements ProductionPort, WorkCell {
     public enum Reason {
         EMPTY, INCOMPLETE, NO_AIR, VENT, COOLANT, HEAD, OUTPUT, POWER, PAUSED, RUNNING, READY;
         public Component text() {
@@ -41,6 +44,8 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
     public static final int CAPACITY = 4800;
     public static final int INTAKE = 64;
     private final Station station;
+    private Commission commission;
+    private String program = "";
     private int progress, duration, draw, cycleTick;
     private boolean paused, invalidate = true;
     private String reserved = "";
@@ -78,13 +83,13 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
     public Reason reason() { return reason; }
     public boolean paused() { return paused; }
     public boolean canUse(ServerPlayer player) {
-        return player.level() == level && !isRemoved() && player.isAlive() && !player.isSpectator()
+        return !reservedForDesk() && player.level() == level && !isRemoved() && player.isAlive() && !player.isSpectator()
                 && player.mayBuild() && player.level().mayInteract(player, worldPosition)
                 && player.distanceToSqr(worldPosition.getCenter()) <= 64;
     }
 
     public void setPaused(boolean value) {
-        if (level instanceof ServerLevel && paused != value) {
+        if (!reservedForDesk() && level instanceof ServerLevel && paused != value) {
             paused = value;
             changed();
             update(true);
@@ -119,11 +124,11 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
     }
 
     public boolean accepts(int lane, ItemStack offered) {
-        if (!(level instanceof ServerLevel server) || isRemoved() || lane < 0 || lane >= 2 || offered.isEmpty()) return false;
+        if (reservedForDesk() || !(level instanceof ServerLevel server) || isRemoved() || lane < 0 || lane >= 2 || offered.isEmpty()) return false;
         ItemStack opposite = stack(1 - lane);
         for (var holder : PlantRecipe.all(server)) {
             var recipe = holder.value();
-            if (recipe.station() == station && recipe.available(server) && recipe.accepts(lane, offered)
+            if (!recipe.controller() && recipe.station() == station && recipe.available(server) && recipe.accepts(lane, offered)
                     && (opposite.isEmpty() || recipe.accepts(1 - lane, opposite))) return true;
         }
         return false;
@@ -151,12 +156,12 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
     }
     @Override public ItemStack product() { return stack(2).isEmpty() ? stack(3) : stack(2); }
     @Override public ItemStack takeProduct(int limit) {
-        if (!(level instanceof ServerLevel) || limit <= 0 || isRemoved()) return ItemStack.EMPTY;
+        if (reservedForDesk() || !(level instanceof ServerLevel) || limit <= 0 || isRemoved()) return ItemStack.EMPTY;
         return inventory.removeItem(stack(2).isEmpty() ? 3 : 2, limit);
     }
 
     @Override public ItemStack takeMatching(int limit, Predicate<ItemStack> accepted) {
-        if (!(level instanceof ServerLevel) || limit <= 0 || isRemoved()) return ItemStack.EMPTY;
+        if (reservedForDesk() || !(level instanceof ServerLevel) || limit <= 0 || isRemoved()) return ItemStack.EMPTY;
         for (int i = 2; i <= 3; i++) {
             var candidate = stack(i);
             if (!candidate.isEmpty() && accepted.test(candidate.copyWithCount(Math.min(limit, candidate.getCount()))))
@@ -177,6 +182,39 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
         else stack(lane).grow(product.getCount());
     }
 
+    @Override public Commission commission() { return commission; }
+    public boolean canDispatch() {
+        return level instanceof ServerLevel && !isRemoved() && !paused && !reservedForDesk()
+                && progress == 0 && inventory.isEmpty();
+    }
+    /** Caller transfers exactly one physical batch. No job can occupy an already loaded workstation. */
+    public boolean begin(Commission ticket, RecipeHolder<PlantRecipe> order, ItemStack first, ItemStack second) {
+        if (!canDispatch() || ticket == null || order.value().station() != station || !order.value().available(level)
+                || !order.value().ready(first, second) || first.getCount() != order.value().feed().count()
+                || second.getCount() != order.value().stack(1).getCount()) return false;
+        commission = ticket;
+        program = order.id().identifier().toString();
+        inventory.getItems().set(0, first);
+        inventory.getItems().set(1, second);
+        contentsChanged();
+        return true;
+    }
+    @Override public boolean completed() {
+        return reservedForDesk() && stack(0).isEmpty() && stack(1).isEmpty() && !stack(2).isEmpty();
+    }
+    @Override public List<ItemStack> cargo() {
+        if (!reservedForDesk()) return List.of();
+        return inventory.getItems().stream().filter(s -> !s.isEmpty()).map(ItemStack::copy).toList();
+    }
+    @Override public void release(Commission ticket, boolean transferred) {
+        if (!(level instanceof ServerLevel) || commission == null || !commission.equals(ticket)) return;
+        if (transferred) for (int i = 0; i < 4; i++) inventory.removeItemNoUpdate(i);
+        commission = null;
+        program = "";
+        clearJob();
+        contentsChanged();
+    }
+
     private void resolve(ServerLevel server) {
         RecipeMap current = server.recipeAccess().recipeMap();
         if (!invalidate && source == current) return;
@@ -187,7 +225,11 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
                     .anyMatch(holder -> holder.value().station() == station && holder.value().available(server));
         }
         var batch = new PlantRecipe.Batch(station, stack(0), stack(1));
-        selected = server.recipeAccess().getRecipeFor(ModRecipes.PLANT_TYPE.get(), batch, server).orElse(null);
+        selected = commission == null
+                ? server.recipeAccess().getRecipeFor(ModRecipes.PLANT_TYPE.get(), batch, server).orElse(null)
+                : PlantRecipe.all(server).stream().filter(h -> h.id().identifier().toString().equals(program)
+                        && h.value().station() == station && h.value().available(server)
+                        && h.value().ready(stack(0), stack(1))).findFirst().orElse(null);
         if (selected == null) {
             clearJob();
             firstProduct = secondProduct = ItemStack.EMPTY;
@@ -225,6 +267,7 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
 
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;
+        if (commission != null && commission.orphaned(server, worldPosition)) release(commission, false);
         resolve(server);
         Reason previous = reason;
         reason = operatingState(server);
@@ -252,6 +295,11 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
                 station == Station.PRECISION_LATHE ? 1.36f : .85f);
         if (station == Station.HEAT_EXCHANGER || station == Station.CRYOGENIC_COLUMN)
             server.sendParticles(ParticleTypes.CLOUD, exit.x, exit.y + .25, exit.z, 4, .08, .06, .08, .01);
+        else if (station == Station.INDUCTION_CRUCIBLE) {
+            var center = worldPosition.getCenter();
+            server.sendParticles(ParticleTypes.LAVA, center.x, center.y + .39, center.z, 4, .11, .02, .11, .01);
+        } else if (station == Station.CIRCUIT_ENGRAVER)
+            server.sendParticles(ParticleTypes.END_ROD, exit.x, exit.y, exit.z, 5, .11, .01, .09, .025);
         else if (station == Station.PRECISION_LATHE)
             server.sendParticles(ParticleTypes.ELECTRIC_SPARK, exit.x, exit.y, exit.z, 4, .1, .05, .04, .025);
     }
@@ -288,6 +336,10 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
     @Override protected void saveAdditional(ValueOutput out) {
         super.saveAdditional(out);
         for (int i = 0; i < 4; i++) if (!stack(i).isEmpty()) out.store("slot_" + i, ItemStack.CODEC, stack(i));
+        if (commission != null) {
+            commission.write(out);
+            out.putString("program", program);
+        }
         out.putString("job", reserved);
         out.putInt("progress", progress);
         out.putInt("ticks", duration);
@@ -298,6 +350,8 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
     @Override protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
         for (int i = 0; i < 4; i++) inventory.getItems().set(i, in.read("slot_" + i, ItemStack.CODEC).orElse(ItemStack.EMPTY));
+        commission = Commission.read(in);
+        program = in.getStringOr("program", "");
         reserved = in.getStringOr("job", "");
         duration = Math.clamp(in.getIntOr("ticks", 0), 0, 12000);
         draw = Math.clamp(in.getIntOr("draw", 0), 0, 64);
@@ -311,6 +365,9 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registry) {
         var tag = super.getUpdateTag(registry);
+        tag.remove("dispatch");
+        tag.remove("desk_pos");
+        tag.remove("program");
         tag.putInt("display_state", reason.ordinal());
         tag.putLong("sampled_at", level == null ? 0 : level.getGameTime());
         return tag;

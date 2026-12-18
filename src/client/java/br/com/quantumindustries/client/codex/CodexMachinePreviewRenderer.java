@@ -157,6 +157,7 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
             ProcessAssembly assembly = ProcessAssembly.of(state);
             MachinePose preview = state.getBlock() instanceof br.com.quantumindustries.production.PlantBlock
                     || state.getBlock() instanceof br.com.quantumindustries.matter.BankBlock
+                    || assembly == ProcessAssembly.QUANTUM_COMPUTER
                     || assembly == ProcessAssembly.EJECTOR
                     || assembly == ProcessAssembly.ACCUMULATOR || assembly == ProcessAssembly.PUMP
                     || assembly == ProcessAssembly.VAT || assembly == ProcessAssembly.BIOFUEL

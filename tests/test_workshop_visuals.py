@@ -14,6 +14,12 @@ PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
 ROTATIONS = {
+    "data_bus_core": (1, set()),
+    "data_bus_side": (1, set()),
+    "data_bus": (1, set()),
+    "circuit_engraver": (1, set()),
+    "induction_crucible": (1, {"rotor"}),
+    "quantum_computer": (2, {"takeup", "supply"}),
     "matter_assembler": (1, set()),
     "matter_decomposer": (0, {"mill_a", "mill_b"}),
     "atomic_bank": (1, {"vault"}),
@@ -111,6 +117,14 @@ def transform(box, owner, name, phase):
         center[0] += (1 if group == "needle_l" else -1) * 1.5 * phase
     elif name == "matter_assembler" and group == "clamp":
         center[1] -= .5 * phase
+    elif name == "quantum_computer" and group == "indicator":
+        center[1] += 5.5 * phase
+    elif name == "induction_crucible" and group == "metal_pool":
+        center[1] += 2.5 * phase
+    elif name == "circuit_engraver" and group in ("carriage", "tip", "shine"):
+        center[2] += 5 * phase
+        if group != "carriage":
+            center[0] += 5 * (1 - math.cos(phase * 8 * math.pi)) / 2
     elif group == "ram":
         center[1] -= phase * 4
     elif name == "screw_press" and group in ("spindle", "follower"):

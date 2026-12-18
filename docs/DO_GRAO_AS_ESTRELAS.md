@@ -88,3 +88,37 @@ Os valores representam unidades de jogo. O arquivo distingue a rede em camadas d
 O banco comporta até 4.096 unidades por elemento e até 24.000 FE. Recebe até 96 FE por tick. Tubos alimentam o centro por cima e retiram produtos por baixo. Os documentos ficam fora dessas rotas. A fila pede até 64 unidades do mesmo material. Se faltar matéria, o decompositor ainda pode reabastecer o banco. Cancelar um pedido não recupera os FE já usados. Se faltar o braço no meio do trabalho, o progresso fica guardado.
 
 As [taxas do banco](../src/main/resources/data/quantumindustries/recipe/atomic) são ajustáveis em pacotes de dados. A fórmula e a lista de matérias-primas permanecem sob validação do servidor. O cenário de cliente usa `-PproductionPreview=matter`. O comando `bash tools/verify-expansion.sh matter` levanta duas vezes um servidor de desenvolvimento local em uma pasta de mundo descartável.
+
+## A primeira encomenda
+
+[![Cadinho, computador e gravadora no Minecraft](qa/expansao/rede.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/rede.mp4)
+
+O **Computador Quântico** controla uma célula de produção. A graxa feita no moinho e na prensa volta a ter uso aqui. A liga precisa girar no torno, a gravação precisa de uma mesa livre e os gases de outras dimensões precisam chegar à oficina.
+
+1. Faça uma **Gravadora de Circuitos**. Combine uma lâmina resfriada e dois fios de cobre para gravar dois processadores. Monte o computador com o primeiro par. Reserve outro processador para a bússola.
+2. Coloque o **Cadinho de Indução**, o **Torno de Precisão**, a gravadora e o computador lado a lado. Ligue energia atrás de cada um e passe uma fileira de **Cabos de Dados** logo abaixo. A aba **Rede** deve mostrar três máquinas e quatro cabos. Uma rede comporta um computador e até 96 cabos. Também é possível dobrar a rede ou subi-la por uma lateral.
+3. Para a primeira encomenda, deixe as estações vazias. Coloque **3 lingotes de cobre, 1 de estanho, 1 graxa vegetal, 1 processador gravado, 1 condensado de eco, 1 cristal de cinza, 1 vidraça e 1 quartzo moído** no estoque do computador. Se faltar um material, confira o aviso ao lado da barra de progresso.
+4. Abra **Catálogo**, escolha **Bússola Estelar**, selecione **1** e clique em **Pedir**. A última gravação sincroniza o rotor e o prisma e só funciona por encomenda.
+
+![O painel aponta uma graxa em falta, acompanha o chip de fase e entrega a bússola](qa/expansao/pedido.jpg)
+
+| Operação | Entrada | Saída | Energia na estação |
+| --- | --- | --- | --- |
+| Cadinho | 3 cobre + 1 estanho | 4 bronze | 700 FE |
+| Torno | 2 bronze + 1 graxa | 1 engrenagem de bronze | 400 FE |
+| Gravadora | Processador + condensado de eco | Chip de fase | 1.760 FE |
+| Torno | Engrenagem + chip | Rotor de fase | 1.920 FE |
+| Torno | Vidraça + quartzo moído | Lente polida | 162 FE |
+| Gravadora | Lente + cristal de cinza | Prisma de cinza | 1.760 FE |
+| Gravadora | Rotor + prisma | Bússola Estelar | 4.800 FE |
+
+O custo desse percurso é de **11.782 FE**, incluindo 40 FE por envio. Sobram dois lingotes de bronze. Uma peça já disponível no estoque encurta a rota. Também dá para conectar o **Banco Atômico** pelo centro e emprestar o montador para recompor matérias-primas com saldos e documentos instalados. Se o estanho vier do banco, acrescente uma operação de 720 FE e um envio de 40 FE. O painel mostra uma estimativa para a próxima peça e recalcula a rota depois de cada lote.
+
+### Fila e interrupções
+
+- Quem instalou o computador pode editar os quatro pedidos. Cada pedido aceita 1, 4, 16 ou 64 peças. A seta prioriza uma linha depois da operação corrente. A pausa impede o envio seguinte.
+- **Manter estoque** repõe um produto quando a fila fica livre. **Liberar saída** permite que um tubo retire as entregas por baixo. Para passar o cabo de dados por outra face, reserve a traseira para FE e o topo para a entrada de materiais.
+- A estação guarda os itens durante o processamento. Se o cabo partir, recoloque o trecho para recolher a carga. Cancelar sem caminho ou espaço libera a carga na estação. Os FE já gastos permanecem gastos. Ao quebrar uma estação, recupere os itens no local antes de retomar.
+- A produção depende de blocos carregados e da atmosfera da dimensão. Traga o cristal de cinza do Nether e o condensado de eco do End. Um cabo atende apenas a própria dimensão.
+
+Os [projetos do Blockbench](../design/industrial) incluem o terminal com dois carretéis, a gravadora com carro e cabeçote separados, o cadinho com banho móvel e os conectores do cabo. Os projetos usam atlas de 64 × 64. O cenário de cliente usa `-PproductionPreview=orders` e o ensaio de reinicialização da rede usa `bash tools/verify-expansion.sh orders`.

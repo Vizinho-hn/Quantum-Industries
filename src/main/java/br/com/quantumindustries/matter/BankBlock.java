@@ -61,6 +61,8 @@ public final class BankBlock extends BaseEntityBlock {
             if (bank == null) {
                 user.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(
                         "gui.quantumindustries.bank.layout"));
+            } else if (bank.reservedForDesk()) {
+                user.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("gui.quantumindustries.cpu.reserved"));
             } else if (bank.canUse(user)) {
                 user.openMenu(new SimpleMenuProvider((id, inventory, viewer) ->
                         new BankMenu(id, inventory, bank.getBlockPos()), bank.statusTitle()), bank.getBlockPos());

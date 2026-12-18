@@ -55,8 +55,12 @@ public final class PlantBlock extends BaseEntityBlock {
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level,
             BlockPos pos, Player player, BlockHitResult hit) {
-        if (player instanceof ServerPlayer user && level.getBlockEntity(pos) instanceof PlantBlockEntity machine
-                && machine.canUse(user)) {
+        if (player instanceof ServerPlayer user && level.getBlockEntity(pos) instanceof PlantBlockEntity machine) {
+            if (machine.reservedForDesk()) {
+                user.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("gui.quantumindustries.cpu.reserved"));
+                return InteractionResult.SUCCESS;
+            }
+            if (!machine.canUse(user)) return InteractionResult.SUCCESS;
             user.openMenu(new SimpleMenuProvider((id, inv, viewer) -> new PlantMenu(id, inv, pos, machine.station()),
                     machine.statusTitle()), buf -> {
                         buf.writeBlockPos(pos);

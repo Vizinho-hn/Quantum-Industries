@@ -84,6 +84,7 @@ public final class PlantScreen extends QuiMachineScreen<PlantMenu> {
         fitted(g, label, 110, 132, 125, .9f, 0xff5c3a22);
         Component target = recipe.dimension().<Component>map(id -> Component.translatableWithFallback(
                 "gui.quantumindustries.plant.dimension." + id.getPath(), id.toString())).orElse(tr("output"));
+        if (recipe.controller()) target = tr("plant.controller");
         fitted(g, target, 247, 132, 126, .9f, recipe.available(minecraft.level) ? 0xff4a4b2b : 0xff882d1a);
         for (int i = 0; i < 4; i++) illustration(g, recipe.stack(i), i < 2 ? 109 : 246, 144 + i % 2 * 18, mx, my);
     }
@@ -156,7 +157,7 @@ public final class PlantScreen extends QuiMachineScreen<PlantMenu> {
         bar(g, 298, 227, 91, 8, menu.energy(), PlantBlockEntity.CAPACITY, POWER);
         fitted(g, Component.literal(menu.draw() + " FE/t"), 298, 240, 56, .95f, POWER);
         fitted(g, tr("plant.back"), 298, 255, 57, .86f, MUTED);
-        if (menu.station == Station.MATERIAL_ANALYZER) labBadge(g, 3);
+        if (menu.station.ordinal() >= Station.MATERIAL_ANALYZER.ordinal()) labBadge(g, 3);
         finish(g, mx, my, pt);
     }
 }

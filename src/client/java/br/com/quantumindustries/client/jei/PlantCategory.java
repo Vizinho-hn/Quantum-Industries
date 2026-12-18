@@ -47,8 +47,12 @@ record PlantCategory(IGuiHelper gui, Station station) implements IRecipeCategory
         extras.addText(Component.translatable("gui.quantumindustries.qui.plant.plan",
                 seconds, batch.ticks() * batch.power()).append("  •  " + batch.power() + " FE/t"), 176, 11).setPosition(5, 3);
         var hint = Component.translatable("gui.quantumindustries.qui.plant.hint." + station.getSerializedName());
-        batch.dimension().ifPresent(id -> hint.append("  •  ").append(Component.translatableWithFallback(
-                "gui.quantumindustries.plant.dimension." + id.getPath(), id.toString())));
+        if (batch.dimension().isPresent()) {
+            var id = batch.dimension().get();
+            hint.append("  •  ").append(Component.translatableWithFallback(
+                    "gui.quantumindustries.plant.dimension." + id.getPath(), id.toString()));
+        }
+        if (batch.controller()) hint = Component.translatable("gui.quantumindustries.qui.plant.controller");
         extras.addText(hint, 176, 11).setPosition(5, 43);
     }
 }

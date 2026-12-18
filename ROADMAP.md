@@ -58,6 +58,7 @@ Consulte o [Sistema de pesquisa científica](docs/RESEARCH_SYSTEM.md), a [arquit
 - [x] Oficina mecânica: serraria manual, eixos funcionais e roda-d'água.
 - [x] Receitas JSON de processamento, sincronização nativa e prévias automáticas no caderno.
 - [x] Testes automatizados da cadeia em survival com suprimentos preparados, reinício real, carga compartilhada, inventários e chunks.
+- [x] [Computador Quântico e primeira encomenda](docs/DO_GRAO_AS_ESTRELAS.md#a-primeira-encomenda), cabo, cadinho, gravadora, biblioteca do banco, fila persistente, prioridade e reposição de peças na oficina.
 - [x] [Banco Atômico de três blocos](docs/DO_GRAO_AS_ESTRELAS.md#arquivo-de-matéria), Analisador de Materiais, cápsulas, seis blueprints e recuperação de matérias-primas.
 - [x] Torno de Precisão, Célula Eletrolítica e [linha de ar em três dimensões](docs/DO_GRAO_AS_ESTRELAS.md#a-linha-de-ar) com 21 lotes iniciais, seis painéis, coluna de dois blocos e categorias no JEI.
 - [x] Moinho de Pedra e Prensa Mecânica de Fuso com operação manual, entrada QKS, tubos, receitas no JEI e [produção de graxa e filtros](docs/DO_GRAO_AS_ESTRELAS.md).
@@ -114,7 +115,7 @@ Consulte o [Sistema de pesquisa científica](docs/RESEARCH_SYSTEM.md), a [arquit
 
 ## Caracterização avançada, matéria e energia nuclear
 
-- [x] Caracterização piloto de quartzo em três níveis com histórico individual e blueprint material versionado. O contrato do Banco Atômico cobre o balanço de elementos para matérias-primas. A máquina e sua integração com o Quantum Computer continuam pendentes. Veja [caracterização e blueprints](docs/MATERIAL_BLUEPRINTS.md).
+- [x] Caracterização piloto de quartzo em três níveis com histórico individual e blueprint material versionado. O contrato do Banco Atômico cobre o balanço de elementos para matérias-primas. O Computador Quântico consulta os documentos instalados e encaminha pedidos ao banco. Veja [caracterização e blueprints](docs/MATERIAL_BLUEPRINTS.md).
 
 - [ ] Análise de composição dos materiais.
 - [ ] Extração e processamento de elementos.

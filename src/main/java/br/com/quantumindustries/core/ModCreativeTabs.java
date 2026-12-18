@@ -104,6 +104,15 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.ATOMIC_BANK.get());
                     output.accept(ModItems.MATTER_ASSEMBLER.get());
                     output.accept(ModItems.ANALYSIS_FILM.get());
+                    output.accept(ModItems.INDUCTION_CRUCIBLE.get());
+                    output.accept(ModItems.CIRCUIT_ENGRAVER.get());
+                    output.accept(ModItems.QUANTUM_COMPUTER.get());
+                    output.accept(ModItems.DATA_BUS.get());
+                    output.accept(ModItems.ETCHED_PROCESSOR.get());
+                    output.accept(ModItems.PHASE_CHIP.get());
+                    output.accept(ModItems.CINDER_PRISM.get());
+                    output.accept(ModItems.PHASE_ROTOR.get());
+                    output.accept(ModItems.STELLAR_COMPASS.get());
                     output.accept(ModItems.FLOUR.get());
                     output.accept(ModItems.WOOD_PULP.get());
                     output.accept(ModItems.BREAD_DOUGH.get());

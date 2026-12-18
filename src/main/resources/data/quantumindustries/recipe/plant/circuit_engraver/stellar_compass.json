@@ -1,0 +1,19 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "circuit_engraver",
+  "feed": {
+    "id": "quantumindustries:phase_rotor",
+    "count": 1
+  },
+  "additive": {
+    "id": "quantumindustries:cinder_prism",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:stellar_compass",
+    "count": 1
+  },
+  "ticks": 200,
+  "power": 24,
+  "controller": true
+}
