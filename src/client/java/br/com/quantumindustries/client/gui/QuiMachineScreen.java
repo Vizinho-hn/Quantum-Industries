@@ -1,7 +1,10 @@
 package br.com.quantumindustries.client.gui;
 
 import br.com.quantumindustries.client.render.MachinePose;
+import br.com.quantumindustries.menu.PortConfigurationMenu;
 import br.com.quantumindustries.client.codex.CodexTheme;
+import br.com.quantumindustries.client.codex.CodexJeiBridge;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -55,8 +58,16 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
     void showConnections(boolean showing) {
         if (connections == showing) return;
         connections = showing;
-        if (menu instanceof br.com.quantumindustries.menu.PortConfigurationMenu configurable) configurable.showingFaces = showing;
+        hideMachineSlots(showing);
         rebuildWidgets();
+    }
+
+    final void hideMachineSlots(boolean hidden) {
+        if (!(menu instanceof PortConfigurationMenu configurable) || configurable.showingFaces == hidden) return;
+        configurable.showingFaces = hidden;
+        if (minecraft.gameMode != null && menu.slots.size() > 36)
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId,
+                    hidden ? PortConfigurationMenu.HIDE_MACHINE_SLOTS : PortConfigurationMenu.SHOW_MACHINE_SLOTS);
     }
 
     void openCodex() {
@@ -94,6 +105,8 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
     // Preserve the container's native slot coordinates on small GUI canvases.
     @Override protected void init() {
         super.init();
+        var recipes = CodexJeiBridge.process(BuiltInRegistries.ITEM.getKey(icon.getItem()).getPath());
+        if (recipes != null) tab("process_recipes", "?", 390, 179, 20, 16, () -> false, recipes);
         if(menu instanceof br.com.quantumindustries.menu.PortConfigurationMenu &&
                 icon.getItem() instanceof net.minecraft.world.item.BlockItem block &&
                 br.com.quantumindustries.item.QuantumGuidebookItem.chapterFor(block.getBlock())!=null)
@@ -102,7 +115,7 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
     private float fit() {
         return Math.min(1f, Math.min((width-4f)/W,(height-4f)/H));
     }
-    private double logical(double coordinate, int extent) {
+    final double logical(double coordinate, int extent) {
         return (coordinate-extent/2f)/fit()+extent/2f;
     }
     private net.minecraft.client.input.MouseButtonEvent logical(net.minecraft.client.input.MouseButtonEvent event) {
@@ -182,6 +195,14 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
         lamp(g, leftPos + 311, topPos + 9, stateColor);
         fitted(g, status, 324, 10, 79, 1f, stateColor);
         fitted(g, playerInventoryTitle, 16, 200, 100, .9f, TEXT);
+    }
+    void labBadge(GuiGraphicsExtractor g, int era) {
+        int x = leftPos + 357, y = topPos + 249;
+        g.fill(x, y, x + 33, y + 16, 0xff171719);
+        g.fill(x + 1, y + 1, x + 32, y + 15, 0xff568782);
+        g.fill(x + 2, y + 2, x + 31, y + 14, 0xff254c50);
+        String label = era == 3 ? "III" : "IV";
+        g.text(font, label, x + 17 - font.width(label) / 2, y + 4, 0xffe6eee3, false);
     }
     void finish(GuiGraphicsExtractor g,int mx,int my,float pt) {
         for(var slot:menu.slots) if(slot.isActive()) slot(g,leftPos+slot.x,topPos+slot.y);

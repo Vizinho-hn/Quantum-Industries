@@ -1,0 +1,18 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "precision_lathe",
+  "feed": {
+    "id": "minecraft:iron_ingot",
+    "count": 2
+  },
+  "additive": {
+    "id": "quantumindustries:plant_grease",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:iron_gear",
+    "count": 1
+  },
+  "ticks": 60,
+  "power": 4
+}

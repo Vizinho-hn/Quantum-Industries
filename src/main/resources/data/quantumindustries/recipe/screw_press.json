@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ISI",
+    "P P",
+    "PGP"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "S": "quantumindustries:mechanical_shaft",
+    "P": "#minecraft:planks",
+    "G": "quantumindustries:iron_gear"
+  },
+  "result": {
+    "id": "quantumindustries:screw_press",
+    "count": 1
+  }
+}

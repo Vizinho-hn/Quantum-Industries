@@ -1,0 +1,31 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "material_analyzer",
+  "feed": {
+    "id": "minecraft:iron_ingot"
+  },
+  "additive": {
+    "id": "quantumindustries:analysis_film"
+  },
+  "result": {
+    "id": "quantumindustries:material_blueprint",
+    "components": {
+      "minecraft:custom_data": {
+        "material": "iron",
+        "version": 1,
+        "proportion_basis": 1,
+        "composition": {
+          "Fe": 1
+        },
+        "structure": "body_centered",
+        "purity": "unknown",
+        "evidence": "quantumindustries:diffraction_iron"
+      }
+    }
+  },
+  "residue": {
+    "id": "minecraft:iron_ingot"
+  },
+  "ticks": 90,
+  "power": 12
+}

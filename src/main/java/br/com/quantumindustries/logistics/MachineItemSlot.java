@@ -1,6 +1,7 @@
 package br.com.quantumindustries.logistics;
 
 import java.util.function.Consumer;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
@@ -14,6 +15,13 @@ import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 /** An automation view of a machine slot. Simulations never notify the machine or change its progress. */
 public final class MachineItemSlot extends ItemStackResourceHandler {
     private final BlockEntity machine;
+    private BooleanSupplier gate = () -> true;
+
+    /** Also consulted by handlers a neighboring block cached before the port was closed. */
+    public MachineItemSlot whenAvailable(BooleanSupplier enabled) {
+        gate = enabled;
+        return this;
+    }
     private final Supplier<ItemStack> read;
     private final Consumer<ItemStack> write;
     private final Predicate<ItemStack> accepts;
@@ -60,6 +68,7 @@ public final class MachineItemSlot extends ItemStackResourceHandler {
     }
 
     private boolean available() {
-        return machine.getLevel() instanceof ServerLevel && !machine.isRemoved();
+        return machine.getLevel() instanceof ServerLevel && !machine.isRemoved() && gate.getAsBoolean()
+                && !(machine instanceof br.com.quantumindustries.orders.WorkCell cell && cell.reservedForDesk());
     }
 }

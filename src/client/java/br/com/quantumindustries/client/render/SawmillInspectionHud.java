@@ -1,6 +1,8 @@
 package br.com.quantumindustries.client.render;
 
 import br.com.quantumindustries.ModItems;
+import br.com.quantumindustries.client.gui.WorkshopTheme;
+import br.com.quantumindustries.client.inspection.InspectionCard;
 import br.com.quantumindustries.block.entity.MechanicalSawmillBlockEntity;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -24,11 +26,12 @@ public final class SawmillInspectionHud {
         var title=Component.translatable("block.quantumindustries.mechanical_sawmill");
         int width=Math.max(280,game.font.width(title)+80), height=196;
         for(var line:List.of(in,cut,out,logs,planks,hint))width=Math.max(width,game.font.width(line)+72);
-        float scale=Math.min(1f,Math.min((g.guiWidth()-14f)/width,(g.guiHeight()-14f)/height));
+        int top = InspectionCard.top(g, width);
+        float scale = Math.min(1f, Math.min((g.guiWidth() / 2f - 14f) / width, (g.guiHeight() - top - 38f) / height));
         g.pose().pushMatrix();
         try{
-            g.pose().translate(7,7).scale(scale);
-            br.com.quantumindustries.client.gui.QuiTheme.panel(g,0,0,width,height);
+            g.pose().translate(7,top).scale(scale);
+            WorkshopTheme.plate(g,0,0,width,height);
             g.fill(7,31,width-7,32,COPPER);g.fill(7,103,width-7,104,COPPER);g.fill(7,169,width-7,170,COPPER);
             g.fakeItem(new ItemStack(ModItems.BRONZE_GEAR.get()),12,9);
             g.text(game.font,title,36,13,PAPER,false);g.text(game.font,"QI ///",width-43,13,COPPER,false);
@@ -48,7 +51,7 @@ public final class SawmillInspectionHud {
             var label=Component.translatable("gui.quantumindustries.sawmill_hud.badge."+state.name().toLowerCase(java.util.Locale.ROOT));
             g.text(game.font,label,width-82,179,chip,false);
         }finally{g.pose().popMatrix();}
-        return 7+Math.round(height*scale);
+        return top+Math.round(height*scale);
     }
     private static Component transport(int state,boolean input){return Component.translatable("gui.quantumindustries.sawmill_hud.transport."+(state==2?(input?"receiving":"sending"):state==3?"blocked":state==1?"waiting":"missing"));}
     private static int activityColor(int state){return state==2?0xFF9DD46C:state==3?0xFFE18565:state==1?GOLD:0xFFC3B49F;}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "IGI",
+    " I "
+  ],
+  "key": {
+    "C": "quantumindustries:copper_sheet",
+    "I": "minecraft:iron_nugget",
+    "G": "minecraft:glass"
+  },
+  "result": {
+    "id": "quantumindustries:empty_cylinder",
+    "count": 3
+  }
+}

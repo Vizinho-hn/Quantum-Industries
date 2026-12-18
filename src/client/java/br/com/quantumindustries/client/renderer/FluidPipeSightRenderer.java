@@ -136,16 +136,23 @@ public final class FluidPipeSightRenderer implements BlockEntityRenderer<FluidPi
                 .998f, height, .998f, 0, null, null);
     }
 
-    static void submitLavaBox(PoseStack pose, SubmitNodeCollector collector,
-                              float x0, float y0, float z0, float x1, float y1, float z1) {
-        collector.submitCustomGeometry(pose, RenderTypes.entityCutout(FLUID), (transform, out) ->
-                box(transform, out, 0xFFFF8B24, 0xF000F0, x0, y0, z0, x1, y1, z1, 0, null, null));
-    }
+    /** Same surface and bounds in the world and in the GUI's off-screen render pass. */
+    record LiquidBox(float x0, float y0, float z0, float x1, float y1, float z1, int tint) {
+        private net.minecraft.client.renderer.rendertype.RenderType layer() {
+            return (tint >>> 24) == 255 ? RenderTypes.entityCutout(FLUID) : RenderTypes.entityTranslucent(FLUID);
+        }
 
-    static void submitBiofuelBox(PoseStack pose, SubmitNodeCollector collector, int light,
-                                 float x0, float y0, float z0, float x1, float y1, float z1) {
-        collector.submitCustomGeometry(pose, RenderTypes.entityCutout(FLUID), (transform, out) ->
-                box(transform, out, BIOFUEL_COLOR, light, x0, y0, z0, x1, y1, z1, 0, null, null));
+        private void draw(PoseStack.Pose pose, VertexConsumer out, int light) {
+            box(pose, out, tint, light, x0, y0, z0, x1, y1, z1, 0, null, null);
+        }
+
+        void submit(PoseStack pose, SubmitNodeCollector collector, int light) {
+            collector.submitCustomGeometry(pose, layer(), (transform, out) -> draw(transform, out, light));
+        }
+
+        void preview(PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers) {
+            draw(pose.last(), buffers.getBuffer(layer()), 0xF000F0);
+        }
     }
 
     private static int bit(Direction direction) {

@@ -1,5 +1,7 @@
 package br.com.quantumindustries.logistics;
 
+import br.com.quantumindustries.production.ProductionPort;
+
 import br.com.quantumindustries.block.entity.BellowsAlloyKilnBlockEntity;
 import br.com.quantumindustries.block.entity.BellowsBrazierBlockEntity;
 import br.com.quantumindustries.block.entity.CombustionGeneratorBlockEntity;
@@ -7,7 +9,6 @@ import br.com.quantumindustries.block.entity.ElectricAlloySmelterBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity;
 import br.com.quantumindustries.block.entity.ElectromechanicalPressBlockEntity;
 import br.com.quantumindustries.block.entity.GravitationalSorterBlockEntity;
-import br.com.quantumindustries.block.BiofuelMachineBlock;
 import br.com.quantumindustries.block.entity.BiofuelMachineBlockEntity;
 import br.com.quantumindustries.block.JawCrusherBlock;
 import br.com.quantumindustries.block.entity.JawCrusherBlockEntity;
@@ -46,7 +47,7 @@ public final class ItemRouting {
     }
 
     private static boolean isEndpoint(BlockEntity entity) {
-        return entity instanceof MechanicalConveyorBlockEntity || entity instanceof ElectricSawmillBlockEntity || entity instanceof PneumaticTubeBlockEntity
+        return entity instanceof ProductionPort || entity instanceof MechanicalConveyorBlockEntity || entity instanceof ElectricSawmillBlockEntity || entity instanceof PneumaticTubeBlockEntity
                 || entity instanceof GravitationalSorterBlockEntity
                 || entity instanceof ElectromechanicalPressBlockEntity
                 || entity instanceof JawCrusherBlockEntity
@@ -68,9 +69,6 @@ public final class ItemRouting {
     public static boolean canExtractFrom(BlockGetter level, BlockPos pos, Direction face) {
         var state = level.getBlockState(pos);
         var endpoint = endpointEntity(level, pos);
-        if (endpoint instanceof BiofuelMachineBlockEntity machine) {
-            return !machine.generator() && face == BiofuelMachineBlock.front(state);
-        }
         return MachineFaces.effective(endpoint, MachineFaces.Medium.ITEMS, face).allowsOutput()
                 && (!(state.getBlock() instanceof JawCrusherBlock) || JawCrusherBlock.isOutputPort(state, face));
     }
@@ -89,6 +87,9 @@ public final class ItemRouting {
     public static ItemStack preview(ServerLevel level, BlockPos pos, int maximum) {
         if (!level.hasChunkAt(pos) || maximum <= 0) return ItemStack.EMPTY;
         BlockEntity blockEntity = endpointEntity(level, pos);
+        if (blockEntity instanceof br.com.quantumindustries.orders.WorkCell cell && cell.reservedForDesk())
+            return ItemStack.EMPTY;
+        if (blockEntity instanceof ProductionPort machine) return previewStack(machine.product(), maximum);
         if (blockEntity instanceof ElectricSawmillBlockEntity saw) return previewStack(saw.previewOutput(), maximum);
         if (blockEntity instanceof MechanicalSawmillBlockEntity saw) return previewStack(saw.output(), maximum);
         if (blockEntity instanceof ElectromechanicalPressBlockEntity press) {
@@ -134,6 +135,7 @@ public final class ItemRouting {
     public static ItemStack extractMatching(ServerLevel level, BlockPos pos, int maximum, Predicate<ItemStack> accepted) {
         if (!level.hasChunkAt(pos) || maximum <= 0) return ItemStack.EMPTY;
         var entity = endpointEntity(level, pos);
+        if (entity instanceof ProductionPort machine) return machine.takeMatching(maximum, accepted);
         if (entity instanceof ElectricSawmillBlockEntity sawmill) return sawmill.extractMatchingOutput(maximum, accepted);
         if (entity instanceof Container container) {
             ItemStack lastRejected = ItemStack.EMPTY;
@@ -227,6 +229,7 @@ public final class ItemRouting {
     }
 
     private static boolean accepts(ServerLevel level, BlockPos pos, BlockEntity target, Direction from, ItemStack stack) {
+        if (target instanceof ProductionPort machine) return machine.canSupply(stack);
         if (target instanceof SteamBoilerBlockEntity boiler) return boiler.canInsertFuel(stack, from);
         if (target instanceof CombustionGeneratorBlockEntity generator) return generator.canInsertFuel(stack);
         if (target instanceof ThermalGeneratorBlockEntity generator) return generator.acceptsFuel(stack);
@@ -297,6 +300,7 @@ public final class ItemRouting {
     public static ItemStack extract(ServerLevel level, BlockPos pos, int maximum) {
         if (!level.hasChunkAt(pos) || maximum <= 0) return ItemStack.EMPTY;
         BlockEntity blockEntity = endpointEntity(level, pos);
+        if (blockEntity instanceof ProductionPort machine) return machine.takeProduct(maximum);
         if (blockEntity instanceof ElectricSawmillBlockEntity saw) return saw.extractOutput(maximum);
         if (blockEntity instanceof MechanicalSawmillBlockEntity saw) return saw.extractOutput(maximum);
         if (blockEntity instanceof ElectromechanicalPressBlockEntity press) return press.extractOutput(maximum);
@@ -333,6 +337,7 @@ public final class ItemRouting {
         if (packet.isEmpty() || !level.hasChunkAt(pos)) return false;
         BlockEntity entity = endpointEntity(level, pos);
         if(!MachineFaces.effective(entity,MachineFaces.Medium.ITEMS,from).allowsInput())return false;
+        if (entity instanceof ProductionPort machine) return machine.supply(packet);
         if (entity instanceof MechanicalConveyorBlockEntity conveyor) return conveyor.accept(packet, from);
         if (entity instanceof PneumaticTubeBlockEntity tube) return tube.accept(packet, from);
         if (entity instanceof GravitationalSorterBlockEntity sorter) return sorter.accept(packet, from);

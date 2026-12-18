@@ -1,0 +1,22 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "electrolytic_cell",
+  "feed": {
+    "id": "minecraft:raw_iron",
+    "count": 1
+  },
+  "additive": {
+    "id": "quantumindustries:oxygen_cylinder",
+    "count": 1
+  },
+  "result": {
+    "id": "minecraft:iron_ingot",
+    "count": 2
+  },
+  "residue": {
+    "id": "quantumindustries:empty_cylinder",
+    "count": 1
+  },
+  "ticks": 88,
+  "power": 6
+}

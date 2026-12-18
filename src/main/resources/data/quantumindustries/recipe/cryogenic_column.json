@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IGI",
+    "FCF",
+    "SRS"
+  ],
+  "key": {
+    "I": "quantumindustries:iron_sheet",
+    "G": "quantumindustries:glass_pipe",
+    "F": "quantumindustries:fiber_filter",
+    "C": "quantumindustries:constantan_coil",
+    "S": "quantumindustries:tin_sheet",
+    "R": "quantumindustries:copper_impeller"
+  },
+  "result": {
+    "id": "quantumindustries:cryogenic_column",
+    "count": 1
+  }
+}

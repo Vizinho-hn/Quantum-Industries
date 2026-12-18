@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GPG",
+    "WFW",
+    "GPG"
+  ],
+  "key": {
+    "G": "minecraft:glass_pane",
+    "F": "quantumindustries:invar_frame",
+    "P": "quantumindustries:polished_lens",
+    "W": "quantumindustries:copper_wire"
+  },
+  "result": {
+    "id": "quantumindustries:optical_cradle",
+    "count": 1
+  }
+}

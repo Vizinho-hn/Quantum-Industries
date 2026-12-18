@@ -1,0 +1,31 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "material_analyzer",
+  "feed": {
+    "id": "minecraft:diamond"
+  },
+  "additive": {
+    "id": "quantumindustries:analysis_film"
+  },
+  "result": {
+    "id": "quantumindustries:material_blueprint",
+    "components": {
+      "minecraft:custom_data": {
+        "material": "diamond",
+        "version": 1,
+        "proportion_basis": 1,
+        "composition": {
+          "C": 1
+        },
+        "structure": "cubic_diamond",
+        "purity": "unknown",
+        "evidence": "quantumindustries:carbon_structure_reference"
+      }
+    }
+  },
+  "residue": {
+    "id": "minecraft:diamond"
+  },
+  "ticks": 120,
+  "power": 12
+}

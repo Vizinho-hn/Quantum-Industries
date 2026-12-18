@@ -20,7 +20,7 @@ Where **Era I** portrays an empirical artisan workshop built from dark aged oak,
 
 ## 2. Official Era II Color Palette & Surface Finishes (5-Value Ramps)
 
-All block atlases (`128×128` RGBA) and 2D item sprites (`32×32` RGBA) use strict **5-step value ramps** (*Deep / Shadow / Mid / Light / Highlight*) with selective dark outlines and crisp nearest-neighbor pixel texels.
+Workshop machines in [the active export list](../tools/export-workshop.py) use embedded `64×64` atlases at two texels per model unit. Preserve older `128×128` sources where they document an earlier design. The block textures and 2D item sprites use **5-step value ramps** (*Deep / Shadow / Mid / Light / Highlight*) with selective dark outlines and crisp nearest-neighbor pixel texels.
 
 | Material | Primary Era II Role | Deep | Shadow | Mid | Light | Highlight |
 |---|---|---|---|---|---|---|
@@ -38,7 +38,7 @@ All block atlases (`128×128` RGBA) and 2D item sprites (`32×32` RGBA) use stri
 
 ### Strict Era II Visual Exclusions
 - **No Era III futuristic chrome/cyan neon:** Save high-gloss white composites, cyan energy plasma, and silicon wafer accents for Era III+.
-- **No vanilla `stone_bricks` / `oak_planks` / `iron_block` / `copper_block` placeholders:** Every Era II block uses dedicated `128×128` pixel art textures.
+- **No vanilla `stone_bricks` / `oak_planks` / `iron_block` / `copper_block` placeholders:** Use dedicated pixel art textures and keep the texel density consistent across the assembly.
 - **No sub-pixel sliver geometry (`< 0.5` unit) or coplanar Z-fighting:** Every model must pass Blockbench `check_model` with `0` issues.
 - **Preserve GUI slot constraints:** No direct block/item model rendered in GUI slots may exceed `16.0` units in `X` (`PlacementAndItemTest.test_no_item_renders_a_multi_block_model_in_the_gui`).
 
@@ -82,15 +82,17 @@ Based on `ResearchCatalog.java` (`era == 2` studies), `ModBlocks.java`, `ModItem
 | `wire_drawing_bench` | 3 vanilla boxes (`oak_planks`, `iron_block`, `copper_block`) | **Remodel completely** | 18-cube oiled timber & cast-iron drawbench with hardened die plate, wire payoff spool & tension capstan |
 | `electromechanical_press` | 11 vanilla boxes (`anvil`, `iron_block`, `copper_block`, `gold_block`) | **Remodel completely** | 20-cube heavy twin-column cast-iron stamping press with overhead copper solenoid & corrugated steel ram |
 | `electric_alloy_smelter` | 3 vanilla boxes (`blast_furnace_*`, `iron_block`, `copper_block`) | **Remodel completely** | 20-cube riveted steel & firebrick electric resistance furnace with glowing constantan coil window & porcelain busbars |
-| `load_relay` | 2 vanilla boxes (`iron_block`, `copper_block`) | **Remodel completely** | 16-cube ebonite switchboard overload breaker with twin copper solenoids, brass armature & trip indicator (`powered` variants) |
-| `piezo_switch` | 2 flat slabs using low-detail `32×16` `piezo_switch_atlas` | **Remodel completely** | 14-cube low-profile cast-iron, quartz crystal & ribbed brass floor actuator (`y <= 2.8`) |
-| `peristaltic_pump` | 3 vanilla boxes (`copper_block`, `iron_block`) | **Remodel completely** | 18-cube cast-iron & brass rotary peristaltic pump with borosilicate hose-rotor window & `[4..12]` pipe flanges |
+| `load_relay` | Shared industrial atlas | **Workshop, 64×64** | Twin copper solenoids and porcelain contacts. The bridge rises on low charge. The redstone flag is independent. |
+| `piezo_switch` | Shared industrial atlas | **Workshop, 64×64** | The iron tread travels half a unit on a committed pulse, inside the original 14×2×14 footprint. |
+| `peristaltic_pump` | Fixed drum | **Workshop, 64×64** | The exposed rollers track delivered mB. Brass rings mark suction and copper marks discharge. |
+| `biomass_vat` | Earlier 128×128 study | **Workshop, 64×64** | Top feed and front residue tray. The agitator stops between batches. |
+| `biofuel_generator` | Earlier 128×128 study | **Workshop, 64×64** | A shaft, front rotor and narrow glass gauge show production and remaining fuel. |
 | `settling_vat` | 6 vanilla boxes (`iron_block`, `glass`) | **Remodel completely** | 18-cube riveted cast-iron & lead-lined decantation tank with thick translucent borosilicate sight-glass & reagent level |
 | `bellows_ejector` | 3 vanilla boxes (`iron_block`, `copper_block`) | **Remodel completely** | 16-cube pneumatic impulse chamber with pleated copper-leather bellows dome & `[4..12]` tube collars |
 | `gravitational_sorter` | 6 vanilla boxes (`oak_planks`, `iron_bars`) | **Remodel completely** | 18-cube dark industrial oak & cast-iron manifold with sight window, brass counterweight beam & `[4..12]` tube collars |
 | `fluid_pipe` | 3 vanilla `copper_block` boxes | **Remodel completely** | 14-cube cylindrical beveled brushed copper pipe with bolted brass end flanges, cast-iron saddle & relief plug |
 | `voltaic_pile` | Custom `64×64` atlas for each charge stage | **Primary cell** | Exposed copper and zinc discs with electrolyte separators, brass rods, dark wood base and fixed output underneath |
-| `lead_acid_accumulator` | Custom 17-element `32×32` model | **Keep as-is** | Already high-detail lead-plate acid battery jar |
+| `lead_acid_accumulator` | Early lead-plate battery | **Workshop, 64×64** | Brass rim, electrolyte windows, polarity markings and a 130° needle linked to stored FE. |
 | `copper_busbar` | Custom 6-dir multipart cable (`64×64`) | **Keep as-is** | Reference Era II electrical busbar aesthetic |
 | `insulated_conduit` | Custom 6-dir multipart cable (`64×64`) | **Keep as-is** | Reference Era II insulated conduit aesthetic |
 | `pneumatic_tube` | Custom 16-element tube (`industrial_tube_copper` + translucent glass) | **Keep as-is** | Reference `[4..12]` pneumatic tube port aesthetic |

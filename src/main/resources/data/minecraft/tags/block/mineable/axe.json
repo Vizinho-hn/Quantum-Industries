@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:screw_press",
     "quantumindustries:bellows_ejector",
     "quantumindustries:empirical_assay_bench",
     "quantumindustries:forming_bench",

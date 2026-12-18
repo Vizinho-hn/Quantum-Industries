@@ -53,6 +53,12 @@ public final class MaterialBlueprintItem extends Item {
         return blueprint.conservesFormulaUnits() ? Optional.of(blueprint) : Optional.empty();
     }
 
+    @Override public Component getName(ItemStack stack) {
+        var definition = read(stack);
+        return definition.isEmpty() ? super.getName(stack) : Component.translatable(KEY + "named",
+                Component.translatable("gui.quantumindustries.material_blueprint." + definition.get().materialId()));
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
             Consumer<Component> tooltip, TooltipFlag flag) {

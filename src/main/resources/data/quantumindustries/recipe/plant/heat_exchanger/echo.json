@@ -1,0 +1,14 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "heat_exchanger",
+  "feed": {
+    "id": "quantumindustries:compressed_echo",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:liquid_echo",
+    "count": 1
+  },
+  "ticks": 100,
+  "power": 8
+}

@@ -59,6 +59,7 @@ public final class ConnectionVerification {
         try {
             if (restart) {
                 VoltaicPileVerification.verifyRestart(level);
+                checks += BiofuelVerification.verifyRestart(level);
                 check(smartSmelter().automationAuthorized(), "smelter authorization survives full server restart");
                 check(conduit(ITEMS.east(2)).connectionMode(Direction.EAST) == ConnectionMode.NONE, "item exit mode survives full server restart");
                 check(tube(2).packet().getCount() == 1, "item packet survives full server restart");
@@ -78,6 +79,7 @@ public final class ConnectionVerification {
                 verifyProcessingAuthorization();
                 verifyLossBudget();
                 VoltaicPileVerification.verify(level, player);
+                checks += BiofuelVerification.verify(level);
                 VoltaicPileVerification.prepareChunkReload(level);
                 verifySharedEnergyLimits();
                 verifyTubeRouting();

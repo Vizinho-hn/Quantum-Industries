@@ -22,7 +22,7 @@ public final class ElectricFurnaceScreen extends QuiProcessScreen<ElectricFurnac
     protected void init() {
         super.init();
         boolean configuring = connectionControls(menu.position, true);
-        menu.showingFaces = configuring || page != Page.PROCESS;
+        hideMachineSlots(configuring || page != Page.PROCESS);
         if (configuring) return;
         tab("process", null, 8, 30, 93, 17, () -> page == Page.PROCESS, () -> select(Page.PROCESS));
         tab("configuration", null, 105, 30, 93, 17, () -> false, () -> showConnections(true));
@@ -32,7 +32,7 @@ public final class ElectricFurnaceScreen extends QuiProcessScreen<ElectricFurnac
 
     private void select(Page next) {
         page = next;
-        menu.showingFaces = next != Page.PROCESS;
+        hideMachineSlots(next != Page.PROCESS);
     }
 
     @Override

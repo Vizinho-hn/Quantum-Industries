@@ -33,6 +33,13 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> BIOFUEL_GENERATOR_LOOP =
             SOUNDS.register("biofuel_generator.loop", SoundEvent::createVariableRangeEvent);
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> ORIGIN_ALIGN =
+            SOUNDS.register("origin.align", SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> ORIGIN_RETURN =
+            SOUNDS.register("origin.return", SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> ORIGIN_SIGNAL =
+            SOUNDS.register("origin.signal", SoundEvent::createVariableRangeEvent);
+
     private ModSounds() {}
 
     public static void register(IEventBus bus) {

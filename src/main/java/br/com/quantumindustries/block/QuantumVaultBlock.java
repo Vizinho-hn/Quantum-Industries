@@ -95,6 +95,8 @@ public class QuantumVaultBlock extends BaseEntityBlock {
 
     private InteractionResult extractFromVault(BlockState state, ServerLevel level, BlockPos pos,
                                                Player player, QuantumVaultBlockEntity be) {
+        if (player.mayBuild() && !player.isSpectator() && level.mayInteract(player, pos))
+            br.com.quantumindustries.relay.ArrivalArchive.get(level).locate(level, pos);
         if (be.storedCount() <= 0) {
             if (player instanceof ServerPlayer op) {
                 op.sendOverlayMessage(Component.translatable("message.quantumindustries.vault.empty"));

@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "quantumindustries:block/biomass_vat"
+    "model": "quantumindustries:item/biomass_vat"
   }
 }

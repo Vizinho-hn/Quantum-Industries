@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "HHH",
+    "CGC",
+    "IPI"
+  ],
+  "key": {
+    "H": "quantumindustries:aluminum_heatsink",
+    "C": "quantumindustries:copper_sheet",
+    "G": "quantumindustries:glass_pipe",
+    "I": "quantumindustries:iron_sheet",
+    "P": "quantumindustries:copper_coil"
+  },
+  "result": {
+    "id": "quantumindustries:reflux_head",
+    "count": 1
+  }
+}

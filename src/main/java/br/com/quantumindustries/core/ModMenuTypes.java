@@ -32,6 +32,28 @@ public class ModMenuTypes {
     public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.WireDrawingMenu>> WIRE_DRAWING_MENU =
             MENU_TYPES.register("wire_drawing_bench", () -> IMenuTypeExtension.create(
                     (id, inv, buf) -> new br.com.quantumindustries.menu.WireDrawingMenu(id, inv, buf.readBlockPos())));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.FactoryMenu>> FACTORY_MENU =
+            MENU_TYPES.register("factory", () -> IMenuTypeExtension.create(
+                    (id, inv, buf) -> new br.com.quantumindustries.menu.FactoryMenu(id, inv, buf.readBlockPos())));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.FacilityMenu>> FACILITY_MENU =
+            MENU_TYPES.register("facility", () -> IMenuTypeExtension.create(
+                    (id, inv, buf) -> new br.com.quantumindustries.menu.FacilityMenu(id, inv, buf.readBlockPos())));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.StationMenu>> RETURN_MENU =
+            MENU_TYPES.register("return_station", () -> IMenuTypeExtension.create(
+                    (id, inv, buf) -> new br.com.quantumindustries.menu.StationMenu(id, inv, buf.readBlockPos())));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.ComputerMenu>> COMPUTER_MENU =
+            MENU_TYPES.register("quantum_computer", () -> IMenuTypeExtension.create(
+                    (id, inv, buf) -> new br.com.quantumindustries.menu.ComputerMenu(id, inv, buf.readBlockPos())));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.BankMenu>> BANK_MENU =
+            MENU_TYPES.register("atomic_bank", () -> IMenuTypeExtension.create(
+                    (id, inv, buf) -> new br.com.quantumindustries.menu.BankMenu(id, inv, buf.readBlockPos())));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.PlantMenu>> PLANT_MENU =
+            MENU_TYPES.register("plant", () -> IMenuTypeExtension.create(
+                    (id, inv, buf) -> new br.com.quantumindustries.menu.PlantMenu(id, inv, buf.readBlockPos(),
+                            buf.readEnum(br.com.quantumindustries.production.Station.class))));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.BiofuelMenu>> BIOFUEL_MENU =
+            MENU_TYPES.register("biofuel", () -> IMenuTypeExtension.create(
+                    (id, inv, buf) -> new br.com.quantumindustries.menu.BiofuelMenu(id, inv, buf.readBlockPos(), buf.readBoolean())));
     static {
         JAW_CRUSHER_MENU = MENU_TYPES.register("jaw_crusher", () -> IMenuTypeExtension.create((id, inv, buf) -> new br.com.quantumindustries.menu.MachineProcessingMenu(id, inv, buf.readBlockPos(), true)));
         ELECTRIC_ALLOY_SMELTER_MENU = MENU_TYPES.register("electric_alloy_smelter", () -> IMenuTypeExtension.create((id, inv, buf) -> new br.com.quantumindustries.menu.MachineProcessingMenu(id, inv, buf.readBlockPos(), false)));
@@ -43,7 +65,7 @@ public class ModMenuTypes {
 
 
     public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<QuantumGuidebookMenu>> QUANTUM_GUIDEBOOK_MENU =
-            MENU_TYPES.register("quantum_guidebook_menu", () -> IMenuTypeExtension.create((windowId, inv, data) -> new QuantumGuidebookMenu(windowId, inv, data != null && data.isReadable() ? data.readUtf() : "")));
+            MENU_TYPES.register("quantum_guidebook_menu", () -> IMenuTypeExtension.create(QuantumGuidebookMenu::read));
 
     public static void register(IEventBus eventBus) {
         MENU_TYPES.register(eventBus);

@@ -1,0 +1,10 @@
+allprojects {
+    afterEvaluate {
+        sourceSets.main.java.srcDir 'tests/expansion-runtime'
+        neoForge.runs.server {
+            gameDirectory = file(providers.gradleProperty('expansionDir').get() + '/server')
+            systemProperty 'quantumindustries.expansion', providers.gradleProperty('expansionScene').get()
+            systemProperty 'quantumindustries.resume', providers.gradleProperty('expansionResume').get()
+        }
+    }
+}

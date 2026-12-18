@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LGL",
+    "PWP",
+    "IBI"
+  ],
+  "key": {
+    "L": "quantumindustries:polished_lens",
+    "G": "minecraft:tinted_glass",
+    "P": "quantumindustries:etched_processor",
+    "W": "quantumindustries:cooled_wafer",
+    "I": "quantumindustries:iron_sheet",
+    "B": "minecraft:ender_pearl"
+  },
+  "result": {
+    "id": "quantumindustries:quantum_computer",
+    "count": 1
+  }
+}

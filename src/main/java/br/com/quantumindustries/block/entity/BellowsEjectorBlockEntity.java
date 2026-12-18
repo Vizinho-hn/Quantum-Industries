@@ -43,6 +43,15 @@ public final class BellowsEjectorBlockEntity extends BlockEntity implements Ener
     @Override public int receiveEnergy(int amount) {
         return energyPort.receiveNow(amount);
     }
+    /** Quick discharge followed by a slower intake. A rejected transfer never starts a stroke. */
+    public float compression(float partialTick) {
+        if (level == null) return 0;
+        float age = level.getGameTime() - lastPulse + partialTick;
+        if (age <= 0 || age >= 9) return 0;
+        float t = age < 3 ? age / 3 : (9 - age) / 6;
+        return t * t * (3 - 2 * t);
+    }
+
     public boolean pulse(int count, boolean powered) {
         if (!(level instanceof ServerLevel server) || server.getGameTime()-lastPulse<10
                 || (powered && energy()<PULSE_FE)) return false;

@@ -4,10 +4,13 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
-/** Pure validation boundary for a future atomic material bank. */
+/** Material and energy floor shared by the physical bank and production plans. */
 public final class MaterialBankContract {
     public static final long FE_PER_ATOM = 100;
     private static final Map<String, String> RAW_OUTPUTS = Map.of(
+            "copper", "minecraft:copper_ingot",
+            "tin", "quantumindustries:tin_ingot",
+            "iron", "minecraft:iron_ingot",
             "quartz", "minecraft:quartz",
             "graphite", "quantumindustries:graphite_dust",
             "diamond", "minecraft:diamond");
@@ -21,6 +24,11 @@ public final class MaterialBankContract {
     }
 
     private MaterialBankContract() {}
+
+    public static Optional<String> outputId(MaterialBlueprint blueprint) {
+        return blueprint != null && blueprint.conservesFormulaUnits()
+                ? Optional.ofNullable(RAW_OUTPUTS.get(blueprint.materialId())) : Optional.empty();
+    }
 
     /** Stocks and formula coefficients use whole atoms. Validation is side-effect free. */
     public static Optional<Plan> plan(MaterialBlueprint blueprint, Map<String, Integer> atomStocks,

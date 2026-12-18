@@ -3,6 +3,12 @@ package br.com.quantumindustries.client.jei;
 import br.com.quantumindustries.client.MechanicalRecipeCache;
 import br.com.quantumindustries.client.QuantumGuidebookScreen;
 import br.com.quantumindustries.client.codex.CodexJeiBridge;
+import br.com.quantumindustries.block.entity.BiofuelMachineBlockEntity;
+import br.com.quantumindustries.client.production.PlantRecipes;
+import br.com.quantumindustries.client.matter.MatterRecipes;
+import br.com.quantumindustries.research.MaterialBlueprintItem;
+import br.com.quantumindustries.research.MaterialBlueprint;
+import br.com.quantumindustries.production.Station;
 import br.com.quantumindustries.block.entity.ElectricSawmillBlockEntity;
 import br.com.quantumindustries.block.entity.WireDrawingBenchBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
@@ -46,7 +52,7 @@ public final class QuantumJeiPlugin implements IModPlugin {
     private static final List<String> MACHINES = List.of("electric_sawmill", "mechanical_sawmill", "jaw_crusher",
             "bellows_alloy_kiln", "electric_alloy_smelter", "forming_bench",
             "electromechanical_press", "wire_drawing_bench", "bellows_brazier",
-            "settling_vat", "manual_grain_mill");
+            "settling_vat", "manual_grain_mill", "stone_mill", "screw_press");
 
     record Process(List<List<ItemStack>> inputs, ItemStack output) {}
 
@@ -75,6 +81,21 @@ public final class QuantumJeiPlugin implements IModPlugin {
     }
 
     @Override public void onRuntimeAvailable(IJeiRuntime runtime) {
+        CodexJeiBridge.installProcesses(name -> {
+            IRecipeType<?> category = switch (name) {
+                case "matter_decomposer" -> AtomicCategory.SPLIT;
+                case "matter_assembler" -> AtomicCategory.BUILD;
+                case "atomic_bank" -> AtomicCategory.BUILD;
+                case "biomass_vat" -> BiofuelCategory.VAT;
+                case "biofuel_generator" -> BiofuelCategory.ENGINE;
+                case "thermal_generator" -> ThermalGeneratorCategory.TYPE;
+                case "combustion_generator" -> CombustionGeneratorCategory.TYPE;
+                case "thermoelectric_generator" -> ThermoelectricCategory.TYPE;
+                case "electric_furnace" -> RecipeTypes.SMELTING;
+                default -> MACHINES.contains(name) ? type(name) : PlantCategory.byName(name);
+            };
+            return category == null ? null : () -> runtime.getRecipesGui().showTypes(List.of(category));
+        });
         CodexJeiBridge.install(stack -> {
             var focus = runtime.getJeiHelpers().getFocusFactory().createFocus(RecipeIngredientRole.OUTPUT, VanillaTypes.ITEM_STACK, stack);
             runtime.getRecipesGui().show(focus);
@@ -86,7 +107,18 @@ public final class QuantumJeiPlugin implements IModPlugin {
         CodexJeiBridge.clear();
     }
 
+    @Override public void registerItemSubtypes(mezz.jei.api.registration.ISubtypeRegistration registration) {
+        registration.registerSubtypeInterpreter(ModItems.MATERIAL_BLUEPRINT.get(), (card, context) ->
+                MaterialBlueprintItem.read(card).map(MaterialBlueprint::materialId).orElse(null));
+    }
+
     @Override public void registerCategories(IRecipeCategoryRegistration registration) {
+        var gui = registration.getJeiHelpers().getGuiHelper();
+        registration.addRecipeCategories(new AtomicCategory(gui, false), new AtomicCategory(gui, true));
+        for (var station : Station.values())
+            registration.addRecipeCategories(new PlantCategory(registration.getJeiHelpers().getGuiHelper(), station));
+        registration.addRecipeCategories(new BiofuelCategory(registration.getJeiHelpers().getGuiHelper(), false),
+                new BiofuelCategory(registration.getJeiHelpers().getGuiHelper(), true));
         registration.addRecipeCategories(new ThermoelectricCategory(registration.getJeiHelpers().getGuiHelper()));
         registration.addRecipeCategories(new CombustionGeneratorCategory(registration.getJeiHelpers().getGuiHelper()));
         registration.addRecipeCategories(new ThermalGeneratorCategory(registration.getJeiHelpers().getGuiHelper()));
@@ -96,6 +128,14 @@ public final class QuantumJeiPlugin implements IModPlugin {
     }
 
     @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
+        registration.addCraftingStation(AtomicCategory.SPLIT, ModBlocks.MATTER_DECOMPOSER.get());
+        registration.addCraftingStation(AtomicCategory.SPLIT, ModBlocks.ATOMIC_BANK.get());
+        registration.addCraftingStation(AtomicCategory.BUILD, ModBlocks.MATTER_ASSEMBLER.get());
+        registration.addCraftingStation(AtomicCategory.BUILD, ModBlocks.ATOMIC_BANK.get());
+        for (var station : Station.values())
+            registration.addCraftingStation(PlantCategory.type(station), station.block());
+        registration.addCraftingStation(BiofuelCategory.VAT, ModItems.BIOMASS_VAT.get());
+        registration.addCraftingStation(BiofuelCategory.ENGINE, ModItems.BIOFUEL_GENERATOR.get());
         registration.addCraftingStation(ThermoelectricCategory.TYPE, ModItems.THERMOELECTRIC_GENERATOR.get());
         registration.addCraftingStation(CombustionGeneratorCategory.TYPE, ModBlocks.COMBUSTION_GENERATOR.get());
         registration.addCraftingStation(ThermalGeneratorCategory.TYPE, ModItems.THERMAL_GENERATOR.get());
@@ -108,6 +148,11 @@ public final class QuantumJeiPlugin implements IModPlugin {
     }
 
     @Override public void registerRecipes(IRecipeRegistration registration) {
+        var rates = MatterRecipes.rates();
+        registration.addRecipes(AtomicCategory.SPLIT, List.copyOf(rates.recovery().values()));
+        registration.addRecipes(AtomicCategory.BUILD, List.copyOf(rates.synthesis().values()));
+        for (var station : Station.values())
+            registration.addRecipes(PlantCategory.type(station), PlantRecipes.forStation(station));
         registration.addRecipes(ThermoelectricCategory.TYPE, List.of(ThermoelectricCategory.Table.INSTANCE));
         registration.addRecipes(CombustionGeneratorCategory.TYPE, CombustionGeneratorCategory.profiles());
         registration.addRecipes(ThermalGeneratorCategory.TYPE, ThermalGeneratorCategory.profiles());
@@ -115,7 +160,7 @@ public final class QuantumJeiPlugin implements IModPlugin {
                 .map(recipe -> new Process(List.of(recipe.inputs().stream().map(ItemStack::new).toList()), recipe.result()))
                 .toList());
         registration.addRecipes(type("electric_sawmill"), MechanicalRecipeCache.all().stream()
-                .map(recipe -> new Process(List.of(recipe.inputs().stream().map(ItemStack::new).toList()), recipe.result().copyWithCount(8))).toList());
+                .map(recipe -> new Process(List.of(recipe.inputs().stream().map(ItemStack::new).toList()), recipe.result().copyWithCount(ElectricSawmillBlockEntity.YIELD))).toList());
         for (String name : List.of("bellows_alloy_kiln", "electric_alloy_smelter")) {
             registration.addRecipes(type(name), AlloyCatalog.RECIPES.stream()
                     .map(recipe -> new Process(List.of(alternatives(recipe.inputsA(), recipe.countA()),
@@ -124,8 +169,10 @@ public final class QuantumJeiPlugin implements IModPlugin {
         List<Process> crushing = new ArrayList<>(), forming = new ArrayList<>(), press = new ArrayList<>(), drawing = new ArrayList<>();
         List<Process> heating = new ArrayList<>();
         List<ItemStack> millPlanks = new ArrayList<>();
+        List<ItemStack> scraps = new ArrayList<>();
         for (Item item : BuiltInRegistries.ITEM) {
             ItemStack input = new ItemStack(item);
+            if (BiofuelMachineBlockEntity.acceptsBiomass(input)) scraps.add(input);
             add(crushing, input, CrushingCatalog.resultFor(input));
             add(drawing, input, WireDrawingBenchBlockEntity.resultForSheet(input));
             add(forming, input, FormingMaterials.manualResult(input));
@@ -133,6 +180,8 @@ public final class QuantumJeiPlugin implements IModPlugin {
             if (input.is(net.minecraft.tags.ItemTags.PLANKS)) millPlanks.add(input);
             if (HeatTreatment.isHeated(input)) add(heating, HeatTreatment.cooled(input), input);
         }
+        registration.addRecipes(BiofuelCategory.VAT, List.of(new BiofuelCategory.Batch(List.copyOf(scraps))));
+        registration.addRecipes(BiofuelCategory.ENGINE, List.of(new BiofuelCategory.Batch(List.of())));
         registration.addRecipes(type("jaw_crusher"), crushing);
         registration.addRecipes(type("forming_bench"), forming);
         registration.addRecipes(type("electromechanical_press"), press);
@@ -150,6 +199,12 @@ public final class QuantumJeiPlugin implements IModPlugin {
                     new ItemStack(ModItems.CHEMICAL_PRODUCTS.get("graphite").get())));
         }
         registration.addRecipes(type("manual_grain_mill"), milling);
+        for (String name : List.of("stone_mill", "screw_press")) {
+            registration.addRecipes(type(name), br.com.quantumindustries.production.Millwork.BATCHES.stream()
+                    .filter(batch -> batch.press() == name.equals("screw_press"))
+                    .map(batch -> new Process(List.of(List.of(new ItemStack(batch.input(), batch.amount()))),
+                            batch.result())).toList());
+        }
         registration.addRecipes(type("settling_vat"), List.of(
                 settling(Items.LAPIS_LAZULI, ModItems.GALVANIC_ELECTROLYTE.get()),
                 settling(ModItems.CHEMICAL_PRODUCTS.get("sulfur").get(), ModItems.GALVANIC_ELECTROLYTE.get()),

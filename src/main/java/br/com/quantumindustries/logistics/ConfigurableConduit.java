@@ -11,7 +11,9 @@ public interface ConfigurableConduit {
     default ConnectionMode connectionMode(Direction face) { return connectionModes().get(face); }
 
     static ConnectionMode modeAt(BlockGetter level, BlockPos pos, Direction face,MachineFaces.Medium medium) {
-        if(level.getBlockEntity(pos) instanceof MachineFaces.Owner) return MachineFaces.effective(level.getBlockEntity(pos),medium,face);
+        var entity = level.getBlockEntity(pos);
+        if (entity instanceof MachineFaces.Owner || entity instanceof br.com.quantumindustries.block.entity.BiofuelMachineBlockEntity)
+            return MachineFaces.effective(entity, medium, face);
         return modeAt(level,pos,face);
     }
 

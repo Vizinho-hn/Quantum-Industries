@@ -1,0 +1,31 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "material_analyzer",
+  "feed": {
+    "id": "quantumindustries:tin_ingot"
+  },
+  "additive": {
+    "id": "quantumindustries:analysis_film"
+  },
+  "result": {
+    "id": "quantumindustries:material_blueprint",
+    "components": {
+      "minecraft:custom_data": {
+        "material": "tin",
+        "version": 1,
+        "proportion_basis": 1,
+        "composition": {
+          "Sn": 1
+        },
+        "structure": "beta_tin",
+        "purity": "unknown",
+        "evidence": "quantumindustries:diffraction_tin"
+      }
+    }
+  },
+  "residue": {
+    "id": "quantumindustries:tin_ingot"
+  },
+  "ticks": 90,
+  "power": 12
+}

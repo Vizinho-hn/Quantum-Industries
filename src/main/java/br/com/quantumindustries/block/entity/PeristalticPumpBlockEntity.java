@@ -28,7 +28,7 @@ import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 /** Fixed rear inlet and front discharge; one transfer of up to 50 mB per operation. */
-public final class PeristalticPumpBlockEntity extends BlockEntity implements EnergyInspectable {
+public final class PeristalticPumpBlockEntity extends BlockEntity implements EnergyInspectable, MachineStatusInspectable {
     private static final int CAPACITY=240,FE_PER_TICK=1,MAX_RATE=50;
     public static final int MAX_RECEIVE = 32;
     private final SimpleEnergyHandler battery=new SimpleEnergyHandler(CAPACITY, MAX_RECEIVE, FE_PER_TICK);
@@ -40,6 +40,11 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
             changed();
         }
     };
+    // The rotor follows liquid that actually left the pump. No recipe timing or cost depends on it.
+    private static final int MB_PER_TURN = 16 * MAX_RATE;
+    private int rotorMb, strokeMb;
+    private long lastStroke;
+    private boolean handStroke;
     private long lastManual=-10;
     private int lastFlow;
     private BlockPos drainedSource;
@@ -63,6 +68,34 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
     @Override public Component inspectDetail() {
         return Component.translatable("message.quantumindustries.pump.status", lastFlow, energy())
                 .append(" | ").append(Component.translatable(statusKey()));
+    }
+
+    @Override public Component statusTitle() { return inspectTitle(); }
+    @Override public Component statusDetail() {
+        return status == Status.RUNNING ? Component.translatable("message.quantumindustries.pump.transferred", lastFlow)
+                : Component.translatable(statusKey());
+    }
+    @Override public State statusState() {
+        return switch (status) {
+            case RUNNING -> State.WORKING;
+            case PRIMING, IDLE -> State.IDLE;
+            default -> State.BLOCKED;
+        };
+    }
+    @Override public float statusProgress() { return lastFlow / (float) MAX_RATE; }
+
+    public float rollerTurns(float partial) {
+        float mb = rotorMb;
+        if (level != null && strokeMb != 0) {
+            float elapsed = Math.max(0, level.getGameTime() - lastStroke + partial);
+            if (handStroke) {
+                float t = Math.clamp(elapsed / 8f, 0, 1);
+                mb -= strokeMb * (1 - t * t * (3 - 2 * t));
+            } else if (status == Status.RUNNING) {
+                mb += strokeMb * Math.min(elapsed, 4f);
+            }
+        }
+        return -mb / MB_PER_TURN;
     }
 
     private String statusKey() {
@@ -191,7 +224,12 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
             pipe.showTransfer(pipe.tank().getResource(0), moved, output.getOpposite(), null);
             pipe.pressurize(20);
         }
+        rotorMb = (rotorMb + moved) % MB_PER_TURN;
+        strokeMb = moved;
+        lastStroke = time;
+        handStroke = !powered;
         setChanged();
+        if (status == Status.RUNNING && lastFlow == moved && (!powered || time % 4 == 0)) changed();
         return report(Status.RUNNING, moved);
     }
 
@@ -258,11 +296,22 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
         lastManual=in.getLongOr("last_manual",-10);
         in.child("pump_inlet").ifPresent(inletBuffer::deserialize);
         drainedSource = in.read("drained_source", BlockPos.CODEC).orElse(null);
+        rotorMb = Math.floorMod(in.getIntOr("visual_rotor", 0), MB_PER_TURN);
+        strokeMb = Math.clamp(in.getIntOr("visual_stroke", 0), 0, MAX_RATE);
+        lastStroke = in.getLongOr("visual_time", 0);
+        handStroke = in.getBooleanOr("visual_manual", false);
         lastFlow = Math.clamp(in.getIntOr("visual_flow", 0), 0, MAX_RATE);
         status = Status.values()[Math.clamp(in.getIntOr("visual_status", 0), 0, Status.values().length - 1)];
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider reg){
-        CompoundTag tag=saveCustomOnly(reg);tag.putInt("visual_flow",lastFlow);tag.putInt("visual_status",status.ordinal());return tag;
+        CompoundTag tag = saveCustomOnly(reg);
+        tag.putInt("visual_rotor", rotorMb);
+        tag.putInt("visual_stroke", strokeMb);
+        tag.putLong("visual_time", lastStroke);
+        tag.putBoolean("visual_manual", handStroke);
+        tag.putInt("visual_flow", lastFlow);
+        tag.putInt("visual_status", status.ordinal());
+        return tag;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
 }

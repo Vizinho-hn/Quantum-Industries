@@ -1,6 +1,7 @@
 allprojects {
     afterEvaluate {
-        def root = file('build/qui-preview')
+        def root = file(providers.gradleProperty('quiDir').getOrElse('build/qui-preview'))
+        def generators = providers.gradleProperty('quiGenerators').getOrElse('false') == 'true'
         def seed = file(providers.gradleProperty('quiSeed').getOrElse('build/sawmill-remodel/server/world'))
         def lang = providers.gradleProperty('quiLang').getOrElse('pt_br')
         def scale = providers.gradleProperty('quiScale').getOrElse('2')
@@ -10,7 +11,8 @@ allprojects {
         sourceSets.main.java.srcDir('tests/qui-preview')
         neoForge.runs.client {
             gameDirectory = root
-            systemProperty 'quantumindustries.quiPreview', 'true'
+            systemProperty 'quantumindustries.quiPreview', (!generators).toString()
+            systemProperty 'quantumindustries.generatorPreview', generators.toString()
             programArguments.addAll '--quickPlaySingleplayer', 'QuiQA',
                     '--width', providers.gradleProperty('quiWidth').getOrElse('1366'),
                     '--height', providers.gradleProperty('quiHeight').getOrElse('768')

@@ -23,6 +23,13 @@ public final class ClientMenus {
     public static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenuTypes.ELECTRICAL_NETWORK_ANALYZER_MENU.get(), br.com.quantumindustries.client.gui.ElectricalNetworkAnalyzerScreen::new);
         event.register(ModMenuTypes.RADIO_TOWER_MENU.get(), br.com.quantumindustries.client.gui.RadioTowerScreen::new);
+        event.register(ModMenuTypes.FACTORY_MENU.get(), br.com.quantumindustries.client.gui.FactoryScreen::new);
+        event.register(ModMenuTypes.FACILITY_MENU.get(), br.com.quantumindustries.client.gui.FacilityScreen::new);
+        event.register(ModMenuTypes.RETURN_MENU.get(), br.com.quantumindustries.client.gui.StationScreen::new);
+        event.register(ModMenuTypes.COMPUTER_MENU.get(), br.com.quantumindustries.client.gui.ComputerScreen::new);
+        event.register(ModMenuTypes.BANK_MENU.get(), br.com.quantumindustries.client.gui.BankScreen::new);
+        event.register(ModMenuTypes.PLANT_MENU.get(), br.com.quantumindustries.client.gui.PlantScreen::new);
+        event.register(ModMenuTypes.BIOFUEL_MENU.get(), br.com.quantumindustries.client.gui.BiofuelScreen::new);
         event.register(ModMenuTypes.WIRE_DRAWING_MENU.get(), br.com.quantumindustries.client.gui.WireDrawingScreen::new);
         event.register(ModMenuTypes.PRESS_MENU.get(), br.com.quantumindustries.client.gui.PressScreen::new);
         event.register(ModMenuTypes.THERMAL_GENERATOR.get(), br.com.quantumindustries.client.gui.ThermalGeneratorScreen::new);

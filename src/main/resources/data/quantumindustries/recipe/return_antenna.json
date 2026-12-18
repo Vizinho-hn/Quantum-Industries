@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "LTL",
+    " I "
+  ],
+  "key": {
+    "G": "minecraft:lightning_rod",
+    "T": "quantumindustries:radio_tower",
+    "L": "quantumindustries:polished_lens",
+    "I": "quantumindustries:invar_ingot"
+  },
+  "result": {
+    "id": "quantumindustries:return_antenna",
+    "count": 1
+  }
+}

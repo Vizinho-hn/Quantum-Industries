@@ -195,7 +195,7 @@ public final class BiofuelPreview {
         if (!condition) throw new IllegalStateException("BIOFUEL_PREVIEW: " + step);
     }
 
-    private static void workshop(ServerLevel level, int floor) {
+    static void workshop(ServerLevel level, int floor) {
         for (int x = -4; x <= 17; x++) {
             for (int z = 2; z <= 13; z++) {
                 var tile = z == 4 || z == 7 ? Blocks.POLISHED_DEEPSLATE : Blocks.POLISHED_ANDESITE;

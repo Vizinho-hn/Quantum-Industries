@@ -1,5 +1,6 @@
 package br.com.quantumindustries.client.codex;
 
+import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.world.item.ItemStack;
 
@@ -7,7 +8,18 @@ import net.minecraft.world.item.ItemStack;
 public final class CodexJeiBridge {
     private static volatile Predicate<ItemStack> recipeOpener;
 
+    private static volatile Function<String, Runnable> processes;
+
     private CodexJeiBridge() {}
+
+    public static void installProcesses(Function<String, Runnable> lookup) {
+        processes = lookup;
+    }
+
+    public static Runnable process(String name) {
+        var lookup = processes;
+        return lookup == null ? null : lookup.apply(name);
+    }
 
     public static void install(Predicate<ItemStack> opener) {
         recipeOpener = opener;
@@ -15,6 +27,7 @@ public final class CodexJeiBridge {
 
     public static void clear() {
         recipeOpener = null;
+        processes = null;
     }
 
     public static boolean showRecipe(ItemStack stack) {

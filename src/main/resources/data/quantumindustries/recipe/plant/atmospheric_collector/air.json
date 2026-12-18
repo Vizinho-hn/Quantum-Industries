@@ -1,0 +1,19 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "atmospheric_collector",
+  "feed": {
+    "id": "quantumindustries:empty_cylinder",
+    "count": 1
+  },
+  "additive": {
+    "id": "quantumindustries:fiber_filter",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:filtered_air",
+    "count": 1
+  },
+  "ticks": 50,
+  "power": 3,
+  "dimension": "minecraft:overworld"
+}

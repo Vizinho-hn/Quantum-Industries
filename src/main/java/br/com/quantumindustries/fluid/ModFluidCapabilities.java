@@ -18,6 +18,18 @@ public final class ModFluidCapabilities {
     }
 
     public static void register(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.HATCH_ENTITY.get(), (be, side) -> be.electric(side));
+        event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.HATCH_ENTITY.get(), (be, side) -> be.items(side));
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.RETURN_STATION_ENTITY.get(), (be, side) -> be.terminal(side));
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.ORIGIN_BEACON_ENTITY.get(), (be, side) -> be.terminal(side));
+        event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.COMPUTER_ENTITY.get(), (be, side) -> be.port(side));
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.COMPUTER_ENTITY.get(), (be, side) -> be.terminal(side));
+        event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.ATOMIC_BANK_ENTITY.get(), (be, side) -> be.port(side));
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.ATOMIC_BANK_ENTITY.get(), (be, side) -> be.terminal(side));
+        event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.PLANT_ENTITY.get(), (be, side) -> be.port(side));
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.PLANT_ENTITY.get(), (be, side) -> be.terminal(side));
+        event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.MILLWORK_ENTITY.get(),
+                (machine, side) -> machine.port(side));
         registerEnergy(event, ModBlocks.MANUAL_DYNAMO_ENTITY.get(), ManualDynamoBlockEntity::energyPort);
         registerEnergy(event, ModBlocks.THERMOELECTRIC_GENERATOR_ENTITY.get(), ThermoelectricGeneratorBlockEntity::energyPort);
         registerEnergy(event, ModBlocks.COMBUSTION_GENERATOR_ENTITY.get(), CombustionGeneratorBlockEntity::energyPort);

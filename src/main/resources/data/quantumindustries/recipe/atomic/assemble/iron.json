@@ -1,0 +1,7 @@
+{
+  "type": "quantumindustries:atomic",
+  "material": "iron",
+  "synthesize": true,
+  "ticks": 72,
+  "power": 12
+}

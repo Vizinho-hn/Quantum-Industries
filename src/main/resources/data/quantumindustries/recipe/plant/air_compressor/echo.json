@@ -1,0 +1,14 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "air_compressor",
+  "feed": {
+    "id": "quantumindustries:filtered_echo",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:compressed_echo",
+    "count": 1
+  },
+  "ticks": 80,
+  "power": 7
+}

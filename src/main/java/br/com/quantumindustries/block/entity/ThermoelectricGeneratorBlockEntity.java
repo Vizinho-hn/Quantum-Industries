@@ -66,6 +66,7 @@ public final class ThermoelectricGeneratorBlockEntity extends BlockEntity implem
     public int efficiency(){return level!=null&&level.isClientSide()?syncedEfficiency:history.latest(2);}
     public int netPower(){return level!=null&&level.isClientSide()?syncedNet:history.latest(3);}
     public int coolantRemaining(){return coolant.finite()?Math.clamp(100-100*Math.max(0,coolantHeat)/Math.max(1,coolant.maxHeat()),0,100):coolant==Coolant.NONE?0:100;}
+    public Direction coolantFace() { return coolantFace; }
     public int conditionCode(){return condition.ordinal();}
     private Coolant coolant=Coolant.NONE;
     private int coolantHeat, powerRemainder;
@@ -252,7 +253,7 @@ public final class ThermoelectricGeneratorBlockEntity extends BlockEntity implem
         if(previousGeneration!=generation||generation>0||previousHot!=hot||previousCold!=cold
                 ||previousHeat!=coolantHeat||previousRemainder!=powerRemainder
                 ||previousCoolant!=coolant||previousCondition!=condition||previousFace!=coolantFace)setChanged();
-        boolean transition = previousFanCost != fanCost || previousCondition != condition;
+        boolean transition = previousFanCost != fanCost || previousCondition != condition || previousFace != coolantFace;
         if (previousAmbient != ambient) syncPending = true;
         if (transition || (syncPending && server.getGameTime() % 10 == 0)) {
             syncPending = false;

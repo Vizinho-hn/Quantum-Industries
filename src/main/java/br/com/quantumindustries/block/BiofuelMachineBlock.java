@@ -2,10 +2,14 @@ package br.com.quantumindustries.block;
 
 import br.com.quantumindustries.block.entity.BiofuelMachineBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.menu.BiofuelMenu;
+import br.com.quantumindustries.logistics.ConnectionMode;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -40,6 +44,28 @@ public final class BiofuelMachineBlock extends BaseEntityBlock {
     public static Direction front(BlockState state) { return state.getValue(BlockStateProperties.HORIZONTAL_FACING); }
     public static Direction input(BlockState state) { return front(state).getClockWise(); }
     public static Direction output(BlockState state) { return front(state).getCounterClockWise(); }
+
+    public enum Port {
+        WATER_IN, FUEL_IN, FUEL_OUT, SCRAPS_IN, RESIDUE_OUT, POWER_OUT, CLOSED;
+
+        public ConnectionMode fluidMode() {
+            return switch (this) {
+                case WATER_IN, FUEL_IN -> ConnectionMode.PULL;
+                case FUEL_OUT -> ConnectionMode.PUSH;
+                default -> ConnectionMode.NONE;
+            };
+        }
+    }
+
+    public static Port port(BlockState state, Direction face) {
+        if (!(state.getBlock() instanceof BiofuelMachineBlock)) return Port.CLOSED;
+        boolean vat = state.is(ModBlocks.BIOMASS_VAT.get());
+        if (face == input(state)) return vat ? Port.WATER_IN : Port.FUEL_IN;
+        if (face == output(state)) return vat ? Port.FUEL_OUT : Port.POWER_OUT;
+        if (vat && face == Direction.UP) return Port.SCRAPS_IN;
+        if (vat && face == front(state)) return Port.RESIDUE_OUT;
+        return Port.CLOSED;
+    }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(BlockStateProperties.HORIZONTAL_FACING);
@@ -86,7 +112,16 @@ public final class BiofuelMachineBlock extends BaseEntityBlock {
             Player player, BlockHitResult hit) {
         if (level instanceof ServerLevel server && player.mayBuild() && server.mayInteract(player, pos)
                 && level.getBlockEntity(pos) instanceof BiofuelMachineBlockEntity machine) {
-            if (player.isShiftKeyDown() && !machine.generator()) {
+            if (!player.isShiftKeyDown() && player instanceof ServerPlayer operator) {
+                operator.openMenu(new SimpleMenuProvider(
+                        (id, inventory, viewer) -> new BiofuelMenu(id, inventory, pos, machine.generator()),
+                        machine.statusTitle()), buffer -> {
+                            buffer.writeBlockPos(pos);
+                            buffer.writeBoolean(machine.generator());
+                        });
+                return InteractionResult.SUCCESS;
+            }
+            if (player.getMainHandItem().isEmpty() && !machine.generator()) {
                 ItemStack taken = hit.getDirection() == Direction.UP ? machine.takeBiomass()
                         : hit.getDirection() == front(state) ? machine.takeResidue(64) : ItemStack.EMPTY;
                 if (!taken.isEmpty()) player.getInventory().placeItemBackInInventory(taken);

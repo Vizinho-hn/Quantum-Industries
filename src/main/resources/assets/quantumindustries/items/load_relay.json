@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "quantumindustries:block/load_relay"
+    "model": "quantumindustries:item/load_relay"
   }
 }

@@ -1,0 +1,22 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "cryogenic_column",
+  "feed": {
+    "id": "quantumindustries:liquid_air",
+    "count": 1
+  },
+  "additive": {
+    "id": "quantumindustries:empty_cylinder",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:nitrogen_cylinder",
+    "count": 1
+  },
+  "residue": {
+    "id": "quantumindustries:oxygen_cylinder",
+    "count": 1
+  },
+  "ticks": 100,
+  "power": 8
+}

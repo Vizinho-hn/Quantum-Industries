@@ -127,7 +127,9 @@ public final class FluidPipeBlock extends BaseEntityBlock implements SimpleWater
                     end = direction.getAxis().isHorizontal() ? End.REDUCED : End.FULL;
                 }
             } else if (connected) {
-                var otherMode = ConfigurableConduit.modeAt(level, neighbor, direction.getOpposite());
+                var otherMode = neighborState.getBlock() instanceof BiofuelMachineBlock
+                        ? BiofuelMachineBlock.port(neighborState, direction.getOpposite()).fluidMode()
+                        : ConfigurableConduit.modeAt(level, neighbor, direction.getOpposite());
                 if (ownMode.allowsInput() && otherMode.allowsOutput()
                         || ownMode.allowsOutput() && otherMode.allowsInput()) end = End.FULL;
             } else if (openMouth) {
@@ -151,8 +153,7 @@ public final class FluidPipeBlock extends BaseEntityBlock implements SimpleWater
         if (state.getBlock() instanceof IndustrialConversionBlock conversion && conversion.kind() == IndustrialConversionBlock.Kind.BOILER)
             return fromSide != IndustrialConversionBlock.facing(state);
         if (state.getBlock() instanceof BiofuelMachineBlock) {
-            return fromSide == BiofuelMachineBlock.input(state)
-                    || state.is(ModBlocks.BIOMASS_VAT.get()) && fromSide == BiofuelMachineBlock.output(state);
+            return BiofuelMachineBlock.port(state, fromSide).fluidMode() != ConnectionMode.NONE;
         }
         if (level.getBlockEntity(neighbor) instanceof FluidInspectable) return true;
         return level instanceof Level world && world.getCapability(Capabilities.Fluid.BLOCK, neighbor, fromSide) != null;

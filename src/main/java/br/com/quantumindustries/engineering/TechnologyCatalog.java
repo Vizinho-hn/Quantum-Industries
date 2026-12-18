@@ -16,7 +16,7 @@ public final class TechnologyCatalog {
         MOTION(0xFFD78A4D), POWER(0xFFEBCD59), ITEM(0xFF56B987), FLUID(0xFF5CA9EA),
         GAS(0xFFA380D3), HEAT(0xFFE57769), CONVERSION(0xFF62C7C8), CRAFT(0xFFACB5BC),
         PROCESS(0xFF73C9A3), ALTERNATIVE(0xFFB0A2D1), CHARGE(0xFFEBCD59),
-        DISCHARGE(0xFFE2AD69), ENVIRONMENT(0xFFE57769);
+        DISCHARGE(0xFFE2AD69), ENVIRONMENT(0xFFE57769), DATA(0xFF77D9E0);
         private final int color;
         Relation(int color) { this.color = color; }
         public int color() { return color; }
@@ -52,7 +52,8 @@ public final class TechnologyCatalog {
         var nodes = new LinkedHashMap<Identifier, Node>();
         group(nodes, Family.MECHANICS, 1, "primitive_water_wheel:hydraulic_power", "medium_water_wheel", "large_water_wheel",
                 "mechanical_shaft_block:mechanical_transmission", "compact_gearbox", "small_cogwheel", "large_cogwheel",
-                "mechanical_pulley", "drive_belt", "mechanical_sawmill:rotational_science", "manual_grain_mill");
+                "mechanical_pulley", "drive_belt", "mechanical_sawmill:rotational_science", "manual_grain_mill",
+                "stone_mill", "screw_press");
         group(nodes, Family.STORAGE, 1, "gravity_winch", "mainspring_drum", "iron_flywheel");
         group(nodes, Family.STORAGE, 2, "lead_acid_accumulator:electrical_power");
         group(nodes, Family.ELECTRICITY, 1, "manual_dynamo:manual_dynamo_design");
@@ -74,9 +75,155 @@ public final class TechnologyCatalog {
         group(nodes, Family.PRODUCTS, 1, "copper_wire:copper_wire", "copper_coil:-", "copper_sheet:-", "bronze_ingot:-", "tin_ingot:-", "flour:-",
                 "minecraft/oak_log:-", "minecraft/oak_planks:-", "minecraft/wheat:-", "minecraft/copper_ingot:-",
                 "minecraft/ice:-", "minecraft/magma_block:-");
+        group(nodes, Family.PRODUCTS, 1, "minecraft/sunflower:-", "oilseed_meal:-", "plant_grease:-",
+                "quartz_grit:-", "fiber_filter:-", "minecraft/quartz:-", "minecraft/paper:-");
+        group(nodes, Family.METALLURGY, 2, "precision_lathe", "electrolytic_cell");
+        group(nodes, Family.SCIENCE, 2, "atmospheric_collector", "air_compressor", "heat_exchanger", "cryogenic_column",
+                "reflux_head:cryogenic_column");
+        group(nodes, Family.PRODUCTS, 2, "copper_impeller:-", "polished_lens:-", "silicon_wafer:-", "copper_solution:-",
+                "empty_cylinder:-", "oxygen_cylinder:-", "nitrogen_cylinder:-",
+                "cinder_crystal:-", "echo_condensate:-", "cooled_wafer:-",
+                "filtered_air:-", "compressed_air:-", "liquid_air:-",
+                "filtered_cinder:-", "compressed_cinder:-", "liquid_cinder:-",
+                "filtered_echo:-", "compressed_echo:-", "liquid_echo:-");
+        group(nodes, Family.SCIENCE, 3, "material_analyzer", "matter_decomposer", "atomic_bank", "matter_assembler");
+        group(nodes, Family.PRODUCTS, 3, "material_blueprint:-", "analysis_film:-", "element_cell:-", "minecraft/diamond:-",
+                "graphite_dust:-", "minecraft/iron_ingot:-");
+        group(nodes, Family.METALLURGY, 3, "induction_crucible");
+        group(nodes, Family.SCIENCE, 3, "circuit_engraver");
+        group(nodes, Family.SCIENCE, 4, "quantum_computer");
+        group(nodes, Family.LOGISTICS, 4, "data_bus");
+        group(nodes, Family.PRODUCTS, 2, "bronze_gear:-");
+        group(nodes, Family.PRODUCTS, 3, "etched_processor:-", "phase_chip:-", "cinder_prism:-");
+        group(nodes, Family.PRODUCTS, 4, "phase_rotor:-", "stellar_compass:-");
+        group(nodes, Family.SCIENCE, 4, "origin_beacon", "resonance_pylon");
+        group(nodes, Family.PRODUCTS, 4, "origin_star:-");
+        group(nodes, Family.SCIENCE, 4, "return_station", "return_antenna");
+        group(nodes, Family.PRODUCTS, 4, "transmission_drive:-", "orbital_plan:-");
+        group(nodes, Family.SCIENCE, 4, "calibration_chamber", "cabinet_console");
+        group(nodes, Family.LOGISTICS, 4, "fe_inlet:cabinet_console", "cryogenic_inlet:cabinet_console",
+                "material_inlet:cabinet_console", "material_outlet:cabinet_console",
+                "invar_frame:cabinet_console", "memory_rack:cabinet_console",
+                "cooling_fin:cabinet_console", "data_socket:cabinet_console",
+                "optical_cradle:cabinet_console");
+        group(nodes, Family.PRODUCTS, 4, "optical_capsule:-", "raw_core:-", "calibrated_core:-", "control_case:-");
+        group(nodes, Family.LOGISTICS, 4, "stock_reader");
         NODES = java.util.Collections.unmodifiableMap(nodes);
 
         var edges = new ArrayList<Edge>();
+        link(edges, Relation.DATA, "data_bus>stock_reader", "stock_reader>quantum_computer");
+        link(edges, Relation.DATA, "data_bus>data_socket", "data_socket>quantum_computer");
+        link(edges, Relation.POWER, "copper_busbar>fe_inlet");
+        link(edges, Relation.ITEM, "nitrogen_cylinder>cryogenic_inlet", "raw_core>material_inlet",
+                "material_outlet>calibrated_core");
+        link(edges, Relation.PROCESS, "optical_capsule>circuit_engraver", "circuit_engraver>raw_core",
+                "raw_core>calibration_chamber", "calibration_chamber>calibrated_core",
+                "control_case>circuit_engraver", "calibrated_core>circuit_engraver",
+                "circuit_engraver>cabinet_console");
+        link(edges, Relation.ENVIRONMENT, "optical_cradle>calibration_chamber", "invar_frame>calibration_chamber",
+                "memory_rack>cabinet_console", "quantum_computer>cabinet_console",
+                "cooling_fin>cabinet_console", "cryogenic_inlet>cabinet_console",
+                "fe_inlet>cabinet_console");
+        link(edges, Relation.POWER, "copper_busbar>return_station");
+        link(edges, Relation.PROCESS, "precision_lathe>transmission_drive", "return_station>orbital_plan");
+        link(edges, Relation.ENVIRONMENT, "return_antenna>return_station");
+        link(edges, Relation.CRAFT, "transmission_drive>return_station", "etched_processor>return_station",
+                "polished_lens>return_antenna");
+        link(edges, Relation.POWER, "copper_busbar>origin_beacon");
+        link(edges, Relation.PROCESS, "stellar_compass>origin_beacon", "origin_beacon>origin_star",
+                "bronze_gear>resonance_pylon", "polished_lens>resonance_pylon",
+                "cinder_crystal>resonance_pylon", "echo_condensate>resonance_pylon");
+        link(edges, Relation.ENVIRONMENT, "resonance_pylon>origin_beacon");
+        link(edges, Relation.CRAFT, "cooled_wafer>origin_beacon", "phase_chip>origin_beacon",
+                "polished_lens>origin_beacon");
+        link(edges, Relation.POWER, "copper_busbar>induction_crucible", "copper_busbar>circuit_engraver",
+                "copper_busbar>quantum_computer");
+        link(edges, Relation.ITEM, "pneumatic_tube>induction_crucible", "induction_crucible>pneumatic_tube",
+                "pneumatic_tube>circuit_engraver", "circuit_engraver>pneumatic_tube",
+                "pneumatic_tube>quantum_computer", "quantum_computer>pneumatic_tube");
+        link(edges, Relation.DATA, "quantum_computer>data_bus", "data_bus>induction_crucible",
+                "data_bus>precision_lathe", "data_bus>circuit_engraver",
+                "data_bus>atomic_bank", "data_bus>heat_exchanger",
+                "data_bus>atmospheric_collector", "data_bus>electrolytic_cell",
+                "data_bus>air_compressor", "data_bus>cryogenic_column");
+        link(edges, Relation.PROCESS, "minecraft/copper_ingot>induction_crucible", "tin_ingot>induction_crucible",
+                "induction_crucible>bronze_ingot", "bronze_ingot>precision_lathe",
+                "precision_lathe>bronze_gear", "cooled_wafer>circuit_engraver",
+                "copper_wire>circuit_engraver", "circuit_engraver>etched_processor",
+                "etched_processor>circuit_engraver",
+                "echo_condensate>circuit_engraver", "circuit_engraver>phase_chip",
+                "phase_chip>precision_lathe", "bronze_gear>precision_lathe",
+                "precision_lathe>phase_rotor", "polished_lens>circuit_engraver",
+                "cinder_crystal>circuit_engraver", "circuit_engraver>cinder_prism",
+                "phase_rotor>circuit_engraver", "cinder_prism>circuit_engraver",
+                "circuit_engraver>stellar_compass");
+        link(edges, Relation.CRAFT, "etched_processor>quantum_computer", "cooled_wafer>quantum_computer",
+                "polished_lens>quantum_computer", "copper_wire>data_bus",
+                "copper_coil>induction_crucible", "cooled_wafer>circuit_engraver");
+        link(edges, Relation.POWER, "copper_busbar>material_analyzer", "copper_busbar>atomic_bank");
+        link(edges, Relation.ITEM, "pneumatic_tube>material_analyzer", "material_analyzer>pneumatic_tube",
+                "pneumatic_tube>atomic_bank", "atomic_bank>pneumatic_tube");
+        link(edges, Relation.PROCESS, "analysis_film>material_analyzer", "material_analyzer>material_blueprint",
+                "material_blueprint>atomic_bank", "oxygen_cylinder>matter_decomposer",
+                "silicon_wafer>matter_decomposer", "matter_decomposer>atomic_bank",
+                "atomic_bank>matter_assembler", "atomic_bank>element_cell",
+                "element_cell>atomic_bank", "echo_condensate>matter_assembler",
+                "minecraft/copper_ingot>matter_decomposer",
+                "matter_assembler>minecraft/copper_ingot",
+                "minecraft/iron_ingot>matter_decomposer",
+                "matter_assembler>minecraft/iron_ingot",
+                "tin_ingot>matter_decomposer", "matter_assembler>tin_ingot",
+                "minecraft/diamond>matter_decomposer",
+                "matter_assembler>minecraft/diamond",
+                "graphite_dust>matter_decomposer", "matter_assembler>graphite_dust",
+                "minecraft/quartz>matter_decomposer",
+                "matter_assembler>minecraft/quartz");
+        link(edges, Relation.CRAFT, "cooled_wafer>material_analyzer", "cooled_wafer>atomic_bank",
+                "polished_lens>material_analyzer", "cinder_crystal>matter_decomposer");
+        link(edges, Relation.POWER, "copper_busbar>precision_lathe", "copper_busbar>atmospheric_collector",
+                "copper_busbar>air_compressor", "copper_busbar>heat_exchanger",
+                "copper_busbar>cryogenic_column", "copper_busbar>electrolytic_cell");
+        link(edges, Relation.ITEM, "pneumatic_tube>precision_lathe", "precision_lathe>pneumatic_tube",
+                "pneumatic_tube>atmospheric_collector",
+                "atmospheric_collector>pneumatic_tube",
+                "pneumatic_tube>air_compressor", "air_compressor>pneumatic_tube",
+                "pneumatic_tube>heat_exchanger", "heat_exchanger>pneumatic_tube",
+                "pneumatic_tube>cryogenic_column", "cryogenic_column>pneumatic_tube",
+                "pneumatic_tube>electrolytic_cell",
+                "electrolytic_cell>pneumatic_tube");
+        link(edges, Relation.ENVIRONMENT, "minecraft/ice>heat_exchanger", "reflux_head>cryogenic_column");
+        link(edges, Relation.PROCESS, "plant_grease>precision_lathe", "minecraft/copper_ingot>precision_lathe",
+                "precision_lathe>copper_impeller", "quartz_grit>precision_lathe",
+                "precision_lathe>polished_lens", "fiber_filter>atmospheric_collector",
+                "empty_cylinder>atmospheric_collector",
+                "atmospheric_collector>filtered_air", "filtered_air>air_compressor",
+                "air_compressor>compressed_air", "compressed_air>heat_exchanger",
+                "heat_exchanger>liquid_air", "liquid_air>cryogenic_column",
+                "atmospheric_collector>filtered_cinder",
+                "filtered_cinder>air_compressor", "air_compressor>compressed_cinder",
+                "compressed_cinder>heat_exchanger", "heat_exchanger>liquid_cinder",
+                "liquid_cinder>cryogenic_column",
+                "atmospheric_collector>filtered_echo", "filtered_echo>air_compressor",
+                "air_compressor>compressed_echo", "compressed_echo>heat_exchanger",
+                "heat_exchanger>liquid_echo", "liquid_echo>cryogenic_column",
+                "cryogenic_column>oxygen_cylinder",
+                "cryogenic_column>nitrogen_cylinder",
+                "cryogenic_column>cinder_crystal", "cryogenic_column>echo_condensate",
+                "nitrogen_cylinder>heat_exchanger",
+                "oxygen_cylinder>electrolytic_cell", "quartz_grit>electrolytic_cell",
+                "electrolytic_cell>silicon_wafer", "silicon_wafer>heat_exchanger",
+                "heat_exchanger>cooled_wafer", "electrolytic_cell>copper_solution",
+                "copper_solution>electrolytic_cell",
+                "electrolytic_cell>minecraft/copper_ingot");
+        link(edges, Relation.CRAFT, "copper_impeller>atmospheric_collector", "copper_impeller>air_compressor",
+                "copper_impeller>heat_exchanger", "copper_impeller>cryogenic_column");
+        link(edges, Relation.MOTION, "mechanical_shaft_block>stone_mill", "mechanical_shaft_block>screw_press");
+        link(edges, Relation.PROCESS, "minecraft/sunflower>stone_mill", "stone_mill>oilseed_meal",
+                "oilseed_meal>screw_press", "screw_press>plant_grease", "minecraft/quartz>stone_mill",
+                "stone_mill>quartz_grit", "minecraft/paper>screw_press", "screw_press>fiber_filter",
+                "minecraft/wheat>stone_mill", "stone_mill>flour");
+        link(edges, Relation.ITEM, "pneumatic_tube>stone_mill", "stone_mill>pneumatic_tube",
+                "pneumatic_tube>screw_press", "screw_press>pneumatic_tube");
         link(edges, Relation.MOTION, "primitive_water_wheel>mechanical_shaft_block", "medium_water_wheel>mechanical_shaft_block",
                 "large_water_wheel>mechanical_shaft_block", "steam_engine>mechanical_shaft_block",
                 "electric_motor>mechanical_shaft_block", "mechanical_shaft_block>small_cogwheel",
@@ -113,11 +260,32 @@ public final class TechnologyCatalog {
                 "copper_busbar>insulated_conduit", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
         EDGES = List.copyOf(edges);
         CHAINS = List.of(
+                chain("survey", ChainKind.PRODUCTION, "data_bus", "stock_reader", "quantum_computer"),
+                chain("calibrate", ChainKind.PRODUCTION, "optical_capsule", "circuit_engraver", "raw_core", "calibration_chamber",
+                        "calibrated_core"),
+                chain("parallel", ChainKind.PRODUCTION, "calibrated_core", "circuit_engraver", "cabinet_console"),
+                chain("return", ChainKind.PRODUCTION, "bronze_gear", "precision_lathe", "transmission_drive", "return_station",
+                        "orbital_plan"),
+                chain("origin", ChainKind.PRODUCTION, "circuit_engraver", "stellar_compass", "origin_beacon", "origin_star"),
+                chain("circuit", ChainKind.PRODUCTION, "cooled_wafer", "circuit_engraver", "etched_processor", "quantum_computer"),
+                chain("compass", ChainKind.PRODUCTION, "phase_chip", "precision_lathe", "phase_rotor", "circuit_engraver", "stellar_compass"),
+                chain("orders", ChainKind.FLOW, "quantum_computer", "data_bus", "induction_crucible"),
+                chain("lattice", ChainKind.PRODUCTION, "analysis_film", "material_analyzer", "material_blueprint", "atomic_bank",
+                        "matter_assembler"),
+                chain("crystal", ChainKind.PRODUCTION, "graphite_dust", "matter_decomposer", "atomic_bank", "matter_assembler",
+                        "minecraft/diamond"),
+                chain("air", ChainKind.PRODUCTION, "fiber_filter", "atmospheric_collector", "filtered_air", "air_compressor",
+                        "compressed_air", "heat_exchanger", "liquid_air", "cryogenic_column",
+                        "nitrogen_cylinder"),
+                chain("wafer", ChainKind.PRODUCTION, "minecraft/quartz", "stone_mill", "quartz_grit", "electrolytic_cell", "silicon_wafer",
+                        "heat_exchanger", "cooled_wafer"),
                 chain("generation", ChainKind.FLOW, "primitive_water_wheel", "mechanical_shaft_block", "manual_dynamo", "copper_busbar",
                         "lead_acid_accumulator", "insulated_conduit", "electric_sawmill"),
                 chain("steam", ChainKind.FLOW, "peristaltic_pump", "fluid_pipe", "steam_boiler", "gas_pipe", "steam_engine", "mechanical_shaft_block"),
                 chain("reduction", ChainKind.FLOW, "primitive_water_wheel", "mechanical_shaft_block", "small_cogwheel", "large_cogwheel"),
                 chain("planks", ChainKind.PRODUCTION, "minecraft/oak_log", "mechanical_sawmill", "electric_sawmill", "minecraft/oak_planks"),
+                chain("lubrication", ChainKind.PRODUCTION, "minecraft/sunflower", "stone_mill", "oilseed_meal",
+                        "screw_press", "plant_grease"),
                 chain("flour", ChainKind.PRODUCTION, "minecraft/wheat", "manual_grain_mill", "flour"),
                 chain("bronze", ChainKind.PRODUCTION, "minecraft/copper_ingot", "tin_ingot", "bellows_alloy_kiln", "electric_alloy_smelter", "bronze_ingot"),
                 chain("coil", ChainKind.PRODUCTION, "minecraft/copper_ingot", "forming_bench", "copper_sheet", "wire_drawing_bench", "copper_wire", "copper_coil"),

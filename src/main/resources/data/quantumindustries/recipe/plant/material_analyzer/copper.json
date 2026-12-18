@@ -1,0 +1,31 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "material_analyzer",
+  "feed": {
+    "id": "minecraft:copper_ingot"
+  },
+  "additive": {
+    "id": "quantumindustries:analysis_film"
+  },
+  "result": {
+    "id": "quantumindustries:material_blueprint",
+    "components": {
+      "minecraft:custom_data": {
+        "material": "copper",
+        "version": 1,
+        "proportion_basis": 1,
+        "composition": {
+          "Cu": 1
+        },
+        "structure": "face_centered",
+        "purity": "unknown",
+        "evidence": "quantumindustries:diffraction_copper"
+      }
+    }
+  },
+  "residue": {
+    "id": "minecraft:copper_ingot"
+  },
+  "ticks": 90,
+  "power": 12
+}

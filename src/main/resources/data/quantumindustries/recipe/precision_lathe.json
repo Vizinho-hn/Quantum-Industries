@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "S G",
+    "EAP",
+    "III"
+  ],
+  "key": {
+    "S": "quantumindustries:mechanical_shaft",
+    "G": "quantumindustries:iron_gear",
+    "E": "quantumindustries:electric_motor",
+    "A": "quantumindustries:plant_grease",
+    "P": "minecraft:piston",
+    "I": "quantumindustries:iron_sheet"
+  },
+  "result": {
+    "id": "quantumindustries:precision_lathe",
+    "count": 1
+  }
+}

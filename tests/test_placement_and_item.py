@@ -144,6 +144,11 @@ class PlacementAndItemTest(unittest.TestCase):
                     continue
                 node = self.load(f"models/{model_id.split(':', 1)[1]}.json")
                 for key, texture in node.get("textures", {}).items():
+                    # Java 26 also accepts a material object for translucent glass sprites.
+                    if isinstance(texture, dict):
+                        self.assertIn("sprite", texture, (definition.name, key))
+                        texture = texture["sprite"]
+                    self.assertIsInstance(texture, str, (definition.name, key))
                     if not texture.startswith("quantumindustries:"):
                         continue
                     checked += 1

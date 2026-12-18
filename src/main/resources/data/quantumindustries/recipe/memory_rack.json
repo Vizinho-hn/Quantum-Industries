@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SWS",
+    "PFP",
+    "SWS"
+  ],
+  "key": {
+    "S": "quantumindustries:silicon_wafer",
+    "W": "quantumindustries:copper_wire",
+    "P": "quantumindustries:etched_processor",
+    "F": "quantumindustries:invar_frame"
+  },
+  "result": {
+    "id": "quantumindustries:memory_rack",
+    "count": 2
+  }
+}

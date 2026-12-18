@@ -1,0 +1,7 @@
+{
+  "type": "quantumindustries:atomic",
+  "material": "silicon",
+  "synthesize": false,
+  "ticks": 42,
+  "power": 8
+}

@@ -37,6 +37,7 @@ public final class PiezoSwitchBlockEntity extends BlockEntity implements EnergyI
     private final Map<UUID, Contact> contacts = new HashMap<>();
     private record Contact(double x, double z, long seen, long pulse, double distance) {}
     private long lastPistonImpact = -20;
+    private long lastPulseTime = -20;
 
     private final br.com.quantumindustries.energy.MachineEnergyPort energyPort =
         new br.com.quantumindustries.energy.MachineEnergyPort(this, battery, () -> false, () -> true, transferBudget, this::changed);
@@ -49,6 +50,20 @@ public final class PiezoSwitchBlockEntity extends BlockEntity implements EnergyI
     @Override public int energy() { return (int) battery.getAmountAsLong(); }
     @Override public int capacity() { return CAPACITY; }
     @Override public Component inspectTitle() { return Component.translatable("block.quantumindustries.piezo_switch"); }
+    @Override public Component inspectDetail() {
+        return Component.translatable("message.quantumindustries.piezo." +
+                (energy() > CAPACITY - PULSE ? "full" : "step"), PULSE);
+    }
+
+    /** The tread depresses only for a committed pulse, even if its FE leave in the same tick. */
+    public float compression(float partial) {
+        if (level == null) return 0;
+        float age = level.getGameTime() - lastPulseTime + partial;
+        if (age < 0 || age >= 8) return 0;
+        float t = age < 2 ? age / 2 : (8 - age) / 6;
+        return t * t * (3 - 2 * t);
+    }
+
     private AABB contactArea() {
         return new AABB(worldPosition.getX()+.0625, worldPosition.getY()+.10, worldPosition.getZ()+.0625,
                 worldPosition.getX()+.9375, worldPosition.getY()+.23, worldPosition.getZ()+.9375);
@@ -95,8 +110,10 @@ public final class PiezoSwitchBlockEntity extends BlockEntity implements EnergyI
     private void generatePulse() {
         if (energy() > CAPACITY - PULSE) return;
         try (var tx = Transaction.openRoot()) {
-            if (battery.insert(PULSE, tx) == PULSE) tx.commit();
+            if (battery.insert(PULSE, tx) != PULSE) return;
+            tx.commit();
         }
+        lastPulseTime = level.getGameTime();
         changed();
     }
     public int extractEnergy(int max) {
@@ -148,7 +165,12 @@ public final class PiezoSwitchBlockEntity extends BlockEntity implements EnergyI
         super.loadAdditional(in);
         battery.set(Math.clamp(in.getIntOr("stored_fe", 0), 0, CAPACITY));
         lastPistonImpact = in.getLongOr("piston_pulse", -20);
+        lastPulseTime = in.getLongOr("visual_pulse", -20);
     }
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) { return saveCustomOnly(registries); }
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        var tag = saveCustomOnly(registries);
+        tag.putLong("visual_pulse", lastPulseTime);
+        return tag;
+    }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
 }

@@ -1,0 +1,237 @@
+# Do grão às estrelas
+
+## A primeira oficina
+
+![O moinho recebe sementes e a prensa trabalha a pasta, em capturas do Minecraft](qa/expansao/moinho-prensa.jpg)
+
+As primeiras duas máquinas cabem em um bloco cada. A bandeja marca a frente. Use o botão direito com um ingrediente para inserir uma unidade ou agache para passar o lote. Com a mão livre, clique quatro vezes, esperando o fim de cada movimento. Clique na bandeja para recolher a produção. Agache e clique com a mão livre para recuperar a carga inacabada depois de retirar o produto.
+
+Para trabalhar sem intervenção, encaixe um eixo com força disponível atrás da máquina. O moinho exige 4 UM em carga e a prensa, 5 UM. Os dois aceitam insumos por cima e liberam produtos pela frente ou por baixo. A máquina aguarda espaço para a produção inteira antes de gastar o lote.
+
+| Equipamento | Carga | Rendimento |
+| --- | --- | --- |
+| Moinho de Pedra | 1 semente de melancia ou de abóbora | 1 pasta de sementes |
+| Moinho de Pedra | 1 girassol | 2 pastas de sementes |
+| Moinho de Pedra | 1 trigo | 2 farinhas |
+| Moinho de Pedra | 1 osso | 4 farinhas de osso |
+| Moinho de Pedra | 1 quartzo | 1 quartzo moído |
+| Prensa Mecânica de Fuso | 3 pastas de sementes | 1 graxa vegetal |
+| Prensa Mecânica de Fuso | 2 polpas de madeira ou 3 papéis | 1 filtro de fibras |
+| Prensa Mecânica de Fuso | 3 canas | 4 papéis |
+
+Veja as capturas em movimento do [moinho](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/mill.mp4) e da [prensa](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/press.mp4). Os vídeos são sequências de quadros da oficina no jogo, sem áudio. As fontes editáveis estão em [stone_mill.bbmodel](../design/mechanical/stone_mill.bbmodel) e [screw_press.bbmodel](../design/mechanical/screw_press.bbmodel). Os atlas de 64 × 64 ficam embutidos nos projetos.
+
+O cenário de cliente de `tests/biofuel-preview.init.gradle` com `-PproductionPreview=millwork` recebe um mundo descartável em `-PbiofuelSeed` e uma pasta de execução própria em `-PbiofuelPreviewDir`. Ele verifica o saldo de três sementes até a graxa e a recusa de uma carga incompleta. Acrescente `-PcaptureFrames=true` para gravar o movimento quadro a quadro.
+
+## A linha de ar
+
+![Torno com mandril e carro de corte, coletor com hélice, compressor, trocador sobre gelo, coluna com condensador e célula com eletrodos](qa/expansao/atmosfera.jpg)
+
+[Ver as seis máquinas em movimento no Minecraft](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/atmosfera.mp4)
+
+Ligue um cabo atrás de cada máquina. Olhando de frente, coloque o tubo de entrada à esquerda e o de saída à direita ou por baixo. Também dá para operar com o inventário. Cada estação acumula até 4.800 FE e recebe no máximo 64 FE por tick. O cartão mostra o lote completo e o custo total. As setas servem para consulta. **Seguir carga** seleciona a receita compatível com os materiais presentes.
+
+![Painel do torno durante um corte de cobre](qa/expansao/torno.jpg)
+
+1. Faça quatro rotores no **Torno de Precisão**. Cada um usa dois lingotes de cobre, uma graxa e 240 FE. Use um rotor em cada uma das quatro máquinas da linha de ar. O torno também usina engrenagens de ferro ou bronze. Uma vidraça e quartzo moído dão uma lente polida.
+2. Abra espaço diretamente acima do **Coletor Atmosférico**. Na Superfície, carregue um cilindro vazio e um filtro de fibras. O coletor gasta 150 FE.
+3. Com 300 FE, o **Compressor de Pistões** comprime a amostra no próprio cilindro.
+4. Instale o **Trocador de Calor** sobre uma fonte de água ou gelo comum, compactado ou azul. Ele usa 480 FE para liquefazer o ar. A base permanece no lugar.
+5. Monte a **Coluna Criogênica** com o **Condensador de Refluxo** diretamente em cima. O ar liquefeito e um segundo cilindro vazio rendem nitrogênio e oxigênio, cada um no seu recipiente. Essa separação gasta 800 FE. A linha completa soma **1.730 FE** antes de contar a fabricação das peças.
+6. Na **Célula Eletrolítica**, combine duas porções de quartzo moído e um eletrólito galvânico para obter duas lâminas de silício e recuperar o frasco. Leve as lâminas e o nitrogênio ao trocador. Com mais 1.170 FE entre as duas etapas, saem duas lâminas criotratadas e um cilindro vazio. O oxigênio dá uma segunda rota para a célula, com dois lingotes por ferro bruto e retorno do cilindro. Para cobre, processe o minério bruto com ácido clorídrico e passe a solução pela célula de novo.
+
+### Os outros céus
+
+| Onde coletar | Filtros por cilindro | Produto da torre | Consumo da linha |
+| --- | --- | --- | --- |
+| Superfície | 1 | Nitrogênio e oxigênio | 1.730 FE |
+| Nether | 2 | Cristal de cinza e cilindro vazio | 2.660 FE |
+| End | 3 | Condensado de eco e cilindro vazio | 3.490 FE |
+
+O Nether e o End usam atmosferas fictícias. Só a coleta precisa acontecer na dimensão de origem. O segundo cilindro só é necessário para o ar da Superfície. A máquina espera se faltar energia, espaço para qualquer um dos produtos, refrigeração ou o topo da torre. A pausa mantém o andamento do lote.
+
+### Como estender a linha
+
+O servidor lê as [receitas de processamento](../src/main/resources/data/quantumindustries/recipe/plant). Cada arquivo define uma estação, carga principal, segundo material opcional, produto, eventual retorno, duração em ticks e gasto por tick. Uma receita de coleta exige um identificador de dimensão. Dimensões sem perfil ficam sem coleta. Os projetos originais de 64 × 64 estão em [design/industrial](../design/industrial). A cena de cliente usa `-PproductionPreview=plant` no mesmo cenário da primeira oficina. Ela acompanha os FE recebidos e gastos, a pausa no meio do corte, os bloqueios físicos da linha e a retirada de oxigênio mesmo com nitrogênio na outra saída.
+
+## Arquivo de matéria
+
+![Da esquerda para a direita, decompositor, banco e montador no jogo](qa/expansao/banco.jpg)
+
+[Veja o analisador, os rolos e as pinças em movimento](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/materia.mp4)
+
+### Primeira reconstrução
+
+1. Faça filme de difração com três vidraças, dois papéis e uma bolsa de tinta brilhante. Leve um filme e um lingote de cobre ao **Analisador de Materiais**. O filme registra a estrutura, o lingote volta intacto e a segunda saída precisa ficar livre.
+2. De frente para a instalação, alinhe **Decompositor de Matéria**, **Banco Atômico** e **Montador de Matéria**, todos voltados para você. Conecte energia atrás do bloco central. Cada lado funciona assim que o braço correspondente estiver instalado.
+3. Abra qualquer um dos três blocos. Coloque o blueprint sobre **Cu**. Insira o lingote devolvido pelo analisador na entrada de amostras. Os dois rolos depositam uma unidade de Cu no saldo.
+4. Selecione **Cu** e clique em **+1**. As pinças entregam um lingote. O blueprint fica no arquivo. Esse primeiro ciclo custa 1.080 FE pelo documento, 320 FE pela recuperação e 720 FE pela montagem.
+5. Para transportar os saldos, termine a fila, esvazie o retorno e clique em **Encapsular**. Insira a cápsula no novo banco. O depósito precisa caber inteiro. Desmontar o centro também solta os itens e uma cápsula se houver saldo.
+
+![O filme de cobre revelado e a montagem com a reserva de duas unidades](qa/expansao/materia.jpg)
+
+### Equivalentes e custos da oficina
+
+| Carga ou produto | Saldo por unidade | Recuperação | Montagem |
+| --- | --- | --- | --- |
+| Lingote de cobre | Cu | 320 FE | 720 FE |
+| Lingote de estanho | Sn | 320 FE | 720 FE |
+| Lingote de ferro | Fe | 400 FE | 864 FE |
+| Quartzo | Si + 2 O | 480 FE | 1.400 FE |
+| Pó de grafite | C | 240 FE | 440 FE |
+| Diamante | C | 900 FE | 9.600 FE e 1 condensado de eco |
+| Lâmina de silício | Si | 336 FE | Somente recuperação |
+| Cilindro de oxigênio | 2 O e devolução do cilindro | 384 FE | Somente recuperação |
+
+Os valores representam unidades de jogo. O arquivo distingue a rede em camadas do grafite e a rede cúbica do diamante, embora ambos tenham carbono. O diagrama do filme é ilustrativo. As estruturas metálicas e as duas de carbono usam o analisador. O quartzo continua a exigir o [documento MK3](MATERIAL_BLUEPRINTS.md) emitido na Estação de Engenharia Industrial.
+
+O banco comporta até 4.096 unidades por elemento e até 24.000 FE. Recebe até 96 FE por tick. Tubos alimentam o centro por cima e retiram produtos por baixo. Os documentos ficam fora dessas rotas. A fila pede até 64 unidades do mesmo material. Se faltar matéria, o decompositor ainda pode reabastecer o banco. Cancelar um pedido não recupera os FE já usados. Se faltar o braço no meio do trabalho, o progresso fica guardado.
+
+As [taxas do banco](../src/main/resources/data/quantumindustries/recipe/atomic) são ajustáveis em pacotes de dados. A fórmula e a lista de matérias-primas permanecem sob validação do servidor. O cenário de cliente usa `-PproductionPreview=matter`. O comando `bash tools/verify-expansion.sh matter` levanta duas vezes um servidor de desenvolvimento local em uma pasta de mundo descartável.
+
+## A primeira encomenda
+
+[![Cadinho, computador e gravadora no Minecraft](qa/expansao/rede.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/rede.mp4)
+
+O **Computador Quântico** controla uma célula de produção. A graxa feita no moinho e na prensa volta a ter uso aqui. A liga precisa girar no torno, a gravação precisa de uma mesa livre e os gases de outras dimensões precisam chegar à oficina.
+
+1. Faça uma **Gravadora de Circuitos**. Combine uma lâmina resfriada e dois fios de cobre para gravar dois processadores. Monte o computador com o primeiro par. Reserve outro processador para a bússola.
+2. Coloque o **Cadinho de Indução**, o **Torno de Precisão**, a gravadora e o computador lado a lado. Ligue energia atrás de cada um e passe uma fileira de **Cabos de Dados** logo abaixo. A aba **Rede** deve mostrar três máquinas e quatro cabos. Uma rede comporta um computador e até 96 cabos. Também é possível dobrar a rede ou subi-la por uma lateral.
+3. Para a primeira encomenda, deixe as estações vazias. Coloque **3 lingotes de cobre, 1 de estanho, 1 graxa vegetal, 1 processador gravado, 1 condensado de eco, 1 cristal de cinza, 1 vidraça e 1 quartzo moído** no estoque do computador. Se faltar um material, confira o aviso ao lado da barra de progresso.
+4. Abra **Catálogo**, escolha **Bússola Estelar**, selecione **1** e clique em **Pedir**. A última gravação sincroniza o rotor e o prisma e só funciona por encomenda.
+
+![O painel aponta uma graxa em falta, acompanha o chip de fase e entrega a bússola](qa/expansao/pedido.jpg)
+
+| Operação | Entrada | Saída | Energia na estação |
+| --- | --- | --- | --- |
+| Cadinho | 3 cobre + 1 estanho | 4 bronze | 700 FE |
+| Torno | 2 bronze + 1 graxa | 1 engrenagem de bronze | 400 FE |
+| Gravadora | Processador + condensado de eco | Chip de fase | 1.760 FE |
+| Torno | Engrenagem + chip | Rotor de fase | 1.920 FE |
+| Torno | Vidraça + quartzo moído | Lente polida | 162 FE |
+| Gravadora | Lente + cristal de cinza | Prisma de cinza | 1.760 FE |
+| Gravadora | Rotor + prisma | Bússola Estelar | 4.800 FE |
+
+O custo desse percurso é de **11.782 FE**, incluindo 40 FE por envio. Sobram dois lingotes de bronze. Uma peça já disponível no estoque encurta a rota. Também dá para conectar o **Banco Atômico** pelo centro e emprestar o montador para recompor matérias-primas com saldos e documentos instalados. Se o estanho vier do banco, acrescente uma operação de 720 FE e um envio de 40 FE. O painel mostra uma estimativa para a próxima peça e recalcula a rota depois de cada lote.
+
+### Fila e interrupções
+
+- Quem instalou o computador pode editar os quatro pedidos. Cada pedido aceita 1, 4, 16 ou 64 peças. A seta prioriza uma linha depois da operação corrente. A pausa impede o envio seguinte.
+- **Manter estoque** repõe um produto quando a fila fica livre. **Liberar saída** permite que um tubo retire as entregas por baixo. Para passar o cabo de dados por outra face, reserve a traseira para FE e o topo para a entrada de materiais.
+- A estação guarda os itens durante o processamento. Se o cabo partir, recoloque o trecho para recolher a carga. Cancelar sem caminho ou espaço libera a carga na estação. Os FE já gastos permanecem gastos. Ao quebrar uma estação, recupere os itens no local antes de retomar.
+- A produção depende de blocos carregados e da atmosfera da dimensão. Traga o cristal de cinza do Nether e o condensado de eco do End. Um cabo atende apenas a própria dimensão.
+
+Os [projetos do Blockbench](../design/industrial) incluem o terminal com dois carretéis, a gravadora com carro e cabeçote separados, o cadinho com banho móvel e os conectores do cabo. Os projetos usam atlas de 64 × 64. O cenário de cliente usa `-PproductionPreview=orders` e o ensaio de reinicialização da rede usa `bash tools/verify-expansion.sh orders`.
+
+## O eco da cratera
+
+[![O relógio de latão, o pedestal e a estrela em funcionamento](qa/expansao/farol.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/farol.mp4)
+
+A Bússola Estelar encontrou quatro notas no sinal do cofre. Para ouvi-las, leve a bússola para uma área plana de **5 × 5 na Superfície**. Use a bússola no chão, no centro. As partículas marcam os cantos da construção. Coloque os blocos no mesmo nível.
+
+```text
+P · · · P
+· · · · ·
+· · F · ·
+· · · · ·
+P · · · P
+```
+
+Coloque o **Farol de Origem** em F e alimente a traseira com FE. Os quatro **Pedestais de Ressonância** ocupam P. Deixe o céu aberto acima do farol e o bloco imediatamente acima de cada pedestal livre. Dê uma amostra diferente a cada pedestal com o botão direito. A ordem é livre. Na tabela, o número é a intensidade que um comparador lê no pedestal.
+
+| Sinal | Amostra | Onde obter |
+| --- | --- | --- |
+| 1 | Engrenagem de bronze | Torno de Precisão |
+| 2 | Lente polida | Vidraça e quartzo moído no torno |
+| 3 | Cristal de cinza | Linha de ar no Nether |
+| 4 | Condensado de eco | Linha de ar no End |
+
+Clique no centro com a bússola e aguarde uma noite limpa. O planetário gira, as quatro notas se unem e um rastro responde no céu. A leitura usa **40 FE por tick por 300 ticks**. O farol recebe até 128 FE por tick e armazena 16.000 FE. Sem energia, com a chegada do dia ou com uma peça fora do lugar, o progresso fica guardado. Clique no mostrador para conferir a condição de retomada.
+
+A **Estrela de Origem** toma o lugar da bússola. O comparador do farol chega a 15. Com o conjunto montado, 2 FE por tick sustentam Pressa e Visão Noturna em um raio de 24 blocos. Quem depositou uma peça pode retirá-la agachando e clicando de mão vazia. Retirar a bússola antes da resposta encerra a tentativa e perde o trabalho parcial. As quatro amostras permanecem nos pedestais.
+
+[Ver o encontro com a estrela](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/farol.mp4). A montagem usa quadros capturados no jogo e os três sons do mod sincronizados na edição. As fontes incluem [farol](../design/industrial/origin_beacon.bbmodel) e [pedestal](../design/industrial/resonance_pylon.bbmodel). O cenário de cliente usa `-PproductionPreview=origin`. O ensaio `bash tools/verify-expansion.sh origin` reinicia o mundo durante a observação, remove um canto, fecha o céu e verifica o consumo e a devolução das peças.
+
+## A segunda transmissão
+
+[![Estação de Retorno, antenas e leitura da fita no Minecraft](qa/expansao/retorno.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/retorno.mp4)
+
+Abra o **Códice**, entre no tutorial inicial e leia o Registro de Chegada 01 na aba de texto. Ele mostra as coordenadas da origem na Superfície. Em um mundo antigo, abra o cofre original para fixar a posição dele. Se já perdeu o cofre, leve o Códice à Estação de Retorno e pressione **Fixar origem aqui**. Esse registro só pode ser feito uma vez por mundo. Outra cópia do Códice mostra o mesmo diário.
+
+Em mundos novos, a cápsula procura um espaço livre sobre terreno natural perto da primeira pessoa que entra. Os escombros ocupam apenas ar. Quando só o cofre cabe, ele pousa sozinho. Sem um local livre, a primeira pessoa recebe o livro e o registro marca o local do resgate. Reentrar preserva os blocos e o diário.
+
+1. Reserve **64 engrenagens de bronze** e **dois eixos mecânicos**. Faça dois pedidos de um **Conjunto de Transmissão** no Computador Quântico ligado ao Torno de Precisão. Cada lote gasta 32 engrenagens, um eixo, 2.880 FE no torno e a taxa de despacho.
+2. Monte duas Estações de Retorno e duas Antenas de Retorno. A receita de antena reaproveita a Torre de Rádio. Aproxime o emissor da origem em até 16 blocos. Coloque o posto de escuta a 4–32 blocos do emissor, na mesma altura e em linha reta, de frente um para o outro.
+3. Encaixe a antena em cima de cada base. Ligue FE atrás dos rolos. Separe 1.920 FE por estação. Enquanto transmite, a estação usa 12 FE por tick. A que escuta usa 4 FE por tick. Cada trecho dura seis segundos.
+4. No botão de modo, selecione **TX** na origem e **RX** na escuta. Escolha o mesmo canal de 1 a 16 e pressione **Enviar registro** em TX. A onda verde leva a fita.
+5. Caminhe até RX. Leia a mensagem e pressione **Devolver registro**. Outra pessoa também pode instalar e operar esse posto. A onda dourada traz a resposta. A origem confere o mundo, o número, o texto e a soma de verificação.
+6. Ao aparecer **Retransmissão confirmada**, use um papel para imprimir a **Planta Orbital**. O Códice guarda a primeira confirmação, os dois operadores, o canal e o horário em ticks. A planta indica um ponto de partida no End. Confira o terreno antes de construir.
+
+Mantenha os dois postos e o caminho carregados. Faltou energia ou algo bloqueou a linha entre as antenas? Corrija e aguarde. O rolo continua da marca em que parou. **Encerrar** descarta a chamada em andamento. Se substituir uma base, encerre a chamada na outra e selecione novamente o modo. Para recuperar a planta depois de perder tudo, instale uma nova base com antena perto da origem e leve papel.
+
+[Ver o envio e a resposta](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/retorno.mp4). Os sons da partida foram sincronizados com as capturas na edição. Os modelos da [estação](../design/industrial/return_station.bbmodel) e da [antena](../design/industrial/return_antenna.bbmodel) abrem no Blockbench. O ensaio de cliente usa `-PproductionPreview=relay`. O cenário `bash tools/verify-expansion.sh relay` executa os dois pedidos do torno e usa dois operadores simulados, interrompe o sinal, salva durante a devolução e confere a entrega após reiniciar.
+
+## Computação em paralelo
+
+[![Câmara em serviço, três gabinetes e quatro tornos](qa/expansao/gabinetes.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/gabinetes.mp4)
+
+A fila, o estoque e as entregas ficam no Computador Quântico. O gabinete amplia a capacidade de despachar lotes independentes. Para ver quatro serviços simultâneos, ligue quatro Tornos de Precisão aos mesmos cabos de dados, alimente cada um com energia e peça um lote grande de engrenagens. Uma etapa que usa o produto de outra espera a entrega.
+
+### A primeira calibração
+
+1. Grave a Cápsula Óptica com um quartzo na Gravadora de Circuitos. A gravação usa 400 FE e produz um Núcleo Bruto.
+2. Coloque a **Câmara de Calibração** no centro da frente de um espaço de 3×3×3. Abra **Planta** e pressione **Projetar**. A projeção fica no mundo com a tela fechada. Passe o mouse nas células para ver bloco, coordenadas e frente. **Localizar** leva à camada do primeiro erro.
+3. Monte as camadas à mão ou use **Montar** com as peças no inventário. A assistência coloca somente peças do andar escolhido em espaços livres e respeita as permissões de construção. No criativo, dispensa os materiais. Se encontrar algo ocupando um encaixe, confira a indicação do console.
+4. Coloque o Núcleo Bruto na entrada da esquerda, forneça energia por trás e um cilindro de nitrogênio na lateral direita. Pressione **Ligar** e acompanhe os dez pulsos na câmara. Cada leitura concluída debita 120 FE e 50 mB. O ciclo usa 1.200 FE e 500 mB. O restante do nitrogênio fica na entrada. Recolha o cilindro vazio.
+5. Retire o núcleo calibrado da saída frontal direita. Grave um Gabinete de Controle com esse núcleo por mais 800 FE para obter o **Console de Computação**.
+
+### Dimensionamento
+
+| Estrutura | Canais máximos | FE por despacho normal | Dissipadores para carga plena | N₂ por canal ocupado a cada 5 ticks |
+| --- | ---: | ---: | ---: | ---: |
+| Computador avulso | 1 | 40 | 0 | 0 |
+| 3×3×3 | 2 | 32 | 1 | 1 mB |
+| 5×5×4 | 3 | 26 | 3 | 2 mB |
+| 7×7×5 | 4 | 20 | 4 | 3 mB |
+
+Escolha o tamanho com as setas antes de montar. Energia à esquerda, nitrogênio à direita e dados na tomada traseira. O computador fica no interior, um bloco acima da base. **Abrir rede** dá acesso a ele. Instale dissipadores extras nos encaixes azuis da cobertura. Com trabalho em andamento, a supervisão custa mais 1 FE a cada 5 ticks. Os custos de fabricação continuam a cargo de cada máquina.
+
+- **Automático** limita os canais ao que os dissipadores aguentam.
+- **Econômico** mantém um canal.
+- **Turbo** libera todos os canais por mais 4 FE por despacho. Se a carga térmica ultrapassar a dissipação, o calor sobe. A proteção dispara em 85% e aguarda 30% para voltar. Instale mais dissipadores ou mude o perfil para sustentar a produção.
+
+Uma peça removida ou invertida interrompe os trabalhos vinculados. Corrija a montagem e eles retomam o progresso. Para redimensionar, termine os pedidos, pare o console e desengate o computador antes de desmontar. Guarde as peças e recupere o conteúdo de cada porta.
+
+[Ver a demonstração](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/gabinetes.mp4) · [Câmara no Blockbench](../design/industrial/calibration_chamber.bbmodel) · [Console no Blockbench](../design/industrial/cabinet_console.bbmodel)
+
+O cenário de servidor `bash tools/verify-expansion.sh facility` salva com quatro trabalhos em curso, reinicia, desmonta uma parte e força o limite de temperatura. O cenário de cliente usa `-PproductionPreview=cabinet`.
+
+## Central da Fábrica
+
+[![Visão geral, busca e saldos do banco na Central](qa/expansao/central.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/central.mp4)
+
+Abra o **Computador Quântico** e pressione **Central**, no canto inferior direito. Se o computador estiver num gabinete, use **Abrir rede** no console. O painel se atualiza a cada meio segundo enquanto estiver aberto. Para voltar aos pedidos, use a seta do canto superior direito.
+
+### Conecte a oficina
+
+- Ligue o Cabo de Dados ao computador, às máquinas de produção e ao bloco central de cada Banco Atômico. Um gabinete vinculado aparece junto com o computador. Para outras estruturas, leve um cabo até o console.
+- Para incluir um baú ou barril, coloque um **Leitor de Estoque** com a traseira contra ele e o visor de barras virado para fora. Ligue o cabo ao leitor. Em um baú duplo, basta um leitor. A lista mostra as coordenadas de cada metade e soma cada pilha uma vez.
+- O leitor também consulta máquinas compatíveis do mod que expõem telemetria ou uma porta de itens. Baús trancados, obstruídos, com tesouro ainda por gerar ou sem permissão ficam de fora. A Central não abre contêineres dentro de itens. Personalizações ficam agrupadas por tipo.
+- Mantenha um computador por rede, com até 96 cabos e tomadas. A Central acompanha a parte carregada da dimensão atual. Se desconectar um ramo durante a consulta, a última posição permanece visível até fechar a tela. Os totais são recalculados imediatamente na próxima leitura.
+
+### Leia as seis abas
+
+| Aba | O que procurar |
+| --- | --- |
+| Resumo | Total físico, estoque disponível ao computador, reservas em curso, entregas, FE armazenados, nitrogênio, maior temperatura relativa e avisos. Clique no aviso para localizar a causa. |
+| Itens | Pressione **Ctrl+F** e procure por nome sem acentos ou identificador. O botão ao lado de Tudo alterna a situação. Use A / 9 para mudar a ordenação. Selecione o item e depois um local para ver a ficha. |
+| Banco Atômico | Confira os seis elementos, os braços e os projetos de cada banco. Use as setas para comparar. O total da rede é informativo. Uma montagem usa um banco de cada vez. |
+| Dispositivos | Clique num bloco para ler as coordenadas, o estado, o progresso e as reservas de energia e refrigeração disponíveis. |
+| Pedidos | Acompanhe até quatro pedidos, as quantidades concluídas e as falhas na produção. Volte ao computador para alterar a fila. |
+| Mapa | Siga o caminho do computador até cada ponto. Passe o mouse sobre uma máquina, clique nela para abrir a ficha e use as setas para isolar um andar. A roda do mouse amplia a planta em torno do ponteiro. |
+
+**Guardado** inclui o que está nos baús. Para o computador poder usar essas peças, abasteça a entrada com tubos ou coloque os itens no próprio computador. **Reservado** indica materiais ou resultados de uma tarefa em andamento. **Entrega** indica a saída do computador. Os saldos dos elementos ficam separados dos itens físicos.
+
+[Vídeo da consulta](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/central.mp4) · [Leitor no Blockbench](../design/industrial/stock_reader.bbmodel)
+
+Reproduza a consulta com `-PproductionPreview=central` e a verificação em servidor com `bash tools/verify-expansion.sh central`. O cenário do vídeo abastece o banco com uma célula de exemplo e simula uma queda de cabo durante a busca.

@@ -12,6 +12,48 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "src/main/resources/assets/quantumindustries"
 # Groups in this list are submitted by the block entity renderer only, never baked twice.
 PROJECTS = {
+    "industrial/stock_reader": (),
+    "industrial/calibration_chamber": ("turret",),
+    "industrial/cabinet_console": ("drive",),
+    "industrial/material_outlet": (),
+    "industrial/material_inlet": (),
+    "industrial/cryogenic_inlet": (),
+    "industrial/fe_inlet": (),
+    "industrial/optical_cradle": (),
+    "industrial/data_socket": (),
+    "industrial/cooling_fin": (),
+    "industrial/memory_rack": (),
+    "industrial/invar_frame": (),
+    "industrial/return_antenna": ("polarizer",),
+    "industrial/return_station": ("takeup", "supply"),
+    "industrial/resonance_pylon": ("collar",),
+    "industrial/origin_beacon": ("azimuth", "planetary", "zenith"),
+    "industrial/data_bus_core": (),
+    "industrial/data_bus_side": (),
+    "industrial/data_bus": (),
+    "industrial/circuit_engraver": ("carriage", "tip", "shine"),
+    "industrial/induction_crucible": ("rotor", "metal_pool", "fill_0", "fill_1", "fill_2"),
+    "industrial/quantum_computer": ("takeup", "supply", "indicator"),
+    "industrial/matter_assembler": ("needle_l", "needle_r", "clamp"),
+    "industrial/matter_decomposer": ("mill_a", "mill_b"),
+    "industrial/atomic_bank": ("vault",),
+    "industrial/material_analyzer": ("turret",),
+    "industrial/electrolytic_cell": ("electrodes", "electrolyte"),
+    "industrial/reflux_head": (),
+    "industrial/cryogenic_column": ("float",),
+    "industrial/heat_exchanger": ("fan",),
+    "industrial/air_compressor": ("crank", "piston_0", "rod_0", "piston_1", "rod_1"),
+    "industrial/atmospheric_collector": ("impeller",),
+    "industrial/precision_lathe": ("chuck", "toolslide"),
+    "mechanical/screw_press": ("tommy_bar", "spindle", "follower"),
+    "mechanical/stone_mill": ("runner",),
+    "industrial/bellows_ejector": ("folds", "piston", "ramrod"),
+    "industrial/load_relay": ("bridge",),
+    "industrial/piezo_switch": ("tread",),
+    "industrial/lead_acid_accumulator": ("needle",),
+    "industrial/peristaltic_pump": ("rollers",),
+    "mechanical/biofuel_generator": ("impeller",),
+    "mechanical/biomass_vat": ("agitator",),
     "industrial/steam_boiler_head": (),
     "industrial/steam_engine_head": ("governor",),
     "industrial/thermoelectric_generator": ("indicator", "output", "copper", "aluminum", "cooler"),
@@ -34,6 +76,8 @@ PROJECTS = {
 LIT_TEXTURES = {"electric_sawmill", "electric_furnace", "electric_alloy_smelter", "wire_drawing_bench"}
 # An inventory item has no consumables, installed modules or running lights.
 ACTIVE_ONLY = {
+    "industrial/electrolytic_cell": {"electrolyte"},
+    "industrial/load_relay": {"alarm"},
     "industrial/steam_boiler": {"water", "embers"},
     "industrial/thermoelectric_generator": {"indicator", "output", "copper", "aluminum", "cooler"},
 }
@@ -96,6 +140,10 @@ def export(project, animated):
     yield f"textures/{folder}/{filename}", png
     atlas = f"quantumindustries:{folder}/{filename[:-4]}"
     groups = {g["uuid"]: g for g in model["groups"]}
+    # Keep the sight glass on its own sprite so that opaque metal still writes depth.
+    glazed = any(group["name"] == "glass" for group in groups.values())
+    if glazed:
+        yield f"textures/{folder}/{filename[:-4]}_glass.png", png
     ids = [entry["uuid"] for entry in model["groups"] + model["elements"] + model["textures"]]
     if len(ids) != len(set(ids)):
         raise ValueError(f"{project}: duplicate UUID")
@@ -114,7 +162,7 @@ def export(project, animated):
             membership[child] = group["name"]
         if group["name"] in animated:
             bones[group["name"]] = {"name": group["name"], "pivot": local(group["origin"]), "cubes": []}
-    full, fixed = [], []
+    full, fixed, alarm = [], [], []
     for e in model["elements"]:
         if (e["type"] != "cube" or e["uuid"] not in membership
                 or set(e["faces"]) != {"north", "east", "south", "west", "up", "down"}
@@ -134,19 +182,25 @@ def export(project, animated):
         if any(angles):
             i = next(i for i, value in enumerate(angles) if value)
             box["rotation"] = {"angle": angles[i], "axis": "xyz"[i], "origin": e["origin"]}
-        box["faces"] = {side: {"uv": [n * 16 / side_px for n in face["uv"]], "texture": "#atlas"}
-                        for side, face in e["faces"].items()}
         group_name = membership.pop(e["uuid"])
+        material = "#glass" if group_name == "glass" else "#atlas"
+        box["faces"] = {side: {"uv": [n * 16 / side_px for n in face["uv"]], "texture": material}
+                        for side, face in e["faces"].items()}
         if group_name not in ACTIVE_ONLY.get(project, ()):
             full.append(box)
         if group_name in bones:
             bones[group_name]["cubes"].append(moving_cube(e))
+        elif name == "load_relay" and group_name == "alarm":
+            alarm.append(box)
         else:
             fixed.append(box)
     if membership or any(not bones.get(n, {}).get("cubes") for n in animated):
         raise ValueError(f"{project}: check the outliner and animated groups")
     common = {"parent": "minecraft:block/block", "textures": {"atlas": atlas, "particle": atlas},
               "display": model["display"]}
+    if glazed:
+        common["textures"]["glass"] = {"sprite": atlas + "_glass", "force_translucent": True}
+        common["ambientocclusion"] = False
     # These two blocks historically use their cold block as the item. Keep the complete
     # assembly in the cold mesh and submit the two pistons only while fuel is burning.
     if name in ("combustion_generator", "thermal_generator"):
@@ -157,6 +211,10 @@ def export(project, animated):
                 textures={"atlas": live, "particle": live}))
     else:
         yield f"models/{folder}/{name}.json", encode(dict(common, elements=fixed))
+    if name == "load_relay":
+        if not alarm:
+            raise ValueError(f"{project}: missing redstone flag")
+        yield f"models/block/{name}_powered.json", encode(dict(common, elements=fixed + alarm))
     if name in LIT_TEXTURES:
         yield f"models/block/{name}_lit.json", encode({
             "parent": f"quantumindustries:block/{name}", "textures": {"atlas": atlas + "_running"}})

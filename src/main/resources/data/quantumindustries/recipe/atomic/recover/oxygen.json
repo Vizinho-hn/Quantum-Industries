@@ -1,0 +1,7 @@
+{
+  "type": "quantumindustries:atomic",
+  "material": "oxygen",
+  "synthesize": false,
+  "ticks": 48,
+  "power": 8
+}

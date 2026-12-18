@@ -1,0 +1,22 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "heat_exchanger",
+  "feed": {
+    "id": "quantumindustries:silicon_wafer",
+    "count": 2
+  },
+  "additive": {
+    "id": "quantumindustries:nitrogen_cylinder",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:cooled_wafer",
+    "count": 2
+  },
+  "residue": {
+    "id": "quantumindustries:empty_cylinder",
+    "count": 1
+  },
+  "ticks": 90,
+  "power": 7
+}

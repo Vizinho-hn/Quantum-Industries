@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SGS",
+    "PBP",
+    "SGS"
+  ],
+  "key": {
+    "S": "minecraft:iron_nugget",
+    "G": "minecraft:glass",
+    "B": "quantumindustries:empty_cylinder",
+    "P": "quantumindustries:copper_sheet"
+  },
+  "result": {
+    "id": "quantumindustries:cryogenic_inlet",
+    "count": 2
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "electrolytic_cell",
+  "feed": {
+    "id": "quantumindustries:quartz_grit",
+    "count": 2
+  },
+  "additive": {
+    "id": "quantumindustries:galvanic_electrolyte",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:silicon_wafer",
+    "count": 2
+  },
+  "residue": {
+    "id": "minecraft:glass_bottle",
+    "count": 1
+  },
+  "ticks": 90,
+  "power": 6
+}

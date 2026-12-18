@@ -1,0 +1,18 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "induction_crucible",
+  "feed": {
+    "id": "minecraft:copper_ingot",
+    "count": 1
+  },
+  "additive": {
+    "id": "quantumindustries:nickel_ingot",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:constantan_ingot",
+    "count": 2
+  },
+  "ticks": 80,
+  "power": 12
+}

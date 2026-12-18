@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "HRH",
+    "GTG",
+    "SCS"
+  ],
+  "key": {
+    "H": "quantumindustries:aluminum_heatsink",
+    "R": "quantumindustries:copper_impeller",
+    "G": "quantumindustries:glass_pipe",
+    "T": "quantumindustries:tin_sheet",
+    "S": "quantumindustries:copper_sheet",
+    "C": "quantumindustries:copper_coil"
+  },
+  "result": {
+    "id": "quantumindustries:heat_exchanger",
+    "count": 1
+  }
+}

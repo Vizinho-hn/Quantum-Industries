@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BFB",
+    "IRI",
+    "SCS"
+  ],
+  "key": {
+    "B": "minecraft:iron_bars",
+    "F": "quantumindustries:fiber_filter",
+    "I": "quantumindustries:iron_sheet",
+    "R": "quantumindustries:copper_impeller",
+    "S": "quantumindustries:copper_sheet",
+    "C": "quantumindustries:copper_coil"
+  },
+  "result": {
+    "id": "quantumindustries:atmospheric_collector",
+    "count": 1
+  }
+}

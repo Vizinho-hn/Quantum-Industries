@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "PCP",
+    " W "
+  ],
+  "key": {
+    "P": "quantumindustries:copper_sheet",
+    "C": "quantumindustries:copper_impeller",
+    "W": "quantumindustries:iron_sheet"
+  },
+  "result": {
+    "id": "quantumindustries:cooling_fin",
+    "count": 2
+  }
+}

@@ -2,11 +2,20 @@
 
 Este roadmap acompanha entregas por sistema. [x] registra trabalho integrado ou documentado, não validação final. [ ] marca pendências. Produção e operação seguem requisitos de fabricação, recursos e condições físicas; pesquisa científica não forma bloqueio global de produção.
 
-A Bancada de Ensaio Empírico (`empirical_assay_bench`) é a versão antiga do Analisador de Materiais, ainda presente como legado nesta build com 13 materiais, quatro métodos e 52 descobertas individuais. Ela está fora da rota inicial e será remodelada e reposicionada no planejamento da Era 3; sua nova função, receita e aparência ainda não estão definidas. O piloto instrumental de quartzo é distinto e está integrado às estações de engenharia: MK1 nas duas; MK2 e MK3 na Estação de Engenharia Industrial. MK3 e emissão de Blueprint exigem `atomic_characterization`.
+A Bancada de Ensaio Empírico (`empirical_assay_bench`) é a versão antiga do Analisador de Materiais, ainda presente como legado nesta build com 13 materiais, quatro métodos e 52 descobertas individuais. Ela permanece fora da rota inicial. O novo Analisador de Materiais da Era III tem ID próprio e grava cinco tipos de filme sem substituir os registros antigos. O piloto instrumental de quartzo é distinto e está integrado às estações de engenharia: MK1 nas duas; MK2 e MK3 na Estação de Engenharia Industrial. MK3 e emissão de Blueprint exigem `atomic_characterization`.
 
 `scientific_analyzer_tier_1` é a Bancada de Engenharia Mecânica e `scientific_analyzer` é a Estação de Engenharia Industrial. Ambas abrem em Projetos; registros científicos ficam em Documentos. O Códice abre com filtros legados de pesquisa, que não representam etapas de fabricação.
 
 Consulte o [Sistema de pesquisa científica](docs/RESEARCH_SYSTEM.md), a [arquitetura dos sistemas físicos](docs/PHYSICS_SYSTEMS_ARCHITECTURE.md) e [caracterização e blueprints](docs/MATERIAL_BLUEPRINTS.md).
+
+### Computação em paralelo
+
+- [x] Câmara de Calibração, dez leituras, planta por camada, montagem com peças do jogador e projeção no terreno.
+- [x] Computador independente e gabinetes em três tamanhos com uma fila persistente, dois a quatro canais, custo de despacho variável e limite térmico. [Construção e vídeo](docs/DO_GRAO_AS_ESTRELAS.md#computação-em-paralelo).
+
+### Gestão da fábrica
+
+- [x] [Central da Fábrica](docs/DO_GRAO_AS_ESTRELAS.md#central-da-fábrica) com consulta por item e local, saldos por elemento e por banco, mapa de cabos por nível, energia, refrigeração, fila e avisos. O Leitor de Estoque incorpora contêineres compatíveis sem retirar nada.
 
 ## Entregas integradas de referência
 
@@ -58,7 +67,13 @@ Consulte o [Sistema de pesquisa científica](docs/RESEARCH_SYSTEM.md), a [arquit
 - [x] Oficina mecânica: serraria manual, eixos funcionais e roda-d'água.
 - [x] Receitas JSON de processamento, sincronização nativa e prévias automáticas no caderno.
 - [x] Testes automatizados da cadeia em survival com suprimentos preparados, reinício real, carga compartilhada, inventários e chunks.
-- [ ] Moinho de Pedra, Prensa Mecânica de Fuso, Guincho de Mineração e Bomba Mecânica.
+- [x] [Registro 01 e Estação de Retorno](docs/DO_GRAO_AS_ESTRELAS.md#a-segunda-transmissão), transmissão em duas pontas e Planta Orbital registrada no mundo.
+- [x] [Farol de Origem](docs/DO_GRAO_AS_ESTRELAS.md#o-eco-da-cratera) com quatro pedestais, observação noturna, música e conversão da bússola em estrela.
+- [x] [Computador Quântico e primeira encomenda](docs/DO_GRAO_AS_ESTRELAS.md#a-primeira-encomenda), cabo, cadinho, gravadora, biblioteca do banco, fila persistente, prioridade e reposição de peças na oficina.
+- [x] [Banco Atômico de três blocos](docs/DO_GRAO_AS_ESTRELAS.md#arquivo-de-matéria), Analisador de Materiais, cápsulas, seis blueprints e recuperação de matérias-primas.
+- [x] Torno de Precisão, Célula Eletrolítica e [linha de ar em três dimensões](docs/DO_GRAO_AS_ESTRELAS.md#a-linha-de-ar) com 21 lotes iniciais, seis painéis, coluna de dois blocos e categorias no JEI.
+- [x] Moinho de Pedra e Prensa Mecânica de Fuso com operação manual, entrada QKS, tubos, receitas no JEI e [produção de graxa e filtros](docs/DO_GRAO_AS_ESTRELAS.md).
+- [ ] Guincho de Mineração e Bomba Mecânica.
 - [ ] Ciência aplicada ao cotidiano: validar Moedor Manual de Grãos, farinha, massa e Pão Rústico em survival; modelo 3D provisório e ícones temporários.
 - [ ] Testar processo manual (4 giros), 2 trigos + água → pão, devolução de balde, drops no break, save/reload, som/UI e interação multiplayer.
 - [ ] Próxima expansão opcional: fermento/cultura-mãe reutilizável, Pão Fermentado com maior saturação e Moedor Elétrico como upgrade; sem criar bloqueios globais de produção.
@@ -111,7 +126,7 @@ Consulte o [Sistema de pesquisa científica](docs/RESEARCH_SYSTEM.md), a [arquit
 
 ## Caracterização avançada, matéria e energia nuclear
 
-- [x] Caracterização piloto de quartzo em três níveis com histórico individual e blueprint material versionado. O contrato do Banco Atômico cobre o balanço de elementos para matérias-primas. A máquina e sua integração com o Quantum Computer continuam pendentes. Veja [caracterização e blueprints](docs/MATERIAL_BLUEPRINTS.md).
+- [x] Caracterização piloto de quartzo em três níveis com histórico individual e blueprint material versionado. O contrato do Banco Atômico cobre o balanço de elementos para matérias-primas. O Computador Quântico consulta os documentos instalados e encaminha pedidos ao banco. Veja [caracterização e blueprints](docs/MATERIAL_BLUEPRINTS.md).
 
 - [ ] Análise de composição dos materiais.
 - [ ] Extração e processamento de elementos.
@@ -174,6 +189,8 @@ Uma fase não deve avançar apenas porque os blocos existem. Os sistemas centrai
 - [x] Introduzir transporte de vapor com dutos independentes, pressão e ramificações, documentado no Códice.
 - [ ] Validar conversão energética: gerador eletromagnético, motor elétrico, caldeira, motor a vapor e gerador termoelétrico; verificar requisitos físicos, conservação, portas, persistência, modelos e uso em survival.
 - [x] Implementar a cadeia de **Biocombustível** com sobras da lavoura e da Serraria Elétrica, visores de nível, duto de vidro e geração por cabo de cobre.
+- [x] Integrar painéis, controle de pausa, receitas do JEI e inspeção das portas da cuba e do gerador. Validar o saldo de água, combustível e FE desde a bomba até o acumulador.
+- [x] Mostrar o fluxo nos roletes da bomba, a reserva no ponteiro do acumulador, a abertura do relé e os pulsos do transdutor em [modelos editáveis de 64 × 64](docs/OFICINA_BIOCOMBUSTIVEL.md).
 - [x] Implementar **Gerador a Combustão (`combustion_generator`)**: queima combustíveis sólidos (6 FE/t), aceita lava em tanque interno de 4.000 mB via balde ou duto refratário (8 FE/t, 1 mB/2t), co-combustão dupla (10 FE/t), buffer de 2.400 FE / 32 FE/t, pausa automática quando cheio, modelo 3D da industrial (`.bbmodel` + JSON apagado/aceso), HUD QUI completa, receita, Códice, `TechnologyCatalog` e QA in-game em cliente isolado.
 
 - [x] Correção local dos registros ausentes das máquinas industriais, esteira, caixa de engrenagens e chave de circuito; build novamente funcional.

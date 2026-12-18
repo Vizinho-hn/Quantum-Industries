@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "PDP"
+  ],
+  "key": {
+    "G": "minecraft:glass_pane",
+    "P": "minecraft:paper",
+    "D": "minecraft:glow_ink_sac"
+  },
+  "result": {
+    "id": "quantumindustries:analysis_film",
+    "count": 6
+  }
+}

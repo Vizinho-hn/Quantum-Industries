@@ -895,6 +895,10 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
             lines.addAll(font.split(Component.translatable("gui.quantumindustries.guidebook.chapter_research", studies), STAGE_W - 22));
             lines.add(FormattedCharSequence.EMPTY);
         }
+        if ("intro_vault".equals(chapter.id()) || "return_station".equals(chapter.id())) {
+            lines.addAll(font.split(menu.diary(), STAGE_W - 22));
+            lines.add(FormattedCharSequence.EMPTY);
+        }
         for (String paragraph : chapter.paragraphs()) {
             lines.addAll(font.split(Component.translatable(paragraph), STAGE_W - 22));
             lines.add(FormattedCharSequence.EMPTY);

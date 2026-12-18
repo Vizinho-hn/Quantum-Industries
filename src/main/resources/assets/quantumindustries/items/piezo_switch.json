@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "quantumindustries:block/piezo_switch"
+    "model": "quantumindustries:item/piezo_switch"
   }
 }

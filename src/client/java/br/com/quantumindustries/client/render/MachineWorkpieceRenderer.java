@@ -8,6 +8,8 @@ import br.com.quantumindustries.block.entity.ManualGrainMillBlockEntity;
 import br.com.quantumindustries.block.entity.WireDrawingBenchBlockEntity;
 import br.com.quantumindustries.client.renderer.CombustionGeneratorTankRenderer;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.production.MillworkBlockEntity;
+import br.com.quantumindustries.production.PlantBlockEntity;
 import br.com.quantumindustries.client.kinetic.QksCompiledModel;
 import br.com.quantumindustries.client.kinetic.QksModelCache;
 import net.minecraft.util.LightCoordsUtil;
@@ -60,12 +62,22 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         long gameTime;
         boolean kiln, pouring, mill;
         ProcessAssembly assembly;
-        float turns, lavaFill;
+        float turns, lavaFill, progress;
         float runnerAngle;
         float compression, heat, melt, ripple;
     }
 
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(ModBlocks.COMPUTER_ENTITY.get(), MachineWorkpieceRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.ATOMIC_BANK_ENTITY.get(), MachineWorkpieceRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.BANK_ARM_ENTITY.get(), MachineWorkpieceRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.PLANT_ENTITY.get(), MachineWorkpieceRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.MILLWORK_ENTITY.get(), MachineWorkpieceRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.BELLOWS_EJECTOR_ENTITY.get(), MachineWorkpieceRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.LOAD_RELAY_ENTITY.get(), MachineWorkpieceRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.PIEZO_SWITCH_ENTITY.get(), MachineWorkpieceRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.LEAD_ACID_ACCUMULATOR_ENTITY.get(), MachineWorkpieceRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.PERISTALTIC_PUMP_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.ELECTRIC_SAWMILL_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.COMBUSTION_GENERATOR_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.ELECTRIC_FURNACE_ENTITY.get(), MachineWorkpieceRenderer::new);
@@ -90,12 +102,38 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         state.assembly = ProcessAssembly.of(entity.getBlockState());
         state.turns = 0;
         state.lavaFill = 0;
+        state.progress = 0;
         Level level = entity.getLevel();
         if (level == null) return;
         state.gameTime = level.getGameTime();
         state.facing = entity.getBlockState().getValueOrElse(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
 
-        if (state.assembly == ProcessAssembly.FURNACE || state.assembly == ProcessAssembly.SAWMILL
+        if (entity instanceof PlantBlockEntity || entity instanceof br.com.quantumindustries.matter.AtomicBank
+                || entity instanceof br.com.quantumindustries.matter.BankArm
+                || entity instanceof br.com.quantumindustries.orders.QuantumComputer) {
+            var snapshot = MachinePose.capture(entity, partialTick);
+            state.turns = snapshot.turns();
+            state.progress = snapshot.fill();
+            if (entity instanceof PlantBlockEntity plant && state.assembly == ProcessAssembly.MATERIAL_ANALYZER) {
+                var specimen = plant.stack(0).isEmpty() ? plant.stack(3) : plant.stack(0);
+                resolve(state.item, specimen, level);
+                state.x = .5f;
+                state.y = 6.2f / 16;
+                state.z = 5.9f / 16;
+                state.scale = .32f;
+            }
+            return;
+        }
+        if (entity instanceof MillworkBlockEntity millwork) {
+            state.turns = millwork.phase(partialTick);
+            resolve(state.item, millwork.input(), level);
+            resolve(state.second, millwork.product(), level);
+            return;
+        }
+        if (state.assembly == ProcessAssembly.EJECTOR
+                || state.assembly == ProcessAssembly.RELAY || state.assembly == ProcessAssembly.PIEZO
+                || state.assembly == ProcessAssembly.ACCUMULATOR || state.assembly == ProcessAssembly.PUMP
+                || state.assembly == ProcessAssembly.FURNACE || state.assembly == ProcessAssembly.SAWMILL
                 || entity instanceof CombustionGeneratorBlockEntity) {
             MachinePose snapshot = MachinePose.capture(entity, partialTick);
             state.turns = snapshot.turns();
@@ -167,8 +205,23 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         pose.translate(.5f, 0, .5f);
         pose.mulPose(Axis.YP.rotationDegrees(180 - state.facing.toYRot()));
         pose.translate(-.5f, 0, -.5f);
-        if (state.assembly != null) state.assembly.submit(pose, state.turns, collector, state.lightCoords);
+        if (state.assembly != null) state.assembly.submit(pose, state.turns, state.progress, collector, state.lightCoords);
         if (state.lavaFill > 0) CombustionGeneratorTankRenderer.submit(state.lavaFill, pose, collector);
+        if (state.assembly == ProcessAssembly.STONE_MILL || state.assembly == ProcessAssembly.SCREW_PRESS) {
+            boolean press = state.assembly == ProcessAssembly.SCREW_PRESS;
+            float stock = press ? 4.78f : 15.3f;
+            float slot = press ? 1.98f : 2.25f;
+            float squeeze = press ? 1 - .25f * ProcessAssembly.screwTravel(state.turns) : 1;
+            pose.pushPose();
+            pose.translate(.5, stock / 16, .5);
+            pose.scale(1, squeeze, 1);
+            submitItem(state.item, pose, collector, state.lightCoords, 0, 0, 0, press ? .36f : .22f);
+            pose.popPose();
+            submitItem(state.second, pose, collector, state.lightCoords,
+                    .5f, 2.32f / 16, slot / 16, press ? .19f : .25f);
+            pose.popPose();
+            return;
+        }
         if (state.mill) {
             submitMill(state, pose, collector);
             pose.popPose();

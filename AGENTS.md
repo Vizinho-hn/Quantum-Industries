@@ -29,6 +29,8 @@ Instruções para agentes de programação (incluindo Codex). Este arquivo compl
 
 ## Regras de implementação
 
+- Nos painéis da oficina, sincronize os slots ocultos com `hideMachineSlots`. Valide Shift + clique com a aba aberta no cliente e no servidor. Os projetos, pivôs, visores e cenários de teste da cadeia de biocombustível estão em [Oficina de biocombustível](docs/OFICINA_BIOCOMBUSTIVEL.md).
+
 - Em testes da Fornalha Elétrica, meça o débito de cada bobina na reserva interna antes e depois do tick. A recarga por cabo tem limite próprio e pode alimentar vários ticks. Confira também o saldo em `tools/verify-cables.sh`.
 - Em telas de contêiner com campos de texto, respeite o foco antes de tratar o atalho configurável de inventário. Valide que a tecla digita no campo e continua fechando a tela fora dele.
 

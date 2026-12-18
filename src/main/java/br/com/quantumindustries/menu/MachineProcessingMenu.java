@@ -93,7 +93,7 @@ public final class MachineProcessingMenu extends PortConfigurationMenu {
                 crusher ? ModBlocks.JAW_CRUSHER.get() : ModBlocks.ELECTRIC_ALLOY_SMELTER.get());
     }
     @Override public boolean clickMenuButton(Player player, int button) {
-        if (!crusher || button == OPEN_CODEX) return super.clickMenuButton(player, button);
+        if (!crusher || button == OPEN_CODEX || button == HIDE_MACHINE_SLOTS || button == SHOW_MACHINE_SLOTS) return super.clickMenuButton(player, button);
         if (button != 0 || !player.isAlive() || player.containerMenu != this || !stillValid(player)
                 || !(player.level() instanceof ServerLevel server)
                 || player.getInventory().countItem(br.com.quantumindustries.ModItems.HAND_CRANK.get()) == 0) return false;
@@ -102,6 +102,7 @@ public final class MachineProcessingMenu extends PortConfigurationMenu {
 
     @Override public ItemStack quickMoveStack(Player player, int index) {
         if (index < 0 || index >= slots.size() || !stillValid(player)) return ItemStack.EMPTY;
+        if (showingFaces) return moveWithinInventory(player, index);
         var slot = slots.get(index);
         if (!slot.hasItem()) return ItemStack.EMPTY;
         var stack = slot.getItem();

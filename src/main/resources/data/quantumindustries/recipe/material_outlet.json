@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "S S",
+    "PHP",
+    "SGS"
+  ],
+  "key": {
+    "S": "minecraft:iron_nugget",
+    "G": "minecraft:glass",
+    "P": "quantumindustries:iron_sheet",
+    "H": "minecraft:hopper"
+  },
+  "result": {
+    "id": "quantumindustries:material_outlet",
+    "count": 2
+  }
+}
