@@ -14,6 +14,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Only moving parts. The same local transforms serve world, engineering and machine previews. */
 public enum ProcessAssembly {
+    RETURN_STATION("return_station"),
+    RETURN_ANTENNA("return_antenna"),
     ORIGIN_BEACON("origin_beacon"),
     RESONANCE_PYLON("resonance_pylon"),
     INDUCTION_CRUCIBLE("induction_crucible"),
@@ -56,6 +58,8 @@ public enum ProcessAssembly {
     }
 
     public static ProcessAssembly of(BlockState state) {
+        if (state.is(ModBlocks.RETURN_STATION.get())) return RETURN_STATION;
+        if (state.is(ModBlocks.RETURN_ANTENNA.get())) return RETURN_ANTENNA;
         if (state.is(ModBlocks.ORIGIN_BEACON.get())) return ORIGIN_BEACON;
         if (state.is(ModBlocks.RESONANCE_PYLON.get())) return RESONANCE_PYLON;
         if (state.is(ModBlocks.INDUCTION_CRUCIBLE.get())) return INDUCTION_CRUCIBLE;
@@ -98,7 +102,8 @@ public enum ProcessAssembly {
 
     public void submit(PoseStack pose, float turns, float progress, SubmitNodeCollector collector, int light) {
         draw(pose, turns, progress, bone -> {
-            boolean glowing = this == ORIGIN_BEACON && progress > 0 && "zenith".equals(bone.name())
+            boolean glowing = this == RETURN_ANTENNA && progress > 0
+                    || this == ORIGIN_BEACON && progress > 0 && "zenith".equals(bone.name())
                     || this == INDUCTION_CRUCIBLE && ("metal_pool".equals(bone.name()) || bone.name().startsWith("fill_"))
                     || this == CIRCUIT_ENGRAVER && "shine".equals(bone.name())
                     || this == QUANTUM_COMPUTER && "indicator".equals(bone.name());
@@ -111,6 +116,11 @@ public enum ProcessAssembly {
     public void draw(PoseStack pose, float turns, float progress, Consumer<CompiledBone> submit) {
         var parts = QksModelCache.get(model);
         switch (this) {
+            case RETURN_STATION -> {
+                rotate(pose, parts.bone("takeup"), Axis.ZP, turns, submit);
+                rotate(pose, parts.bone("supply"), Axis.ZP, turns, submit);
+            }
+            case RETURN_ANTENNA -> rotate(pose, parts.bone("polarizer"), Axis.ZP, turns / 2, submit);
             case ORIGIN_BEACON -> {
                 rotate(pose, parts.bone("azimuth"), Axis.YP, turns, submit);
                 rotate(pose, parts.bone("planetary"), Axis.YP, -2 * turns, submit);

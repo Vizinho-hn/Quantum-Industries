@@ -14,6 +14,8 @@ PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
 ROTATIONS = {
+    "return_antenna": (2, {"polarizer"}),
+    "return_station": (2, {"takeup", "supply"}),
     "resonance_pylon": (1, {"collar"}),
     "origin_beacon": (1, {"azimuth", "planetary"}),
     "data_bus_core": (1, set()),

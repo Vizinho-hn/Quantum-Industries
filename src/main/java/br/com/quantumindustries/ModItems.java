@@ -210,6 +210,11 @@ public class ModItems {
     public static final DeferredItem<BlockItem> RESONANCE_PYLON = ITEMS.registerSimpleBlockItem(ModBlocks.RESONANCE_PYLON);
     public static final DeferredItem<Item> ORIGIN_STAR = ITEMS.registerItem("origin_star",
             p -> new Item(p.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
+    public static final DeferredItem<BlockItem> RETURN_STATION = ITEMS.registerSimpleBlockItem(ModBlocks.RETURN_STATION);
+    public static final DeferredItem<BlockItem> RETURN_ANTENNA = ITEMS.registerSimpleBlockItem(ModBlocks.RETURN_ANTENNA);
+    public static final DeferredItem<Item> TRANSMISSION_DRIVE = ITEMS.registerSimpleItem("transmission_drive");
+    public static final DeferredItem<Item> ORBITAL_PLAN = ITEMS.registerItem("orbital_plan",
+            br.com.quantumindustries.relay.OrbitalPlanItem::new);
     public static final DeferredItem<Item> FLOUR = ITEMS.registerSimpleItem("flour");
     public static final DeferredItem<Item> WOOD_PULP = ITEMS.registerSimpleItem("wood_pulp");
     public static final DeferredItem<Item> BREAD_DOUGH = ITEMS.registerSimpleItem("bread_dough");

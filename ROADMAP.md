@@ -58,6 +58,7 @@ Consulte o [Sistema de pesquisa científica](docs/RESEARCH_SYSTEM.md), a [arquit
 - [x] Oficina mecânica: serraria manual, eixos funcionais e roda-d'água.
 - [x] Receitas JSON de processamento, sincronização nativa e prévias automáticas no caderno.
 - [x] Testes automatizados da cadeia em survival com suprimentos preparados, reinício real, carga compartilhada, inventários e chunks.
+- [x] [Registro 01 e Estação de Retorno](docs/DO_GRAO_AS_ESTRELAS.md#a-segunda-transmissão), transmissão em duas pontas e Planta Orbital registrada no mundo.
 - [x] [Farol de Origem](docs/DO_GRAO_AS_ESTRELAS.md#o-eco-da-cratera) com quatro pedestais, observação noturna, música e conversão da bússola em estrela.
 - [x] [Computador Quântico e primeira encomenda](docs/DO_GRAO_AS_ESTRELAS.md#a-primeira-encomenda), cabo, cadinho, gravadora, biblioteca do banco, fila persistente, prioridade e reposição de peças na oficina.
 - [x] [Banco Atômico de três blocos](docs/DO_GRAO_AS_ESTRELAS.md#arquivo-de-matéria), Analisador de Materiais, cápsulas, seis blueprints e recuperação de matérias-primas.

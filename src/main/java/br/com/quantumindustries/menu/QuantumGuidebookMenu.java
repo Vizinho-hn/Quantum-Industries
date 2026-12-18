@@ -8,6 +8,10 @@ import br.com.quantumindustries.research.GuidebookCatalog;
 import br.com.quantumindustries.research.ResearchCatalog;
 import br.com.quantumindustries.research.WorldResearchData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import br.com.quantumindustries.relay.ArrivalArchive;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -29,6 +33,15 @@ public final class QuantumGuidebookMenu extends AbstractContainerMenu {
     public QuantumGuidebookMenu(int id, Inventory inventory, String initialChapter) {
         this(id, inventory);
         this.initialChapter = initialChapter;
+    }
+
+    private Component diary = Component.empty();
+    public Component diary() { return diary; }
+
+    public static QuantumGuidebookMenu read(int id, Inventory inv, RegistryFriendlyByteBuf data) {
+        var menu = new QuantumGuidebookMenu(id, inv, data != null && data.isReadable() ? data.readUtf() : "");
+        if (data != null && data.isReadable()) menu.diary = ComponentSerialization.STREAM_CODEC.decode(data);
+        return menu;
     }
 
     public String initialChapter() { return initialChapter; }
@@ -82,7 +95,10 @@ public final class QuantumGuidebookMenu extends AbstractContainerMenu {
     public static void open(net.minecraft.server.level.ServerPlayer player, String chapter) {
         player.openMenu(new net.minecraft.world.SimpleMenuProvider(QuantumGuidebookMenu::create,
                 net.minecraft.network.chat.Component.translatable("item.quantumindustries.quantum_guidebook")),
-                data -> data.writeUtf(chapter));
+                data -> {
+                    data.writeUtf(chapter);
+                    ComponentSerialization.STREAM_CODEC.encode(data, ArrivalArchive.get(player.level()).diary());
+                });
     }
 
     private static QuantumGuidebookMenu create(int id, Inventory inventory, Player player) {

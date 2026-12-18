@@ -22,6 +22,8 @@ Organize uma [rede de produção](docs/DO_GRAO_AS_ESTRELAS.md#a-primeira-encomen
 
 A [observação do Farol de Origem](docs/DO_GRAO_AS_ESTRELAS.md#o-eco-da-cratera) reúne uma peça de cada canto da oficina. Aguarde a noite, instale a bússola e escute a resposta do céu.
 
+A [Estação de Retorno](docs/DO_GRAO_AS_ESTRELAS.md#a-segunda-transmissão) une duas antenas e o cofre da chegada. Devolva o Registro 01 para receber a Planta Orbital.
+
 [![Planetário, pedestal e estrela de origem](docs/qa/expansao/farol.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/farol.mp4)
 
 ![Moinho e prensa em funcionamento](docs/qa/expansao/moinho-prensa.jpg)

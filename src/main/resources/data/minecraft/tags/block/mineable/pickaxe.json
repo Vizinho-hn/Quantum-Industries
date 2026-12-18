@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:return_antenna",
+    "quantumindustries:return_station",
     "quantumindustries:resonance_pylon",
     "quantumindustries:origin_beacon",
     "quantumindustries:data_bus",

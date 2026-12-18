@@ -15,6 +15,7 @@ public final class EnergyPorts {
             return face == Direction.DOWN;
         }
         if (state.getBlock() instanceof br.com.quantumindustries.production.PlantBlock
+                || state.is(br.com.quantumindustries.core.ModBlocks.RETURN_STATION.get())
                 || state.is(br.com.quantumindustries.core.ModBlocks.ORIGIN_BEACON.get())
                 || state.is(br.com.quantumindustries.core.ModBlocks.QUANTUM_COMPUTER.get())
                 || state.is(br.com.quantumindustries.core.ModBlocks.ATOMIC_BANK.get()))

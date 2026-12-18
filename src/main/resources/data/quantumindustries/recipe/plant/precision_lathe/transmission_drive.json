@@ -1,0 +1,19 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "precision_lathe",
+  "feed": {
+    "id": "quantumindustries:bronze_gear",
+    "count": 32
+  },
+  "additive": {
+    "id": "quantumindustries:mechanical_shaft",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:transmission_drive",
+    "count": 1
+  },
+  "ticks": 180,
+  "power": 16,
+  "controller": true
+}

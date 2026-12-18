@@ -116,6 +116,10 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.ORIGIN_BEACON.get());
                     output.accept(ModItems.RESONANCE_PYLON.get());
                     output.accept(ModItems.ORIGIN_STAR.get());
+                    output.accept(ModItems.RETURN_STATION.get());
+                    output.accept(ModItems.RETURN_ANTENNA.get());
+                    output.accept(ModItems.TRANSMISSION_DRIVE.get());
+                    output.accept(ModItems.ORBITAL_PLAN.get());
                     output.accept(ModItems.FLOUR.get());
                     output.accept(ModItems.WOOD_PULP.get());
                     output.accept(ModItems.BREAD_DOUGH.get());

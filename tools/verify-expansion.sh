@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 scene="${1:-matter}"
 if [[ $# -gt 0 ]]; then shift; fi
 case "$scene" in
-    matter|orders|origin) ;;
+    matter|orders|origin|relay) ;;
     *) printf 'Unknown expansion scene %s\n' "$scene" >&2; exit 2 ;;
 esac
 mkdir -p build/expansion

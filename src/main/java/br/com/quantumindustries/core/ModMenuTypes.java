@@ -32,6 +32,9 @@ public class ModMenuTypes {
     public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.WireDrawingMenu>> WIRE_DRAWING_MENU =
             MENU_TYPES.register("wire_drawing_bench", () -> IMenuTypeExtension.create(
                     (id, inv, buf) -> new br.com.quantumindustries.menu.WireDrawingMenu(id, inv, buf.readBlockPos())));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.StationMenu>> RETURN_MENU =
+            MENU_TYPES.register("return_station", () -> IMenuTypeExtension.create(
+                    (id, inv, buf) -> new br.com.quantumindustries.menu.StationMenu(id, inv, buf.readBlockPos())));
     public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<br.com.quantumindustries.menu.ComputerMenu>> COMPUTER_MENU =
             MENU_TYPES.register("quantum_computer", () -> IMenuTypeExtension.create(
                     (id, inv, buf) -> new br.com.quantumindustries.menu.ComputerMenu(id, inv, buf.readBlockPos())));
@@ -56,7 +59,7 @@ public class ModMenuTypes {
 
 
     public static final net.neoforged.neoforge.registries.DeferredHolder<MenuType<?>, MenuType<QuantumGuidebookMenu>> QUANTUM_GUIDEBOOK_MENU =
-            MENU_TYPES.register("quantum_guidebook_menu", () -> IMenuTypeExtension.create((windowId, inv, data) -> new QuantumGuidebookMenu(windowId, inv, data != null && data.isReadable() ? data.readUtf() : "")));
+            MENU_TYPES.register("quantum_guidebook_menu", () -> IMenuTypeExtension.create(QuantumGuidebookMenu::read));
 
     public static void register(IEventBus eventBus) {
         MENU_TYPES.register(eventBus);

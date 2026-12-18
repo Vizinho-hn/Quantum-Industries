@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WGW",
+    "PDP",
+    "ISI"
+  ],
+  "key": {
+    "W": "quantumindustries:copper_wire",
+    "G": "minecraft:glass",
+    "P": "quantumindustries:etched_processor",
+    "D": "quantumindustries:transmission_drive",
+    "I": "quantumindustries:iron_sheet",
+    "S": "quantumindustries:copper_coil"
+  },
+  "result": {
+    "id": "quantumindustries:return_station",
+    "count": 1
+  }
+}

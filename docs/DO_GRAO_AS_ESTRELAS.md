@@ -151,3 +151,22 @@ Clique no centro com a bússola e aguarde uma noite limpa. O planetário gira, a
 A **Estrela de Origem** toma o lugar da bússola. O comparador do farol chega a 15. Com o conjunto montado, 2 FE por tick sustentam Pressa e Visão Noturna em um raio de 24 blocos. Quem depositou uma peça pode retirá-la agachando e clicando de mão vazia. Retirar a bússola antes da resposta encerra a tentativa e perde o trabalho parcial. As quatro amostras permanecem nos pedestais.
 
 [Ver o encontro com a estrela](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/farol.mp4). A montagem usa quadros capturados no jogo e os três sons do mod sincronizados na edição. As fontes incluem [farol](../design/industrial/origin_beacon.bbmodel) e [pedestal](../design/industrial/resonance_pylon.bbmodel). O cenário de cliente usa `-PproductionPreview=origin`. O ensaio `bash tools/verify-expansion.sh origin` reinicia o mundo durante a observação, remove um canto, fecha o céu e verifica o consumo e a devolução das peças.
+
+## A segunda transmissão
+
+[![Estação de Retorno, antenas e leitura da fita no Minecraft](qa/expansao/retorno.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/retorno.mp4)
+
+Abra o **Códice**, entre no tutorial inicial e leia o Registro de Chegada 01 na aba de texto. Ele mostra as coordenadas da origem na Superfície. Em um mundo antigo, abra o cofre original para fixar a posição dele. Se já perdeu o cofre, leve o Códice à Estação de Retorno e pressione **Fixar origem aqui**. Esse registro só pode ser feito uma vez por mundo. Outra cópia do Códice mostra o mesmo diário.
+
+Em mundos novos, a cápsula procura um espaço livre sobre terreno natural perto da primeira pessoa que entra. Os escombros ocupam apenas ar. Quando só o cofre cabe, ele pousa sozinho. Sem um local livre, a primeira pessoa recebe o livro e o registro marca o local do resgate. Reentrar preserva os blocos e o diário.
+
+1. Reserve **64 engrenagens de bronze** e **dois eixos mecânicos**. Faça dois pedidos de um **Conjunto de Transmissão** no Computador Quântico ligado ao Torno de Precisão. Cada lote gasta 32 engrenagens, um eixo, 2.880 FE no torno e a taxa de despacho.
+2. Monte duas Estações de Retorno e duas Antenas de Retorno. A receita de antena reaproveita a Torre de Rádio. Aproxime o emissor da origem em até 16 blocos. Coloque o posto de escuta a 4–32 blocos do emissor, na mesma altura e em linha reta, de frente um para o outro.
+3. Encaixe a antena em cima de cada base. Ligue FE atrás dos rolos. Separe 1.920 FE por estação. Enquanto transmite, a estação usa 12 FE por tick. A que escuta usa 4 FE por tick. Cada trecho dura seis segundos.
+4. No botão de modo, selecione **TX** na origem e **RX** na escuta. Escolha o mesmo canal de 1 a 16 e pressione **Enviar registro** em TX. A onda verde leva a fita.
+5. Caminhe até RX. Leia a mensagem e pressione **Devolver registro**. Outra pessoa também pode instalar e operar esse posto. A onda dourada traz a resposta. A origem confere o mundo, o número, o texto e a soma de verificação.
+6. Ao aparecer **Retransmissão confirmada**, use um papel para imprimir a **Planta Orbital**. O Códice guarda a primeira confirmação, os dois operadores, o canal e o horário em ticks. A planta indica um ponto de partida no End. Confira o terreno antes de construir.
+
+Mantenha os dois postos e o caminho carregados. Faltou energia ou algo bloqueou a linha entre as antenas? Corrija e aguarde. O rolo continua da marca em que parou. **Encerrar** descarta a chamada em andamento. Se substituir uma base, encerre a chamada na outra e selecione novamente o modo. Para recuperar a planta depois de perder tudo, instale uma nova base com antena perto da origem e leve papel.
+
+[Ver o envio e a resposta](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/retorno.mp4). Os sons da partida foram sincronizados com as capturas na edição. Os modelos da [estação](../design/industrial/return_station.bbmodel) e da [antena](../design/industrial/return_antenna.bbmodel) abrem no Blockbench. O ensaio de cliente usa `-PproductionPreview=relay`. O cenário `bash tools/verify-expansion.sh relay` executa os dois pedidos do torno e usa dois operadores simulados, interrompe o sinal, salva durante a devolução e confere a entrega após reiniciar.

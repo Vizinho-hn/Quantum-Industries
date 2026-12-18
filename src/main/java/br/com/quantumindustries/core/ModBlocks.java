@@ -35,6 +35,10 @@ import br.com.quantumindustries.origin.ObservatoryBlock;
 import br.com.quantumindustries.origin.OriginBeacon;
 import br.com.quantumindustries.origin.ResonancePylon;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import br.com.quantumindustries.relay.ReturnStation;
+import br.com.quantumindustries.relay.ReturnStationBlock;
+import br.com.quantumindustries.relay.AntennaBlock;
+import br.com.quantumindustries.relay.ReturnAntenna;
 import java.util.Set;
 
 public class ModBlocks {
@@ -105,6 +109,16 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ResonancePylon>> RESONANCE_PYLON_ENTITY =
             BLOCK_ENTITIES.register("resonance_pylon", () -> new BlockEntityType<>(ResonancePylon::new,
                     Set.of(RESONANCE_PYLON.get()), false));
+    public static final DeferredBlock<ReturnStationBlock> RETURN_STATION =
+            BLOCKS.registerBlock("return_station", ReturnStationBlock::new, p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<AntennaBlock> RETURN_ANTENNA =
+            BLOCKS.registerBlock("return_antenna", AntennaBlock::new, p -> p.strength(2f).sound(SoundType.COPPER).noOcclusion());
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ReturnStation>> RETURN_STATION_ENTITY =
+            BLOCK_ENTITIES.register("return_station", () -> new BlockEntityType<>(ReturnStation::new,
+                    Set.of(RETURN_STATION.get()), false));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ReturnAntenna>> RETURN_ANTENNA_ENTITY =
+            BLOCK_ENTITIES.register("return_antenna", () -> new BlockEntityType<>(ReturnAntenna::new,
+                    Set.of(RETURN_ANTENNA.get()), false));
     public static final DeferredBlock<br.com.quantumindustries.block.ElectricalNetworkAnalyzerBlock> ELECTRICAL_NETWORK_ANALYZER =
             BLOCKS.registerBlock("electrical_network_analyzer",br.com.quantumindustries.block.ElectricalNetworkAnalyzerBlock::new,props->props.strength(2.5F).noOcclusion());
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>,BlockEntityType<br.com.quantumindustries.block.entity.ElectricalNetworkAnalyzerBlockEntity>> ELECTRICAL_NETWORK_ANALYZER_ENTITY =

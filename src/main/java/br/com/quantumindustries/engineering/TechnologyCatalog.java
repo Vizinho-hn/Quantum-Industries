@@ -98,9 +98,16 @@ public final class TechnologyCatalog {
         group(nodes, Family.PRODUCTS, 4, "phase_rotor:-", "stellar_compass:-");
         group(nodes, Family.SCIENCE, 4, "origin_beacon", "resonance_pylon");
         group(nodes, Family.PRODUCTS, 4, "origin_star:-");
+        group(nodes, Family.SCIENCE, 4, "return_station", "return_antenna");
+        group(nodes, Family.PRODUCTS, 4, "transmission_drive:-", "orbital_plan:-");
         NODES = java.util.Collections.unmodifiableMap(nodes);
 
         var edges = new ArrayList<Edge>();
+        link(edges, Relation.POWER, "copper_busbar>return_station");
+        link(edges, Relation.PROCESS, "precision_lathe>transmission_drive", "return_station>orbital_plan");
+        link(edges, Relation.ENVIRONMENT, "return_antenna>return_station");
+        link(edges, Relation.CRAFT, "transmission_drive>return_station", "etched_processor>return_station",
+                "polished_lens>return_antenna");
         link(edges, Relation.POWER, "copper_busbar>origin_beacon");
         link(edges, Relation.PROCESS, "stellar_compass>origin_beacon", "origin_beacon>origin_star",
                 "bronze_gear>resonance_pylon", "polished_lens>resonance_pylon",
@@ -232,6 +239,8 @@ public final class TechnologyCatalog {
                 "copper_busbar>insulated_conduit", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
         EDGES = List.copyOf(edges);
         CHAINS = List.of(
+                chain("return", ChainKind.PRODUCTION, "bronze_gear", "precision_lathe", "transmission_drive", "return_station",
+                        "orbital_plan"),
                 chain("origin", ChainKind.PRODUCTION, "circuit_engraver", "stellar_compass", "origin_beacon", "origin_star"),
                 chain("circuit", ChainKind.PRODUCTION, "cooled_wafer", "circuit_engraver", "etched_processor", "quantum_computer"),
                 chain("compass", ChainKind.PRODUCTION, "phase_chip", "precision_lathe", "phase_rotor", "circuit_engraver", "stellar_compass"),

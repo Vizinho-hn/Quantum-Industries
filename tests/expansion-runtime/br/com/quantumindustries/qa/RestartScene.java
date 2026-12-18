@@ -53,6 +53,7 @@ public abstract class RestartScene {
             case "matter" -> new MatterRestart(level);
             case "orders" -> new OrdersRestart(level);
             case "origin" -> new OriginRestart(level);
+            case "relay" -> new RelayRestart(level);
             default -> null;
         };
         if (scene == null) return;
