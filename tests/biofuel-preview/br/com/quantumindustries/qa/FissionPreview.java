@@ -39,6 +39,7 @@ public final class FissionPreview extends FactoryScene<FissionPreview.View> {
     private static final FissionPreview RUN = "fission".equals(System.getProperty("quantumindustries.productionPreview"))
             ? new FissionPreview() : null;
     private volatile boolean shot;
+    private int planLayerClicks;
 
     private FissionPreview() { super(View.values()); }
     @SubscribeEvent public static void server(PlayerTickEvent.Post event) {
@@ -150,8 +151,17 @@ public final class FissionPreview extends FactoryScene<FissionPreview.View> {
         if (!(game.screen instanceof FacilityScreen)) return false;
         switch (v) {
             case PLAN -> {
-                press(game, "facility.drawing");
-                for (int i = 0; i < 4; i++) press(game, "facility.above");
+                var screen = game.screen;
+                var label = net.minecraft.network.chat.Component.translatable("gui.quantumindustries.qui.facility.above");
+                boolean layerVisible = screen.children().stream().anyMatch(widget ->
+                        widget instanceof net.minecraft.client.gui.components.Button button
+                                && button.visible && button.active && button.getMessage().equals(label));
+                if (!layerVisible) {
+                    press(game, "facility.drawing");
+                    return false;
+                }
+                press(game, "facility.above");
+                return ++planLayerClicks == 4;
             }
             case PARTS -> press(game, "facility.bill");
             case BASIC -> press(game, "facility.work");

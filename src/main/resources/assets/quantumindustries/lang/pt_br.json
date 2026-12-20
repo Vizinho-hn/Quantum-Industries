@@ -3625,6 +3625,7 @@
   "gui.quantumindustries.facility.nuclear.tip": "Redstone no console trava a central. Reponha água e escoe a energia antes de ligar.",
   "gui.quantumindustries.qui.fission.cycle": "Ciclo",
   "gui.quantumindustries.qui.fission.vessel": "Fissão",
+  "gui.quantumindustries.qui.fission.steam": "Vapor",
   "gui.quantumindustries.qui.fission.rotor": "Turbina",
   "gui.quantumindustries.qui.fission.return": "Condensador",
   "gui.quantumindustries.qui.fission.hot": "Fonte  •  %s K",

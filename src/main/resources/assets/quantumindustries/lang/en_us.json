@@ -3625,6 +3625,7 @@
   "gui.quantumindustries.facility.nuclear.tip": "Redstone locks the controller. Refill water and drain energy before starting.",
   "gui.quantumindustries.qui.fission.cycle": "Cycle",
   "gui.quantumindustries.qui.fission.vessel": "Fission",
+  "gui.quantumindustries.qui.fission.steam": "Steam",
   "gui.quantumindustries.qui.fission.rotor": "Turbine",
   "gui.quantumindustries.qui.fission.return": "Condenser",
   "gui.quantumindustries.qui.fission.hot": "Source  •  %s K",
