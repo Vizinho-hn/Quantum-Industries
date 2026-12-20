@@ -14,6 +14,13 @@ PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
 ROTATIONS = {
+    "graduated_liner": (1, set()),
+    "positron_trap": (2, {"dial"}),
+    "gamma_detector": (1, set()),
+    "pair_target": (1, set()),
+    "trap_electrode": (1, set()),
+    "trap_solenoid": (1, set()),
+    "vacuum_cell": (1, set()),
     "synchrotron": (2, {"dial"}),
     "beam_monitor": (1, set()),
     "pulse_chamber": (1, set()),

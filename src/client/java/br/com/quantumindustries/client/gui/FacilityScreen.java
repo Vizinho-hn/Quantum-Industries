@@ -5,6 +5,8 @@ import br.com.quantumindustries.facility.DispatchYard;
 import br.com.quantumindustries.orders.RequestPart;
 import br.com.quantumindustries.facility.Facility;
 import br.com.quantumindustries.facility.OperatingCurve;
+import br.com.quantumindustries.facility.Synchrotron;
+import br.com.quantumindustries.facility.PositronTrap;
 import br.com.quantumindustries.facility.GeneratorFacility;
 import br.com.quantumindustries.facility.ServiceHatch;
 import br.com.quantumindustries.menu.FacilityMenu;
@@ -49,7 +51,9 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             visited = true;
         }
         boolean routes = menu.machine() instanceof DispatchYard;
-        int width = routes ? 68 : 90;
+        boolean beam = menu.machine() instanceof Synchrotron || menu.machine() instanceof PositronTrap;
+        int width = routes || beam ? 68 : 90;
+        if (beam) tab("beam.dock", null, 214, 29, 66, 16, () -> page == 3, () -> page = 3);
         tab("facility.work", null, 10, 29, width - 2, 16, () -> page == 0, () -> page = 0);
         tab("facility.drawing", null, 10 + width, 29, width - 2, 16, () -> page == 1, () -> page = 1);
         tab("facility.bill", null, 10 + width * 2, 29, width - 2, 16, () -> page == 2, () -> page = 2);
@@ -96,7 +100,8 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             var button = entry.getValue();
             button.visible = switch (entry.getKey()) {
                 case SMALLER, LARGER -> m.tiers() > 1;
-                case BELOW, ABOVE, FIND, PROJECT, BUILD -> page == 1;
+                case BELOW, ABOVE, FIND, BUILD -> page == 1;
+                case PROJECT -> page == 1 || page == 3 && (m instanceof Synchrotron || m instanceof PositronTrap);
                 case FINS -> page == 1 && m.plan().sockets() > 0;
                 case START, STOP -> page == 0;
                 case ACCESS -> page == 0 && m.hasAccess();
@@ -298,6 +303,33 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         fitted(g, tr("generator.mode." + m.mode()), 176, 161, 198, .94f, POWER);
     }
 
+    private void dock(GuiGraphicsExtractor g, Facility m) {
+        boolean ring = m instanceof Synchrotron;
+        boolean connected = ring ? ((Synchrotron) m).docked() : ((PositronTrap) m).paired();
+        var peer = ring ? ((Synchrotron) m).trapPosition() : ((PositronTrap) m).ringPosition();
+        int color = connected ? MINT : POWER;
+        int w = 5 + 2 * m.tier(), d = 9 + 6 * m.tier();
+        box(g, 13, 55, 148, 126, CRT);
+        // Top view from the accelerator. The two consoles face away from one another.
+        box(g, 69, 60, 36, 36, MINT);
+        box(g, 72, 63, 30, 30, GRID);
+        box(g, 49, 96, 76, 76, COLD);
+        box(g, 53, 100, 68, 68, CRT);
+        for (int x : new int[]{48, 119}) for (int y : new int[]{95, 166}) box(g, x, y, 7, 7, GRID);
+        box(g, 85, 87, 4, 25, color);
+        box(g, 80, 58, 14, 7, ring ? MINT : POWER);
+        box(g, 80, 167, 14, 7, ring ? POWER : COLD);
+        g.item(new ItemStack(br.com.quantumindustries.ModItems.POSITRON_TRAP.get()), leftPos + 79, topPos + 68);
+        g.item(new ItemStack(br.com.quantumindustries.ModItems.SYNCHROTRON.get()), leftPos + 79, topPos + 128);
+        fitted(g, tr(connected ? "beam.linked" : "beam.missing"), 174, 61, 197, .97f, color);
+        fitted(g, tr("beam.span", d, w), 174, 78, 197, .93f, TEXT);
+        fitted(g, tr(ring ? "beam.trap" : "beam.ring"), 174, 98, 197, .9f, MUTED);
+        fitted(g, Component.literal(peer.toShortString()), 174, 111, 197, 1f, ACCENT);
+        fitted(g, tr("beam.face", tr("facility." + m.front().getOpposite().getName())), 174, 128, 197, .93f, COLD);
+        fitted(g, tr("beam.user"), 174, 143, 197, .91f, TEXT);
+        fitted(g, tr("beam.pulse"), 174, 161, 197, .91f, MINT);
+    }
+
     private void instrument(GuiGraphicsExtractor g, Facility m, OperatingCurve curve) {
         box(g, 13, 55, 153, 125, CRT);
         fitted(g, tr(m.running() ? "curve.yield" : "curve.target"), 20, 61, 88, .96f, TEXT);
@@ -313,6 +345,8 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         fitted(g, curve.reading(), 20, 163, 138, 1f, COLD);
         for (int i = 0; i < 4; i++)
             fitted(g, m.line(i), 176, 61 + i * 16, 198, .95f, i == 0 ? ACCENT : TEXT);
+        if (m instanceof PositronTrap trap && trap.confined() > 0)
+            bar(g, 176, 72, 197, 3, trap.reserve(), PositronTrap.AUTONOMY, trap.reserve() < 55 ? HOT : COLD);
         fitted(g, tr("curve.buffer", m.charge(), m.supply()), 176, 128, 198, .92f, COLD);
         bar(g, 176, 143, 197, 7, m.progress(), m.duration(), MINT);
         fitted(g, tr("facility.paid", m.cost(), m.used()), 176, 161, 198, .9f, MUTED);
@@ -357,12 +391,13 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         fitted(g, switch (page) {
             case 1 -> tr("facility.guide");
             case 2 -> tr("facility.checklist");
-            case 3 -> tr("yard.how");
+            case 3 -> tr(yard != null ? "yard.how" : "beam.how");
             default -> m.line(4);
         }, 15, 219, 362, .95f, COLD);
         if (page == 1) map(g, m, mx, my);
         else if (page == 2) materials(g, m);
         else if (yard != null) yard.draw(g, (DispatchYard) m, mx, my, page == 3);
+        else if (page == 3 && (m instanceof Synchrotron || m instanceof PositronTrap)) dock(g, m);
         else if (m instanceof OperatingCurve.Instrument sensor) instrument(g, m, sensor.curve());
         else if (m instanceof GeneratorFacility plant) generator(g, plant);
         else work(g, m);

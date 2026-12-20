@@ -1,6 +1,13 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:graduated_liner",
+    "quantumindustries:positron_trap",
+    "quantumindustries:gamma_detector",
+    "quantumindustries:pair_target",
+    "quantumindustries:trap_electrode",
+    "quantumindustries:trap_solenoid",
+    "quantumindustries:vacuum_cell",
     "quantumindustries:synchrotron",
     "quantumindustries:beam_monitor",
     "quantumindustries:pulse_chamber",

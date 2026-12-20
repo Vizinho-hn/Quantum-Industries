@@ -165,6 +165,15 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.SYNCHROTRON.get());
                     output.accept(ModItems.MINERAL_CARTRIDGE.get());
                     output.accept(ModItems.PULSE_WITNESS.get());
+                    output.accept(ModItems.VACUUM_CELL.get());
+                    output.accept(ModItems.TRAP_SOLENOID.get());
+                    output.accept(ModItems.TRAP_ELECTRODE.get());
+                    output.accept(ModItems.PAIR_TARGET.get());
+                    output.accept(ModItems.GAMMA_DETECTOR.get());
+                    output.accept(ModItems.POSITRON_TRAP.get());
+                    output.accept(ModItems.CHARACTERIZED_CHIP.get());
+                    output.accept(ModItems.SETUP_RECORDER.get());
+                    output.accept(ModItems.GRADUATED_LINER.get());
                     output.accept(ModItems.FLOUR.get());
                     output.accept(ModItems.WOOD_PULP.get());
                     output.accept(ModItems.BREAD_DOUGH.get());

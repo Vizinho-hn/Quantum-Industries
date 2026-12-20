@@ -172,7 +172,7 @@ public final class FactorySurvey {
             water += hatch.water();
         }
         int id = node(site, site.statusDetail(), fe, cap, n2, water, site.heat(), percent(site),
-                switch (site.condition()) { case RUNNING, IDLE, COMPLETE, HALTED, ORDERING -> false; default -> true; });
+                switch (site.condition()) { case RUNNING, IDLE, COMPLETE, HALTED, ORDERING, ARMED -> false; default -> true; });
         for (var stack : site.workInProgress()) lot(id, stack, WORKING);
         for (var hatch : parts) {
             lot(id, hatch.stock(), WORKING);

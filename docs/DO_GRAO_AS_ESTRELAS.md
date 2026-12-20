@@ -372,3 +372,45 @@ O mod converte esse ganho em trabalho a cada cinco ticks. As aletas corrigem uma
 [Ver o ensaio de interrupção](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/sincrotron.mp4) · [Console](../design/industrial/synchrotron.bbmodel) · [Cavidade](../design/industrial/rf_cavity.bbmodel) · [Ímã](../design/industrial/bend_magnet.bbmodel) · [Guia](../design/industrial/pulse_guide.bbmodel)
 
 Reproduza a cena com `-PproductionPreview=ring` e a interrupção com reinício em `bash tools/verify-expansion.sh ring`.
+
+## Pósitrons sob custódia
+
+![Acoplamento entre o síncrotron e a armadilha, reserva em queda e leitura de um lote](qa/expansao/positrons.jpg)
+
+**O que sai da máquina é um processador examinado.** Os pósitrons ficam no vácuo entre os eletrodos enquanto o campo está sustentado. Cada pacote usado na medição corresponde a um chip. O anel também continua entregando seus testemunhos.
+
+### Como montar
+
+1. No síncrotron, abra **Acoplamento**. Clique em **Projetar**. Vá ao quadrado indicado e instale o console da armadilha com a frente para fora. Os dois consoles precisam pertencer à mesma pessoa e ter a mesma seleção de escala. O alvo da armadilha encosta na cavidade traseira do anel.
+2. Arme uma estrutura de cada vez usando a planta. Para os dois detectores, combine uma ampola de enderina, ametista, lente, chapas de invar e processador. Instale as réguas de vácuo na parede traseira para destacar o movimento contra o fundo escuro. Preserve o espaço vazio no eixo da armadilha. Confira as duas setas dos detectores opostos.
+3. Entregue à armadilha cilindros de nitrogênio, FE e **chips de fase**. Ligue a armadilha antes da volta do anel e espere o estado **Pronta**. O painel de acoplamento confirma os consoles. A aba de operação indica se a estrutura e as reservas já aceitam injeção.
+4. Processe os cartuchos no anel. Uma volta concluída pode alimentar a armadilha com até um pacote por cartucho. A transferência acontece ao vivo quando as duas instalações estão carregadas, a armadilha está vazia e a reserva inicial pode ser paga. Um pulso que passou sem captura não fica em fila.
+5. Recolha os **processadores caracterizados**. Com um deles, fabrique o **Gravador de Ajustes**. Agache e use no console para copiar a regulagem e a escolha de resfriamento. Use em outro do mesmo tipo para aplicar o perfil. A capacidade de refrigeração física da instalação de destino determina o resultado.
+
+| Largura do anel | Armadilha | Distância entre consoles | Pacotes | Reserva inicial | Campo por 5 ticks |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 9 | 5×5×5 | 13 | 1 | 160 FE e 40 mB | 8 FE e 2 mB |
+| 15 | 7×7×7 | 21 | 2 | 320 FE e 60 mB | 16 FE e 3 mB |
+| 21 | 9×9×9 | 29 | 4 | 480 FE e 80 mB | 24 FE e 4 mB |
+
+O campo consome energia e N₂ mesmo com a saída cheia ou sem chips. A leitura custa recursos adicionais. Se quiser gastar menos por processador, prepare o lote completo antes de ativar o anel.
+
+### Duas escalas de tempo
+
+**A reserva de campo** dura até 100 ticks, cinco segundos a 20 ticks por segundo. Se o suprimento cair, reponha energia e nitrogênio enquanto a barra diminui. A recarga consome recursos e tem prioridade sobre a leitura. O tempo conta inclusive quando a região sai de simulação e o restante do mundo continua rodando. Pausar o servidor inteiro congela o relógio.
+
+**Parar** descarrega os pacotes no absorvedor. A perda de integridade da câmara ou o fim da reserva também provocam uma descarga. Os chips reservados continuam lá. Uma nova injeção compatível permite recomeçar a leitura. Se for desmontar, use **Parar** e **Desengatar** para retirá-los.
+
+**A janela do detector** está em picossegundos. Em **Experimentos** no Códice, compare 150 e 600 ps. Com o modelo de vida média única, a fração ideal de eventos registrados até o tempo *t* é *1 − exp(−t/τ)*. A bancada usa *τ* de 120 ps como exemplo. O gráfico é relativo ao resultado em 600 ps. O ritmo vai de 65% para 91% e atinge 100% com resfriamento extra. Aumentar a janela aumenta o custo de cada etapa.
+
+### O que vem da física
+
+Um pósitron é a antipartícula do elétron e tem carga positiva. Em instalações reais, fótons suficientemente energéticos podem produzir um elétron e um pósitron nas proximidades de um núcleo. Armadilhas de Penning combinam campos elétricos e magnéticos para confinar partículas carregadas em vácuo.
+
+Ao se aniquilar com um elétron, o pósitron pode produzir dois fótons. Para o par em repouso nesse canal, eles saem em sentidos opostos com 511 keV cada. O tempo de vida do pósitron no material pode revelar defeitos, como vacâncias na rede cristalina. Medir o chip caracteriza a amostra. Isso, por si só, não repara defeitos.
+
+A enderina nos detectores, o envio de pacotes por volta, a luz visível, o resfriamento em percentuais e a autonomia de cinco segundos são escolhas do jogo. Um equipamento real requer várias etapas adicionais de geração, seleção, transporte e detecção.
+
+[Ver a captura e a recuperação](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/positrons.mp4) · [Armadilha](../design/industrial/positron_trap.bbmodel) · [Detector](../design/industrial/gamma_detector.bbmodel) · [Solenoide](../design/industrial/trap_solenoid.bbmodel)
+
+Reproduza a cena com `-PproductionPreview=trap` e a queda de energia através de um reinício com `bash tools/verify-expansion.sh trap`.

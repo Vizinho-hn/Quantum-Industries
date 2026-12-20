@@ -23,7 +23,7 @@ public final class Synchrotron extends Facility implements OperatingCurve.Instru
     private static final int[] PHASE = {45, 50, 55, 60, 65, 70, 75, 80, 85, 90};
     private ItemStack carriers = ItemStack.EMPTY;
     private int made, interrupted, scans, resets, stock, stored;
-    private boolean enhanced = true, gap;
+    private boolean enhanced = true, gap, docked;
     private long lastPass;
 
     Synchrotron(BlockPos pos, BlockState state) { super(pos, state); }
@@ -37,6 +37,8 @@ public final class Synchrotron extends Facility implements OperatingCurve.Instru
     @Override public List<ItemStack> workInProgress() { return List.of(carriers.copy()); }
     public int radius() { return 4 + 3 * tier; }
     public int plane() { return 1 + tier; }
+    public BlockPos trapPosition() { return worldPosition.relative(front().getOpposite(), 2 * radius() + 5 + 2 * tier); }
+    public boolean docked() { return docked; }
     public int phase() { return PHASE[mode]; }
     public int capacity() { return 1 << tier; }
     public int samples() { return carriers.getCount(); }
@@ -126,6 +128,13 @@ public final class Synchrotron extends Facility implements OperatingCurve.Instru
     }
     @Override protected void sample() {
         super.sample();
+        var target = trapPosition();
+        boolean paired = level instanceof ServerLevel server && server.hasChunkAt(target)
+                && server.getBlockEntity(target) instanceof PositronTrap trap && trap.source(server) == this;
+        if (paired != docked) {
+            docked = paired;
+            changed();
+        }
         var feed = port(MATERIAL_INLET);
         var output = port(MATERIAL_OUTLET);
         int n = feed == null ? 0 : feed.stock().getCount();
@@ -181,6 +190,7 @@ public final class Synchrotron extends Facility implements OperatingCurve.Instru
         lastPass = server.getGameTime();
         if (progress < duration()) return Condition.RUNNING;
         if (!output.put(result)) throw new IllegalStateException("Reserved witness output changed");
+        PositronTrap.inject(server, this, batch);
         made += batch;
         cycles++;
         carriers = ItemStack.EMPTY;
@@ -218,6 +228,7 @@ public final class Synchrotron extends Facility implements OperatingCurve.Instru
         super.saveAdditional(out);
         if (!carriers.isEmpty()) out.store("carriers", ItemStack.CODEC, carriers);
         out.putBoolean("enhanced", enhanced);
+        out.putBoolean("docked", docked);
         out.putBoolean("gap", gap);
         out.putLong("last_pass", lastPass);
         out.putInt("made", made);
@@ -232,6 +243,7 @@ public final class Synchrotron extends Facility implements OperatingCurve.Instru
         carriers = in.read("carriers", ItemStack.CODEC)
                 .filter(s -> s.is(ModItems.MINERAL_CARTRIDGE.get()) && s.getCount() <= capacity()).orElse(ItemStack.EMPTY);
         enhanced = in.getBooleanOr("enhanced", true);
+        docked = in.getBooleanOr("docked", false);
         gap = in.getBooleanOr("gap", false);
         lastPass = in.getLongOr("last_pass", 0);
         made = Math.max(0, in.getIntOr("made", 0));

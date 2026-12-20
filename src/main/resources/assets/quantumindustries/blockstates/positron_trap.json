@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "quantumindustries:block/positron_trap",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "quantumindustries:block/positron_trap",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "quantumindustries:block/positron_trap",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "quantumindustries:block/positron_trap",
+      "y": 270
+    }
+  }
+}

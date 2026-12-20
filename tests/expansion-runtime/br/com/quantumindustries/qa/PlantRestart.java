@@ -3,6 +3,8 @@ package br.com.quantumindustries.qa;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.facility.Facility;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -30,8 +32,11 @@ abstract class PlantRestart extends RestartScene {
         check(n == 0, "complete cooling circuit");
     }
     protected <T extends Facility> T build(BlockPos at, Block controller, Class<T> type, int size, boolean cooled) {
-        user.setPos(at.south(2).getCenter());
-        place(at, controller);
+        return build(at, controller, type, size, cooled, Direction.SOUTH);
+    }
+    protected <T extends Facility> T build(BlockPos at, Block controller, Class<T> type, int size, boolean cooled, Direction face) {
+        user.setPos(at.relative(face, 2).getCenter());
+        level.setBlockAndUpdate(at, controller.defaultBlockState().setValue(HORIZONTAL_FACING, face));
         var m = type.cast(level.getBlockEntity(at));
         check(m != null && m.bind(user), "controller");
         for (int i = 0; i < size; i++) check(m.command(user, LARGER), "size " + i);

@@ -196,6 +196,27 @@ public class ModBlocks {
     public static final DeferredBlock<ConsoleBlock> SYNCHROTRON =
             BLOCKS.registerBlock("synchrotron", props -> new ConsoleBlock(props, ConsoleBlock.Type.SYNCHROTRON),
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> VACUUM_CELL =
+            BLOCKS.registerBlock("vacuum_cell", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> TRAP_SOLENOID =
+            BLOCKS.registerBlock("trap_solenoid", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> TRAP_ELECTRODE =
+            BLOCKS.registerBlock("trap_electrode", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> PAIR_TARGET =
+            BLOCKS.registerBlock("pair_target", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> GAMMA_DETECTOR =
+            BLOCKS.registerBlock("gamma_detector", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> POSITRON_TRAP =
+            BLOCKS.registerBlock("positron_trap", props -> new ConsoleBlock(props, ConsoleBlock.Type.POSITRON_TRAP),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> GRADUATED_LINER =
+            BLOCKS.registerBlock("graduated_liner", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
     public static final DeferredBlock<ModuleBlock> INVAR_FRAME =
             BLOCKS.registerBlock("invar_frame", ModuleBlock::new,
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
@@ -238,6 +259,7 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Facility>> FACILITY_ENTITY =
             BLOCK_ENTITIES.register("facility", () -> new BlockEntityType<>(Facility::create,
                     Set.of(CALIBRATION_CHAMBER.get(),
+                            POSITRON_TRAP.get(),
                             SYNCHROTRON.get(),
                             SORPTION_COLUMN.get(),
                             CRYSTAL_REACTOR.get(),

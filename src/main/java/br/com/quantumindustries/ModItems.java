@@ -261,6 +261,16 @@ public class ModItems {
     public static final DeferredItem<BlockItem> SYNCHROTRON = ITEMS.registerSimpleBlockItem(ModBlocks.SYNCHROTRON);
     public static final DeferredItem<Item> MINERAL_CARTRIDGE = ITEMS.registerSimpleItem("mineral_cartridge");
     public static final DeferredItem<Item> PULSE_WITNESS = ITEMS.registerSimpleItem("pulse_witness");
+    public static final DeferredItem<BlockItem> VACUUM_CELL = ITEMS.registerSimpleBlockItem(ModBlocks.VACUUM_CELL);
+    public static final DeferredItem<BlockItem> TRAP_SOLENOID = ITEMS.registerSimpleBlockItem(ModBlocks.TRAP_SOLENOID);
+    public static final DeferredItem<BlockItem> TRAP_ELECTRODE = ITEMS.registerSimpleBlockItem(ModBlocks.TRAP_ELECTRODE);
+    public static final DeferredItem<BlockItem> PAIR_TARGET = ITEMS.registerSimpleBlockItem(ModBlocks.PAIR_TARGET);
+    public static final DeferredItem<BlockItem> GAMMA_DETECTOR = ITEMS.registerSimpleBlockItem(ModBlocks.GAMMA_DETECTOR);
+    public static final DeferredItem<BlockItem> POSITRON_TRAP = ITEMS.registerSimpleBlockItem(ModBlocks.POSITRON_TRAP);
+    public static final DeferredItem<Item> CHARACTERIZED_CHIP = ITEMS.registerSimpleItem("characterized_chip");
+    public static final DeferredItem<br.com.quantumindustries.facility.SetupRecorder> SETUP_RECORDER =
+            ITEMS.registerItem("setup_recorder", br.com.quantumindustries.facility.SetupRecorder::new);
+    public static final DeferredItem<BlockItem> GRADUATED_LINER = ITEMS.registerSimpleBlockItem(ModBlocks.GRADUATED_LINER);
     public static final DeferredItem<Item> FLOUR = ITEMS.registerSimpleItem("flour");
     public static final DeferredItem<Item> WOOD_PULP = ITEMS.registerSimpleItem("wood_pulp");
     public static final DeferredItem<Item> BREAD_DOUGH = ITEMS.registerSimpleItem("bread_dough");

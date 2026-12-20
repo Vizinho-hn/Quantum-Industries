@@ -121,9 +121,24 @@ public final class TechnologyCatalog {
                 "bend_magnet:synchrotron", "rf_cavity:synchrotron",
                 "pulse_chamber:synchrotron", "mineral_cartridge:synchrotron",
                 "pulse_witness:synchrotron");
+        group(nodes, Family.SCIENCE, 4, "positron_trap", "vacuum_cell:positron_trap", "trap_solenoid:positron_trap",
+                "trap_electrode:positron_trap", "pair_target:positron_trap",
+                "gamma_detector:positron_trap", "characterized_chip:positron_trap");
+        group(nodes, Family.PERSONAL, 4, "setup_recorder:positron_trap");
+        group(nodes, Family.SCIENCE, 4, "graduated_liner:positron_trap");
         NODES = java.util.Collections.unmodifiableMap(nodes);
 
         var edges = new ArrayList<Edge>();
+        link(edges, Relation.ENVIRONMENT, "graduated_liner>positron_trap");
+        link(edges, Relation.POWER, "fe_inlet>positron_trap");
+        link(edges, Relation.GAS, "cryogenic_inlet>positron_trap");
+        link(edges, Relation.HEAT, "cooling_fin>positron_trap");
+        link(edges, Relation.PROCESS, "phase_chip>positron_trap", "positron_trap>characterized_chip",
+                "characterized_chip>setup_recorder", "pulse_witness>positron_trap",
+                "enderin_vial>gamma_detector");
+        link(edges, Relation.ENVIRONMENT, "synchrotron>positron_trap", "vacuum_cell>positron_trap",
+                "trap_solenoid>positron_trap", "trap_electrode>positron_trap",
+                "pair_target>positron_trap", "gamma_detector>positron_trap");
         link(edges, Relation.POWER, "fe_inlet>synchrotron");
         link(edges, Relation.GAS, "cryogenic_inlet>synchrotron");
         link(edges, Relation.HEAT, "cooling_fin>synchrotron");
@@ -306,6 +321,7 @@ public final class TechnologyCatalog {
                 "copper_busbar>insulated_conduit", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
         EDGES = List.copyOf(edges);
         CHAINS = List.of(
+                chain("positron_trap", ChainKind.FLOW, "phase_chip", "positron_trap", "characterized_chip", "setup_recorder"),
                 chain("synchrotron", ChainKind.FLOW, "mineral_cartridge", "synchrotron", "pulse_witness"),
                 chain("sorption_column", ChainKind.FLOW, "echo_condensate", "chorus_sample", "sorption_column", "enderin_vial"),
                 chain("crystal_reactor", ChainKind.FLOW, "polished_lens", "prism_head", "crystal_reactor", "fe_outlet"),

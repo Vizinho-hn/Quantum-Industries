@@ -46,6 +46,10 @@ Construa o [síncrotron](docs/DO_GRAO_AS_ESTRELAS.md#o-síncrotron) em três esc
 
 [![Os três anéis, o feixe e a retomada de uma volta](docs/qa/expansao/sincrotron.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/sincrotron.mp4)
 
+Acople a [armadilha de pósitrons](docs/DO_GRAO_AS_ESTRELAS.md#pósitrons-sob-custódia) à traseira do anel. Sustente o campo, examine chips de fase e use o Gravador de Ajustes para replicar uma regulagem em outra máquina.
+
+[![Acoplamento e leitura de pósitrons](docs/qa/expansao/positrons.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/positrons.mp4)
+
 ## Como começar
 
 A progressão industrial por eras foi encerrada. Hoje você avança ao reunir recursos, montar processos e construir a infraestrutura para sustentá-los. Use o livro de receitas do Minecraft para consultar a fabricação. Desative o filtro de itens fabricáveis para ver também as receitas que ainda precisam de ingredientes. Com JEI instalado, consulte insumos e produtos dos processos de cada máquina.

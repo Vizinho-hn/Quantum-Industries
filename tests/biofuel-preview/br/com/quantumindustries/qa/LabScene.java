@@ -8,6 +8,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.GameType;
+import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 
@@ -17,9 +20,13 @@ final class LabScene {
     private LabScene() {}
     static <T extends Facility> T plant(ServerPlayer player, BlockPos origin, Block console,
                                           Class<T> type, int size, boolean cooled) {
+        return plant(player, origin, console, type, size, cooled, Direction.SOUTH);
+    }
+    static <T extends Facility> T plant(ServerPlayer player, BlockPos origin, Block console,
+                                          Class<T> type, int size, boolean cooled, Direction face) {
         var level = player.level();
-        CabinetPreview.stand(player, origin);
-        place(level, origin, console);
+        face(player, origin, face);
+        level.setBlockAndUpdate(origin, console.defaultBlockState().setValue(HORIZONTAL_FACING, face));
         var machine = type.cast(level.getBlockEntity(origin));
         if (!machine.bind(player)) throw new AssertionError("Controller");
         for (int n = 0; n < size; n++) if (!machine.command(player, Facility.Action.LARGER))
@@ -32,6 +39,11 @@ final class LabScene {
         if (!survey.ready()) throw new AssertionError("Missing " + survey.problem());
         if (!machine.command(player, Facility.Action.START)) throw new AssertionError("Startup");
         return machine;
+    }
+    static void face(ServerPlayer player, BlockPos origin, Direction face) {
+        player.setGameMode(GameType.CREATIVE);
+        var spot = origin.relative(face, 3).getBottomCenter();
+        player.connection.teleport(spot.x, spot.y, spot.z, face.getOpposite().toYRot(), 18);
     }
     static boolean tap(Minecraft game, int x, int y) {
         if (!(game.screen instanceof QuantumGuidebookScreen screen)) return false;

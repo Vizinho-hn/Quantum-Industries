@@ -56,6 +56,7 @@ public abstract class RestartScene {
             case "crystal" -> new CrystalRestart(level);
             case "sorption" -> new SorptionRestart(level);
             case "ring" -> new RingRestart(level);
+            case "trap" -> new TrapRestart(level);
             case "matter" -> new MatterRestart(level);
             case "orders" -> new OrdersRestart(level);
             case "origin" -> new OriginRestart(level);

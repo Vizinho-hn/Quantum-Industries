@@ -11,6 +11,7 @@ import br.com.quantumindustries.facility.DispatchYard;
 import br.com.quantumindustries.facility.Facility;
 import br.com.quantumindustries.facility.OperatingCurve;
 import br.com.quantumindustries.facility.Synchrotron;
+import br.com.quantumindustries.facility.PositronTrap;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -52,7 +53,9 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         ProcessAssembly assembly;
         float facing, motion, time;
         int tier, heat, load, step;
-        boolean active, ring;
+        boolean active, ring, trap;
+        int confined, reserve;
+        float sinceInjection, sinceFlash;
         OperatingCurve curve;
     }
     public FacilityRenderer(BlockEntityRendererProvider.Context context) { items = context.itemModelResolver(); }
@@ -80,6 +83,13 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         f.active = machine.running();
         f.step = machine.progress();
         f.fraction = machine.statusProgress();
+        f.trap = machine instanceof PositronTrap && machine.complete();
+        if (f.trap && machine instanceof PositronTrap trap) {
+            f.confined = trap.confined();
+            f.reserve = trap.reserve();
+            f.sinceInjection = level.getGameTime() - trap.injected() + partial;
+            f.sinceFlash = level.getGameTime() - trap.flash() + partial;
+        }
         f.ring = machine instanceof Synchrotron && machine.complete();
         if (f.ring && f.active && machine instanceof Synchrotron accelerator) {
             float delta = (machine.displayStep(partial) - f.step) / 5f;
@@ -102,6 +112,13 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             }
         }
         if (!machine.projected()) return;
+        var peer = machine instanceof Synchrotron ring && !ring.docked() ? ring.trapPosition()
+                : machine instanceof PositronTrap trap && !trap.paired() ? trap.ringPosition() : null;
+        if (peer != null) {
+            var center = Vec3.atCenterOf(peer.subtract(machine.getBlockPos()));
+            var arrow = Vec3.atLowerCornerOf(machine.front().getOpposite().getUnitVec3i());
+            f.ghosts.add(new Ghost(center, arrow, 0x5af1e2, true));
+        }
         for (var cell : machine.plan().cells()) {
             if (cell.layer() != machine.layer()) continue;
             var fault = cell.test(level);
@@ -136,7 +153,10 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             f.specimen.submit(pose, collector, 0xf000f0, 655360, 0);
             pose.popPose();
         }
-        if (f.ring) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
+        if (f.trap && (f.confined > 0 || f.sinceFlash < 14))
+            collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
+                    (matrix, out) -> TrapRenderer.draw(new BeamMesh(matrix, out), f));
+        else if (f.ring) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                 (matrix, out) -> BeamlineRenderer.draw(new BeamMesh(matrix, out), f));
         else if (f.active) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                 (matrix, out) -> cycle(new BeamMesh(matrix, out), f));
@@ -337,9 +357,11 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
     @Override public AABB getRenderBoundingBox(Facility machine) {
         var box = new AABB(machine.getBlockPos());
         if (!machine.projected() && !machine.running() && !(machine instanceof DispatchYard)
-                && !(machine instanceof Synchrotron)) return box;
+                && !(machine instanceof Synchrotron) && !(machine instanceof PositronTrap)) return box;
         var plan = machine.plan();
         int side = Math.max(plan.depth(), plan.width());
+        if (machine.projected() && (machine instanceof Synchrotron || machine instanceof PositronTrap))
+            side = Math.max(side, 13 + 8 * machine.tier());
         return box.inflate(side + 1, 1, side + 1).expandTowards(0, plan.height(), 0);
     }
 }

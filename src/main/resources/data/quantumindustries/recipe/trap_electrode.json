@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SIS",
+    "GPG",
+    "SIS"
+  ],
+  "key": {
+    "S": "quantumindustries:invar_sheet",
+    "I": "minecraft:iron_nugget",
+    "G": "minecraft:gold_ingot",
+    "P": "quantumindustries:polished_lens"
+  },
+  "result": {
+    "id": "quantumindustries:trap_electrode",
+    "count": 2
+  }
+}
