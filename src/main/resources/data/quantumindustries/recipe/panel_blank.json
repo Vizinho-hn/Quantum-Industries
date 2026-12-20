@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GSG",
+    "QEQ",
+    "GSG"
+  ],
+  "key": {
+    "G": "minecraft:blue_stained_glass_pane",
+    "S": "quantumindustries:invar_sheet",
+    "Q": "minecraft:quartz",
+    "E": "quantumindustries:etched_processor"
+  },
+  "result": {
+    "id": "quantumindustries:panel_blank",
+    "count": 4
+  }
+}

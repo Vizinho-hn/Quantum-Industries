@@ -182,6 +182,9 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.TURBINE_STAGE.get());
                     output.accept(ModItems.DRY_CASK.get());
                     output.accept(ModItems.FUEL_CHANNEL.get());
+                    output.accept(ModItems.PANEL_BLANK.get());
+                    output.accept(ModItems.PANEL_PACK.get());
+                    output.accept(ModItems.CALIBRATED_PANEL.get());
                     output.accept(ModItems.FLOUR.get());
                     output.accept(ModItems.WOOD_PULP.get());
                     output.accept(ModItems.BREAD_DOUGH.get());

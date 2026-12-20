@@ -55,7 +55,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         float facing, motion, time;
         int tier, heat, load, step;
         boolean active, ring, trap, turbine;
-        int confined, reserve;
+        int confined, reserve, panels;
         float sinceInjection, sinceFlash;
         OperatingCurve curve;
     }
@@ -98,8 +98,15 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             int boundary = (accelerator.marks() + 1) * 1000;
             f.fraction = Math.min(boundary, f.step + delta * accelerator.efficiency()) / machine.duration();
         }
-        if (machine instanceof Calibration && f.step > 0 && f.step < machine.duration())
-            items.updateForTopItem(f.specimen, new ItemStack(ModItems.RAW_CORE.get()), ItemDisplayContext.FIXED, level, null, 0);
+        f.panels = 0;
+        if (machine instanceof Calibration lab && f.step < machine.duration()) {
+            var held = lab.specimen();
+            if (!held.isEmpty()) {
+                f.panels = lab.panels();
+                if (f.panels > 1) held = new ItemStack(ModItems.PANEL_BLANK.get());
+                items.updateForTopItem(f.specimen, held, ItemDisplayContext.FIXED, level, null, 0);
+            }
+        }
         if (machine instanceof DispatchYard yard && yard.complete()) {
             items.updateForTopItem(f.trolley, new ItemStack(ModItems.GANTRY_TROLLEY.get()), ItemDisplayContext.NONE, level, null, 0);
             items.updateForTopItem(f.specimen, yard.cargo(), ItemDisplayContext.NONE, level, null, 0);
@@ -145,7 +152,16 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         pose.mulPose(Axis.YP.rotationDegrees(f.facing));
         pose.translate(-.5, 0, -.5);
         f.assembly.submit(pose, f.motion / 60, f.active ? 1 : 0, collector, f.lightCoords);
-        if (f.curve != null) scope(pose, collector, f.curve);
+        if (f.curve != null) {
+            pose.pushPose();
+            if (f.assembly == ProcessAssembly.CALIBRATION_CHAMBER) {
+                // This bench has an 8 × 3.5 pixel sight below the rotating lens.
+                pose.translate(.246, .225, .009);
+                pose.scale(.675f, .335f, .35f);
+            }
+            scope(pose, collector, f.curve);
+            pose.popPose();
+        }
         if (f.turbine) {
             pose.pushPose();
             pose.translate(0, 2 + f.tier, 1);
@@ -157,9 +173,19 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         else if (!f.specimen.isEmpty()) {
             pose.pushPose();
             pose.translate(.5, 1.5, 1.5);
-            pose.mulPose(Axis.YP.rotationDegrees(f.motion * 3.5f));
-            pose.scale(.53f, .53f, .53f);
-            f.specimen.submit(pose, collector, 0xf000f0, 655360, 0);
+            if (f.panels == 0) {
+                pose.mulPose(Axis.YP.rotationDegrees(f.motion * 3.5f));
+                pose.scale(.53f, .53f, .53f);
+                f.specimen.submit(pose, collector, 0xf000f0, 655360, 0);
+            } else {
+                pose.translate(0, 0, -.04 * (f.panels - 1));
+                pose.mulPose(Axis.ZP.rotationDegrees(f.curve.setting()));
+                pose.scale(.80f, .80f, .80f);
+                for (int i = 0; i < f.panels; i++) {
+                    f.specimen.submit(pose, collector, i == 0 ? 0xf000f0 : f.lightCoords, 655360, 0);
+                    pose.translate(0, 0, .1);
+                }
+            }
             pose.popPose();
         }
         if (f.trap && (f.confined > 0 || f.sinceFlash < 14))
@@ -292,6 +318,18 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
                     if (i % 4 == 0) mesh.sparkle(tip, .084, 0xb2fff2);
                 }
             }
+        } else if (f.assembly == ProcessAssembly.CALIBRATION_CHAMBER && f.panels > 0) {
+            double t = .5 + .5 * Math.cos(f.motion * Math.TAU / 39);
+            var lens = new Vec3(.5, 1.48 + .084 * Math.sin(f.motion / 12), .54);
+            var emitter = new Vec3(.5, .935, .5);
+            mesh.beam(emitter, lens, .046, 0x73e4ff, 205);
+            mesh.beam(emitter, lens, .019, 0xe5faff, 248);
+            var center = new Vec3(.5, 1.20 + .60 * t, 1.44 - .04 * (f.panels - 1));
+            for (int i = -1; i <= 1; i++) {
+                mesh.beam(lens, center.add(.29 * i, 0, 0), .014, 0x63ccff, 154);
+            }
+            mesh.beam(center.add(-.29, 0, 0), center.add(.29, 0, 0), .031, 0xa0ffe9, 249);
+            mesh.sparkle(lens, .14, 0xd1fbff);
         } else if (f.assembly == ProcessAssembly.CALIBRATION_CHAMBER) {
             double pulse = .5 + .5 * Math.cos(f.motion * Math.TAU / 20);
             mesh.beam(new Vec3(.5, 1, 1.5), new Vec3(.5, 2, 1.5), .05 + pulse * .065, 0x77fff1, 245);

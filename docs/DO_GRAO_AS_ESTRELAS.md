@@ -447,3 +447,29 @@ A fissão de um núcleo pesado libera energia. Em uma usina a vapor, o trabalho 
 Na curva do Códice, o mod usa esse ponto como **100% da potência de projeto**. As temperaturas são as dos reservatórios do modelo. A receita de bancada, a duração do combustível, as proteções e o armazenamento instantâneo são simplificações de jogo. O elemento usado permanece distinto da matriz de ametista descarregada.
 
 [Fundamentos do ciclo de Carnot, OpenStax](https://openstax.org/books/university-physics-volume-2/pages/4-5-the-carnot-cycle) · [Como a fissão fornece eletricidade, AIEA](https://www.iaea.org/newscenter/news/what-is-nuclear-energy-the-science-of-nuclear-power)
+
+## Painéis para o End
+
+[Ver a aferição na Câmara de Calibração](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/paineis.mp4)
+
+A mesma Câmara de Calibração de 3 × 3 × 3 que mede núcleos quânticos faz a leitura dos painéis. As conexões continuam nos mesmos lugares. A energia entra por trás, o nitrogênio pela direita e o material pela seta verde.
+
+Use quatro vidraças azuis, duas chapas de invar, dois quartzos e um processador gravado para montar **quatro Painéis Orbitais Brutos**. Insira um deles diretamente na câmara ou use duas receitas e coloque os oito em volta de um Testemunho de Pulso. A segunda opção produz um cassete.
+
+| Entrada | Leituras | Saída | FE gastos | N₂ normal | N₂ com resfriamento |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Um painel bruto | 10 | 1 | 1.200 | 500 mB | 600 mB |
+| Oito painéis avulsos | 80 | 8 | 9.600 | 4.000 mB | 4.800 mB |
+| Um cassete | 16 | 8 | 3.360 | 1.440 mB | 1.600 mB |
+
+Estes números contam só o trabalho na câmara. Para comparar as duas rotas na fábrica inteira, inclua a energia e o nitrogênio da passagem pelo síncrotron e o cartucho mineral. Se a oficina já produz testemunhos, o cassete libera a câmara mais cedo para o próximo serviço. A rota avulsa permite montar a primeira estação antes de ter um acelerador.
+
+**Calibração.** Uma fonte emite luz polarizada. Um segundo filtro deixa passar a fração *cos² θ* da intensidade incidente para um ângulo *θ* entre os eixos. Essa relação é a lei de Malus. Observe no Códice a simetria entre os dois lados da curva. Girar de −32° até 0° leva a taxa do mod de 65% a 91%. Continue até +32° e a taxa volta a cair.
+
+O resfriamento adicional do sensor leva a taxa a 100% no alinhamento. Ele acrescenta 10 mB de N₂ a cada leitura que o utiliza. Esse bônus e os custos por leitura são regras de jogo. Colocar oito painéis em um cassete representa uma medição com referência compartilhada.
+
+**Lotes.** Cada pilha na saída compartilha um número visível na descrição dos painéis. A peça que entra na câmara recebe o número na primeira exposição. Esvazie a saída antes dela para iniciar outro lote. A etiqueta serve para rastrear a origem das placas. As permissões de comando ficam no servidor.
+
+Parar a máquina descarta apenas a exposição incompleta. A peça fica no berço. Desengatar devolve a peça sem restituir energia nem nitrogênio das leituras já feitas.
+
+[Polarização da luz e lei de Malus, OpenStax](https://openstax.org/books/university-physics-volume-3/pages/1-7-polarization)

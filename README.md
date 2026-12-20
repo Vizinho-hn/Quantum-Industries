@@ -54,6 +54,10 @@ Converta o invólucro do Reator de Núcleo em uma [Central de Fissão](docs/DO_G
 
 [![Central de fissão, turbina e circuito de vapor](docs/qa/expansao/fissao.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/fissao.mp4)
 
+Calibre os [painéis orbitais](docs/DO_GRAO_AS_ESTRELAS.md#painéis-para-o-end) individualmente ou em cassetes de oito. A Câmara de Calibração mostra o efeito do alinhamento de dois filtros sobre a luz que chega ao sensor.
+
+[![Painéis em exposição e curva de Malus na câmara](docs/qa/expansao/paineis.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/paineis.mp4)
+
 ## Como começar
 
 A progressão industrial por eras foi encerrada. Hoje você avança ao reunir recursos, montar processos e construir a infraestrutura para sustentá-los. Use o livro de receitas do Minecraft para consultar a fabricação. Desative o filtro de itens fabricáveis para ver também as receitas que ainda precisam de ingredientes. Com JEI instalado, consulte insumos e produtos dos processos de cada máquina.

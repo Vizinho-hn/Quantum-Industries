@@ -279,6 +279,10 @@ public class ModItems {
     public static final DeferredItem<BlockItem> TURBINE_STAGE = ITEMS.registerSimpleBlockItem(ModBlocks.TURBINE_STAGE);
     public static final DeferredItem<BlockItem> DRY_CASK = ITEMS.registerSimpleBlockItem(ModBlocks.DRY_CASK);
     public static final DeferredItem<BlockItem> FUEL_CHANNEL = ITEMS.registerSimpleBlockItem(ModBlocks.FUEL_CHANNEL);
+    public static final DeferredItem<Item> PANEL_BLANK = ITEMS.registerSimpleItem("panel_blank");
+    public static final DeferredItem<Item> PANEL_PACK = ITEMS.registerSimpleItem("panel_pack");
+    public static final DeferredItem<br.com.quantumindustries.facility.OrbitalPanel> CALIBRATED_PANEL =
+            ITEMS.registerItem("calibrated_panel", br.com.quantumindustries.facility.OrbitalPanel::new);
     public static final DeferredItem<Item> FLOUR = ITEMS.registerSimpleItem("flour");
     public static final DeferredItem<Item> WOOD_PULP = ITEMS.registerSimpleItem("wood_pulp");
     public static final DeferredItem<Item> BREAD_DOUGH = ITEMS.registerSimpleItem("bread_dough");

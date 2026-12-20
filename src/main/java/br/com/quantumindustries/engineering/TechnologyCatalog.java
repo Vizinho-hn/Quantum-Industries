@@ -131,9 +131,14 @@ public final class TechnologyCatalog {
                 "steam_return:fission_plant", "fuel_channel:fission_plant",
                 "dry_cask:fission_plant", "fuel_bundle:fission_plant",
                 "spent_bundle:fission_plant", "uranium_ingot:fission_plant");
+        group(nodes, Family.SCIENCE, 4, "panel_blank:calibrated_panel", "panel_pack:calibrated_panel",
+                "calibrated_panel");
         NODES = java.util.Collections.unmodifiableMap(nodes);
 
         var edges = new ArrayList<Edge>();
+        link(edges, Relation.CRAFT, "etched_processor>panel_blank", "pulse_witness>panel_pack", "panel_blank>panel_pack");
+        link(edges, Relation.PROCESS, "panel_blank>calibration_chamber", "panel_pack>calibration_chamber",
+                "calibration_chamber>calibrated_panel");
         link(edges, Relation.POWER, "fission_plant>fe_outlet");
         link(edges, Relation.FLUID, "water_inlet>fission_plant", "steam_drum>turbine_stage", "turbine_stage>steam_return",
                 "steam_return>steam_drum");
@@ -335,6 +340,8 @@ public final class TechnologyCatalog {
                 "copper_busbar>insulated_conduit", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
         EDGES = List.copyOf(edges);
         CHAINS = List.of(
+                chain("panel_blank", ChainKind.PRODUCTION, "panel_blank", "calibration_chamber", "calibrated_panel"),
+                chain("panel_pack", ChainKind.PRODUCTION, "pulse_witness", "panel_pack", "calibration_chamber", "calibrated_panel"),
                 chain("fission_plant", ChainKind.FLOW, "uranium_ingot", "fuel_bundle", "fission_plant", "spent_bundle", "dry_cask"),
                 chain("positron_trap", ChainKind.FLOW, "phase_chip", "positron_trap", "characterized_chip", "setup_recorder"),
                 chain("synchrotron", ChainKind.FLOW, "mineral_cartridge", "synchrotron", "pulse_witness"),
