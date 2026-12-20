@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FHF",
+    "S S",
+    "FHF"
+  ],
+  "key": {
+    "F": "quantumindustries:invar_frame",
+    "H": "quantumindustries:heat_loop",
+    "S": "quantumindustries:copper_sheet"
+  },
+  "result": {
+    "id": "quantumindustries:coolant_return",
+    "count": 2
+  }
+}

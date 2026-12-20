@@ -283,6 +283,18 @@ public class ModItems {
     public static final DeferredItem<Item> PANEL_PACK = ITEMS.registerSimpleItem("panel_pack");
     public static final DeferredItem<br.com.quantumindustries.facility.OrbitalPanel> CALIBRATED_PANEL =
             ITEMS.registerItem("calibrated_panel", br.com.quantumindustries.facility.OrbitalPanel::new);
+    public static final DeferredItem<BlockItem> ORBITAL_TRUSS = ITEMS.registerSimpleBlockItem(ModBlocks.ORBITAL_TRUSS);
+    public static final DeferredItem<BlockItem> LIGHT_BUS = ITEMS.registerSimpleBlockItem(ModBlocks.LIGHT_BUS);
+    public static final DeferredItem<BlockItem> HEAT_LOOP = ITEMS.registerSimpleBlockItem(ModBlocks.HEAT_LOOP);
+    public static final DeferredItem<BlockItem> ORBITAL_RADIATOR = ITEMS.registerSimpleBlockItem(ModBlocks.ORBITAL_RADIATOR);
+    public static final DeferredItem<BlockItem> ORBITAL_PROCESSOR = ITEMS.registerSimpleBlockItem(ModBlocks.ORBITAL_PROCESSOR);
+    public static final DeferredItem<BlockItem> COLLECTOR_WING = ITEMS.registerSimpleBlockItem(ModBlocks.COLLECTOR_WING);
+    public static final DeferredItem<BlockItem> COORDINATOR_CORE = ITEMS.registerSimpleBlockItem(ModBlocks.COORDINATOR_CORE);
+    public static final DeferredItem<BlockItem> MATRIOSHKA_BRAIN = ITEMS.registerSimpleBlockItem(ModBlocks.MATRIOSHKA_BRAIN);
+    public static final DeferredItem<Item> ORBITAL_BOARD = ITEMS.registerSimpleItem("orbital_board");
+    public static final DeferredItem<BlockItem> ORBITAL_RECEIVER = ITEMS.registerSimpleBlockItem(ModBlocks.ORBITAL_RECEIVER);
+    public static final DeferredItem<BlockItem> COOLANT_RETURN = ITEMS.registerSimpleBlockItem(ModBlocks.COOLANT_RETURN);
+    public static final DeferredItem<BlockItem> RADIATOR_VANE = ITEMS.registerSimpleBlockItem(ModBlocks.RADIATOR_VANE);
     public static final DeferredItem<Item> FLOUR = ITEMS.registerSimpleItem("flour");
     public static final DeferredItem<Item> WOOD_PULP = ITEMS.registerSimpleItem("wood_pulp");
     public static final DeferredItem<Item> BREAD_DOUGH = ITEMS.registerSimpleItem("bread_dough");

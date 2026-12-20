@@ -6,6 +6,9 @@ import br.com.quantumindustries.orders.RequestPart;
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.facility.Facility;
 import br.com.quantumindustries.facility.FissionPlant;
+import br.com.quantumindustries.facility.MatrioshkaBrain;
+import br.com.quantumindustries.facility.OrbitalGrid;
+import br.com.quantumindustries.facility.OrbitalStructure;
 import br.com.quantumindustries.facility.OperatingCurve;
 import br.com.quantumindustries.facility.Synchrotron;
 import br.com.quantumindustries.facility.PositronTrap;
@@ -33,6 +36,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
     private Button earlier, later, lower, raise, coolant;
     private boolean visited;
     private YardPanel yard;
+    private final Button[] sectors = new Button[3];
 
     public FacilityScreen(FacilityMenu menu, Inventory inv, Component title) {
         super(menu, inv, title, new ItemStack(inv.player.level().getBlockState(menu.position).getBlock()));
@@ -55,7 +59,18 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         boolean routes = menu.machine() instanceof DispatchYard;
         boolean beam = menu.machine() instanceof Synchrotron || menu.machine() instanceof PositronTrap;
         boolean thermal = menu.machine() instanceof FissionPlant;
-        int width = routes || beam || thermal ? 68 : 90;
+        boolean orbital = menu.machine() instanceof MatrioshkaBrain;
+        int width = routes || beam || thermal || orbital ? 68 : 90;
+        if (orbital) {
+            tab("orbits.tab", null, 214, 29, 66, 16, () -> page == 3, () -> page = 3);
+            for (int i = 0; i < 3; i++) {
+                int band = i;
+                sectors[i] = tab("orbits.jump" + i, null, 15 + 122 * i, 240, 117, 17, () -> false, () -> {
+                    adjust(FacilityMenu.OPTION + 10 + band);
+                    page = 1;
+                });
+            }
+        }
         if (thermal) tab("fission.cycle", null, 214, 29, 66, 16, () -> page == 3, () -> page = 3);
         if (beam) tab("beam.dock", null, 214, 29, 66, 16, () -> page == 3, () -> page = 3);
         tab("facility.work", null, 10, 29, width - 2, 16, () -> page == 0, () -> page = 0);
@@ -94,6 +109,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, value);
     }
     private void keys(Facility m) {
+        if (m instanceof MatrioshkaBrain) for (var button : sectors) button.visible = page == 3;
         if (lower != null) {
             lower.visible = raise.visible = page == 0 && m.settings() > 1;
             lower.active = m.mode() > 0;
@@ -115,7 +131,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         }
         controls.get(SMALLER).active = !m.locked() && m.tier() > 0;
         controls.get(LARGER).active = !m.locked() && m.tier() + 1 < m.tiers();
-        controls.get(START).active = !m.enabled() && m.complete();
+        controls.get(START).active = !m.enabled() && m.operational();
         controls.get(STOP).active = m.enabled();
         controls.get(FIND).active = m.problem() != null;
         int pages = Math.ceilDiv(m.plan().materials().size(), 12);
@@ -307,6 +323,49 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         fitted(g, tr("generator.mode." + m.mode()), 176, 161, 198, .94f, POWER);
     }
 
+    private void orbits(GuiGraphicsExtractor g, MatrioshkaBrain brain, int mx, int my) {
+        var grid = brain.grid();
+        box(g, 12, 54, 366, 127, CRT);
+        fitted(g, tr("orbits.sector"), 19, 60, 62, .93f, MUTED);
+        for (int row = 0; row < 3; row++) {
+            int band = 2 - row;
+            int y = 76 + row * 33;
+            box(g, 16, y - 2, 358, 1, GRID);
+            fitted(g, tr("orbits.band" + band), 19, y + 4, 65, .95f, TEXT);
+            fitted(g, tr("orbits.level", OrbitalStructure.level(band), Integer.bitCount(grid.ready(band))),
+                    19, y + 17, 64, .88f, MUTED);
+            for (int i = 0; i < 4; i++) {
+                int x = 88 + 72 * i;
+                boolean busy = (brain.activeMask() & (1 << i)) != 0;
+                if (row == 0) {
+                    var face = OrbitalStructure.face(brain.front(), i);
+                    fitted(g, tr("facility." + face.getName()), x + 7, 60, 62, .96f, busy ? MINT : TEXT);
+                }
+                var state = grid.state(band, i);
+                boolean ready = state == OrbitalGrid.State.AVAILABLE;
+                int ink = ready ? busy ? MINT : COLD : state == OrbitalGrid.State.INCOMPLETE ? HOT : POWER;
+                box(g, x, y + 3, 2, 23, ink);
+                var top = !ready ? state.text() : switch (band) {
+                    case 2 -> tr("orbits.panels", grid.panels(i));
+                    case 1 -> Component.literal(grid.coolant(i) + " mB");
+                    default -> tr(busy ? "orbits.busy" : "orbits.wait");
+                };
+                fitted(g, top, x + 6, y + 4, 62, .9f, ink);
+                Component bottom = switch (band) {
+                    case 2 -> Component.literal(grid.energy(i) + " FE");
+                    case 1 -> tr("orbits.debit", brain.nitrogen());
+                    default -> tr("orbits.node", i + 1);
+                };
+                fitted(g, bottom, x + 6, y + 17, 62, .88f, ready ? TEXT : MUTED);
+                if (mx - leftPos >= x && mx - leftPos < x + 69 && my - topPos >= y && my - topPos < y + 29) {
+                    var line = state.text().copy().append(" • " + brain.node(band, i).toShortString());
+                    if (band == 2 && grid.panels(i) > 0) line.append(" • ").append(tr("orbits.lot", grid.lot(i)));
+                    g.setTooltipForNextFrame(line, mx, my);
+                }
+            }
+        }
+    }
+
     private void cycle(GuiGraphicsExtractor g, FissionPlant plant, int mx, int my, float pt) {
         box(g, 12, 54, 366, 127, CRT);
         int[] x = {46, 145, 244, 343};
@@ -438,12 +497,14 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         fitted(g, switch (page) {
             case 1 -> tr("facility.guide");
             case 2 -> tr("facility.checklist");
-            case 3 -> tr(yard != null ? "yard.how" : m instanceof FissionPlant ? "fission.how" : "beam.how");
+            case 3 -> tr(yard != null ? "yard.how" : m instanceof MatrioshkaBrain ? "orbits.how"
+                    : m instanceof FissionPlant ? "fission.how" : "beam.how");
             default -> m.line(4);
         }, 15, 219, 362, .95f, COLD);
         if (page == 1) map(g, m, mx, my);
         else if (page == 2) materials(g, m);
         else if (yard != null) yard.draw(g, (DispatchYard) m, mx, my, page == 3);
+        else if (page == 3 && m instanceof MatrioshkaBrain brain) orbits(g, brain, mx, my);
         else if (page == 3 && m instanceof FissionPlant plant) cycle(g, plant, mx, my, pt);
         else if (page == 3 && (m instanceof Synchrotron || m instanceof PositronTrap)) dock(g, m);
         else if (m instanceof OperatingCurve.Instrument sensor) instrument(g, m, sensor.curve());

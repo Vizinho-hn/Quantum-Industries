@@ -1,6 +1,17 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:radiator_vane",
+    "quantumindustries:coolant_return",
+    "quantumindustries:orbital_receiver",
+    "quantumindustries:matrioshka_brain",
+    "quantumindustries:coordinator_core",
+    "quantumindustries:collector_wing",
+    "quantumindustries:orbital_processor",
+    "quantumindustries:orbital_radiator",
+    "quantumindustries:heat_loop",
+    "quantumindustries:light_bus",
+    "quantumindustries:orbital_truss",
     "quantumindustries:fuel_channel",
     "quantumindustries:dry_cask",
     "quantumindustries:turbine_stage",

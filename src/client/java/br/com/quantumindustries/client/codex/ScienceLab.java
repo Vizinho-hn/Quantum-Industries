@@ -6,6 +6,7 @@ import br.com.quantumindustries.facility.Synchrotron;
 import br.com.quantumindustries.facility.PositronTrap;
 import br.com.quantumindustries.facility.FissionPlant;
 import br.com.quantumindustries.facility.Calibration;
+import br.com.quantumindustries.facility.MatrioshkaBrain;
 import br.com.quantumindustries.facility.SorptionColumn;
 import java.util.HashMap;
 import java.util.Map;
@@ -27,6 +28,8 @@ public final class ScienceLab {
                     FissionPlant.model(step, cold ? 296 : 336))),
             Map.entry("calibration_chamber", new Trial(Calibration.settingsCount(), (step, cold) ->
                     Calibration.model(step, cold))),
+            Map.entry("matrioshka_brain", new Trial(MatrioshkaBrain.settingsCount(), (step, cold) ->
+                    MatrioshkaBrain.model(step + 2, cold))),
             Map.entry("sorption_column", new Trial(SorptionColumn.settingsCount(), (step, cold) ->
                     SorptionColumn.model(step, SorptionColumn.halfPressure(cold ? 2 : 0, 2))))
     );

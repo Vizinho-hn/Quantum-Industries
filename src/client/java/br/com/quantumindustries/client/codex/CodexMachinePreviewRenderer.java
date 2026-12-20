@@ -167,6 +167,7 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
                     || assembly == ProcessAssembly.POSITRON_TRAP
                     || assembly == ProcessAssembly.FISSION_PLANT
                     || assembly == ProcessAssembly.TURBINE_STAGE
+                    || assembly == ProcessAssembly.MATRIOSHKA_BRAIN
                     || assembly == ProcessAssembly.RETURN_STATION || assembly == ProcessAssembly.RETURN_ANTENNA
                     || assembly == ProcessAssembly.ORIGIN_BEACON || assembly == ProcessAssembly.RESONANCE_PYLON
                     || assembly == ProcessAssembly.QUANTUM_COMPUTER

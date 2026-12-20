@@ -24,6 +24,7 @@ public enum ProcessAssembly {
     POSITRON_TRAP("positron_trap"),
     FISSION_PLANT("fission_plant"),
     TURBINE_STAGE("turbine_stage"),
+    MATRIOSHKA_BRAIN("matrioshka_brain"),
     RETURN_STATION("return_station"),
     RETURN_ANTENNA("return_antenna"),
     ORIGIN_BEACON("origin_beacon"),
@@ -78,6 +79,7 @@ public enum ProcessAssembly {
         if (state.is(ModBlocks.POSITRON_TRAP.get())) return POSITRON_TRAP;
         if (state.is(ModBlocks.FISSION_PLANT.get())) return FISSION_PLANT;
         if (state.is(ModBlocks.TURBINE_STAGE.get())) return TURBINE_STAGE;
+        if (state.is(ModBlocks.MATRIOSHKA_BRAIN.get())) return MATRIOSHKA_BRAIN;
         if (state.is(ModBlocks.RETURN_STATION.get())) return RETURN_STATION;
         if (state.is(ModBlocks.RETURN_ANTENNA.get())) return RETURN_ANTENNA;
         if (state.is(ModBlocks.ORIGIN_BEACON.get())) return ORIGIN_BEACON;
@@ -146,6 +148,7 @@ public enum ProcessAssembly {
             case POSITRON_TRAP -> rotate(pose, parts.bone("dial"), Axis.ZP, turns, submit);
             case FISSION_PLANT -> rotate(pose, parts.bone("dial"), Axis.ZP, turns, submit);
             case TURBINE_STAGE -> rotate(pose, parts.bone("wheel"), Axis.ZP, turns, submit);
+            case MATRIOSHKA_BRAIN -> rotate(pose, parts.bone("dial"), Axis.ZP, turns, submit);
             case RETURN_STATION -> {
                 rotate(pose, parts.bone("takeup"), Axis.ZP, turns, submit);
                 rotate(pose, parts.bone("supply"), Axis.ZP, turns, submit);

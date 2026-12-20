@@ -473,3 +473,49 @@ O resfriamento adicional do sensor leva a taxa a 100% no alinhamento. Ele acresc
 Parar a máquina descarta apenas a exposição incompleta. A peça fica no berço. Desengatar devolve a peça sem restituir energia nem nitrogênio das leituras já feitas.
 
 [Polarização da luz e lei de Malus, OpenStax](https://openstax.org/books/university-physics-volume-3/pages/1-7-polarization)
+
+## Cérebro de Matriosca
+
+[Ver a montagem e a perda de um setor no End](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/matriosca.mp4)
+
+O console fica no centro de um volume de **31 × 31 × 19**. Reserve 15 blocos horizontais em cada direção e 18 acima do ponto de instalação. Escolha uma área do End onde você possa construir. Para usar uma plataforma, ponha o piso abaixo do nível do console.
+
+A aba **Materiais** lista as 576 peças obrigatórias além do console. As quatro aletas extras aparecem à parte. Em **Planta**, avance do nível 0 até o +18. **Montar** usa os blocos da mochila na camada selecionada. Você também pode seguir a projeção e encaixar os blocos à mão. Uma seta no holograma indica para onde virar a face de serviço.
+
+### Os quatro setores
+
+Abra **Anéis** e escolha uma das três camadas para localizar as conexões. Cada coluna representa uma direção do mundo. Equipamentos em colunas diferentes trabalham em paralelo. Uma coluna só participa quando os três serviços estão disponíveis.
+
+| Anel | Nível e diâmetro | Montagem em cada direção |
+| --- | --- | --- |
+| Cálculo | +4, 9 blocos | Vire o Nó de Processamento para fora e instale o rack acima. Redstone sob o nó permite isolá-lo. |
+| Refrigeração | +10, 17 blocos | Coloque cilindros de N₂ no lado de entrada do radiador. Recolha os vazios no Retorno Criogênico do outro lado. |
+| Captação | +16, 31 blocos | Instale de um a oito painéis calibrados do mesmo lote em cada coletor. Conecte uma fonte de FE ou um acumulador à entrada logo acima. |
+
+Passe o cursor na tabela para ver as coordenadas e o número do lote. As peças já medidas na câmara continuam instaladas. Para trocar o lote, retire a pilha antiga com a mão vazia ao agachar.
+
+**Primeira partida.** Conclua a montagem e pressione **Ligar**. O painel registra doze verificações locais conforme as condições de cada módulo ficam satisfeitas. A captação fictícia do End acrescenta 5 FE por painel a cada 10 ticks até encher a reserva daquele setor. Com oito painéis são 40 FE por pulso. Cada nó em serviço usa 120 FE no mesmo intervalo. Alimente a diferença ou deixe os acumuladores recarregarem entre etapas.
+
+**Primeiro cálculo.** Insira um Chip de Fase para fabricar um Circuito de Enlace Orbital. Um Processador Caracterizado pela armadilha de pósitrons rende quatro circuitos no mesmo tempo. A saída precisa comportar o lote inteiro. O chip fica no console durante o serviço. Pare a máquina e use **Desengatar** para recuperá-lo se precisar cancelar.
+
+**Registro 01.** Para autorizar a comunicação da instalação, use a Planta Orbital da Estação de Retorno no console. O servidor compara a cópia com o registro confirmado no mundo. Agache e use a planta no console para revogar a autorização. Os cálculos locais funcionam desde a primeira montagem.
+
+### Experimento de paralelismo
+
+Neste modelo, um quarto do cálculo é sequencial. O restante pode ser dividido entre *n* nós. A lei de Amdahl estima o ganho de velocidade em relação a um nó por *1 / (0,25 + 0,75 / n)*. Com dois nós, o ganho ideal é 1,6 vez. Com quatro, cerca de 2,29 vezes. O referencial de 100% do visor é o conjunto de quatro nós com resfriamento extra.
+
+| Configuração | Ritmo | Pulsos por lote | FE debitados | N₂ debitado |
+| --- | ---: | ---: | ---: | ---: |
+| Dois nós | 64% | 50 | 12.000 | 600 mB |
+| Quatro nós | 91% | 36 | 17.280 | 864 mB |
+| Quatro nós, quatro aletas a +12 e **Resfriar** | 100% | 32 | 15.360 | 1.280 mB |
+
+Estes custos pressupõem setores prontos durante todo o lote. A contabilidade separa captação e débitos. Resfriar eleva o consumo por nó de 6 para 10 mB por pulso. O arredondamento ocorre por pulso completo.
+
+Experimente cortar apenas um nó durante a terceira configuração. Com três rotas completas, o ritmo cai para 88%. O painel assinala o desvio e os pulsos de luz seguem os outros setores. O trabalho já pago também sobrevive à indisponibilidade de todas as rotas. Restaure uma coluna para retomar. A instalação respeita as regiões em simulação e não força o carregamento do mundo.
+
+### Onde termina a analogia
+
+O Cérebro de Matriosca é uma hipótese de engenharia em escala estelar. Camadas de computadores aproveitariam energia irradiada, com calor rejeitado por uma camada disponível a temperaturas inferiores nas camadas seguintes. Isso limita a quantidade de trabalho extra possível. Não existe um aparelho desse porte construído. A estrutura no End representa a distribuição de energia, calor e processamento com anéis, redstone e nitrogênio. A lei de Amdahl descreve uma limitação real de tarefas paralelas.
+
+[Artigo de Gene Amdahl sobre paralelismo, 1967](https://doi.org/10.1145/1465482.1465560)

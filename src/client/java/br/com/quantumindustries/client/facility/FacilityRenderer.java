@@ -10,6 +10,7 @@ import br.com.quantumindustries.facility.Calibration;
 import br.com.quantumindustries.facility.DispatchYard;
 import br.com.quantumindustries.facility.Facility;
 import br.com.quantumindustries.facility.FissionPlant;
+import br.com.quantumindustries.facility.MatrioshkaBrain;
 import br.com.quantumindustries.facility.OperatingCurve;
 import br.com.quantumindustries.facility.Synchrotron;
 import br.com.quantumindustries.facility.PositronTrap;
@@ -55,7 +56,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         float facing, motion, time;
         int tier, heat, load, step;
         boolean active, ring, trap, turbine;
-        int confined, reserve, panels;
+        int confined, reserve, panels, meridians, orbits, online;
         float sinceInjection, sinceFlash;
         OperatingCurve curve;
     }
@@ -83,6 +84,12 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         f.load = machine instanceof Cabinet cabinet ? cabinet.busy() : machine.load();
         f.active = machine.running();
         f.step = machine.progress();
+        f.orbits = f.meridians = f.online = 0;
+        if (machine instanceof MatrioshkaBrain brain && brain.commissioned()) {
+            f.orbits = brain.grid().structure();
+            f.online = brain.grid().online();
+            f.meridians = brain.activeMask();
+        }
         f.turbine = machine instanceof FissionPlant && machine.complete();
         f.fraction = machine.statusProgress();
         f.trap = machine instanceof PositronTrap && machine.complete();
@@ -188,7 +195,10 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             }
             pose.popPose();
         }
-        if (f.trap && (f.confined > 0 || f.sinceFlash < 14))
+        if (f.orbits != 0)
+            collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
+                    (matrix, out) -> OrbitalRenderer.draw(new BeamMesh(matrix, out), f));
+        else if (f.trap && (f.confined > 0 || f.sinceFlash < 14))
             collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                     (matrix, out) -> TrapRenderer.draw(new BeamMesh(matrix, out), f));
         else if (f.ring) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
@@ -417,7 +427,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         var box = new AABB(machine.getBlockPos());
         if (!machine.projected() && !machine.running() && !(machine instanceof DispatchYard)
                 && !(machine instanceof Synchrotron) && !(machine instanceof PositronTrap)
-                && !(machine instanceof FissionPlant)) return box;
+                && !(machine instanceof MatrioshkaBrain) && !(machine instanceof FissionPlant)) return box;
         var plan = machine.plan();
         int side = Math.max(plan.depth(), plan.width());
         if (machine.projected() && (machine instanceof Synchrotron || machine instanceof PositronTrap))

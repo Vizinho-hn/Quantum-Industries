@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "F F",
+    " S ",
+    "F F"
+  ],
+  "key": {
+    "F": "minecraft:iron_bars",
+    "S": "quantumindustries:invar_sheet"
+  },
+  "result": {
+    "id": "quantumindustries:orbital_truss",
+    "count": 16
+  }
+}

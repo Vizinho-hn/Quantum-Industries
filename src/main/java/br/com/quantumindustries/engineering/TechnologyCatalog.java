@@ -133,9 +133,29 @@ public final class TechnologyCatalog {
                 "spent_bundle:fission_plant", "uranium_ingot:fission_plant");
         group(nodes, Family.SCIENCE, 4, "panel_blank:calibrated_panel", "panel_pack:calibrated_panel",
                 "calibrated_panel");
+        group(nodes, Family.SCIENCE, 4, "matrioshka_brain", "orbital_receiver:matrioshka_brain",
+                "orbital_truss:matrioshka_brain", "light_bus:matrioshka_brain",
+                "heat_loop:matrioshka_brain", "orbital_radiator:matrioshka_brain",
+                "radiator_vane:matrioshka_brain",
+                "orbital_processor:matrioshka_brain",
+                "collector_wing:matrioshka_brain",
+                "coordinator_core:matrioshka_brain",
+                "coolant_return:matrioshka_brain", "orbital_board:matrioshka_brain");
         NODES = java.util.Collections.unmodifiableMap(nodes);
 
         var edges = new ArrayList<Edge>();
+        link(edges, Relation.PROCESS, "phase_chip>matrioshka_brain", "characterized_chip>matrioshka_brain",
+                "matrioshka_brain>orbital_board");
+        link(edges, Relation.POWER, "fe_inlet>orbital_receiver", "orbital_receiver>matrioshka_brain");
+        link(edges, Relation.HEAT, "heat_loop>orbital_radiator", "radiator_vane>orbital_radiator",
+                "orbital_radiator>matrioshka_brain");
+        link(edges, Relation.GAS, "cryogenic_inlet>orbital_radiator", "orbital_radiator>coolant_return");
+        link(edges, Relation.CRAFT, "calibrated_core>orbital_processor", "calibrated_core>coordinator_core",
+                "orbital_truss>light_bus", "orbital_truss>heat_loop");
+        link(edges, Relation.ENVIRONMENT, "calibrated_panel>orbital_receiver", "orbital_plan>matrioshka_brain",
+                "collector_wing>orbital_receiver", "light_bus>orbital_processor",
+                "coordinator_core>matrioshka_brain",
+                "orbital_processor>matrioshka_brain");
         link(edges, Relation.CRAFT, "etched_processor>panel_blank", "pulse_witness>panel_pack", "panel_blank>panel_pack");
         link(edges, Relation.PROCESS, "panel_blank>calibration_chamber", "panel_pack>calibration_chamber",
                 "calibration_chamber>calibrated_panel");
@@ -340,6 +360,7 @@ public final class TechnologyCatalog {
                 "copper_busbar>insulated_conduit", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
         EDGES = List.copyOf(edges);
         CHAINS = List.of(
+                chain("orbit", ChainKind.FLOW, "characterized_chip", "matrioshka_brain", "orbital_board"),
                 chain("panel_blank", ChainKind.PRODUCTION, "panel_blank", "calibration_chamber", "calibrated_panel"),
                 chain("panel_pack", ChainKind.PRODUCTION, "pulse_witness", "panel_pack", "calibration_chamber", "calibrated_panel"),
                 chain("fission_plant", ChainKind.FLOW, "uranium_ingot", "fuel_bundle", "fission_plant", "spent_bundle", "dry_cask"),

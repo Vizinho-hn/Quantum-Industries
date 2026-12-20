@@ -235,6 +235,39 @@ public class ModBlocks {
     public static final DeferredBlock<ModuleBlock> FUEL_CHANNEL =
             BLOCKS.registerBlock("fuel_channel", ModuleBlock::new,
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> ORBITAL_TRUSS =
+            BLOCKS.registerBlock("orbital_truss", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 8).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> LIGHT_BUS =
+            BLOCKS.registerBlock("light_bus", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 11).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> HEAT_LOOP =
+            BLOCKS.registerBlock("heat_loop", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 8).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> ORBITAL_RADIATOR =
+            BLOCKS.registerBlock("orbital_radiator", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 10).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> ORBITAL_PROCESSOR =
+            BLOCKS.registerBlock("orbital_processor", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 11).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> COLLECTOR_WING =
+            BLOCKS.registerBlock("collector_wing", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 12).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> COORDINATOR_CORE =
+            BLOCKS.registerBlock("coordinator_core", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 13).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> MATRIOSHKA_BRAIN =
+            BLOCKS.registerBlock("matrioshka_brain", props -> new ConsoleBlock(props, ConsoleBlock.Type.MATRIOSHKA_BRAIN),
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 6).noOcclusion());
+    public static final DeferredBlock<HatchBlock> ORBITAL_RECEIVER =
+            BLOCKS.registerBlock("orbital_receiver", props -> new HatchBlock(props, HatchBlock.Type.ORBITAL_RECEIVER),
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 11).noOcclusion());
+    public static final DeferredBlock<HatchBlock> COOLANT_RETURN =
+            BLOCKS.registerBlock("coolant_return", props -> new HatchBlock(props, HatchBlock.Type.COOLANT_RETURN),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> RADIATOR_VANE =
+            BLOCKS.registerBlock("radiator_vane", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 9).noOcclusion());
     public static final DeferredBlock<ModuleBlock> INVAR_FRAME =
             BLOCKS.registerBlock("invar_frame", ModuleBlock::new,
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
@@ -272,12 +305,14 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ServiceHatch>> HATCH_ENTITY =
             BLOCK_ENTITIES.register("service_hatch", () -> new BlockEntityType<>(ServiceHatch::new,
                     Set.of(FE_INLET.get(),
+                            ORBITAL_RECEIVER.get(), COOLANT_RETURN.get(),
                             DRY_CASK.get(),
                             WATER_INLET.get(), FE_OUTLET.get(),
                             STOCK_READER.get(), CRYOGENIC_INLET.get(), MATERIAL_INLET.get(), MATERIAL_OUTLET.get()), false));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Facility>> FACILITY_ENTITY =
             BLOCK_ENTITIES.register("facility", () -> new BlockEntityType<>(Facility::create,
                     Set.of(CALIBRATION_CHAMBER.get(),
+                            MATRIOSHKA_BRAIN.get(),
                             FISSION_PLANT.get(),
                             POSITRON_TRAP.get(),
                             SYNCHROTRON.get(),

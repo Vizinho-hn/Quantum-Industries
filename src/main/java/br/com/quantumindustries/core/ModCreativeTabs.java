@@ -185,6 +185,18 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.PANEL_BLANK.get());
                     output.accept(ModItems.PANEL_PACK.get());
                     output.accept(ModItems.CALIBRATED_PANEL.get());
+                    output.accept(ModItems.ORBITAL_TRUSS.get());
+                    output.accept(ModItems.LIGHT_BUS.get());
+                    output.accept(ModItems.HEAT_LOOP.get());
+                    output.accept(ModItems.ORBITAL_RADIATOR.get());
+                    output.accept(ModItems.ORBITAL_PROCESSOR.get());
+                    output.accept(ModItems.COLLECTOR_WING.get());
+                    output.accept(ModItems.COORDINATOR_CORE.get());
+                    output.accept(ModItems.MATRIOSHKA_BRAIN.get());
+                    output.accept(ModItems.ORBITAL_BOARD.get());
+                    output.accept(ModItems.ORBITAL_RECEIVER.get());
+                    output.accept(ModItems.COOLANT_RETURN.get());
+                    output.accept(ModItems.RADIATOR_VANE.get());
                     output.accept(ModItems.FLOUR.get());
                     output.accept(ModItems.WOOD_PULP.get());
                     output.accept(ModItems.BREAD_DOUGH.get());

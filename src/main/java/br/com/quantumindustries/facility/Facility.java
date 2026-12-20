@@ -27,7 +27,7 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
     public enum Action { START, STOP, SMALLER, LARGER, PROJECT, BELOW, ABOVE, FIND, BUILD, FINS, MODE, ACCESS, CLEAR }
     public enum Condition {
         BLUEPRINT, HALTED, IDLE, INPUT, OUTPUT, POWER, COOLANT, RETURNS, TEMP, RUNNING, COMPLETE, OWNER, LOST, LIMIT, NO_NETWORK, EXPORT, NO_RULE, ORDERING, WATER, SATURATED, DISSIPATION, RESUME, DIMENSION, CRYSTAL, AMBIGUOUS,
-        NO_BEAM, ARMED, RESERVE, DISCHARGED, TRIPPED;
+        NO_BEAM, ARMED, RESERVE, DISCHARGED, TRIPPED, ISOLATED, NO_ROUTE, PANELS;
         public Component text() { return tr("state." + name().toLowerCase(Locale.ROOT)); }
     }
     protected UUID owner;
@@ -56,6 +56,7 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
             case SYNCHROTRON -> new Synchrotron(pos, state);
             case POSITRON_TRAP -> new PositronTrap(pos, state);
             case FISSION_PLANT -> new FissionPlant(pos, state);
+            case MATRIOSHKA_BRAIN -> new MatrioshkaBrain(pos, state);
             case SORPTION_COLUMN -> new SorptionColumn(pos, state);
         };
     }
@@ -139,6 +140,8 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
     protected void stopped() { }
     protected Condition resting() { return Condition.HALTED; }
     protected boolean eligible(ServerLevel server) { return true; }
+    /** A commissioned redundant installation may run with individual modules isolated. */
+    public boolean operational() { return complete(); }
     protected boolean allowed(ServerPlayer user, Action action) { return true; }
     protected void changed() { setChanged(); dirty = true; }
     protected ServiceHatch port(HatchBlock.Type type) { return survey == null ? null : survey.port(type); }
@@ -167,7 +170,7 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
         switch (action) {
             case START -> {
                 refresh(server);
-                if (!complete() || !allowed(user, action) || !eligible(server)) { send(server); return false; }
+                if (!operational() || !allowed(user, action) || !eligible(server)) { send(server); return false; }
                 enabled = true;
                 projected = false;
             }
@@ -196,7 +199,7 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
         }
         wait = 0;
         refresh(server);
-        if (complete() && !enabled) condition = resting();
+        if (operational() && !enabled) condition = resting();
         changed();
         send(server);
         return true;
@@ -235,7 +238,7 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
         var before = condition;
         if (wait-- <= 0 || survey == null) {
             refresh(server);
-            if (survey.ready()) {
+            if (operational()) {
                 if (!enabled) condition = resting();
                 else condition = operate(server);
             }
