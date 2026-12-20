@@ -253,6 +253,14 @@ public class ModItems {
     public static final DeferredItem<Item> CHORUS_SAMPLE = ITEMS.registerSimpleItem("chorus_sample");
     public static final DeferredItem<br.com.quantumindustries.facility.EnderinVial> ENDERIN_VIAL =
             ITEMS.registerItem("enderin_vial", br.com.quantumindustries.facility.EnderinVial::new);
+    public static final DeferredItem<BlockItem> PULSE_GUIDE = ITEMS.registerSimpleBlockItem(ModBlocks.PULSE_GUIDE);
+    public static final DeferredItem<BlockItem> BEND_MAGNET = ITEMS.registerSimpleBlockItem(ModBlocks.BEND_MAGNET);
+    public static final DeferredItem<BlockItem> RF_CAVITY = ITEMS.registerSimpleBlockItem(ModBlocks.RF_CAVITY);
+    public static final DeferredItem<BlockItem> PULSE_CHAMBER = ITEMS.registerSimpleBlockItem(ModBlocks.PULSE_CHAMBER);
+    public static final DeferredItem<BlockItem> BEAM_MONITOR = ITEMS.registerSimpleBlockItem(ModBlocks.BEAM_MONITOR);
+    public static final DeferredItem<BlockItem> SYNCHROTRON = ITEMS.registerSimpleBlockItem(ModBlocks.SYNCHROTRON);
+    public static final DeferredItem<Item> MINERAL_CARTRIDGE = ITEMS.registerSimpleItem("mineral_cartridge");
+    public static final DeferredItem<Item> PULSE_WITNESS = ITEMS.registerSimpleItem("pulse_witness");
     public static final DeferredItem<Item> FLOUR = ITEMS.registerSimpleItem("flour");
     public static final DeferredItem<Item> WOOD_PULP = ITEMS.registerSimpleItem("wood_pulp");
     public static final DeferredItem<Item> BREAD_DOUGH = ITEMS.registerSimpleItem("bread_dough");

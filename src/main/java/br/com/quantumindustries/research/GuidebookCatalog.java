@@ -354,6 +354,7 @@ public final class GuidebookCatalog {
         machine("core_reactor", null, 4, () -> new ItemStack(ModItems.CORE_REACTOR.get())),
         machine("crystal_reactor", null, 4, () -> new ItemStack(ModItems.CRYSTAL_REACTOR.get())),
         machine("sorption_column", null, 4, () -> new ItemStack(ModItems.SORPTION_COLUMN.get())),
+        machine("synchrotron", null, 4, () -> new ItemStack(ModItems.SYNCHROTRON.get())),
         machine("biomass_vat", "fluid_hydrostatics", 2, () -> new ItemStack(ModItems.BIOMASS_VAT.get())),
         machine("biofuel_generator", "electromagnetic_induction", 2, () -> new ItemStack(ModItems.BIOFUEL_GENERATOR.get())),
         machine("thermal_generator", "electric_alloy_smelting", 2, () -> new ItemStack(ModItems.THERMAL_GENERATOR.get())),

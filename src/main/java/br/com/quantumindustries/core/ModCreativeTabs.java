@@ -157,6 +157,14 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.SORPTION_COLUMN.get());
                     output.accept(ModItems.CHORUS_SAMPLE.get());
                     output.accept(ModItems.ENDERIN_VIAL.get());
+                    output.accept(ModItems.PULSE_GUIDE.get());
+                    output.accept(ModItems.BEND_MAGNET.get());
+                    output.accept(ModItems.RF_CAVITY.get());
+                    output.accept(ModItems.PULSE_CHAMBER.get());
+                    output.accept(ModItems.BEAM_MONITOR.get());
+                    output.accept(ModItems.SYNCHROTRON.get());
+                    output.accept(ModItems.MINERAL_CARTRIDGE.get());
+                    output.accept(ModItems.PULSE_WITNESS.get());
                     output.accept(ModItems.FLOUR.get());
                     output.accept(ModItems.WOOD_PULP.get());
                     output.accept(ModItems.BREAD_DOUGH.get());

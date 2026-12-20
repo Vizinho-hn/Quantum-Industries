@@ -20,6 +20,7 @@ public enum ProcessAssembly {
     CORE_REACTOR("core_reactor"),
     CRYSTAL_REACTOR("crystal_reactor"),
     SORPTION_COLUMN("sorption_column"),
+    SYNCHROTRON("synchrotron"),
     RETURN_STATION("return_station"),
     RETURN_ANTENNA("return_antenna"),
     ORIGIN_BEACON("origin_beacon"),
@@ -70,6 +71,7 @@ public enum ProcessAssembly {
         if (state.is(ModBlocks.CORE_REACTOR.get())) return CORE_REACTOR;
         if (state.is(ModBlocks.CRYSTAL_REACTOR.get())) return CRYSTAL_REACTOR;
         if (state.is(ModBlocks.SORPTION_COLUMN.get())) return SORPTION_COLUMN;
+        if (state.is(ModBlocks.SYNCHROTRON.get())) return SYNCHROTRON;
         if (state.is(ModBlocks.RETURN_STATION.get())) return RETURN_STATION;
         if (state.is(ModBlocks.RETURN_ANTENNA.get())) return RETURN_ANTENNA;
         if (state.is(ModBlocks.ORIGIN_BEACON.get())) return ORIGIN_BEACON;
@@ -134,6 +136,7 @@ public enum ProcessAssembly {
             case CORE_REACTOR -> rotate(pose, parts.bone("regulator"), Axis.ZP, turns, submit);
             case CRYSTAL_REACTOR -> rotate(pose, parts.bone("prism"), Axis.YP, turns, submit);
             case SORPTION_COLUMN -> rotate(pose, parts.bone("valve"), Axis.ZP, turns, submit);
+            case SYNCHROTRON -> rotate(pose, parts.bone("dial"), Axis.ZP, turns, submit);
             case RETURN_STATION -> {
                 rotate(pose, parts.bone("takeup"), Axis.ZP, turns, submit);
                 rotate(pose, parts.bone("supply"), Axis.ZP, turns, submit);

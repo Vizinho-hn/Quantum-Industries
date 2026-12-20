@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FCF",
+    "MPM",
+    "FCF"
+  ],
+  "key": {
+    "F": "quantumindustries:invar_frame",
+    "C": "quantumindustries:copper_coil",
+    "M": "quantumindustries:permanent_magnet",
+    "P": "quantumindustries:pulse_guide"
+  },
+  "result": {
+    "id": "quantumindustries:bend_magnet",
+    "count": 2
+  }
+}

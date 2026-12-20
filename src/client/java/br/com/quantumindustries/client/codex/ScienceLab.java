@@ -2,6 +2,7 @@ package br.com.quantumindustries.client.codex;
 
 import br.com.quantumindustries.client.gui.EfficiencyGraph;
 import br.com.quantumindustries.facility.OperatingCurve;
+import br.com.quantumindustries.facility.Synchrotron;
 import br.com.quantumindustries.facility.SorptionColumn;
 import java.util.HashMap;
 import java.util.Map;
@@ -15,6 +16,8 @@ import static br.com.quantumindustries.client.codex.CodexTheme.*;
 /** Local experiments use the server's equations and never change a placed machine. */
 public final class ScienceLab {
     private static final Map<String, Trial> TRIALS = Map.ofEntries(
+            Map.entry("synchrotron", new Trial(Synchrotron.settingsCount(), (step, cold) ->
+                    Synchrotron.model(step, cold ? 100 : 91))),
             Map.entry("sorption_column", new Trial(SorptionColumn.settingsCount(), (step, cold) ->
                     SorptionColumn.model(step, SorptionColumn.halfPressure(cold ? 2 : 0, 2))))
     );

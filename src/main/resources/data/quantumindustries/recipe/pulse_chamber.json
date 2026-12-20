@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FLF",
+    "PBP",
+    "FLF"
+  ],
+  "key": {
+    "F": "quantumindustries:invar_frame",
+    "L": "quantumindustries:polished_lens",
+    "P": "quantumindustries:pulse_guide",
+    "B": "quantumindustries:beam_monitor"
+  },
+  "result": {
+    "id": "quantumindustries:pulse_chamber",
+    "count": 1
+  }
+}

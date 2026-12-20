@@ -1,6 +1,9 @@
 package br.com.quantumindustries.qa;
 
 import br.com.quantumindustries.client.QuantumGuidebookScreen;
+import br.com.quantumindustries.facility.Facility;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
@@ -12,6 +15,24 @@ import static br.com.quantumindustries.qa.FactoryScene.place;
 
 final class LabScene {
     private LabScene() {}
+    static <T extends Facility> T plant(ServerPlayer player, BlockPos origin, Block console,
+                                          Class<T> type, int size, boolean cooled) {
+        var level = player.level();
+        CabinetPreview.stand(player, origin);
+        place(level, origin, console);
+        var machine = type.cast(level.getBlockEntity(origin));
+        if (!machine.bind(player)) throw new AssertionError("Controller");
+        for (int n = 0; n < size; n++) if (!machine.command(player, Facility.Action.LARGER))
+            throw new AssertionError("Size");
+        for (int y = 0; y < machine.plan().height(); y++) {
+            while (machine.plan().build(player, y, false, 256) == 256) { /* continue on same layer */ }
+            if (cooled) machine.plan().build(player, y, true, 256);
+        }
+        var survey = machine.plan().scan(level, player.getUUID());
+        if (!survey.ready()) throw new AssertionError("Missing " + survey.problem());
+        if (!machine.command(player, Facility.Action.START)) throw new AssertionError("Startup");
+        return machine;
+    }
     static boolean tap(Minecraft game, int x, int y) {
         if (!(game.screen instanceof QuantumGuidebookScreen screen)) return false;
         double scale = Math.min((screen.width - 8d) / 672, (screen.height - 8d) / 376);

@@ -42,6 +42,10 @@ Experimente a [bruma do End](docs/DO_GRAO_AS_ESTRELAS.md#a-bruma-do-end). Regule
 
 [![Coluna de adsorção, curva de eficiência e ampola de enderina](docs/qa/expansao/enderina.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/enderina.mp4)
 
+Construa o [síncrotron](docs/DO_GRAO_AS_ESTRELAS.md#o-síncrotron) em três escalas. Acompanhe as quatro leituras de cada volta e ajuste a fase das cavidades pelo console.
+
+[![Os três anéis, o feixe e a retomada de uma volta](docs/qa/expansao/sincrotron.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/sincrotron.mp4)
+
 ## Como começar
 
 A progressão industrial por eras foi encerrada. Hoje você avança ao reunir recursos, montar processos e construir a infraestrutura para sustentá-los. Use o livro de receitas do Minecraft para consultar a fabricação. Desative o filtro de itens fabricáveis para ver também as receitas que ainda precisam de ingredientes. Com JEI instalado, consulte insumos e produtos dos processos de cada máquina.

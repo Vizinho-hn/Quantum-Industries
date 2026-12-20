@@ -14,6 +14,12 @@ PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
 ROTATIONS = {
+    "synchrotron": (2, {"dial"}),
+    "beam_monitor": (1, set()),
+    "pulse_chamber": (1, set()),
+    "rf_cavity": (1, set()),
+    "bend_magnet": (1, set()),
+    "pulse_guide": (1, set()),
     "sorption_column": (2, {"valve"}),
     "fraction_head": (1, set()),
     "sorption_bed": (1, set()),

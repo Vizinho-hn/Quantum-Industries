@@ -55,6 +55,7 @@ public abstract class RestartScene {
             case "reactor" -> new ReactorRestart(level);
             case "crystal" -> new CrystalRestart(level);
             case "sorption" -> new SorptionRestart(level);
+            case "ring" -> new RingRestart(level);
             case "matter" -> new MatterRestart(level);
             case "orders" -> new OrdersRestart(level);
             case "origin" -> new OriginRestart(level);

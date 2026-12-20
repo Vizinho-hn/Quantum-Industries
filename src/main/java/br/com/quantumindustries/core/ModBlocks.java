@@ -178,6 +178,24 @@ public class ModBlocks {
     public static final DeferredBlock<ConsoleBlock> SORPTION_COLUMN =
             BLOCKS.registerBlock("sorption_column", props -> new ConsoleBlock(props, ConsoleBlock.Type.SORPTION_COLUMN),
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> PULSE_GUIDE =
+            BLOCKS.registerBlock("pulse_guide", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> BEND_MAGNET =
+            BLOCKS.registerBlock("bend_magnet", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> RF_CAVITY =
+            BLOCKS.registerBlock("rf_cavity", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> PULSE_CHAMBER =
+            BLOCKS.registerBlock("pulse_chamber", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> BEAM_MONITOR =
+            BLOCKS.registerBlock("beam_monitor", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> SYNCHROTRON =
+            BLOCKS.registerBlock("synchrotron", props -> new ConsoleBlock(props, ConsoleBlock.Type.SYNCHROTRON),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
     public static final DeferredBlock<ModuleBlock> INVAR_FRAME =
             BLOCKS.registerBlock("invar_frame", ModuleBlock::new,
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
@@ -220,6 +238,7 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Facility>> FACILITY_ENTITY =
             BLOCK_ENTITIES.register("facility", () -> new BlockEntityType<>(Facility::create,
                     Set.of(CALIBRATION_CHAMBER.get(),
+                            SYNCHROTRON.get(),
                             SORPTION_COLUMN.get(),
                             CRYSTAL_REACTOR.get(),
                             CORE_REACTOR.get(),

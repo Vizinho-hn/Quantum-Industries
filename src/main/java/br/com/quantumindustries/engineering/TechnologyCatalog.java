@@ -117,9 +117,21 @@ public final class TechnologyCatalog {
         group(nodes, Family.ELECTRICITY, 4, "crystal_reactor", "resonant_strut:crystal_reactor", "prism_head:crystal_reactor");
         group(nodes, Family.SCIENCE, 4, "sorption_column", "sorption_bed:sorption_column", "fraction_head:sorption_column",
                 "chorus_sample:sorption_column", "enderin_vial:sorption_column");
+        group(nodes, Family.SCIENCE, 4, "synchrotron", "beam_monitor:synchrotron", "pulse_guide:synchrotron",
+                "bend_magnet:synchrotron", "rf_cavity:synchrotron",
+                "pulse_chamber:synchrotron", "mineral_cartridge:synchrotron",
+                "pulse_witness:synchrotron");
         NODES = java.util.Collections.unmodifiableMap(nodes);
 
         var edges = new ArrayList<Edge>();
+        link(edges, Relation.POWER, "fe_inlet>synchrotron");
+        link(edges, Relation.GAS, "cryogenic_inlet>synchrotron");
+        link(edges, Relation.HEAT, "cooling_fin>synchrotron");
+        link(edges, Relation.PROCESS, "mineral_cartridge>synchrotron", "synchrotron>pulse_witness",
+                "phase_chip>synchrotron", "pulse_guide>rf_cavity",
+                "pulse_guide>bend_magnet", "beam_monitor>pulse_chamber");
+        link(edges, Relation.ENVIRONMENT, "pulse_chamber>synchrotron", "pulse_guide>synchrotron", "bend_magnet>synchrotron",
+                "rf_cavity>synchrotron", "beam_monitor>synchrotron");
         link(edges, Relation.POWER, "fe_inlet>sorption_column");
         link(edges, Relation.HEAT, "cooling_fin>sorption_column");
         link(edges, Relation.GAS, "cryogenic_inlet>sorption_column");
@@ -294,6 +306,7 @@ public final class TechnologyCatalog {
                 "copper_busbar>insulated_conduit", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
         EDGES = List.copyOf(edges);
         CHAINS = List.of(
+                chain("synchrotron", ChainKind.FLOW, "mineral_cartridge", "synchrotron", "pulse_witness"),
                 chain("sorption_column", ChainKind.FLOW, "echo_condensate", "chorus_sample", "sorption_column", "enderin_vial"),
                 chain("crystal_reactor", ChainKind.FLOW, "polished_lens", "prism_head", "crystal_reactor", "fe_outlet"),
                 chain("core_reactor", ChainKind.FLOW, "core_charge", "core_reactor", "fe_outlet", "copper_busbar"),

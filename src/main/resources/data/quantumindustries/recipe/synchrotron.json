@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FBF",
+    "CRP",
+    "FGF"
+  ],
+  "key": {
+    "F": "quantumindustries:invar_frame",
+    "B": "quantumindustries:beam_monitor",
+    "P": "quantumindustries:phase_chip",
+    "R": "quantumindustries:rf_cavity",
+    "G": "quantumindustries:control_case",
+    "C": "quantumindustries:constantan_coil"
+  },
+  "result": {
+    "id": "quantumindustries:synchrotron",
+    "count": 1
+  }
+}

@@ -10,6 +10,7 @@ import br.com.quantumindustries.facility.Calibration;
 import br.com.quantumindustries.facility.DispatchYard;
 import br.com.quantumindustries.facility.Facility;
 import br.com.quantumindustries.facility.OperatingCurve;
+import br.com.quantumindustries.facility.Synchrotron;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -51,7 +52,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         ProcessAssembly assembly;
         float facing, motion, time;
         int tier, heat, load, step;
-        boolean active;
+        boolean active, ring;
         OperatingCurve curve;
     }
     public FacilityRenderer(BlockEntityRendererProvider.Context context) { items = context.itemModelResolver(); }
@@ -79,6 +80,12 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         f.active = machine.running();
         f.step = machine.progress();
         f.fraction = machine.statusProgress();
+        f.ring = machine instanceof Synchrotron && machine.complete();
+        if (f.ring && f.active && machine instanceof Synchrotron accelerator) {
+            float delta = (machine.displayStep(partial) - f.step) / 5f;
+            int boundary = (accelerator.marks() + 1) * 1000;
+            f.fraction = Math.min(boundary, f.step + delta * accelerator.efficiency()) / machine.duration();
+        }
         if (machine instanceof Calibration && f.step > 0 && f.step < machine.duration())
             items.updateForTopItem(f.specimen, new ItemStack(ModItems.RAW_CORE.get()), ItemDisplayContext.FIXED, level, null, 0);
         if (machine instanceof DispatchYard yard && yard.complete()) {
@@ -129,7 +136,9 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             f.specimen.submit(pose, collector, 0xf000f0, 655360, 0);
             pose.popPose();
         }
-        if (f.active) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
+        if (f.ring) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
+                (matrix, out) -> BeamlineRenderer.draw(new BeamMesh(matrix, out), f));
+        else if (f.active) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                 (matrix, out) -> cycle(new BeamMesh(matrix, out), f));
         pose.popPose();
     }
@@ -327,7 +336,8 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
     }
     @Override public AABB getRenderBoundingBox(Facility machine) {
         var box = new AABB(machine.getBlockPos());
-        if (!machine.projected() && !machine.running() && !(machine instanceof DispatchYard)) return box;
+        if (!machine.projected() && !machine.running() && !(machine instanceof DispatchYard)
+                && !(machine instanceof Synchrotron)) return box;
         var plan = machine.plan();
         int side = Math.max(plan.depth(), plan.width());
         return box.inflate(side + 1, 1, side + 1).expandTowards(0, plan.height(), 0);

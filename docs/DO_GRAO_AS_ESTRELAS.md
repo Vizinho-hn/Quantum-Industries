@@ -344,3 +344,31 @@ Na simulação, resfriar o leito favorece a adsorção e reduz *p½* de 65 para 
 [Ver o salto no Minecraft](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/enderina.mp4) · [Console](../design/industrial/sorption_column.bbmodel) · [Leito](../design/industrial/sorption_bed.bbmodel) · [Cabeçote](../design/industrial/fraction_head.bbmodel)
 
 Reproduza a cena com `-PproductionPreview=sorption` e confira lotes, reinício e impedimentos ao salto com `bash tools/verify-expansion.sh sorption`.
+
+## O síncrotron
+
+![Síncrotron durante a leitura e painel de controle da volta](qa/expansao/sincrotron.jpg)
+
+O anel usa quatro ímãs de curvatura para mudar a direção do feixe e quatro cavidades de radiofrequência para acelerá-lo. O console divide a volta em quatro setores. Cada passagem válida acende um monitor e registra uma marca. O quarto registro completa o **Testemunho de Pulso**.
+
+| Planta | Guias | Cartuchos por volta | Dissipadores extras | Custo da volta a 90° com todos os dissipadores |
+| --- | ---: | ---: | ---: | ---: |
+| 9×9×3 | 24 | 1 | 2 | 4.640 FE e 320 mB de N₂ |
+| 15×15×5 | 48 | 2 | 4 | 6.960 FE e 560 mB de N₂ |
+| 21×21×7 | 72 | 4 | 6 | 9.280 FE e 800 mB de N₂ |
+
+1. Instale o console no centro da borda da frente. Deixe espaço para a planta atrás dele e escolha a escala. As guias ficam no andar 1, 2 ou 3, conforme o tamanho. Use a planta para conferir as setas das peças de canto.
+2. Na bancada, ponha uma ametista no centro, quatro pepitas de ferro nos cantos e quartzo nas quatro casas restantes. Coloque os **quatro cartuchos** na entrada ao lado do console. Alimente energia e cilindros de nitrogênio pelas portas da frente.
+3. Observe o marcador da fase no visor. Na aba **Experimentos** do Códice, suba de 45° para 90°. O ritmo passa de 64% a 91%. Instale o conjunto de dissipadores e ligue o reforço de resfriamento para chegar a 100%. A refrigeração básica continua obrigatória.
+4. Desligue a alimentação ao fim do terceiro setor. Verifique que o console guarda o lote e as marcas. Ao restabelecer o fornecimento, o feixe conclui o setor restante. Falta de espaço, de nitrogênio ou de uma região carregada também suspende a operação.
+5. Inverta uma guia durante outra volta. Ao detectar a falha física o console aponta a coordenada, descarta as marcas da volta e conserva os cartuchos. Ao corrigir a guia, a volta recomeça. O histórico de leituras e os gastos anteriores permanecem. Para recuperar os cartuchos, pare e use **Desengatar**.
+
+### De onde vem a curva
+
+O campo elétrico de uma cavidade de radiofrequência oscila. A energia recebida por uma partícula depende da fase no instante em que ela cruza a cavidade. Na convenção desta bancada, o ganho relativo ideal cresce com o seno da fase até 90°. Um síncrotron real combina várias condições de estabilidade e sincroniza os campos com o feixe. O maior ganho instantâneo pode não ser o ajuste mais estável.
+
+O mod converte esse ganho em trabalho a cada cinco ticks. As aletas corrigem uma perda fictícia de até 9%. Cada setor precisa de mil unidades e confirma a leitura antes do seguinte. No menor anel sem aletas, uma volta a 45° leva 64 etapas e consome 5.120 FE e 256 mB de N₂. A forma quadrada do anel, a luz visível e a gravação em ametista fazem parte da linguagem do Minecraft.
+
+[Ver o ensaio de interrupção](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/sincrotron.mp4) · [Console](../design/industrial/synchrotron.bbmodel) · [Cavidade](../design/industrial/rf_cavity.bbmodel) · [Ímã](../design/industrial/bend_magnet.bbmodel) · [Guia](../design/industrial/pulse_guide.bbmodel)
+
+Reproduza a cena com `-PproductionPreview=ring` e a interrupção com reinício em `bash tools/verify-expansion.sh ring`.
