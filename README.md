@@ -62,6 +62,10 @@ Erga o [Cérebro de Matriosca no End](docs/DO_GRAO_AS_ESTRELAS.md#cérebro-de-ma
 
 [![Anéis e setores do Cérebro de Matriosca](docs/qa/expansao/matriosca.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/matriosca.mp4)
 
+Use **V** para saltar e **Shift + V** para voltar. O [Bracelete de Fase e o Traje Quântico](docs/DO_GRAO_AS_ESTRELAS.md#do-bracelete-ao-traje-quântico) guardam 32 e 128 cargas. A armadura aprende com a exploração, a mineração e o combate. Prepare até três resgates na Câmara de Recriação e treine o traje nos quatro setores da Matriosca.
+
+[![Traje Quântico e Câmara de Recriação](docs/qa/expansao/traje.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/traje.mp4)
+
 ## Como começar
 
 A progressão industrial por eras foi encerrada. Hoje você avança ao reunir recursos, montar processos e construir a infraestrutura para sustentá-los. Use o livro de receitas do Minecraft para consultar a fabricação. Desative o filtro de itens fabricáveis para ver também as receitas que ainda precisam de ingredientes. Com JEI instalado, consulte insumos e produtos dos processos de cada máquina.

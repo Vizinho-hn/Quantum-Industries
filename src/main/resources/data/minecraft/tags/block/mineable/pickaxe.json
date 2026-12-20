@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:reconstruction_chamber",
+    "quantumindustries:echo_emitter",
+    "quantumindustries:phase_coil",
+    "quantumindustries:return_pad",
     "quantumindustries:radiator_vane",
     "quantumindustries:coolant_return",
     "quantumindustries:orbital_receiver",

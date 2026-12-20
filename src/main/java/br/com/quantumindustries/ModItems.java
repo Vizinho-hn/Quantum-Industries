@@ -295,6 +295,26 @@ public class ModItems {
     public static final DeferredItem<BlockItem> ORBITAL_RECEIVER = ITEMS.registerSimpleBlockItem(ModBlocks.ORBITAL_RECEIVER);
     public static final DeferredItem<BlockItem> COOLANT_RETURN = ITEMS.registerSimpleBlockItem(ModBlocks.COOLANT_RETURN);
     public static final DeferredItem<BlockItem> RADIATOR_VANE = ITEMS.registerSimpleBlockItem(ModBlocks.RADIATOR_VANE);
+    public static final DeferredItem<BlockItem> RETURN_PAD = ITEMS.registerSimpleBlockItem(ModBlocks.RETURN_PAD);
+    public static final DeferredItem<BlockItem> PHASE_COIL = ITEMS.registerSimpleBlockItem(ModBlocks.PHASE_COIL);
+    public static final DeferredItem<BlockItem> ECHO_EMITTER = ITEMS.registerSimpleBlockItem(ModBlocks.ECHO_EMITTER);
+    public static final DeferredItem<BlockItem> RECONSTRUCTION_CHAMBER = ITEMS.registerSimpleBlockItem(ModBlocks.RECONSTRUCTION_CHAMBER);
+    public static final DeferredItem<br.com.quantumindustries.item.personal.PhaseBracer> PHASE_BRACER =
+            ITEMS.registerItem("phase_bracer", br.com.quantumindustries.item.personal.PhaseBracer::new);
+    public static final DeferredItem<Item> ECHO_MATRIX = ITEMS.registerSimpleItem("echo_matrix");
+    public static final DeferredItem<Item> QUANTUM_WEAVE = ITEMS.registerSimpleItem("quantum_weave");
+    public static final DeferredItem<br.com.quantumindustries.item.personal.QuantumArmor> QUANTUM_HELMET =
+            ITEMS.registerItem("quantum_helmet", p -> new br.com.quantumindustries.item.personal.QuantumArmor(p,
+                    net.minecraft.world.item.equipment.ArmorType.HELMET));
+    public static final DeferredItem<br.com.quantumindustries.item.personal.QuantumArmor> QUANTUM_CHESTPLATE =
+            ITEMS.registerItem("quantum_chestplate", p -> new br.com.quantumindustries.item.personal.QuantumArmor(p,
+                    net.minecraft.world.item.equipment.ArmorType.CHESTPLATE));
+    public static final DeferredItem<br.com.quantumindustries.item.personal.QuantumArmor> QUANTUM_LEGGINGS =
+            ITEMS.registerItem("quantum_leggings", p -> new br.com.quantumindustries.item.personal.QuantumArmor(p,
+                    net.minecraft.world.item.equipment.ArmorType.LEGGINGS));
+    public static final DeferredItem<br.com.quantumindustries.item.personal.QuantumArmor> QUANTUM_BOOTS =
+            ITEMS.registerItem("quantum_boots", p -> new br.com.quantumindustries.item.personal.QuantumArmor(p,
+                    net.minecraft.world.item.equipment.ArmorType.BOOTS));
     public static final DeferredItem<Item> FLOUR = ITEMS.registerSimpleItem("flour");
     public static final DeferredItem<Item> WOOD_PULP = ITEMS.registerSimpleItem("wood_pulp");
     public static final DeferredItem<Item> BREAD_DOUGH = ITEMS.registerSimpleItem("bread_dough");

@@ -57,6 +57,7 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
             case POSITRON_TRAP -> new PositronTrap(pos, state);
             case FISSION_PLANT -> new FissionPlant(pos, state);
             case MATRIOSHKA_BRAIN -> new MatrioshkaBrain(pos, state);
+            case RECONSTRUCTION_CHAMBER -> new ReconstructionChamber(pos, state);
             case SORPTION_COLUMN -> new SorptionColumn(pos, state);
         };
     }

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WWW",
+    "LHL"
+  ],
+  "key": {
+    "W": "quantumindustries:quantum_weave",
+    "H": "minecraft:diamond_helmet",
+    "L": "quantumindustries:polished_lens"
+  },
+  "result": {
+    "id": "quantumindustries:quantum_helmet",
+    "count": 1
+  }
+}

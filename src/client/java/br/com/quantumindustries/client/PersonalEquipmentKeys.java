@@ -15,17 +15,25 @@ import org.lwjgl.glfw.GLFW;
 public final class PersonalEquipmentKeys {
     private static final KeyMapping BACKPACK = new KeyMapping(
             "key.quantumindustries.backpack", GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.INVENTORY);
+    public static final KeyMapping PHASE = new KeyMapping(
+            "key.quantumindustries.phase", GLFW.GLFW_KEY_V, KeyMapping.Category.GAMEPLAY);
     private static final KeyMapping LAMP = new KeyMapping(
             "key.quantumindustries.mining_lamp", GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.GAMEPLAY);
 
     @SubscribeEvent public static void register(RegisterKeyMappingsEvent event) {
         event.register(BACKPACK);
         event.register(LAMP);
+        event.register(PHASE);
     }
 
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         var game = Minecraft.getInstance();
-        if (game.player == null || game.screen != null) return;
+        if (game.player == null || game.screen != null) {
+            while (PHASE.consumeClick()) { /* never queue a jump from a text field */ }
+            return;
+        }
+        if (PHASE.consumeClick()) ClientPacketDistributor.sendToServer(
+                new br.com.quantumindustries.item.personal.PhaseAction(game.options.keyShift.isDown()));
         if (BACKPACK.consumeClick()) ClientPacketDistributor.sendToServer(new PersonalEquipmentAction(true));
         if (LAMP.consumeClick()) ClientPacketDistributor.sendToServer(new PersonalEquipmentAction(false));
         if (game.player.tickCount % 8 == 0) preview(game);

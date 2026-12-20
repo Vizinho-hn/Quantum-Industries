@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WHW",
+    "E E"
+  ],
+  "key": {
+    "W": "quantumindustries:quantum_weave",
+    "H": "minecraft:diamond_boots",
+    "E": "minecraft:ender_pearl"
+  },
+  "result": {
+    "id": "quantumindustries:quantum_boots",
+    "count": 1
+  }
+}

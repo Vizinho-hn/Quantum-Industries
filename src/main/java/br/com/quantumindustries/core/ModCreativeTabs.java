@@ -197,6 +197,17 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.ORBITAL_RECEIVER.get());
                     output.accept(ModItems.COOLANT_RETURN.get());
                     output.accept(ModItems.RADIATOR_VANE.get());
+                    output.accept(ModItems.RETURN_PAD.get());
+                    output.accept(ModItems.PHASE_COIL.get());
+                    output.accept(ModItems.ECHO_EMITTER.get());
+                    output.accept(ModItems.RECONSTRUCTION_CHAMBER.get());
+                    output.accept(ModItems.PHASE_BRACER.get());
+                    output.accept(ModItems.ECHO_MATRIX.get());
+                    output.accept(ModItems.QUANTUM_WEAVE.get());
+                    output.accept(ModItems.QUANTUM_HELMET.get());
+                    output.accept(ModItems.QUANTUM_CHESTPLATE.get());
+                    output.accept(ModItems.QUANTUM_LEGGINGS.get());
+                    output.accept(ModItems.QUANTUM_BOOTS.get());
                     output.accept(ModItems.FLOUR.get());
                     output.accept(ModItems.WOOD_PULP.get());
                     output.accept(ModItems.BREAD_DOUGH.get());

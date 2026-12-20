@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "AVA",
+    " S "
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "A": "minecraft:amethyst_shard",
+    "V": "quantumindustries:enderin_vial",
+    "S": "quantumindustries:echo_condensate"
+  },
+  "result": {
+    "id": "quantumindustries:echo_matrix",
+    "count": 2
+  }
+}

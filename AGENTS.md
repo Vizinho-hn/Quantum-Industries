@@ -29,6 +29,8 @@ Instruções para agentes de programação (incluindo Codex). Este arquivo compl
 
 ## Regras de implementação
 
+- [Traje Quântico](docs/DO_GRAO_AS_ESTRELAS.md#do-bracelete-ao-traje-quântico). Um retorno entre dimensões pode substituir a Block Entity da base. Confira o vínculo na instância atual e só debite o resgate após confirmar a chegada. O teste com jogador conectado é `-PproductionPreview=phase`.
+
 - Nos painéis da oficina, sincronize os slots ocultos com `hideMachineSlots`. Valide Shift + clique com a aba aberta no cliente e no servidor. Os projetos, pivôs, visores e cenários de teste da cadeia de biocombustível estão em [Oficina de biocombustível](docs/OFICINA_BIOCOMBUSTIVEL.md).
 
 - Em testes da Fornalha Elétrica, meça o débito de cada bobina na reserva interna antes e depois do tick. A recarga por cabo tem limite próprio e pode alimentar vários ticks. Confira também o saldo em `tools/verify-cables.sh`.

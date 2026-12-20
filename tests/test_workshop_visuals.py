@@ -14,6 +14,10 @@ PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
 ROTATIONS = {
+    "reconstruction_chamber": (2, {"dial"}),
+    "echo_emitter": (1, set()),
+    "phase_coil": (1, set()),
+    "return_pad": (1, set()),
     "radiator_vane": (1, set()),
     "coolant_return": (1, set()),
     "orbital_receiver": (1, set()),

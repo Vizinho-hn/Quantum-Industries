@@ -1,0 +1,26 @@
+{
+  "meta": {"format_version":"5.0","backup":null,"model_format":"java_block","box_uv":false},
+  "name": "return_pad",
+  "parent": "minecraft:block/block",
+  "java_block_version": "1.21.11",
+  "ambientocclusion": true,
+  "front_gui_light": false,
+  "visible_box": [1,1,0],
+  "variable_placeholders": "",
+  "multi_file_ruleset": "",
+  "variable_placeholder_buttons": [],
+  "unhandled_root_fields": {},
+  "resolution": {"width":64,"height":64},
+  "elements": [
+    {"name":"core","from":[0,0,0],"to":[16,14,16],"faces":{"north":{"uv":[32,32,64,60],"texture":0},"east":{"uv":[32,32,64,60],"texture":0},"south":{"uv":[32,32,64,60],"texture":0},"west":{"uv":[32,32,64,60],"texture":0},"up":{"uv":[0,0,32,32],"texture":0},"down":{"uv":[0,0,32,32],"texture":0}},"type":"cube","uuid":"7eace059-4ff2-4b57-90e3-f4634cfce091","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"locator","from":[0,14,0],"to":[16,16,16],"faces":{"north":{"uv":[32,60,64,64],"texture":0},"east":{"uv":[32,0,64,4],"texture":0},"south":{"uv":[32,0,64,4],"texture":0},"west":{"uv":[32,0,64,4],"texture":0},"up":{"uv":[0,32,32,64],"texture":0},"down":{"uv":[32,0,64,32],"texture":0}},"type":"cube","uuid":"f1a1971d-5415-3fd0-ffe9-be3edf64618d","box_uv":false,"autouv":0,"origin":[8,8,8]}
+  ],
+  "groups": [
+    {"name":"platform","uuid":"13dc3c28-8c61-2585-2cbc-80ec0194bf99","export":true,"locked":false,"scope":0,"selected":false,"visibility":true,"_static":{"properties":{},"temp_data":{}},"name_regex":null,"origin":[8,8,8],"rotation":[0,0,0],"color":0,"children":[],"reset":false,"shade":true,"mirror_uv":false,"autouv":0,"isOpen":false,"primary_selected":false}
+  ],
+  "outliner": [
+    {"uuid":"13dc3c28-8c61-2585-2cbc-80ec0194bf99","isOpen":false,"children":["7eace059-4ff2-4b57-90e3-f4634cfce091","f1a1971d-5415-3fd0-ffe9-be3edf64618d"]}
+  ],
+  "textures": [{"name":"return_pad.png","path":"","relative_path":"","folder":"block","namespace":"quantumindustries","id":"atlas","group":"","scope":0,"width":64,"height":64,"uv_width":64,"uv_height":64,"particle":true,"use_as_default":false,"layers_enabled":false,"sync_to_project":"","file_format":"png","render_mode":"default","render_sides":"auto","wrap_mode":"limited","pbr_channel":"color","fps":7,"force_translucent":false,"frame_time":1,"frame_order_type":"loop","frame_order":"","frame_interpolate":false,"visible":true,"internal":true,"saved":false,"uuid":"eeace059-4ff2-4b57-90e3-f4634cfce091","source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAC+0lEQVR42u2bPUpEQQzH3xm0EARBxEJtrERQsFDQynaxsxAEGxtB9ABewHtYeAA77+ABPIEnWMmDLDGbzJvZmZfJyhRB3Z03m/wm/8zX2u3tH00Pji9Eg/dKG+17ZXVtenI+mV7dPIkG75U22jf40IWc3dzaHc0geASgmTYwJQxjLAIAAkltVxJAKIu1djMAoVQvNdpSXwgglOqlRlvqqwGgEkAnYwGkwgkBQOdSAKTCiQYADlEAmrZLZIcEAPqlADRtl8iOrCJIoS0KJqcIUmiLgokCwKv2UCaUBsCr9lAmFAeQqm2rDHAD4N8shFJngRKzQ84sUGJ2aAAkCXAQqcHm1gAOIjXY6gBya0AuANPNUK5EcotgrkSqzAIlAeTuCUYFoD1rBUB7tjoAq3VAzLMNQAgA7gpzq/yiAHBXmFvl21K4AWgAGgDT8wBrADmQGoAGIPFMsEYNiL3xyQKgHYZYFUHtMMSsCHIA9G5gjKCHANC7gTGCngOAjtSw9Y3tUa7gYw186ID0/eNLFYPPvpzcVjMYgA4dGVNvWgUHKYAjtUZ/BoDezVkYfBZ8uCsA8CK8AH+PoU3eNwcwxtdhQqYCQG0MBcS/zxMDgPbNAcDflqYCoD+HgsbOYmDwvl1KgNrH6+lc4LF0OQjaFwXiTgISBCn4u+8v0SQIUvBuJSClPDiJD60+PPeBais9eA/aYHt4LSQJ1xKgIw+OQmCxS15sK8lhaSRA014Kni9sJAhUDkslgVDw2tdoJRAhCK4lQAFQzfN2uKbmIGhNiAXgSgIIgBc82g4cPzy77o1C4FmAEIYAuJEALX7a6GPwkOJgIQgUAIXgVgJD6c+DlyDEyMCtBGoBaBLwOAtYFkGXs4DlNNgWQh73ApZLYZd7AcvNUNsOe5OA9YGIOwlYH4m5ORQNHYvnHopqx+I1r+aqH4tbjzy3pGPx3IsR6Vhc+79hC3NxNQaO7Ly/9fY5/Zn9rlmpNmB/LketUw8vRwEA7imsrQeAjtSwGuC5/QKUCAfVthg9NAAAAABJRU5ErkJggg=="}],
+  "display": {"gui":{"rotation":[26,212,0],"translation":[0,0,0],"scale":[0.625,0.625,0.625]},"ground":{"rotation":[0,0,0],"translation":[0,3,0],"scale":[0.25,0.25,0.25]},"fixed":{"rotation":[0,180,0],"translation":[0,0,0],"scale":[0.5,0.5,0.5]},"thirdperson_righthand":{"rotation":[75,45,0],"translation":[0,2.5,0],"scale":[0.375,0.375,0.375]},"firstperson_righthand":{"rotation":[0,45,0],"translation":[0,0,0],"scale":[0.4,0.4,0.4]}}
+}

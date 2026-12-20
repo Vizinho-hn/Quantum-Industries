@@ -1,6 +1,9 @@
 package br.com.quantumindustries.facility;
 
 import br.com.quantumindustries.ModItems;
+import br.com.quantumindustries.item.personal.PhaseDrive;
+import br.com.quantumindustries.item.personal.QuantumArmor;
+import br.com.quantumindustries.item.personal.SuitMind;
 import br.com.quantumindustries.relay.OrbitalPlanItem;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -71,6 +74,19 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
     public int efficiency() { return performance(workers(), cold()); }
     @Override public OperatingCurve curve() { return model(workers(), cold()); }
     @Override protected boolean option(ServerPlayer user, int code) {
+        if (code == 13) {
+            if (!QuantumArmor.complete(user)) { user.sendOverlayMessage(PhaseDrive.tr("incomplete")); return false; }
+            if (SuitMind.read(user).trained()) { user.sendOverlayMessage(PhaseDrive.tr("trained")); return false; }
+            refresh(user.level());
+            if (!enabled || !complete() || !commissioned || !cold() || requested() != 4
+                    || grid.routes() != ALL || user.level().dimension() != Level.END) {
+                user.sendOverlayMessage(PhaseDrive.tr("orbit"));
+                return false;
+            }
+            if (!spend(ALL)) return false;
+            sample();
+            return SuitMind.train(user);
+        }
         if (code >= 10 && code <= 12) {
             layer = OrbitalStructure.level(code - 10);
             projected = true;

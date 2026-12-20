@@ -141,9 +141,29 @@ public final class TechnologyCatalog {
                 "collector_wing:matrioshka_brain",
                 "coordinator_core:matrioshka_brain",
                 "coolant_return:matrioshka_brain", "orbital_board:matrioshka_brain");
+        group(nodes, Family.SCIENCE, 4, "reconstruction_chamber", "phase_coil:reconstruction_chamber",
+                "echo_emitter:reconstruction_chamber",
+                "return_pad:reconstruction_chamber",
+                "echo_matrix:reconstruction_chamber");
+        group(nodes, Family.PERSONAL, 4, "phase_bracer", "quantum_chestplate", "quantum_weave:quantum_chestplate",
+                "quantum_helmet:quantum_chestplate",
+                "quantum_leggings:quantum_chestplate",
+                "quantum_boots:quantum_chestplate");
         NODES = java.util.Collections.unmodifiableMap(nodes);
 
         var edges = new ArrayList<Edge>();
+        link(edges, Relation.CRAFT, "phase_chip>phase_bracer", "enderin_vial>phase_bracer", "enderin_vial>echo_matrix",
+                "orbital_board>quantum_weave", "phase_bracer>quantum_chestplate",
+                "quantum_weave>quantum_chestplate", "quantum_weave>quantum_helmet",
+                "quantum_weave>quantum_leggings", "quantum_weave>quantum_boots",
+                "orbital_board>reconstruction_chamber");
+        link(edges, Relation.PROCESS, "echo_matrix>reconstruction_chamber");
+        link(edges, Relation.GAS, "cryogenic_inlet>reconstruction_chamber");
+        link(edges, Relation.POWER, "fe_inlet>reconstruction_chamber");
+        link(edges, Relation.ENVIRONMENT, "return_pad>reconstruction_chamber", "phase_coil>reconstruction_chamber",
+                "echo_emitter>reconstruction_chamber",
+                "cooling_fin>reconstruction_chamber",
+                "quantum_chestplate>reconstruction_chamber");
         link(edges, Relation.PROCESS, "phase_chip>matrioshka_brain", "characterized_chip>matrioshka_brain",
                 "matrioshka_brain>orbital_board");
         link(edges, Relation.POWER, "fe_inlet>orbital_receiver", "orbital_receiver>matrioshka_brain");
@@ -360,6 +380,7 @@ public final class TechnologyCatalog {
                 "copper_busbar>insulated_conduit", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
         EDGES = List.copyOf(edges);
         CHAINS = List.of(
+                chain("echo", ChainKind.FLOW, "orbital_board", "quantum_weave", "quantum_chestplate", "reconstruction_chamber"),
                 chain("orbit", ChainKind.FLOW, "characterized_chip", "matrioshka_brain", "orbital_board"),
                 chain("panel_blank", ChainKind.PRODUCTION, "panel_blank", "calibration_chamber", "calibrated_panel"),
                 chain("panel_pack", ChainKind.PRODUCTION, "pulse_witness", "panel_pack", "calibration_chamber", "calibrated_panel"),

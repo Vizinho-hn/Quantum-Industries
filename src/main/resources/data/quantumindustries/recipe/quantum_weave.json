@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SFS",
+    "BOB",
+    "SFS"
+  ],
+  "key": {
+    "S": "quantumindustries:invar_sheet",
+    "F": "minecraft:phantom_membrane",
+    "B": "minecraft:diamond",
+    "O": "quantumindustries:orbital_board"
+  },
+  "result": {
+    "id": "quantumindustries:quantum_weave",
+    "count": 4
+  }
+}

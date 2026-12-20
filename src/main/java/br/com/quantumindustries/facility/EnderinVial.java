@@ -29,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
 /** A local chorus jump. The vial records a physical lodestone and an operator, never a chunk ticket. */
 public final class EnderinVial extends Item {
     public static final int RANGE = 96;
-    public EnderinVial(Properties properties) { super(properties.stacksTo(16)); }
+    public EnderinVial(Properties properties) { super(properties.stacksTo(16).craftRemainder(Items.GLASS_BOTTLE)); }
 
     private static Component msg(String key, Object... args) { return Facility.tr("enderin." + key, args); }
     private static CompoundTag sample(ItemStack stack) {

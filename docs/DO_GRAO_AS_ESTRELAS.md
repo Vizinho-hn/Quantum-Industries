@@ -519,3 +519,49 @@ Experimente cortar apenas um nó durante a terceira configuração. Com três ro
 O Cérebro de Matriosca é uma hipótese de engenharia em escala estelar. Camadas de computadores aproveitariam energia irradiada, com calor rejeitado por uma camada disponível a temperaturas inferiores nas camadas seguintes. Isso limita a quantidade de trabalho extra possível. Não existe um aparelho desse porte construído. A estrutura no End representa a distribuição de energia, calor e processamento com anéis, redstone e nitrogênio. A lei de Amdahl descreve uma limitação real de tarefas paralelas.
 
 [Artigo de Gene Amdahl sobre paralelismo, 1967](https://doi.org/10.1145/1465482.1465560)
+
+## Do bracelete ao traje quântico
+
+[![Traje, plataforma e painel de vínculos](qa/expansao/traje.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/traje.mp4)
+
+**V dá um salto na direção da mira. Shift + V traz você de volta.** As teclas podem ser trocadas em Controles. No bracelete, usar e agachar + usar também servem. Para saltar, mire em terra firme com dois blocos livres. A mira respeita a primeira colisão, a borda do mundo e o alcance da área carregada. Se o destino for recusado, a carga fica onde estava.
+
+| Equipamento | Salto | Retorno | Recarga |
+| --- | --- | --- | --- |
+| Bracelete de Fase, até no inventário | 1 de 32 cargas. Até 32 blocos | 2 cargas. Use o bracelete numa magnetita para marcar o destino. Mesma dimensão, até 512 blocos, área carregada | Agache e use o bracelete com uma ampola de enderina na outra mão. Receba o frasco vazio |
+| Quatro peças do traje | 1 de 128 cargas. Começa em 64 blocos | 4 cargas. Volte à câmara vinculada mesmo de outra dimensão | Abra **Vínculo → Recarregar**. Cada carga custa 50 FE na entrada da câmara |
+
+Se quiser levar dois destinos, segure o bracelete para dar preferência à magnetita. Guarde-o para voltar a usar o peitoral. Cada circuito orbital rende quatro malhas. As quatro peças usam quinze malhas, a armadura de diamante e o bracelete. Use malha ou chapa de invar para reparar a armadura numa bigorna.
+
+### O resgate
+
+1. Monte a **Câmara de Recriação**. A planta mede 3 × 3 × 4. Mantenha livres a entrada e o espaço entre a plataforma e o emissor.
+2. Com o conjunto completo, abra **Vínculo → Vincular**. Só o dono da câmara pode usar os controles. Um novo vínculo substitui o anterior. É possível desvincular mesmo se tiver perdido o traje.
+3. Alimente a porta de materiais à esquerda com Matrizes de Eco, forneça FE atrás e nitrogênio à direita. Ligue a câmara. Ela prepara e guarda até três ecos. A cada cinco ticks, consome 240 FE e 8 mB de N₂. Com as duas aletas instaladas e o resfriamento ativo, usa 12 mB.
+4. Confira **Resgate automático ativo**. O comparador indica 5, 10 ou 15 para um, dois ou três ecos disponíveis numa estação ligada, vinculada e completa. Retire os cilindros vazios e abasteça com tubos para repor o que usar.
+
+Um golpe fatal primeiro dá a chance de usar o totem do jogo. Se ainda houver morte, a câmara tenta trazer o próprio jogador de volta com vida cheia. O resgate gasta um eco, mesmo se a bateria estiver vazia. Os itens e níveis são os do momento do resgate. O que você gastou ou perdeu antes continua gasto ou perdido. A câmara não armazena uma cópia do inventário.
+
+O traje precisa continuar inteiro e vestido. A plataforma tem de estar livre, a câmara ligada e o vínculo válido. O resgate não funciona montado, transportando passageiros ou sob o comando administrativo de morte. O retorno só consulta a área da estação gravada pelo servidor quando solicitado ou em uma emergência. A câmara não mantém a base carregada à distância.
+
+### O que a IA aprende
+
+Abra **Vínculo → IA do traje**. No Sobrevivência, o conjunto completo registra três tipos de experiência. Cada trilha tem dois níveis locais. No End, ajuste os quatro setores da Matriosca para 100% e escolha **Anéis → Treinar traje**. A operação cobra uma rodada de 480 FE e 40 mB de N₂. Ela libera o terceiro nível e a previsão. O aprendizado pertence ao jogador neste mundo, inclusive quando ele troca de peitoral.
+
+| Trilha | Conte como experiência | Metas I / II / III | Ganho em cada nível | Quando prevista |
+| --- | --- | --- | --- | --- |
+| Mobilidade | Salto de pelo menos 8 blocos, um registro a cada 2 s | 8 / 32 / 96 | Alcance de 80 / 96 / 128 blocos | Intervalo de 0,2 s entre saltos |
+| Mineração | Extração com queda de minério ou recurso, sem recuperar o bloco intacto | 16 / 80 / 256 | +25 / 50 / 75% de velocidade | Mais 50 pontos percentuais |
+| Defesa | Monstro derrotado | 6 / 24 / 72 | −10 / 20 / 30% de dano comum | Mais 10 pontos de redução |
+
+A previsão usa uma **cadeia de Markov**. Para cada ação, o traje conta o que costuma ocorrer em seguida. Quando há pelo menos quatro registros e uma opção tem maioria absoluta, ela ganha o bônus. Depois de 24 observações de uma linha, o modelo reduz à metade os pesos dessa linha antes de somar a próxima observação. Assim, mudar de rotina muda a previsão. Toda a conta é feita no servidor de jogo.
+
+### Onde termina a física
+
+A curva da câmara aproxima a potência perto da ressonância por uma lorentziana. O jogo escolhe 320 Hz como centro. Compare 280 Hz (65%), 320 Hz (91%) e 360 Hz (65%). Repita a 320 Hz com aletas e refrigeração extra (100%). Cada matriz leva respectivamente 37, 27, 37 ou 24 passos. Os parâmetros e o bônus de refrigeração foram escolhidos para a oficina.
+
+O [teletransporte quântico](https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/entanglement-in-action/quantum-teleportation) usa emaranhamento compartilhado e comunicação clássica para transferir um estado quântico. O protocolo destrói o estado original no processo. O teorema da não clonagem impede copiar perfeitamente um estado arbitrário desconhecido. A movimentação de pessoas, a enderina e o resgate são ficção de Minecraft.
+
+[Vídeo no Minecraft](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/traje.mp4) · [Console no Blockbench](../design/industrial/reconstruction_chamber.bbmodel) · [Bobina](../design/industrial/phase_coil.bbmodel) · [Emissor](../design/industrial/echo_emitter.bbmodel) · [Plataforma](../design/industrial/return_pad.bbmodel)
+
+Os cenários de servidor usam `bash tools/verify-expansion.sh phase --offline` e `bash tools/verify-expansion.sh mind --offline`. O cliente integrado usa `-PproductionPreview=phase`.

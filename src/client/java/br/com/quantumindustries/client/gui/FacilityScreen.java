@@ -7,6 +7,10 @@ import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.facility.Facility;
 import br.com.quantumindustries.facility.FissionPlant;
 import br.com.quantumindustries.facility.MatrioshkaBrain;
+import br.com.quantumindustries.facility.ReconstructionChamber;
+import br.com.quantumindustries.item.personal.PhaseDrive;
+import br.com.quantumindustries.item.personal.QuantumArmor;
+import br.com.quantumindustries.item.personal.SuitMind;
 import br.com.quantumindustries.facility.OrbitalGrid;
 import br.com.quantumindustries.facility.OrbitalStructure;
 import br.com.quantumindustries.facility.OperatingCurve;
@@ -22,6 +26,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
@@ -34,6 +39,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
     private final Map<Facility.Action, Button> controls = new EnumMap<>(Facility.Action.class);
     private int page, materialPage;
     private Button earlier, later, lower, raise, coolant;
+    private Button pair, revoke, replenish, mind, train;
     private boolean visited;
     private YardPanel yard;
     private final Button[] sectors = new Button[3];
@@ -60,12 +66,25 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         boolean beam = menu.machine() instanceof Synchrotron || menu.machine() instanceof PositronTrap;
         boolean thermal = menu.machine() instanceof FissionPlant;
         boolean orbital = menu.machine() instanceof MatrioshkaBrain;
-        int width = routes || beam || thermal || orbital ? 68 : 90;
+        boolean echo = menu.machine() instanceof ReconstructionChamber;
+        int width = routes || beam || thermal || orbital || echo ? 68 : 90;
+        if (echo) {
+            tab("echo.tab", null, 214, 29, 66, 16, () -> page == 3 || page == 4, () -> page = 3);
+            mind = tab("echo.mind", null, 291, 240, 86, 17, () -> page == 4, () -> page = page == 3 ? 4 : 3);
+            pair = tab("echo.pair", null, 15, 240, 87, 17, menu::linkedSuit,
+                    () -> adjust(FacilityMenu.OPTION + ReconstructionChamber.BIND));
+            revoke = tab("echo.revoke", null, 105, 240, 87, 17, () -> false,
+                    () -> adjust(FacilityMenu.OPTION + ReconstructionChamber.UNBIND));
+            replenish = tab("echo.recharge", null, 195, 240, 93, 17, () -> false,
+                    () -> adjust(FacilityMenu.OPTION + ReconstructionChamber.RECHARGE));
+        }
         if (orbital) {
+            train = tab("echo.train", null, 279, 240, 98, 17, () -> false,
+                    () -> adjust(FacilityMenu.OPTION + 13));
             tab("orbits.tab", null, 214, 29, 66, 16, () -> page == 3, () -> page = 3);
             for (int i = 0; i < 3; i++) {
                 int band = i;
-                sectors[i] = tab("orbits.jump" + i, null, 15 + 122 * i, 240, 117, 17, () -> false, () -> {
+                sectors[i] = tab("orbits.jump" + i, null, 15 + 88 * i, 240, 85, 17, () -> false, () -> {
                     adjust(FacilityMenu.OPTION + 10 + band);
                     page = 1;
                 });
@@ -109,7 +128,18 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, value);
     }
     private void keys(Facility m) {
-        if (m instanceof MatrioshkaBrain) for (var button : sectors) button.visible = page == 3;
+        if (m instanceof ReconstructionChamber echo) {
+            mind.visible = page == 3 || page == 4;
+            pair.visible = revoke.visible = replenish.visible = page == 3;
+            pair.active = echo.complete() && !menu.linkedSuit() && QuantumArmor.complete(minecraft.player);
+            revoke.active = echo.linked();
+            replenish.active = echo.complete() && menu.capacity() > menu.battery()
+                    && echo.charge() >= ReconstructionChamber.PRICE;
+        }
+        if (m instanceof MatrioshkaBrain) {
+            for (var button : sectors) button.visible = page == 3;
+            train.visible = page == 3;
+        }
         if (lower != null) {
             lower.visible = raise.visible = page == 0 && m.settings() > 1;
             lower.active = m.mode() > 0;
@@ -323,6 +353,79 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         fitted(g, tr("generator.mode." + m.mode()), 176, 161, 198, .94f, POWER);
     }
 
+    private void mind(GuiGraphicsExtractor g) {
+        box(g, 13, 55, 365, 125, CRT);
+        fitted(g, tr(menu.trained() ? "echo.adaptive" : "echo.local"), 20, 62, 165, 1f, MINT);
+        var guess = menu.forecast();
+        var next = guess < 0 ? tr("echo.wait") : tr("echo.forecast", SuitMind.Task.values()[guess].title());
+        fitted(g, next, 194, 62, 175, .94f, guess >= 0 ? POWER : MUTED);
+        var icons = new ItemStack[]{new ItemStack(ModItems.PHASE_BRACER.get()),
+                new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE),
+                new ItemStack(ModItems.QUANTUM_CHESTPLATE.get())};
+        for (var task : SuitMind.Task.values()) {
+            int i = task.ordinal(), y = 81 + 32 * i;
+            int xp = menu.experience(task), rank = task.rank(xp, menu.trained());
+            int target = task.target(rank);
+            boolean bonus = guess == i;
+            int color = bonus ? POWER : COLD;
+            box(g, 18, y - 4, 354, 1, GRID);
+            g.item(icons[i], leftPos + 21, topPos + y + 3);
+            fitted(g, task.title(), 44, y + 1, 70, .95f, TEXT);
+            fitted(g, tr("echo.xp" + i, xp, target), 44, y + 14, 128, .90f, MUTED);
+            for (int k = 0; k < 3; k++) box(g, 125 + 14 * k, y + 2, 11, 6, k < rank ? color : GRID);
+            bar(g, 178, y + 9, 62, 5, xp, target, color);
+            var effect = switch (task) {
+                case TRAVEL -> tr("echo.range", SuitMind.range(rank), bonus ? 4 : 10);
+                case MINING -> tr("echo.speed", 25 * rank + (bonus ? 50 : 0));
+                case GUARD -> tr("echo.guard", 10 * rank + (bonus ? 10 : 0));
+            };
+            fitted(g, effect, 248, y + 7, 120, .97f, color);
+        }
+    }
+
+    private void echo(GuiGraphicsExtractor g, ReconstructionChamber chamber) {
+        boolean paired = menu.linkedSuit();
+        boolean ready = paired && chamber.complete() && chamber.enabled() && chamber.stored() > 0;
+        box(g, 13, 55, 154, 125, CRT);
+        fitted(g, tr("echo.worn"), 20, 62, 140, 1f, MUTED);
+        var pieces = new ItemStack[]{new ItemStack(ModItems.QUANTUM_HELMET.get()),
+                new ItemStack(ModItems.QUANTUM_CHESTPLATE.get()), new ItemStack(ModItems.QUANTUM_LEGGINGS.get()),
+                new ItemStack(ModItems.QUANTUM_BOOTS.get())};
+        var slots = new EquipmentSlot[]{EquipmentSlot.HEAD,
+                EquipmentSlot.CHEST, EquipmentSlot.LEGS,
+                EquipmentSlot.FEET};
+        for (int i = 0; i < pieces.length; i++) {
+            int x = 20 + i * 36;
+            boolean worn = minecraft.player.getItemBySlot(slots[i]).is(pieces[i].getItem());
+            box(g, x, 78, 30, 26, GRID);
+            box(g, x, 104, 30, 2, worn ? MINT : HOT);
+            g.item(pieces[i], leftPos + x + 7, topPos + 83);
+        }
+        fitted(g, tr(paired ? "echo.match" : chamber.linked() ? "echo.other" : "echo.none"),
+                20, 114, 140, .97f, paired ? MINT : POWER);
+        int cap = menu.capacity();
+        if (cap > 0) {
+            g.item(new ItemStack(cap == PhaseDrive.SUIT ? ModItems.QUANTUM_CHESTPLATE.get()
+                    : ModItems.PHASE_BRACER.get()), leftPos + 19, topPos + 133);
+            fitted(g, tr("echo.charge", menu.battery(), cap), 41, 137, 118, 1f, COLD);
+            bar(g, 20, 156, 138, 6, menu.battery(), cap, COLD);
+        } else fitted(g, tr("echo.equip"), 20, 139, 140, .9f, TEXT);
+        fitted(g, tr("echo.reserves"), 176, 62, 198, 1f, TEXT);
+        for (int i = 0; i < ReconstructionChamber.LIMIT; i++) {
+            int x = 176 + 67 * i;
+            boolean full = i < chamber.stored();
+            box(g, x, 78, 62, 27, CRT);
+            if (full) g.item(new ItemStack(ModItems.ECHO_MATRIX.get()), leftPos + x + 23, topPos + 83);
+            else value(g, "0" + (i + 1), x + 25, 87, MUTED);
+            bar(g, x, 105, 62, 3, full ? 1 : 0, 1, MINT);
+        }
+        String hint = ready ? "armed" : !paired ? "link" : !chamber.complete() ? "fault"
+                : !chamber.enabled() ? "stop" : "empty";
+        fitted(g, tr("echo." + hint), 176, 116, 198, 1f, ready ? MINT : POWER);
+        fitted(g, tr("echo.tally", chamber.rescues()), 176, 138, 198, .95f, TEXT);
+        fitted(g, tr("echo.balance", chamber.charge(), ReconstructionChamber.PRICE), 176, 156, 198, .95f, COLD);
+    }
+
     private void orbits(GuiGraphicsExtractor g, MatrioshkaBrain brain, int mx, int my) {
         var grid = brain.grid();
         box(g, 12, 54, 366, 127, CRT);
@@ -497,13 +600,17 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         fitted(g, switch (page) {
             case 1 -> tr("facility.guide");
             case 2 -> tr("facility.checklist");
+            case 4 -> tr(menu.trained() ? "echo.history" : "echo.unlock");
             case 3 -> tr(yard != null ? "yard.how" : m instanceof MatrioshkaBrain ? "orbits.how"
+                    : m instanceof ReconstructionChamber ? "echo.how"
                     : m instanceof FissionPlant ? "fission.how" : "beam.how");
             default -> m.line(4);
         }, 15, 219, 362, .95f, COLD);
         if (page == 1) map(g, m, mx, my);
         else if (page == 2) materials(g, m);
         else if (yard != null) yard.draw(g, (DispatchYard) m, mx, my, page == 3);
+        else if (page == 4 && m instanceof ReconstructionChamber) mind(g);
+        else if (page == 3 && m instanceof ReconstructionChamber chamber) echo(g, chamber);
         else if (page == 3 && m instanceof MatrioshkaBrain brain) orbits(g, brain, mx, my);
         else if (page == 3 && m instanceof FissionPlant plant) cycle(g, plant, mx, my, pt);
         else if (page == 3 && (m instanceof Synchrotron || m instanceof PositronTrap)) dock(g, m);

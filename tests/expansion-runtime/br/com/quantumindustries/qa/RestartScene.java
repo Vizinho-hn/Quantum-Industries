@@ -60,6 +60,8 @@ public abstract class RestartScene {
             case "fission" -> new FissionRestart(level);
             case "panels" -> new PanelRestart(level);
             case "orbit" -> new OrbitRestart(level);
+            case "phase" -> new PhaseRestart(level);
+            case "mind" -> new MindRestart(level);
             case "matter" -> new MatterRestart(level);
             case "orders" -> new OrdersRestart(level);
             case "origin" -> new OriginRestart(level);

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CIC",
+    "SPS",
+    "CIC"
+  ],
+  "key": {
+    "C": "quantumindustries:copper_coil",
+    "I": "quantumindustries:invar_sheet",
+    "S": "minecraft:amethyst_shard",
+    "P": "minecraft:ender_pearl"
+  },
+  "result": {
+    "id": "quantumindustries:phase_coil",
+    "count": 2
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SLS",
+    "EVE",
+    " C "
+  ],
+  "key": {
+    "S": "quantumindustries:invar_sheet",
+    "L": "quantumindustries:polished_lens",
+    "E": "minecraft:ender_pearl",
+    "V": "quantumindustries:enderin_vial",
+    "C": "quantumindustries:phase_chip"
+  },
+  "result": {
+    "id": "quantumindustries:phase_bracer",
+    "count": 1
+  }
+}
