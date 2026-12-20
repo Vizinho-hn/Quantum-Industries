@@ -312,3 +312,35 @@ O reator grande entrega 62 pulsos com um cilindro cheio. Os 8 mB restantes se so
 [Vídeo no End](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/cristal.mp4) · [Console](../design/industrial/crystal_reactor.bbmodel) · [Prisma](../design/industrial/prism_head.bbmodel) · [Coluna](../design/industrial/resonant_strut.bbmodel)
 
 Reproduza a cena com `-PproductionPreview=crystal` e o cenário de recarga com `bash tools/verify-expansion.sh crystal`.
+
+## A bruma do End
+
+![Colunas em três tamanhos, visor de pressão e experimento de adsorção](qa/expansao/enderina.jpg)
+
+**O que a fruta do coro carrega do End?** Na história da oficina, a superfície porosa do carvão retém uma molécula da bruma, a **enderina**. A fruta estourada ajuda a preparar uma amostra e uma magnetita dá ao salto um destino conhecido.
+
+1. No End, use três filtros e um cilindro vazio no Coletor Atmosférico. Passe a amostra pelo Compressor de Pistões, pelo Trocador de Calor e pela Coluna Criogênica. Só o coletor precisa ficar no End.
+2. Na bancada, junte **1 condensado de eco, 1 fruta do coro estourada e 1 frasco de vidro**. Uma amostra rende uma ampola.
+3. Abra a **Coluna de Adsorção**. Escolha a escala antes de ligar. Use a planta andar por andar e confira os blocos na aba de materiais. A frente recebe amostras por uma porta e devolve ampolas pela outra. Ligue energia na lateral marcada FE.
+4. Comece sem dissipadores. Veja o ponto amarelo avançar no gráfico ao aumentar a pressão com **+**. Ajuste o resfriamento pelo botão **Resfriar**. As aletas ativas usam nitrogênio. Ponha cilindros na entrada criogênica e retire os vazios por ali.
+5. Use uma ampola na **magnetita** para vincular uma dose. Beba na mesma dimensão, a até **96 blocos**, para voltar ao alto da pedra. O destino precisa estar carregado, liberado para o jogador e com dois blocos de ar acima. Uma viagem concluída devolve o frasco no modo Sobrevivência. Se o salto falhar, você conserva a dose.
+
+| Planta | Amostras por lote | Dissipadores para o máximo | 100 kPa sem aletas | 400 kPa com todas as aletas |
+| --- | ---: | ---: | ---: | ---: |
+| 3×3×4 | 1 | 2 | 512 FE | 800 FE e 120 mB de N₂ |
+| 5×5×6 | 2 | 4 | 768 FE | 1.200 FE e 240 mB de N₂ |
+| 7×7×8 | 4 | 6 | 1.024 FE | 1.600 FE e 360 mB de N₂ |
+
+O quadro mostra o custo de **um lote**, mesmo quando faltam amostras para ocupar todas as vagas. Por isso vale a pena acumular quatro antes de ligar a maior coluna. Se o suprimento falhar, o saldo fica reservado dentro da máquina. Com a coluna parada, **Desengatar** devolve as amostras e zera o progresso desse lote. Os gastos já feitos permanecem.
+
+### Experimento de adsorção
+
+Abra **Experimentos** no Códice e compare os pontos. A **100 kPa**, o ritmo básico é **64%**. A **400 kPa**, vai a **91%**. Ative o resfriamento completo e chega a **100%**. São 32, 22 e 20 etapas de cinco ticks. Subir a pressão custa energia e pode diminuir o tempo de espera. Para economizar FE por ampola, uma coluna grande e cheia a baixa pressão é uma boa opção.
+
+Na isoterma de Langmuir, uma superfície ideal tem um conjunto finito de sítios. Para uma pressão parcial *p*, a fração ocupada é *p / (p + p½)*. Na pressão *p½*, metade dos sítios está ocupada. Conforme o leito satura, outro aumento de pressão produz uma mudança menor.
+
+Na simulação, resfriar o leito favorece a adsorção e reduz *p½* de 65 para 25 kPa. A barra de rendimento indica a cobertura relativa ao melhor ajuste e controla a velocidade do lote. A enderina, os valores da substância, a conversão de cobertura em velocidade e o salto guiado são invenções do mod. A adsorção em superfícies é real.
+
+[Ver o salto no Minecraft](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/enderina.mp4) · [Console](../design/industrial/sorption_column.bbmodel) · [Leito](../design/industrial/sorption_bed.bbmodel) · [Cabeçote](../design/industrial/fraction_head.bbmodel)
+
+Reproduza a cena com `-PproductionPreview=sorption` e confira lotes, reinício e impedimentos ao salto com `bash tools/verify-expansion.sh sorption`.

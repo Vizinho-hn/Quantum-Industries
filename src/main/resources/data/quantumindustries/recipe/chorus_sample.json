@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "quantumindustries:echo_condensate",
+    "minecraft:popped_chorus_fruit",
+    "minecraft:glass_bottle"
+  ],
+  "result": {
+    "id": "quantumindustries:chorus_sample",
+    "count": 1
+  }
+}

@@ -4,6 +4,7 @@ import br.com.quantumindustries.client.codex.CodexJeiBridge;
 import br.com.quantumindustries.client.codex.CodexMachinePreviewRenderer;
 import br.com.quantumindustries.client.codex.CodexMachinePreviewState;
 import br.com.quantumindustries.client.codex.CodexTheme;
+import br.com.quantumindustries.client.codex.ScienceLab;
 import br.com.quantumindustries.client.codex.CodexTutorialRuntime;
 import br.com.quantumindustries.menu.QuantumGuidebookMenu;
 import br.com.quantumindustries.research.GuidebookCatalog;
@@ -29,6 +30,7 @@ import static br.com.quantumindustries.client.codex.CodexTheme.*;
 public final class QuantumGuidebookScreen extends AbstractContainerScreen<QuantumGuidebookMenu> {
     // 1344x752 reference scaled cleanly 1:2 to 672x376 virtual pixels, preserving exact aspect ratio.
     private static final int W = 672, H = 376;
+    private final ScienceLab scienceLab = new ScienceLab();
     private static final int HEADER_H = 34;
     private static final int ERA_X = 236, ERA_Y = 5, ERA_W = 200, ERA_H = 24;
     private static final int ERA_ARROW_W = 22;
@@ -570,7 +572,9 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
             case 0 -> drawOverviewTab(g, current, mx, my);
             case 1 -> drawConstructionTab(g, current, mx, my);
             case 2 -> drawHowToUseTab(g, current);
-            default -> drawExperimentsTab(g, current);
+            default -> {
+                if (!scienceLab.draw(g, font, current.id(), STAGE_X, STAGE_Y, mx, my)) drawExperimentsTab(g, current);
+            }
         }
     }
 
@@ -1008,6 +1012,7 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
                     }
                 }
 
+                if (centerTab == 3 && scienceLab.click(current.id(), mx - STAGE_X, my - STAGE_Y)) return true;
                 if (centerTab == 0) {
                     // Rotate buttons
                     int rotLY = STAGE_Y + 5;

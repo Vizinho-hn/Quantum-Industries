@@ -247,6 +247,12 @@ public class ModItems {
     public static final DeferredItem<BlockItem> RESONANT_STRUT = ITEMS.registerSimpleBlockItem(ModBlocks.RESONANT_STRUT);
     public static final DeferredItem<BlockItem> PRISM_HEAD = ITEMS.registerSimpleBlockItem(ModBlocks.PRISM_HEAD);
     public static final DeferredItem<BlockItem> CRYSTAL_REACTOR = ITEMS.registerSimpleBlockItem(ModBlocks.CRYSTAL_REACTOR);
+    public static final DeferredItem<BlockItem> SORPTION_BED = ITEMS.registerSimpleBlockItem(ModBlocks.SORPTION_BED);
+    public static final DeferredItem<BlockItem> FRACTION_HEAD = ITEMS.registerSimpleBlockItem(ModBlocks.FRACTION_HEAD);
+    public static final DeferredItem<BlockItem> SORPTION_COLUMN = ITEMS.registerSimpleBlockItem(ModBlocks.SORPTION_COLUMN);
+    public static final DeferredItem<Item> CHORUS_SAMPLE = ITEMS.registerSimpleItem("chorus_sample");
+    public static final DeferredItem<br.com.quantumindustries.facility.EnderinVial> ENDERIN_VIAL =
+            ITEMS.registerItem("enderin_vial", br.com.quantumindustries.facility.EnderinVial::new);
     public static final DeferredItem<Item> FLOUR = ITEMS.registerSimpleItem("flour");
     public static final DeferredItem<Item> WOOD_PULP = ITEMS.registerSimpleItem("wood_pulp");
     public static final DeferredItem<Item> BREAD_DOUGH = ITEMS.registerSimpleItem("bread_dough");

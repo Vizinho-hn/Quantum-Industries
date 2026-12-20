@@ -152,6 +152,11 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.RESONANT_STRUT.get());
                     output.accept(ModItems.PRISM_HEAD.get());
                     output.accept(ModItems.CRYSTAL_REACTOR.get());
+                    output.accept(ModItems.SORPTION_BED.get());
+                    output.accept(ModItems.FRACTION_HEAD.get());
+                    output.accept(ModItems.SORPTION_COLUMN.get());
+                    output.accept(ModItems.CHORUS_SAMPLE.get());
+                    output.accept(ModItems.ENDERIN_VIAL.get());
                     output.accept(ModItems.FLOUR.get());
                     output.accept(ModItems.WOOD_PULP.get());
                     output.accept(ModItems.BREAD_DOUGH.get());

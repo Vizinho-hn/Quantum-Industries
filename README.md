@@ -4,7 +4,7 @@
 
 ## Do grão às estrelas
 
-[Baixar o JAR desta edição](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/quantumindustries-0.1.0.jar) · [Guia de produção e vídeos](docs/DO_GRAO_AS_ESTRELAS.md)
+[Baixar o JAR desta edição](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/quantumindustries-0.1.0.jar) · [Guia de produção e vídeos](docs/DO_GRAO_AS_ESTRELAS.md)
 
 Moa sementes no Moinho de Pedra e extraia graxa com a Prensa Mecânica de Fuso. As duas máquinas funcionam à mão ou por eixo. O Ejetor Mecânico comprime o fole quando um pacote chega ao tubo.
 
@@ -37,6 +37,10 @@ A [Central da Fábrica](docs/DO_GRAO_AS_ESTRELAS.md#central-da-fábrica) reúne 
 [![Busca de cobre e saldos dos bancos](docs/qa/expansao/central.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/central.mp4)
 
 Programe o [Pátio de Expedição](docs/DO_GRAO_AS_ESTRELAS.md#pátio-de-expedição) para manter até seis saídas abastecidas. O carro transporta as peças do computador até as linhas de montagem. [Veja a reposição em movimento](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/patio.mp4).
+
+Experimente a [bruma do End](docs/DO_GRAO_AS_ESTRELAS.md#a-bruma-do-end). Regule a pressão de um leito de carvão, separe a enderina e vincule uma dose a uma magnetita para voltar à oficina.
+
+[![Coluna de adsorção, curva de eficiência e ampola de enderina](docs/qa/expansao/enderina.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/enderina.mp4)
 
 ## Como começar
 

@@ -52,6 +52,7 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
             case DISPATCH_YARD -> new DispatchYard(pos, state);
             case CORE_REACTOR -> new CoreReactor(pos, state);
             case CRYSTAL_REACTOR -> new CrystalReactor(pos, state);
+            case SORPTION_COLUMN -> new SorptionColumn(pos, state);
         };
     }
     public static Component tr(String key, Object... args) {

@@ -188,3 +188,5 @@ Não faça commits, push, merge, force-push nem mudanças destrutivas sem autori
 
 - Para GUIs de máquinas, consulte docs/QUANTUM_UI_DESIGN_SYSTEM.md. Capture o menu pelo uso normal do bloco e valide os valores exibidos contra débitos e estoques do servidor.
 - Na HUD do Gerador Térmico, use telemetria real do servidor: entrada de calor, FE gerada/exportada, temperatura, reserva e histórico não são intercambiáveis. Métrica de recuperação térmica é FE gerada dividida pelo calor removido da câmara; não a rotule como eficiência total do combustível. Ao ampliar os canais do menu, confira a faixa de sincronização de `ContainerData` e valide o painel no cliente, não apenas por compilação.
+
+- Para máquinas com ajuste, consulte [o padrão de eficiência](docs/EFFICIENCY_STANDARD.md). Compartilhe a mesma equação entre a produção e os gráficos do painel, do bloco e do Códice. O servidor deve aplicar incrementos ao valor que acabou de validar. Confira cliques consecutivos antes da próxima sincronização e distinga potencial de ritmo efetivo durante uma pausa.

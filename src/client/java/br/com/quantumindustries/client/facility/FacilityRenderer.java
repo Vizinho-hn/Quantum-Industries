@@ -9,6 +9,9 @@ import br.com.quantumindustries.facility.Cabinet;
 import br.com.quantumindustries.facility.Calibration;
 import br.com.quantumindustries.facility.DispatchYard;
 import br.com.quantumindustries.facility.Facility;
+import br.com.quantumindustries.facility.OperatingCurve;
+import net.minecraft.client.gui.Font;
+import net.minecraft.network.chat.Component;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.ArrayList;
@@ -44,11 +47,12 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         final ItemStackRenderState specimen = new ItemStackRenderState();
         final ItemStackRenderState trolley = new ItemStackRenderState();
         final List<Pallet> pallets = new ArrayList<>();
-        float slide, lift;
+        float slide, lift, fraction;
         ProcessAssembly assembly;
         float facing, motion, time;
         int tier, heat, load, step;
         boolean active;
+        OperatingCurve curve;
     }
     public FacilityRenderer(BlockEntityRendererProvider.Context context) { items = context.itemModelResolver(); }
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
@@ -63,6 +67,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         f.trolley.clear();
         f.pallets.clear();
         f.assembly = ProcessAssembly.of(machine.getBlockState());
+        f.curve = machine instanceof OperatingCurve.Instrument instrument ? instrument.curve() : null;
         var level = machine.getLevel();
         if (level == null) return;
         f.facing = 180 - machine.front().toYRot();
@@ -73,6 +78,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         f.load = machine instanceof Cabinet cabinet ? cabinet.busy() : machine.load();
         f.active = machine.running();
         f.step = machine.progress();
+        f.fraction = machine.statusProgress();
         if (machine instanceof Calibration && f.step > 0 && f.step < machine.duration())
             items.updateForTopItem(f.specimen, new ItemStack(ModItems.RAW_CORE.get()), ItemDisplayContext.FIXED, level, null, 0);
         if (machine instanceof DispatchYard yard && yard.complete()) {
@@ -113,6 +119,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         pose.mulPose(Axis.YP.rotationDegrees(f.facing));
         pose.translate(-.5, 0, -.5);
         f.assembly.submit(pose, f.motion / 60, f.active ? 1 : 0, collector, f.lightCoords);
+        if (f.curve != null) scope(pose, collector, f.curve);
         if (!f.trolley.isEmpty()) trolley(f, pose, collector);
         else if (!f.specimen.isEmpty()) {
             pose.pushPose();
@@ -124,6 +131,31 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         }
         if (f.active) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                 (matrix, out) -> cycle(new BeamMesh(matrix, out), f));
+        pose.popPose();
+    }
+
+    private static void scope(PoseStack pose, SubmitNodeCollector collector, OperatingCurve curve) {
+        // Front face of the 11 by 12 pixel glass. Local +X points to the viewer's left.
+        collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY), (matrix, out) -> {
+            var mesh = new BeamMesh(matrix, out);
+            var zero = new Vec3(.631, .227, .051);
+            mesh.beam(zero, zero.add(-.51, 0, 0), .009, 0x5b959b, 200);
+            mesh.beam(zero, zero.add(0, .371, 0), .009, 0x5b959b, 200);
+            Vec3 last = null;
+            for (int i = 0; i <= 24; i++) {
+                var pt = zero.add(-.5 * i / 24, .00355 * curve.sample(i, 24), -.003);
+                if (last != null) mesh.beam(last, pt, .009, 0x76f3e7, 255);
+                last = pt;
+            }
+            var point = zero.add(-.5 * curve.marker(), .00355 * curve.percent(), -.012);
+            mesh.beam(point.add(0, -.027, 0), point.add(0, .027, 0), .026, 0xffd580, 255);
+        });
+        pose.pushPose();
+        pose.translate(.617, .777, .043);
+        pose.mulPose(Axis.YP.rotationDegrees(180));
+        pose.scale(.017f, -.017f, .017f);
+        collector.submitText(pose, 0, 0, Component.literal(curve.percent() + "%").getVisualOrderText(), false,
+                Font.DisplayMode.NORMAL, 0xf000f0, 0xffa4ffef, 0, 0);
         pose.popPose();
     }
 
@@ -183,7 +215,34 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         }
     }
     private static void cycle(BeamMesh mesh, Frame f) {
-        if (f.assembly == ProcessAssembly.CALIBRATION_CHAMBER) {
+        if (f.assembly == ProcessAssembly.SORPTION_COLUMN) {
+            int r = 1 + f.tier;
+            for (int channel = r > 1 ? -1 : 0; channel <= (r > 1 ? 1 : 0); channel++) {
+                Vec3 root = new Vec3(.5 + channel, 1, r + .5 + Math.abs(channel));
+                // The packed zone rises with the lot. Leave the steel collars dark.
+                for (int section = 0; section < 2 * r; section++) {
+                    double fill = Math.clamp(2 * r * f.fraction - section, 0d, 1d);
+                    if (fill <= 0) continue;
+                    for (int face = 0; face < 4; face++) {
+                        double a = face * Math.PI / 2;
+                        Vec3 axis = new Vec3(Math.sin(a), 0, Math.cos(a));
+                        Vec3 inner = root.add(axis.scale(.202)).add(0, section + .15, 0);
+                        mesh.beam(inner, inner.add(0, .7 * fill, 0), .10, 0x2fb9a7, 174);
+                        var end = inner.add(axis.scale(.044)).add(0, .7 * fill, 0);
+                        var side = new Vec3(axis.z, 0, -axis.x).scale(.115);
+                        mesh.beam(end.subtract(side), end.add(side), .023, 0x91ffeb, 242);
+                    }
+                }
+                for (int i = 0; i < 8 * r; i++) {
+                    double t = (f.motion / (36 * r) + i / (8.0 * r)) % 1;
+                    double a = t * 4 * Math.TAU + 2.4 * i + channel;
+                    var tip = new Vec3(.5 + channel + .247 * Math.cos(a), 1.08 + t * (2 * r - .16),
+                            .5 + r + Math.abs(channel) + .247 * Math.sin(a));
+                    mesh.beam(tip, tip.add(0, -.094, 0), .036, 0xb5fff2, 255);
+                    if (i % 4 == 0) mesh.sparkle(tip, .084, 0xb2fff2);
+                }
+            }
+        } else if (f.assembly == ProcessAssembly.CALIBRATION_CHAMBER) {
             double pulse = .5 + .5 * Math.cos(f.motion * Math.TAU / 20);
             mesh.beam(new Vec3(.5, 1, 1.5), new Vec3(.5, 2, 1.5), .05 + pulse * .065, 0x77fff1, 245);
             ring(mesh, new Vec3(.5, 1.25 + pulse * .50, 1.5), .41, 0x83faff, .027);

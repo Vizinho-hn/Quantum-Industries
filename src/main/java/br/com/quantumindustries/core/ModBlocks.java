@@ -169,6 +169,15 @@ public class ModBlocks {
     public static final DeferredBlock<ConsoleBlock> CRYSTAL_REACTOR =
             BLOCKS.registerBlock("crystal_reactor", props -> new ConsoleBlock(props, ConsoleBlock.Type.CRYSTAL_REACTOR),
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> SORPTION_BED =
+            BLOCKS.registerBlock("sorption_bed", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> FRACTION_HEAD =
+            BLOCKS.registerBlock("fraction_head", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> SORPTION_COLUMN =
+            BLOCKS.registerBlock("sorption_column", props -> new ConsoleBlock(props, ConsoleBlock.Type.SORPTION_COLUMN),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
     public static final DeferredBlock<ModuleBlock> INVAR_FRAME =
             BLOCKS.registerBlock("invar_frame", ModuleBlock::new,
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
@@ -211,6 +220,7 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Facility>> FACILITY_ENTITY =
             BLOCK_ENTITIES.register("facility", () -> new BlockEntityType<>(Facility::create,
                     Set.of(CALIBRATION_CHAMBER.get(),
+                            SORPTION_COLUMN.get(),
                             CRYSTAL_REACTOR.get(),
                             CORE_REACTOR.get(),
                             DISPATCH_YARD.get(), CABINET_CONSOLE.get()), false));

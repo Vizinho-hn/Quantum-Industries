@@ -61,22 +61,6 @@ public final class CrystalPreview extends FactoryScene<CrystalPreview.View> {
     }
     @Override protected boolean clip(View v) { return v == View.PRISM || v == View.LENS || v == View.STREAM; }
     @Override protected String result() { return "End Crystal. Monitored 150 and 300 FE/t, paused and recovered with the same crystal."; }
-    private static void terrace(ServerLevel world) {
-        for (int x = -19; x <= 19; x++) for (int z = -10; z <= 9; z++) {
-            int i = Math.abs(x), j = Math.abs(z);
-            var p = BASE.north(4).offset(x, -1, z);
-            if (i + j > 25) continue;
-            boolean edge = i == 19 || z == 9 || z == -10 || i + j == 25;
-            boolean seam = (x + 4) % 9 == 0 || j == 5;
-            place(world, p, edge ? Blocks.END_STONE_BRICKS : seam ? Blocks.PURPUR_PILLAR
-                    : j == 6 && i % 3 == 0 ? Blocks.SEA_LANTERN
-                    : (i + j) % 2 == 0 ? Blocks.POLISHED_BLACKSTONE : Blocks.POLISHED_BLACKSTONE_BRICKS);
-            if (edge && (i + j) % 4 == 0) {
-                place(world, p.above(), Blocks.PURPUR_BLOCK);
-                place(world, p.above(2), Blocks.END_ROD);
-            }
-        }
-    }
     private EndCrystal placeCrystal(ServerLevel level, ServerPlayer player, CrystalReactor site) {
         var p = site.pedestal();
         var stack = new ItemStack(Items.END_CRYSTAL);
@@ -90,7 +74,7 @@ public final class CrystalPreview extends FactoryScene<CrystalPreview.View> {
     }
     private void setup(ServerPlayer player, ServerLevel level) {
         br.com.quantumindustries.engineering.TechnologyCatalog.validate();
-        terrace(level);
+        LabScene.terrace(level, BASE);
         for (int tier = 0; tier < 3; tier++) {
             var origin = HUB.west(tier == 2 ? 0 : tier == 1 ? 11 : 20);
             place(level, origin, ModBlocks.CRYSTAL_REACTOR.get());

@@ -14,6 +14,9 @@ PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
 ROTATIONS = {
+    "sorption_column": (2, {"valve"}),
+    "fraction_head": (1, set()),
+    "sorption_bed": (1, set()),
     "crystal_reactor": (1, {"prism"}),
     "prism_head": (1, set()),
     "resonant_strut": (1, set()),

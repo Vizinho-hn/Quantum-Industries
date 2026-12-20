@@ -4,6 +4,7 @@ import br.com.quantumindustries.facility.Blueprint;
 import br.com.quantumindustries.facility.DispatchYard;
 import br.com.quantumindustries.orders.RequestPart;
 import br.com.quantumindustries.facility.Facility;
+import br.com.quantumindustries.facility.OperatingCurve;
 import br.com.quantumindustries.facility.GeneratorFacility;
 import br.com.quantumindustries.facility.ServiceHatch;
 import br.com.quantumindustries.menu.FacilityMenu;
@@ -25,7 +26,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
     private static final int GRID = 0xff243c40, CRT = 0xff0e1c24, MINT = 0xff8de7c0, BLUE = 0xff8ac0ee;
     private final Map<Facility.Action, Button> controls = new EnumMap<>(Facility.Action.class);
     private int page, materialPage;
-    private Button earlier, later;
+    private Button earlier, later, lower, raise, coolant;
     private boolean visited;
     private YardPanel yard;
 
@@ -68,11 +69,29 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         key(STOP, 83, 240, 58, null);
         key(MODE, 143, 240, 64, null);
         key(ACCESS, 209, 240, 82, null);
+        if (menu.machine() instanceof OperatingCurve.Instrument sensor) {
+            lower = tab("curve.lower", "–", 143, 240, 30, 17, () -> false, () -> adjust(FacilityMenu.DOWN));
+            raise = tab("curve.raise", "+", 175, 240, 32, 17, () -> false, () -> adjust(FacilityMenu.UP));
+            if (sensor.adjustableCooling())
+                coolant = tab("curve.cooling", null, 209, 240, 82, 17,
+                        () -> menu.machine() instanceof OperatingCurve.Instrument i && i.coolingEnabled(),
+                        () -> adjust(FacilityMenu.OPTION + menu.machine().settings()));
+        }
         key(CLEAR, 293, 240, 87, null);
         earlier = tab("facility.earlier", "‹", 331, 240, 23, 17, () -> false, () -> materialPage--);
         later = tab("facility.later", "›", 356, 240, 23, 17, () -> false, () -> materialPage++);
     }
+    private void adjust(int value) {
+        if (minecraft.gameMode != null)
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, value);
+    }
     private void keys(Facility m) {
+        if (lower != null) {
+            lower.visible = raise.visible = page == 0 && m.settings() > 1;
+            lower.active = m.mode() > 0;
+            raise.active = m.mode() + 1 < m.settings();
+            if (coolant != null) coolant.visible = page == 0;
+        }
         for (var entry : controls.entrySet()) {
             var button = entry.getValue();
             button.visible = switch (entry.getKey()) {
@@ -81,7 +100,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
                 case FINS -> page == 1 && m.plan().sockets() > 0;
                 case START, STOP -> page == 0;
                 case ACCESS -> page == 0 && m.hasAccess();
-                case MODE -> page == 0 && m.settings() > 1;
+                case MODE -> lower == null && page == 0 && m.settings() > 1;
                 case CLEAR -> page == 0 && m.hasClear();
             };
         }
@@ -279,6 +298,26 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         fitted(g, tr("generator.mode." + m.mode()), 176, 161, 198, .94f, POWER);
     }
 
+    private void instrument(GuiGraphicsExtractor g, Facility m, OperatingCurve curve) {
+        box(g, 13, 55, 153, 125, CRT);
+        fitted(g, tr(m.running() ? "curve.yield" : "curve.target"), 20, 61, 88, .96f, TEXT);
+        String score = curve.percent() + "%";
+        value(g, score, 157 - font.width(score), 61, POWER);
+        EfficiencyGraph.draw(g, curve, leftPos + 43, topPos + 80, 110, 53);
+        fitted(g, Component.literal("100"), 19, 76, 20, .88f, MUTED);
+        value(g, "0", 31, 129, MUTED);
+        value(g, Integer.toString(curve.minimum()), 40, 139, MUTED);
+        String max = Integer.toString(curve.maximum());
+        value(g, max, 158 - font.width(max), 139, MUTED);
+        bar(g, 20, 153, 138, 3, curve.percent(), 100, COLD);
+        fitted(g, curve.reading(), 20, 163, 138, 1f, COLD);
+        for (int i = 0; i < 4; i++)
+            fitted(g, m.line(i), 176, 61 + i * 16, 198, .95f, i == 0 ? ACCENT : TEXT);
+        fitted(g, tr("curve.buffer", m.charge(), m.supply()), 176, 128, 198, .92f, COLD);
+        bar(g, 176, 143, 197, 7, m.progress(), m.duration(), MINT);
+        fitted(g, tr("facility.paid", m.cost(), m.used()), 176, 161, 198, .9f, MUTED);
+    }
+
     private void work(GuiGraphicsExtractor g, Facility m) {
         box(g, 13, 55, 153, 125, CRT);
         fitted(g, tr("facility.energy"), 20, 63, 132, .93f, POWER);
@@ -324,6 +363,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         if (page == 1) map(g, m, mx, my);
         else if (page == 2) materials(g, m);
         else if (yard != null) yard.draw(g, (DispatchYard) m, mx, my, page == 3);
+        else if (m instanceof OperatingCurve.Instrument sensor) instrument(g, m, sensor.curve());
         else if (m instanceof GeneratorFacility plant) generator(g, plant);
         else work(g, m);
         finish(g, mx, my, pt);
