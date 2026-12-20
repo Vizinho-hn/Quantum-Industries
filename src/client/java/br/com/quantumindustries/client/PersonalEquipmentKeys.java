@@ -17,6 +17,8 @@ public final class PersonalEquipmentKeys {
             "key.quantumindustries.backpack", GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.INVENTORY);
     public static final KeyMapping PHASE = new KeyMapping(
             "key.quantumindustries.phase", GLFW.GLFW_KEY_V, KeyMapping.Category.GAMEPLAY);
+    public static final KeyMapping SWARM = new KeyMapping(
+            "key.quantumindustries.swarm", GLFW.GLFW_KEY_N, KeyMapping.Category.GAMEPLAY);
     private static final KeyMapping LAMP = new KeyMapping(
             "key.quantumindustries.mining_lamp", GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.GAMEPLAY);
 
@@ -24,14 +26,18 @@ public final class PersonalEquipmentKeys {
         event.register(BACKPACK);
         event.register(LAMP);
         event.register(PHASE);
+        event.register(SWARM);
     }
 
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         var game = Minecraft.getInstance();
         if (game.player == null || game.screen != null) {
+            while (SWARM.consumeClick()) { /* discard input typed in menus */ }
             while (PHASE.consumeClick()) { /* never queue a jump from a text field */ }
             return;
         }
+        if (SWARM.consumeClick()) ClientPacketDistributor.sendToServer(
+                new br.com.quantumindustries.item.personal.SwarmAction(game.options.keyShift.isDown()));
         if (PHASE.consumeClick()) ClientPacketDistributor.sendToServer(
                 new br.com.quantumindustries.item.personal.PhaseAction(game.options.keyShift.isDown()));
         if (BACKPACK.consumeClick()) ClientPacketDistributor.sendToServer(new PersonalEquipmentAction(true));

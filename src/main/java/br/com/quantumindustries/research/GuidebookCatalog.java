@@ -362,6 +362,8 @@ public final class GuidebookCatalog {
         machine("phase_bracer", null, 4, () -> new ItemStack(ModItems.PHASE_BRACER.get())),
         machine("reconstruction_chamber", null, 4, () -> new ItemStack(ModItems.RECONSTRUCTION_CHAMBER.get())),
         machine("quantum_chestplate", null, 4, () -> new ItemStack(ModItems.QUANTUM_CHESTPLATE.get())),
+        machine("precision_line", null, 4, () -> new ItemStack(ModItems.PRECISION_LINE.get())),
+        machine("nanite_cell", null, 4, () -> new ItemStack(ModItems.NANITE_CELL.get())),
         machine("biomass_vat", "fluid_hydrostatics", 2, () -> new ItemStack(ModItems.BIOMASS_VAT.get())),
         machine("biofuel_generator", "electromagnetic_induction", 2, () -> new ItemStack(ModItems.BIOFUEL_GENERATOR.get())),
         machine("thermal_generator", "electric_alloy_smelting", 2, () -> new ItemStack(ModItems.THERMAL_GENERATOR.get())),

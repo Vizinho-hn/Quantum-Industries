@@ -323,7 +323,8 @@ public class ModItems {
     public static final DeferredItem<Item> CERAMIC_SLUG = ITEMS.registerSimpleItem("ceramic_slug");
     public static final DeferredItem<Item> GRAPHENE_FOIL = ITEMS.registerSimpleItem("graphene_foil");
     public static final DeferredItem<Item> NANITE_SEED = ITEMS.registerSimpleItem("nanite_seed");
-    public static final DeferredItem<Item> NANITE_CELL = ITEMS.registerSimpleItem("nanite_cell");
+    public static final DeferredItem<br.com.quantumindustries.item.personal.NaniteCapsule> NANITE_CELL =
+            ITEMS.registerItem("nanite_cell", br.com.quantumindustries.item.personal.NaniteCapsule::new);
     public static final DeferredItem<Item> FLOUR = ITEMS.registerSimpleItem("flour");
     public static final DeferredItem<Item> WOOD_PULP = ITEMS.registerSimpleItem("wood_pulp");
     public static final DeferredItem<Item> BREAD_DOUGH = ITEMS.registerSimpleItem("bread_dough");

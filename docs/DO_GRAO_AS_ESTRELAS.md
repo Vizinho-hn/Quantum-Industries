@@ -422,7 +422,7 @@ Reproduza a cena com `-PproductionPreview=trap` e a queda de energia através de
 **Se já tem um Reator de Núcleo**, finalize a carga, pare o equipamento e retire os itens das portas. Guarde as peças de ametista para o ciclo de ressonância. Use o console antigo como ingrediente da Central de Fissão. Reaproveite as paredes, os vidros e as portas na mesma escala. Substitua o centro por um Vaso de Fissão. A planta indica onde colocar o Gerador de Vapor, a Turbina com Alternador e o Condensador atrás da janela. A planta mostra também quais aletas de resfriamento são opcionais.
 
 1. Instale uma tubulação de água na lateral e conecte a saída de energia a uma carga ou acumulador com espaço. Encha o reservatório antes de partir.
-2. Coloque um Elemento Combustível Selado na entrada, ao lado do console. A receita usa o lingote de urânio da oficina. A primeira etapa paga retira o elemento da fila.
+2. Coloque um Elemento Combustível Selado na entrada, ao lado do console. Mantenha uma [Linha de Microfabricação](#linha-de-microfabricação) produzindo elementos com pastilhas e camisas. A primeira etapa paga retira o elemento da fila.
 3. Na aba **Ciclo**, observe o fluxo de energia. O calor produz vapor, o vapor gira a turbina e o alternador gera FE. O condensador devolve água ao circuito. O consumo em mB representa a reposição para o resfriamento.
 4. Aponte o Casco de Armazenamento a Seco para a Saída de Produto. As faces de serviço devem ficar encostadas. Instale ambos com o mesmo jogador. O casco recolhe até 64 elementos usados, aceita leitura por comparador e permite retirada manual com a mão vazia ao agachar.
 
@@ -565,3 +565,53 @@ O [teletransporte quântico](https://quantum.cloud.ibm.com/learning/en/courses/b
 [Vídeo no Minecraft](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/traje.mp4) · [Console no Blockbench](../design/industrial/reconstruction_chamber.bbmodel) · [Bobina](../design/industrial/phase_coil.bbmodel) · [Emissor](../design/industrial/echo_emitter.bbmodel) · [Plataforma](../design/industrial/return_pad.bbmodel)
 
 Os cenários de servidor usam `bash tools/verify-expansion.sh phase --offline` e `bash tools/verify-expansion.sh mind --offline`. O cliente integrado usa `-PproductionPreview=phase`.
+
+## Linha de Microfabricação
+
+[Ver a linha e o traje no Minecraft](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/nanitas.mp4)
+
+A fissão e o traje compartilham a mesma prensa. Escolha **5 × 4 × 4**, **7 × 4 × 4** ou **9 × 4 × 4** para montar uma, duas ou três pistas. A aba **Lotes** mostra os pares aceitos. Olhando de frente para o console, alimente as duas entradas da frente. Instale energia à esquerda e N₂ à direita nas laterais. Recolha o produto na traseira e retire os cilindros vazios da porta de N₂.
+
+| Produto de uma pista | Entrada esquerda | Entrada direita |
+| --- | --- | --- |
+| 1 Elemento Combustível Selado | 4 Pastilhas Cerâmicas | 1 Camisa de Invar |
+| 4 Cápsulas de Nanitas | 2 Filmes de Grafeno | 1 Matriz de Nanitas |
+
+- **Para manter a fissão**, leve um lingote de urânio e um Tijolo Refratário de Grafite ao Cadinho de Indução para produzir quatro pastilhas. O Torno de Precisão transforma dois lingotes de invar e duas pepitas de ferro em uma camisa. Mantenha as duas máquinas abastecidas e encaminhe os elementos prontos à central.
+- **Para manter o traje**, use três pós de grafite e um fragmento de ametista na Célula Eletrolítica para obter quatro filmes. Um Circuito de Enlace Orbital e duas Lâminas Criotratadas rendem quatro matrizes na Gravadora de Circuitos. Para cada lote da gravadora, faça dois lotes na célula.
+
+Cada ciclo ocupa tantas pistas quantos pares completos houver, até o limite da estrutura. O lote começa se houver espaço para a saída inteira. Um sinal de redstone pausa a linha. Retire o sinal para continuar. Os insumos em processamento ficam reservados no console. Recupere-os antes de mudar o produto.
+
+### Experimento com o cabeçote
+
+Comece com uma razão de impedâncias de 30%. Compare 80% e 125% no Códice e veja por que o resultado se repete. Uma é o inverso da outra. Para uma onda sonora em incidência normal e uma interface ideal, a fração transmitida da energia é `4r/(1+r)²`, em que `r` é a razão entre as impedâncias acústicas dos dois meios. O máximo ocorre em 1.
+
+A oficina converte essa fração em velocidade de inspeção. O bônus térmico, as receitas e a escala de tempo são regras do mod. Instale uma aleta a mais que o número de pistas e ative **Resfriar** para usar todo o potencial.
+
+| Configuração | Rendimento | Tempo | N₂ por pista | FE por lote de três pistas |
+| --- | ---: | ---: | ---: | ---: |
+| 30%, normal | 65% | 235 ticks | 141 mB | 22.936 |
+| 100%, normal | 91% | 165 ticks | 99 mB | 16.104 |
+| 100%, resfriada | 100% | 150 ticks | 180 mB | 14.640 |
+
+Cada passo de cinco ticks custa 56 FE mais 144 FE por pista ocupada. Quando o nitrogênio é escasso, o ajuste de 91% economiza 81 mB por pista frente ao ciclo mais rápido. Uma linha de três pistas a 100% entrega três elementos ou doze cápsulas a cada 7,5 segundos a 20 ticks por segundo.
+
+## Nanitas no traje
+
+Vista as quatro peças e use uma cápsula na mão. Ela precisa de espaço para todas as 64 nanitas no peitoral, que guarda até 256. A carga de salto permanece independente. Pressione **N** para trocar o modo ou **Shift + N** para consultar o saldo. As teclas podem ser reconfiguradas.
+
+| Modo | Como usar | Custo |
+| --- | --- | --- |
+| Automático | Combina as três funções. A previsão da IA pode ampliar a próxima ação. | O reparo automático preserva as quatro últimas nanitas. |
+| Mineração | Quebre um minério com a ferramenta adequada. O enxame segue até sete blocos extras iguais, ligados por uma face e dentro do alcance. Agache para limitar a quebra a um bloco. | Uma nanita por bloco extra, com uso normal da ferramenta. |
+| Barreira | Intercepta um ataque direto ou projétil elegível. Absorve até 12 pontos de dano e deixa passar o excedente. | Quatro nanitas. Recarga de quatro segundos. |
+| Reparo | Pare em solo firme. A cada dois segundos o enxame recupera até oito pontos de durabilidade da peça proporcionalmente mais gasta. | Uma nanita por reparo. |
+| Desligado | Suspende os efeitos e oculta o enxame. | Nenhum. |
+
+No **Automático**, uma previsão de mineração eleva o limite para quinze blocos extras. Uma previsão de defesa absorve até vinte pontos por três nanitas, com recarga de 2,5 segundos. Uma previsão de viagem prepara o traje reparando doze pontos por vez. A IA usa o histórico do jogador após o treinamento no Cérebro de Matriosca. O modo manual dá controle sobre o consumo. A mineração em área de outras ferramentas fica separada.
+
+O grafeno é uma camada de átomos de carbono organizados em uma rede hexagonal. A fabricação com ametista e o comportamento coletivo das nanitas são ficção de Minecraft.
+
+[Console no Blockbench](../design/industrial/precision_line.bbmodel) · [Cabeçote](../design/industrial/bonding_head.bbmodel) · [Sonda](../design/industrial/acoustic_probe.bbmodel) · [Base](../design/industrial/indexing_bed.bbmodel)
+
+Use `bash tools/verify-expansion.sh precision --offline` e `bash tools/verify-expansion.sh swarm --offline` para repetir os cenários de produção e do peitoral. O cliente integrado usa `-PproductionPreview=swarm`.
