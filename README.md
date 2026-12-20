@@ -50,6 +50,10 @@ Acople a [armadilha de pósitrons](docs/DO_GRAO_AS_ESTRELAS.md#pósitrons-sob-cu
 
 [![Acoplamento e leitura de pósitrons](docs/qa/expansao/positrons.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/positrons.mp4)
 
+Converta o invólucro do Reator de Núcleo em uma [Central de Fissão](docs/DO_GRAO_AS_ESTRELAS.md#do-calor-à-eletricidade). Observe a turbina através do vidro, varie as temperaturas e acompanhe o consumo de água e a potência.
+
+[![Central de fissão, turbina e circuito de vapor](docs/qa/expansao/fissao.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/fissao.mp4)
+
 ## Como começar
 
 A progressão industrial por eras foi encerrada. Hoje você avança ao reunir recursos, montar processos e construir a infraestrutura para sustentá-los. Use o livro de receitas do Minecraft para consultar a fabricação. Desative o filtro de itens fabricáveis para ver também as receitas que ainda precisam de ingredientes. Com JEI instalado, consulte insumos e produtos dos processos de cada máquina.

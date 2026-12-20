@@ -27,7 +27,7 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
     public enum Action { START, STOP, SMALLER, LARGER, PROJECT, BELOW, ABOVE, FIND, BUILD, FINS, MODE, ACCESS, CLEAR }
     public enum Condition {
         BLUEPRINT, HALTED, IDLE, INPUT, OUTPUT, POWER, COOLANT, RETURNS, TEMP, RUNNING, COMPLETE, OWNER, LOST, LIMIT, NO_NETWORK, EXPORT, NO_RULE, ORDERING, WATER, SATURATED, DISSIPATION, RESUME, DIMENSION, CRYSTAL, AMBIGUOUS,
-        NO_BEAM, ARMED, RESERVE, DISCHARGED;
+        NO_BEAM, ARMED, RESERVE, DISCHARGED, TRIPPED;
         public Component text() { return tr("state." + name().toLowerCase(Locale.ROOT)); }
     }
     protected UUID owner;
@@ -55,6 +55,7 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
             case CRYSTAL_REACTOR -> new CrystalReactor(pos, state);
             case SYNCHROTRON -> new Synchrotron(pos, state);
             case POSITRON_TRAP -> new PositronTrap(pos, state);
+            case FISSION_PLANT -> new FissionPlant(pos, state);
             case SORPTION_COLUMN -> new SorptionColumn(pos, state);
         };
     }

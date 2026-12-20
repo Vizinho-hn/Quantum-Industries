@@ -1,0 +1,172 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.fission_plant",
+        "texture_width": 64,
+        "texture_height": 64
+      },
+      "bones": [
+        {
+          "name": "dial",
+          "pivot": [
+            -5.5,
+            5.5,
+            -7
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -6.5,
+                4,
+                -7.5
+              ],
+              "size": [
+                2.0,
+                3,
+                1.0
+              ],
+              "uv": {
+                "north": {
+                  "uv": [
+                    26,
+                    56
+                  ],
+                  "uv_size": [
+                    4,
+                    6
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    32,
+                    4
+                  ],
+                  "uv_size": [
+                    2,
+                    6
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    32,
+                    4
+                  ],
+                  "uv_size": [
+                    4,
+                    6
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    32,
+                    4
+                  ],
+                  "uv_size": [
+                    2,
+                    6
+                  ]
+                },
+                "up": {
+                  "uv": [
+                    36,
+                    6
+                  ],
+                  "uv_size": [
+                    -4,
+                    -2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    36,
+                    6
+                  ],
+                  "uv_size": [
+                    -4,
+                    -2
+                  ]
+                }
+              }
+            },
+            {
+              "origin": [
+                -7,
+                5,
+                -8
+              ],
+              "size": [
+                3,
+                1,
+                0.5
+              ],
+              "uv": {
+                "north": {
+                  "uv": [
+                    26,
+                    62
+                  ],
+                  "uv_size": [
+                    6,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    26,
+                    62
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    26,
+                    62
+                  ],
+                  "uv_size": [
+                    6,
+                    2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    26,
+                    62
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "up": {
+                  "uv": [
+                    32,
+                    63
+                  ],
+                  "uv_size": [
+                    -6,
+                    -1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    32,
+                    63
+                  ],
+                  "uv_size": [
+                    -6,
+                    -1
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -14,6 +14,12 @@ PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
 ROTATIONS = {
+    "fuel_channel": (1, set()),
+    "dry_cask": (1, set()),
+    "turbine_stage": (2, {"wheel"}),
+    "fission_plant": (2, {"dial"}),
+    "steam_return": (1, set()),
+    "steam_drum": (1, set()),
     "graduated_liner": (1, set()),
     "positron_trap": (2, {"dial"}),
     "gamma_detector": (1, set()),

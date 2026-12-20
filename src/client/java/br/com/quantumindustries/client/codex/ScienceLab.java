@@ -4,6 +4,7 @@ import br.com.quantumindustries.client.gui.EfficiencyGraph;
 import br.com.quantumindustries.facility.OperatingCurve;
 import br.com.quantumindustries.facility.Synchrotron;
 import br.com.quantumindustries.facility.PositronTrap;
+import br.com.quantumindustries.facility.FissionPlant;
 import br.com.quantumindustries.facility.SorptionColumn;
 import java.util.HashMap;
 import java.util.Map;
@@ -21,6 +22,8 @@ public final class ScienceLab {
                     Synchrotron.model(step, cold ? 100 : 91))),
             Map.entry("positron_trap", new Trial(PositronTrap.settingsCount(), (step, cold) ->
                     PositronTrap.model(step, cold ? 100 : 91))),
+            Map.entry("fission_plant", new Trial(FissionPlant.settingsCount(), (step, cold) ->
+                    FissionPlant.model(step, cold ? 296 : 336))),
             Map.entry("sorption_column", new Trial(SorptionColumn.settingsCount(), (step, cold) ->
                     SorptionColumn.model(step, SorptionColumn.halfPressure(cold ? 2 : 0, 2))))
     );

@@ -3,7 +3,9 @@ package br.com.quantumindustries.client.gui;
 import br.com.quantumindustries.facility.Blueprint;
 import br.com.quantumindustries.facility.DispatchYard;
 import br.com.quantumindustries.orders.RequestPart;
+import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.facility.Facility;
+import br.com.quantumindustries.facility.FissionPlant;
 import br.com.quantumindustries.facility.OperatingCurve;
 import br.com.quantumindustries.facility.Synchrotron;
 import br.com.quantumindustries.facility.PositronTrap;
@@ -52,7 +54,9 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         }
         boolean routes = menu.machine() instanceof DispatchYard;
         boolean beam = menu.machine() instanceof Synchrotron || menu.machine() instanceof PositronTrap;
-        int width = routes || beam ? 68 : 90;
+        boolean thermal = menu.machine() instanceof FissionPlant;
+        int width = routes || beam || thermal ? 68 : 90;
+        if (thermal) tab("fission.cycle", null, 214, 29, 66, 16, () -> page == 3, () -> page = 3);
         if (beam) tab("beam.dock", null, 214, 29, 66, 16, () -> page == 3, () -> page = 3);
         tab("facility.work", null, 10, 29, width - 2, 16, () -> page == 0, () -> page = 0);
         tab("facility.drawing", null, 10 + width, 29, width - 2, 16, () -> page == 1, () -> page = 1);
@@ -303,6 +307,46 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         fitted(g, tr("generator.mode." + m.mode()), 176, 161, 198, .94f, POWER);
     }
 
+    private void cycle(GuiGraphicsExtractor g, FissionPlant plant, int mx, int my, float pt) {
+        box(g, 12, 54, 366, 127, CRT);
+        int[] x = {46, 145, 244, 343};
+        var items = new ItemStack[]{new ItemStack(ModItems.FUEL_CHANNEL.get()), new ItemStack(ModItems.STEAM_DRUM.get()),
+                new ItemStack(ModItems.TURBINE_STAGE.get()), new ItemStack(ModItems.FE_OUTLET.get())};
+        String[] keys = {"vessel", "steam", "rotor", "output"};
+        int[] colors = {HOT, POWER, MINT, COLD};
+        int tick = (int) plant.motion(pt);
+        for (int i = 0; i < 4; i++) {
+            if (i < 3) {
+                int a = x[i] + 15;
+                box(g, a, 94, 69, 3, GRID);
+                if (plant.running()) for (int j = 0; j < 3; j++)
+                    box(g, a + j * 22 + tick % 22, 94, 4, 3, colors[i]);
+                value(g, "›", a + 61, 91, colors[i]);
+            }
+            box(g, x[i] - 13, 82, 26, 26, colors[i]);
+            box(g, x[i] - 12, 83, 24, 24, GRID);
+            g.item(items[i], leftPos + x[i] - 8, topPos + 87);
+            hover(g, x[i] - 13, 82, 26, mx, my, items[i].getHoverName());
+            var label = tr("fission." + keys[i]);
+            fitted(g, label, x[i] - Math.min(29, font.width(label) / 2), 64, 64, .96f, colors[i]);
+        }
+        box(g, 144, 109, 3, 23, GRID);
+        box(g, 243, 109, 3, 23, GRID);
+        box(g, 144, 129, 102, 3, GRID);
+        if (plant.running()) for (int j = 0; j < 5; j++)
+            box(g, 240 - j * 19 - tick % 19, 129, 4, 3, COLD);
+        var condenser = new ItemStack(ModItems.STEAM_RETURN.get());
+        g.item(condenser, leftPos + 187, topPos + 122);
+        hover(g, 187, 122, 16, mx, my, condenser.getHoverName());
+        fitted(g, tr("fission.return"), 163, 142, 84, .93f, COLD);
+        fitted(g, tr("fission.hot", plant.hot()), 21, 123, 110, .93f, HOT);
+        fitted(g, tr("fission.cold", plant.cold()), 21, 140, 110, .93f, COLD);
+        fitted(g, Component.literal(plant.lastOutput() + " FE/t"), 281, 123, 89, 1f, MINT);
+        fitted(g, tr("fission.water", plant.fluidCost()), 281, 140, 89, .94f, COLD);
+        fitted(g, tr("fission.balance", plant.generated(), plant.used(), plant.charge()), 21, 162, 341, .95f, TEXT);
+        fitted(g, tr("fission.bound", plant.idealLimit(), plant.efficiency()), 15, 243, 360, .94f, COLD);
+    }
+
     private void dock(GuiGraphicsExtractor g, Facility m) {
         boolean ring = m instanceof Synchrotron;
         boolean connected = ring ? ((Synchrotron) m).docked() : ((PositronTrap) m).paired();
@@ -347,9 +391,12 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             fitted(g, m.line(i), 176, 61 + i * 16, 198, .95f, i == 0 ? ACCENT : TEXT);
         if (m instanceof PositronTrap trap && trap.confined() > 0)
             bar(g, 176, 72, 197, 3, trap.reserve(), PositronTrap.AUTONOMY, trap.reserve() < 55 ? HOT : COLD);
-        fitted(g, tr("curve.buffer", m.charge(), m.supply()), 176, 128, 198, .92f, COLD);
-        bar(g, 176, 143, 197, 7, m.progress(), m.duration(), MINT);
-        fitted(g, tr("facility.paid", m.cost(), m.used()), 176, 161, 198, .9f, MUTED);
+        fitted(g, tr(m instanceof FissionPlant ? "fission.buffer" : "curve.buffer", m.charge(), m.supply()), 176, 128, 198, .92f, COLD);
+        boolean ended = m instanceof FissionPlant && m.condition() == Facility.Condition.COMPLETE;
+        bar(g, 176, 143, 197, 7, ended ? m.duration() : m.progress(), m.duration(), MINT);
+        var footer = m instanceof FissionPlant plant ? tr("fission.limit", plant.idealLimit(), plant.trips())
+                : tr("facility.paid", m.cost(), m.used());
+        fitted(g, footer, 176, 161, 198, .9f, MUTED);
     }
 
     private void work(GuiGraphicsExtractor g, Facility m) {
@@ -391,12 +438,13 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         fitted(g, switch (page) {
             case 1 -> tr("facility.guide");
             case 2 -> tr("facility.checklist");
-            case 3 -> tr(yard != null ? "yard.how" : "beam.how");
+            case 3 -> tr(yard != null ? "yard.how" : m instanceof FissionPlant ? "fission.how" : "beam.how");
             default -> m.line(4);
         }, 15, 219, 362, .95f, COLD);
         if (page == 1) map(g, m, mx, my);
         else if (page == 2) materials(g, m);
         else if (yard != null) yard.draw(g, (DispatchYard) m, mx, my, page == 3);
+        else if (page == 3 && m instanceof FissionPlant plant) cycle(g, plant, mx, my, pt);
         else if (page == 3 && (m instanceof Synchrotron || m instanceof PositronTrap)) dock(g, m);
         else if (m instanceof OperatingCurve.Instrument sensor) instrument(g, m, sensor.curve());
         else if (m instanceof GeneratorFacility plant) generator(g, plant);

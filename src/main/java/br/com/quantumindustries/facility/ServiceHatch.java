@@ -82,6 +82,7 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
     @Override public State statusState() { return comparator() > 0 ? State.READY : State.IDLE; }
     @Override public float statusProgress() { return comparator() / 15f; }
     @Override public Component statusDetail() {
+        if (type == DRY_CASK) return Facility.tr("nuclear.cask", feed.getCount(), 64);
         if (water != null) return Facility.tr("water.level", water(), WaterFeed.CAPACITY);
         if (type == STOCK_READER) return br.com.quantumindustries.orders.FactoryReport.tr("reader");
         if (type.power()) return Component.literal(energy() + " / " + capacity() + " FE");
@@ -119,6 +120,7 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
     private boolean usable() { return level instanceof ServerLevel && !isRemoved(); }
     private boolean accepts(ItemStack stack) {
         if (stack.isEmpty() || !type.input() || !ItemStack.isSameItemSameComponents(stack, new ItemStack(stack.getItem()))) return false;
+        if (type == DRY_CASK) return stack.is(ModItems.SPENT_BUNDLE.get());
         return type == MATERIAL_INLET || type == CRYOGENIC_INLET && stack.is(ModItems.NITROGEN_CYLINDER.get());
     }
     private static boolean room(ItemStack stock, ItemStack more) {
@@ -193,9 +195,20 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
         user.sendOverlayMessage(statusDetail());
     }
 
+    // Only adjacent, opposed ports placed by the same operator can transfer without a pipe.
+    private void storeBundle(ServerLevel server) {
+        var adjacent = worldPosition.relative(face());
+        if (owner == null || !server.hasChunkAt(adjacent) || !server.isPositionEntityTicking(adjacent)
+                || !(server.getBlockEntity(adjacent) instanceof ServiceHatch source)
+                || source.type != MATERIAL_OUTLET || !source.ownedBy(owner) || source.face() != face().getOpposite()
+                || !canSupply(source.product)) return;
+        var fuel = source.takeProduct(1);
+        if (!fuel.isEmpty() && !supply(fuel)) source.put(fuel);
+    }
     private void dirty() { setChanged(); dirty = true; }
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;
+        if (type == DRY_CASK && server.getGameTime() % 10 == 0) storeBundle(server);
         if (type == FE_OUTLET && energy() > 0)
             CableNetwork.transfer(server, worldPosition, this::energy, this::extractEnergy, budget.extractRemaining(server.getGameTime()));
         if (dirty && (server.getGameTime() + worldPosition.asLong()) % 5 == 0) {

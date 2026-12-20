@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SIS",
+    "RUR",
+    "SIS"
+  ],
+  "key": {
+    "S": "quantumindustries:invar_sheet",
+    "I": "minecraft:iron_nugget",
+    "R": "quantumindustries:refractory_brick",
+    "U": "quantumindustries:uranium_ingot"
+  },
+  "result": {
+    "id": "quantumindustries:fuel_bundle",
+    "count": 1
+  }
+}

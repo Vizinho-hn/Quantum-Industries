@@ -1,6 +1,12 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:fuel_channel",
+    "quantumindustries:dry_cask",
+    "quantumindustries:turbine_stage",
+    "quantumindustries:fission_plant",
+    "quantumindustries:steam_return",
+    "quantumindustries:steam_drum",
     "quantumindustries:graduated_liner",
     "quantumindustries:positron_trap",
     "quantumindustries:gamma_detector",

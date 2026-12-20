@@ -414,3 +414,36 @@ A enderina nos detectores, o envio de pacotes por volta, a luz visível, o resfr
 [Ver a captura e a recuperação](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/positrons.mp4) · [Armadilha](../design/industrial/positron_trap.bbmodel) · [Detector](../design/industrial/gamma_detector.bbmodel) · [Solenoide](../design/industrial/trap_solenoid.bbmodel)
 
 Reproduza a cena com `-PproductionPreview=trap` e a queda de energia através de um reinício com `bash tools/verify-expansion.sh trap`.
+
+## Do calor à eletricidade
+
+[Ver a central funcionando no Minecraft](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/fissao.mp4)
+
+**Se já tem um Reator de Núcleo**, finalize a carga, pare o equipamento e retire os itens das portas. Guarde as peças de ametista para o ciclo de ressonância. Use o console antigo como ingrediente da Central de Fissão. Reaproveite as paredes, os vidros e as portas na mesma escala. Substitua o centro por um Vaso de Fissão. A planta indica onde colocar o Gerador de Vapor, a Turbina com Alternador e o Condensador atrás da janela. A planta mostra também quais aletas de resfriamento são opcionais.
+
+1. Instale uma tubulação de água na lateral e conecte a saída de energia a uma carga ou acumulador com espaço. Encha o reservatório antes de partir.
+2. Coloque um Elemento Combustível Selado na entrada, ao lado do console. A receita usa o lingote de urânio da oficina. A primeira etapa paga retira o elemento da fila.
+3. Na aba **Ciclo**, observe o fluxo de energia. O calor produz vapor, o vapor gira a turbina e o alternador gera FE. O condensador devolve água ao circuito. O consumo em mB representa a reposição para o resfriamento.
+4. Aponte o Casco de Armazenamento a Seco para a Saída de Produto. As faces de serviço devem ficar encostadas. Instale ambos com o mesmo jogador. O casco recolhe até 64 elementos usados, aceita leitura por comparador e permite retirada manual com a mão vazia ao agachar.
+
+### Um elemento em cada escala
+
+Estes valores pressupõem água e espaço de saída suficientes, todas as aletas, resfriamento ligado e fonte a 680 K durante o ciclo inteiro. A geração deposita um pulso de energia a cada 5 ticks. O medidor em FE/t mostra a média entre pulsos.
+
+| Planta | Aletas básicas + extras | Ticks | Potência média | Água | Energia por elemento |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 7 × 7 × 5 | 2 + 2 | 300 | 160 FE/t | 2.100 mB | 48.000 FE |
+| 9 × 9 × 7 | 2 + 4 | 360 | 320 FE/t | 5.040 mB | 115.200 FE |
+| 11 × 11 × 9 | 4 + 4 | 400 | 480 FE/t | 7.600 mB | 192.000 FE |
+
+**Experimento.** Na planta menor, comece com duas aletas e 530 K. A potência é 104 FE/t. Suba até 680 K e compare os 144 FE/t. Ative mais duas aletas para chegar a 160 FE/t. Observe como a água por pulso muda de 25 para 35 mB. Se a água for o recurso escasso da base, vale calcular quanta energia cada balde entrega.
+
+**Proteção.** Um sinal de redstone no console trava a partida. Durante o ciclo, perda de água, falta de espaço na saída ou acúmulo de FE também exigem intervenção. Identifique a causa no visor, resolva o problema e pressione **Ligar**. A central preserva a etapa paga até depois de reiniciar o mundo. Quebrar o console com uma carga em uso devolve um elemento usado.
+
+### Quanto calor pode virar trabalho?
+
+A fissão de um núcleo pesado libera energia. Em uma usina a vapor, o trabalho útil vem da transferência de calor entre regiões a temperaturas diferentes. Para uma máquina térmica ideal que opera entre dois reservatórios, o limite de Carnot é *1 − T fria / T quente*. Use temperaturas absolutas em kelvin. Com 296 K e 680 K, esse limite é de aproximadamente **56,47%**. Máquinas reais têm perdas adicionais.
+
+Na curva do Códice, o mod usa esse ponto como **100% da potência de projeto**. As temperaturas são as dos reservatórios do modelo. A receita de bancada, a duração do combustível, as proteções e o armazenamento instantâneo são simplificações de jogo. O elemento usado permanece distinto da matriz de ametista descarregada.
+
+[Fundamentos do ciclo de Carnot, OpenStax](https://openstax.org/books/university-physics-volume-2/pages/4-5-the-carnot-cycle) · [Como a fissão fornece eletricidade, AIEA](https://www.iaea.org/newscenter/news/what-is-nuclear-energy-the-science-of-nuclear-power)

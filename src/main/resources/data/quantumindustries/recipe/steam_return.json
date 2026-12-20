@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "HSH",
+    "CIC",
+    "HSH"
+  ],
+  "key": {
+    "H": "quantumindustries:invar_frame",
+    "S": "quantumindustries:copper_sheet",
+    "C": "minecraft:iron_nugget",
+    "I": "quantumindustries:copper_impeller"
+  },
+  "result": {
+    "id": "quantumindustries:steam_return",
+    "count": 1
+  }
+}

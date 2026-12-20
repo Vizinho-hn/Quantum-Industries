@@ -57,6 +57,7 @@ public abstract class RestartScene {
             case "sorption" -> new SorptionRestart(level);
             case "ring" -> new RingRestart(level);
             case "trap" -> new TrapRestart(level);
+            case "fission" -> new FissionRestart(level);
             case "matter" -> new MatterRestart(level);
             case "orders" -> new OrdersRestart(level);
             case "origin" -> new OriginRestart(level);

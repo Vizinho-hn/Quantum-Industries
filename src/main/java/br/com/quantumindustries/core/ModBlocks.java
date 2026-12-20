@@ -217,6 +217,24 @@ public class ModBlocks {
     public static final DeferredBlock<ModuleBlock> GRADUATED_LINER =
             BLOCKS.registerBlock("graduated_liner", ModuleBlock::new,
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> STEAM_DRUM =
+            BLOCKS.registerBlock("steam_drum", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> STEAM_RETURN =
+            BLOCKS.registerBlock("steam_return", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> FISSION_PLANT =
+            BLOCKS.registerBlock("fission_plant", props -> new ConsoleBlock(props, ConsoleBlock.Type.FISSION_PLANT),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> TURBINE_STAGE =
+            BLOCKS.registerBlock("turbine_stage", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<HatchBlock> DRY_CASK =
+            BLOCKS.registerBlock("dry_cask", props -> new HatchBlock(props, HatchBlock.Type.DRY_CASK),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> FUEL_CHANNEL =
+            BLOCKS.registerBlock("fuel_channel", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
     public static final DeferredBlock<ModuleBlock> INVAR_FRAME =
             BLOCKS.registerBlock("invar_frame", ModuleBlock::new,
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
@@ -254,11 +272,13 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ServiceHatch>> HATCH_ENTITY =
             BLOCK_ENTITIES.register("service_hatch", () -> new BlockEntityType<>(ServiceHatch::new,
                     Set.of(FE_INLET.get(),
+                            DRY_CASK.get(),
                             WATER_INLET.get(), FE_OUTLET.get(),
                             STOCK_READER.get(), CRYOGENIC_INLET.get(), MATERIAL_INLET.get(), MATERIAL_OUTLET.get()), false));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Facility>> FACILITY_ENTITY =
             BLOCK_ENTITIES.register("facility", () -> new BlockEntityType<>(Facility::create,
                     Set.of(CALIBRATION_CHAMBER.get(),
+                            FISSION_PLANT.get(),
                             POSITRON_TRAP.get(),
                             SYNCHROTRON.get(),
                             SORPTION_COLUMN.get(),

@@ -27,9 +27,9 @@ import static net.minecraft.world.level.block.state.properties.BlockStatePropert
 
 public final class HatchBlock extends BaseEntityBlock {
     public enum Type {
-        FE_INLET, CRYOGENIC_INLET, MATERIAL_INLET, MATERIAL_OUTLET, STOCK_READER, WATER_INLET, FE_OUTLET;
+        FE_INLET, CRYOGENIC_INLET, MATERIAL_INLET, MATERIAL_OUTLET, STOCK_READER, WATER_INLET, FE_OUTLET, DRY_CASK;
         public boolean power() { return this == FE_INLET || this == FE_OUTLET; }
-        public boolean input() { return this == MATERIAL_INLET || this == CRYOGENIC_INLET; }
+        public boolean input() { return this == MATERIAL_INLET || this == CRYOGENIC_INLET || this == DRY_CASK; }
         public boolean output() { return this == MATERIAL_OUTLET || this == CRYOGENIC_INLET; }
     }
     private final Type type;

@@ -126,9 +126,23 @@ public final class TechnologyCatalog {
                 "gamma_detector:positron_trap", "characterized_chip:positron_trap");
         group(nodes, Family.PERSONAL, 4, "setup_recorder:positron_trap");
         group(nodes, Family.SCIENCE, 4, "graduated_liner:positron_trap");
+        group(nodes, Family.ELECTRICITY, 4, "fission_plant");
+        group(nodes, Family.HEAT, 4, "steam_drum:fission_plant", "turbine_stage:fission_plant",
+                "steam_return:fission_plant", "fuel_channel:fission_plant",
+                "dry_cask:fission_plant", "fuel_bundle:fission_plant",
+                "spent_bundle:fission_plant", "uranium_ingot:fission_plant");
         NODES = java.util.Collections.unmodifiableMap(nodes);
 
         var edges = new ArrayList<Edge>();
+        link(edges, Relation.POWER, "fission_plant>fe_outlet");
+        link(edges, Relation.FLUID, "water_inlet>fission_plant", "steam_drum>turbine_stage", "turbine_stage>steam_return",
+                "steam_return>steam_drum");
+        link(edges, Relation.HEAT, "fuel_channel>steam_drum", "cooling_fin>fission_plant");
+        link(edges, Relation.PROCESS, "core_reactor>fission_plant", "uranium_ingot>fuel_bundle",
+                "fuel_bundle>fission_plant", "fission_plant>spent_bundle");
+        link(edges, Relation.ITEM, "spent_bundle>dry_cask");
+        link(edges, Relation.ENVIRONMENT, "fuel_channel>fission_plant", "steam_drum>fission_plant",
+                "turbine_stage>fission_plant", "steam_return>fission_plant");
         link(edges, Relation.ENVIRONMENT, "graduated_liner>positron_trap");
         link(edges, Relation.POWER, "fe_inlet>positron_trap");
         link(edges, Relation.GAS, "cryogenic_inlet>positron_trap");
@@ -321,6 +335,7 @@ public final class TechnologyCatalog {
                 "copper_busbar>insulated_conduit", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
         EDGES = List.copyOf(edges);
         CHAINS = List.of(
+                chain("fission_plant", ChainKind.FLOW, "uranium_ingot", "fuel_bundle", "fission_plant", "spent_bundle", "dry_cask"),
                 chain("positron_trap", ChainKind.FLOW, "phase_chip", "positron_trap", "characterized_chip", "setup_recorder"),
                 chain("synchrotron", ChainKind.FLOW, "mineral_cartridge", "synchrotron", "pulse_witness"),
                 chain("sorption_column", ChainKind.FLOW, "echo_condensate", "chorus_sample", "sorption_column", "enderin_vial"),

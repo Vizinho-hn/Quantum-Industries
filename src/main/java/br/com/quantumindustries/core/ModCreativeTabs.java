@@ -174,6 +174,14 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.CHARACTERIZED_CHIP.get());
                     output.accept(ModItems.SETUP_RECORDER.get());
                     output.accept(ModItems.GRADUATED_LINER.get());
+                    output.accept(ModItems.STEAM_DRUM.get());
+                    output.accept(ModItems.STEAM_RETURN.get());
+                    output.accept(ModItems.FISSION_PLANT.get());
+                    output.accept(ModItems.FUEL_BUNDLE.get());
+                    output.accept(ModItems.SPENT_BUNDLE.get());
+                    output.accept(ModItems.TURBINE_STAGE.get());
+                    output.accept(ModItems.DRY_CASK.get());
+                    output.accept(ModItems.FUEL_CHANNEL.get());
                     output.accept(ModItems.FLOUR.get());
                     output.accept(ModItems.WOOD_PULP.get());
                     output.accept(ModItems.BREAD_DOUGH.get());

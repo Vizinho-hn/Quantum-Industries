@@ -9,6 +9,7 @@ import br.com.quantumindustries.facility.Cabinet;
 import br.com.quantumindustries.facility.Calibration;
 import br.com.quantumindustries.facility.DispatchYard;
 import br.com.quantumindustries.facility.Facility;
+import br.com.quantumindustries.facility.FissionPlant;
 import br.com.quantumindustries.facility.OperatingCurve;
 import br.com.quantumindustries.facility.Synchrotron;
 import br.com.quantumindustries.facility.PositronTrap;
@@ -53,7 +54,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         ProcessAssembly assembly;
         float facing, motion, time;
         int tier, heat, load, step;
-        boolean active, ring, trap;
+        boolean active, ring, trap, turbine;
         int confined, reserve;
         float sinceInjection, sinceFlash;
         OperatingCurve curve;
@@ -82,6 +83,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         f.load = machine instanceof Cabinet cabinet ? cabinet.busy() : machine.load();
         f.active = machine.running();
         f.step = machine.progress();
+        f.turbine = machine instanceof FissionPlant && machine.complete();
         f.fraction = machine.statusProgress();
         f.trap = machine instanceof PositronTrap && machine.complete();
         if (f.trap && machine instanceof PositronTrap trap) {
@@ -144,6 +146,13 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         pose.translate(-.5, 0, -.5);
         f.assembly.submit(pose, f.motion / 60, f.active ? 1 : 0, collector, f.lightCoords);
         if (f.curve != null) scope(pose, collector, f.curve);
+        if (f.turbine) {
+            pose.pushPose();
+            pose.translate(0, 2 + f.tier, 1);
+            ProcessAssembly.TURBINE_STAGE.submit(pose, f.motion / 22, f.active ? 1 : 0, collector,
+                    f.active ? 0xf000f0 : f.lightCoords);
+            pose.popPose();
+        }
         if (!f.trolley.isEmpty()) trolley(f, pose, collector);
         else if (!f.specimen.isEmpty()) {
             pose.pushPose();
@@ -244,7 +253,19 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         }
     }
     private static void cycle(BeamMesh mesh, Frame f) {
-        if (f.assembly == ProcessAssembly.SORPTION_COLUMN) {
+        if (f.assembly == ProcessAssembly.FISSION_PLANT) {
+            double y = 2.5 + f.tier;
+            for (int i = 0; i < 5; i++) {
+                double t = (f.motion / 36 + i / 5d) % 1;
+                var steam = new Vec3(1.5 - 2 * t, y + .34 + .065 * Math.sin(t * Math.TAU), 1.045);
+                mesh.beam(steam, steam.add(.15, 0, 0), .044, 0xffe7af, 235);
+                var water = new Vec3(-.5 + 2 * t, y - .36, 1.045);
+                mesh.beam(water, water.add(-.14, 0, 0), .04, 0x68dbff, 225);
+            }
+            Vec3 center = new Vec3(.5, y, f.tier + 3.5);
+            for (int j = 0; j < 4; j++)
+                ring(mesh, center.add(0, -.45 + .3 * j, 0), .71, 0x83d0ed, .044);
+        } else if (f.assembly == ProcessAssembly.SORPTION_COLUMN) {
             int r = 1 + f.tier;
             for (int channel = r > 1 ? -1 : 0; channel <= (r > 1 ? 1 : 0); channel++) {
                 Vec3 root = new Vec3(.5 + channel, 1, r + .5 + Math.abs(channel));
@@ -357,7 +378,8 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
     @Override public AABB getRenderBoundingBox(Facility machine) {
         var box = new AABB(machine.getBlockPos());
         if (!machine.projected() && !machine.running() && !(machine instanceof DispatchYard)
-                && !(machine instanceof Synchrotron) && !(machine instanceof PositronTrap)) return box;
+                && !(machine instanceof Synchrotron) && !(machine instanceof PositronTrap)
+                && !(machine instanceof FissionPlant)) return box;
         var plan = machine.plan();
         int side = Math.max(plan.depth(), plan.width());
         if (machine.projected() && (machine instanceof Synchrotron || machine instanceof PositronTrap))
