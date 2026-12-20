@@ -108,9 +108,131 @@ public final class TechnologyCatalog {
                 "optical_cradle:cabinet_console");
         group(nodes, Family.PRODUCTS, 4, "optical_capsule:-", "raw_core:-", "calibrated_core:-", "control_case:-");
         group(nodes, Family.LOGISTICS, 4, "stock_reader");
+        group(nodes, Family.LOGISTICS, 4, "dispatch_yard", "gantry_rail:dispatch_yard", "gantry_trolley:dispatch_yard", "dispatch_track:dispatch_yard");
+        group(nodes, Family.ELECTRICITY, 4, "core_reactor", "fe_outlet:core_reactor");
+        group(nodes, Family.HEAT, 4, "kiln_casing:core_reactor", "containment_band:core_reactor",
+                "pulse_window:core_reactor", "converter_core:core_reactor",
+                "water_inlet:core_reactor", "core_charge:core_reactor",
+                "spent_matrix:core_reactor");
+        group(nodes, Family.ELECTRICITY, 4, "crystal_reactor", "resonant_strut:crystal_reactor", "prism_head:crystal_reactor");
+        group(nodes, Family.SCIENCE, 4, "sorption_column", "sorption_bed:sorption_column", "fraction_head:sorption_column",
+                "chorus_sample:sorption_column", "enderin_vial:sorption_column");
+        group(nodes, Family.SCIENCE, 4, "synchrotron", "beam_monitor:synchrotron", "pulse_guide:synchrotron",
+                "bend_magnet:synchrotron", "rf_cavity:synchrotron",
+                "pulse_chamber:synchrotron", "mineral_cartridge:synchrotron",
+                "pulse_witness:synchrotron");
+        group(nodes, Family.SCIENCE, 4, "positron_trap", "vacuum_cell:positron_trap", "trap_solenoid:positron_trap",
+                "trap_electrode:positron_trap", "pair_target:positron_trap",
+                "gamma_detector:positron_trap", "characterized_chip:positron_trap");
+        group(nodes, Family.PERSONAL, 4, "setup_recorder:positron_trap");
+        group(nodes, Family.SCIENCE, 4, "graduated_liner:positron_trap");
+        group(nodes, Family.METALLURGY, 4, "precision_line:-");
+        group(nodes, Family.PRODUCTS, 4, "ceramic_slug:-");
+        group(nodes, Family.ELECTRICITY, 4, "fission_plant");
+        group(nodes, Family.HEAT, 4, "steam_drum:fission_plant", "turbine_stage:fission_plant",
+                "steam_return:fission_plant", "fuel_channel:fission_plant",
+                "dry_cask:fission_plant", "fuel_bundle:fission_plant",
+                "spent_bundle:fission_plant", "uranium_ingot:fission_plant");
+        group(nodes, Family.SCIENCE, 4, "panel_blank:calibrated_panel", "panel_pack:calibrated_panel",
+                "calibrated_panel");
+        group(nodes, Family.SCIENCE, 4, "matrioshka_brain", "orbital_receiver:matrioshka_brain",
+                "orbital_truss:matrioshka_brain", "light_bus:matrioshka_brain",
+                "heat_loop:matrioshka_brain", "orbital_radiator:matrioshka_brain",
+                "radiator_vane:matrioshka_brain",
+                "orbital_processor:matrioshka_brain",
+                "collector_wing:matrioshka_brain",
+                "coordinator_core:matrioshka_brain",
+                "coolant_return:matrioshka_brain", "orbital_board:matrioshka_brain");
+        group(nodes, Family.SCIENCE, 4, "reconstruction_chamber", "phase_coil:reconstruction_chamber",
+                "echo_emitter:reconstruction_chamber",
+                "return_pad:reconstruction_chamber",
+                "echo_matrix:reconstruction_chamber");
+        group(nodes, Family.PERSONAL, 4, "phase_bracer", "quantum_chestplate", "quantum_weave:quantum_chestplate",
+                "quantum_helmet:quantum_chestplate",
+                "quantum_leggings:quantum_chestplate",
+                "quantum_boots:quantum_chestplate");
         NODES = java.util.Collections.unmodifiableMap(nodes);
 
         var edges = new ArrayList<Edge>();
+        link(edges, Relation.CRAFT, "phase_chip>phase_bracer", "enderin_vial>phase_bracer", "enderin_vial>echo_matrix",
+                "orbital_board>quantum_weave", "phase_bracer>quantum_chestplate",
+                "quantum_weave>quantum_chestplate", "quantum_weave>quantum_helmet",
+                "quantum_weave>quantum_leggings", "quantum_weave>quantum_boots",
+                "orbital_board>reconstruction_chamber");
+        link(edges, Relation.PROCESS, "echo_matrix>reconstruction_chamber");
+        link(edges, Relation.GAS, "cryogenic_inlet>reconstruction_chamber");
+        link(edges, Relation.POWER, "fe_inlet>reconstruction_chamber");
+        link(edges, Relation.ENVIRONMENT, "return_pad>reconstruction_chamber", "phase_coil>reconstruction_chamber",
+                "echo_emitter>reconstruction_chamber",
+                "cooling_fin>reconstruction_chamber",
+                "quantum_chestplate>reconstruction_chamber");
+        link(edges, Relation.PROCESS, "phase_chip>matrioshka_brain", "characterized_chip>matrioshka_brain",
+                "matrioshka_brain>orbital_board");
+        link(edges, Relation.POWER, "fe_inlet>orbital_receiver", "orbital_receiver>matrioshka_brain");
+        link(edges, Relation.HEAT, "heat_loop>orbital_radiator", "radiator_vane>orbital_radiator",
+                "orbital_radiator>matrioshka_brain");
+        link(edges, Relation.GAS, "cryogenic_inlet>orbital_radiator", "orbital_radiator>coolant_return");
+        link(edges, Relation.CRAFT, "calibrated_core>orbital_processor", "calibrated_core>coordinator_core",
+                "orbital_truss>light_bus", "orbital_truss>heat_loop");
+        link(edges, Relation.ENVIRONMENT, "calibrated_panel>orbital_receiver", "orbital_plan>matrioshka_brain",
+                "collector_wing>orbital_receiver", "light_bus>orbital_processor",
+                "coordinator_core>matrioshka_brain",
+                "orbital_processor>matrioshka_brain");
+        link(edges, Relation.CRAFT, "etched_processor>panel_blank", "pulse_witness>panel_pack", "panel_blank>panel_pack");
+        link(edges, Relation.PROCESS, "panel_blank>calibration_chamber", "panel_pack>calibration_chamber",
+                "calibration_chamber>calibrated_panel");
+        link(edges, Relation.POWER, "fission_plant>fe_outlet");
+        link(edges, Relation.FLUID, "water_inlet>fission_plant", "steam_drum>turbine_stage", "turbine_stage>steam_return",
+                "steam_return>steam_drum");
+        link(edges, Relation.HEAT, "fuel_channel>steam_drum", "cooling_fin>fission_plant");
+        link(edges, Relation.PROCESS, "core_reactor>fission_plant", "precision_line>fuel_bundle",
+                "fuel_bundle>fission_plant", "fission_plant>spent_bundle");
+        link(edges, Relation.ITEM, "spent_bundle>dry_cask");
+        link(edges, Relation.ENVIRONMENT, "fuel_channel>fission_plant", "steam_drum>fission_plant",
+                "turbine_stage>fission_plant", "steam_return>fission_plant");
+        link(edges, Relation.ENVIRONMENT, "graduated_liner>positron_trap");
+        link(edges, Relation.POWER, "fe_inlet>positron_trap");
+        link(edges, Relation.GAS, "cryogenic_inlet>positron_trap");
+        link(edges, Relation.HEAT, "cooling_fin>positron_trap");
+        link(edges, Relation.PROCESS, "phase_chip>positron_trap", "positron_trap>characterized_chip",
+                "characterized_chip>setup_recorder", "pulse_witness>positron_trap",
+                "enderin_vial>gamma_detector");
+        link(edges, Relation.ENVIRONMENT, "synchrotron>positron_trap", "vacuum_cell>positron_trap",
+                "trap_solenoid>positron_trap", "trap_electrode>positron_trap",
+                "pair_target>positron_trap", "gamma_detector>positron_trap");
+        link(edges, Relation.POWER, "fe_inlet>synchrotron");
+        link(edges, Relation.GAS, "cryogenic_inlet>synchrotron");
+        link(edges, Relation.HEAT, "cooling_fin>synchrotron");
+        link(edges, Relation.PROCESS, "mineral_cartridge>synchrotron", "synchrotron>pulse_witness",
+                "phase_chip>synchrotron", "pulse_guide>rf_cavity",
+                "pulse_guide>bend_magnet", "beam_monitor>pulse_chamber");
+        link(edges, Relation.ENVIRONMENT, "pulse_chamber>synchrotron", "pulse_guide>synchrotron", "bend_magnet>synchrotron",
+                "rf_cavity>synchrotron", "beam_monitor>synchrotron");
+        link(edges, Relation.POWER, "fe_inlet>sorption_column");
+        link(edges, Relation.HEAT, "cooling_fin>sorption_column");
+        link(edges, Relation.GAS, "cryogenic_inlet>sorption_column");
+        link(edges, Relation.PROCESS, "echo_condensate>chorus_sample", "chorus_sample>sorption_column",
+                "sorption_column>enderin_vial", "sorption_bed>sorption_column",
+                "fraction_head>sorption_column");
+        link(edges, Relation.POWER, "crystal_reactor>fe_outlet");
+        link(edges, Relation.GAS, "cryogenic_inlet>crystal_reactor");
+        link(edges, Relation.PROCESS, "polished_lens>prism_head", "echo_condensate>crystal_reactor");
+        link(edges, Relation.HEAT, "cooling_fin>crystal_reactor");
+        link(edges, Relation.ENVIRONMENT, "resonant_strut>crystal_reactor", "prism_head>crystal_reactor");
+        link(edges, Relation.POWER, "core_reactor>fe_outlet", "fe_outlet>copper_busbar");
+        link(edges, Relation.FLUID, "fluid_pipe>water_inlet", "water_inlet>core_reactor");
+        link(edges, Relation.ITEM, "core_charge>material_inlet", "material_inlet>core_reactor",
+                "core_reactor>material_outlet", "material_outlet>spent_matrix",
+                "spent_matrix>induction_crucible");
+        link(edges, Relation.PROCESS, "core_charge>core_reactor", "core_reactor>spent_matrix");
+        link(edges, Relation.HEAT, "cooling_fin>core_reactor");
+        link(edges, Relation.ENVIRONMENT, "kiln_casing>core_reactor", "containment_band>core_reactor",
+                "pulse_window>core_reactor", "converter_core>core_reactor");
+        link(edges, Relation.POWER, "fe_inlet>dispatch_yard");
+        link(edges, Relation.DATA, "data_socket>dispatch_yard", "dispatch_yard>quantum_computer");
+        link(edges, Relation.ITEM, "material_inlet>dispatch_yard", "dispatch_yard>material_outlet");
+        link(edges, Relation.PROCESS, "bronze_gear>gantry_trolley", "gantry_trolley>dispatch_yard");
+        link(edges, Relation.ENVIRONMENT, "gantry_rail>dispatch_yard", "dispatch_track>dispatch_yard");
         link(edges, Relation.DATA, "data_bus>stock_reader", "stock_reader>quantum_computer");
         link(edges, Relation.DATA, "data_bus>data_socket", "data_socket>quantum_computer");
         link(edges, Relation.POWER, "copper_busbar>fe_inlet");
@@ -260,6 +382,18 @@ public final class TechnologyCatalog {
                 "copper_busbar>insulated_conduit", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
         EDGES = List.copyOf(edges);
         CHAINS = List.of(
+                chain("echo", ChainKind.FLOW, "orbital_board", "quantum_weave", "quantum_chestplate", "reconstruction_chamber"),
+                chain("orbit", ChainKind.FLOW, "characterized_chip", "matrioshka_brain", "orbital_board"),
+                chain("panel_blank", ChainKind.PRODUCTION, "panel_blank", "calibration_chamber", "calibrated_panel"),
+                chain("panel_pack", ChainKind.PRODUCTION, "pulse_witness", "panel_pack", "calibration_chamber", "calibrated_panel"),
+                chain("fission_plant", ChainKind.FLOW, "uranium_ingot", "induction_crucible", "ceramic_slug",
+                        "precision_line", "fuel_bundle", "fission_plant", "spent_bundle", "dry_cask"),
+                chain("positron_trap", ChainKind.FLOW, "phase_chip", "positron_trap", "characterized_chip", "setup_recorder"),
+                chain("synchrotron", ChainKind.FLOW, "mineral_cartridge", "synchrotron", "pulse_witness"),
+                chain("sorption_column", ChainKind.FLOW, "echo_condensate", "chorus_sample", "sorption_column", "enderin_vial"),
+                chain("crystal_reactor", ChainKind.FLOW, "polished_lens", "prism_head", "crystal_reactor", "fe_outlet"),
+                chain("core_reactor", ChainKind.FLOW, "core_charge", "core_reactor", "fe_outlet", "copper_busbar"),
+                chain("dispatch", ChainKind.PRODUCTION, "bronze_gear", "gantry_trolley", "dispatch_yard", "material_outlet"),
                 chain("survey", ChainKind.PRODUCTION, "data_bus", "stock_reader", "quantum_computer"),
                 chain("calibrate", ChainKind.PRODUCTION, "optical_capsule", "circuit_engraver", "raw_core", "calibration_chamber",
                         "calibrated_core"),

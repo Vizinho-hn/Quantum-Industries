@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SBS",
+    "PCP",
+    "SFS"
+  ],
+  "key": {
+    "S": "quantumindustries:invar_sheet",
+    "B": "quantumindustries:orbital_board",
+    "P": "quantumindustries:phase_chip",
+    "C": "quantumindustries:control_case",
+    "F": "quantumindustries:invar_frame"
+  },
+  "result": {
+    "id": "quantumindustries:reconstruction_chamber",
+    "count": 1
+  }
+}

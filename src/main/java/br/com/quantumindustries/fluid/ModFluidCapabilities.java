@@ -3,6 +3,7 @@ package br.com.quantumindustries.fluid;
 import br.com.quantumindustries.block.JawCrusherBlock;
 import br.com.quantumindustries.block.entity.*;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.facility.ServiceHatch;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
@@ -18,6 +19,7 @@ public final class ModFluidCapabilities {
     }
 
     public static void register(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.Fluid.BLOCK, ModBlocks.HATCH_ENTITY.get(), ServiceHatch::fluid);
         event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.HATCH_ENTITY.get(), (be, side) -> be.electric(side));
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.HATCH_ENTITY.get(), (be, side) -> be.items(side));
         event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.RETURN_STATION_ENTITY.get(), (be, side) -> be.terminal(side));

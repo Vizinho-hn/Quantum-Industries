@@ -49,7 +49,7 @@ final class FactoryIndex {
     final List<Node> devices = new ArrayList<>();
     final List<Node> issues = new ArrayList<>();
     final List<Row> rows = new ArrayList<>();
-    long count, ready, reserved, delivery, energy, capacity, nitrogen;
+    long count, ready, reserved, delivery, energy, capacity, nitrogen, water;
     int heat, online;
     FactoryReport current;
 
@@ -58,7 +58,7 @@ final class FactoryIndex {
         groups.clear();
         devices.clear();
         issues.clear();
-        count = ready = reserved = delivery = energy = capacity = nitrogen = heat = 0;
+        count = ready = reserved = delivery = energy = capacity = nitrogen = water = heat = 0;
         Set<BlockPos> seen = new HashSet<>();
         for (var node : report.nodes()) {
             seen.add(node.pos());
@@ -66,6 +66,7 @@ final class FactoryIndex {
             energy += node.energy();
             capacity += node.capacity();
             nitrogen += node.coolant();
+            water += node.water();
             heat = Math.max(heat, node.heat());
             if (node.warning()) issues.add(node);
             devices.add(node);
@@ -74,7 +75,7 @@ final class FactoryIndex {
         while (remembered.size() > 512) remembered.remove(remembered.keySet().iterator().next());
         remembered.forEach((pos, icon) -> {
             if (seen.contains(pos)) return;
-            var offline = new Node(pos, icon, FactoryReport.tr("offline"), 0, 0, 0, 0, 0, true);
+            var offline = new Node(pos, icon, FactoryReport.tr("offline"), 0, 0, 0, 0, 0, 0, true);
             devices.add(offline);
             issues.add(offline);
         });

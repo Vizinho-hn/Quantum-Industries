@@ -16,6 +16,18 @@ import net.minecraft.world.level.block.state.BlockState;
 public enum ProcessAssembly {
     CALIBRATION_CHAMBER("calibration_chamber"),
     CABINET_CONSOLE("cabinet_console"),
+    DISPATCH_YARD("dispatch_yard"),
+    CORE_REACTOR("core_reactor"),
+    CRYSTAL_REACTOR("crystal_reactor"),
+    SORPTION_COLUMN("sorption_column"),
+    SYNCHROTRON("synchrotron"),
+    POSITRON_TRAP("positron_trap"),
+    FISSION_PLANT("fission_plant"),
+    TURBINE_STAGE("turbine_stage"),
+    MATRIOSHKA_BRAIN("matrioshka_brain"),
+    RECONSTRUCTION_CHAMBER("reconstruction_chamber"),
+    PRECISION_LINE("precision_line"),
+    BONDING_HEAD("bonding_head"),
     RETURN_STATION("return_station"),
     RETURN_ANTENNA("return_antenna"),
     ORIGIN_BEACON("origin_beacon"),
@@ -62,6 +74,18 @@ public enum ProcessAssembly {
     public static ProcessAssembly of(BlockState state) {
         if (state.is(ModBlocks.CALIBRATION_CHAMBER.get())) return CALIBRATION_CHAMBER;
         if (state.is(ModBlocks.CABINET_CONSOLE.get())) return CABINET_CONSOLE;
+        if (state.is(ModBlocks.DISPATCH_YARD.get())) return DISPATCH_YARD;
+        if (state.is(ModBlocks.CORE_REACTOR.get())) return CORE_REACTOR;
+        if (state.is(ModBlocks.CRYSTAL_REACTOR.get())) return CRYSTAL_REACTOR;
+        if (state.is(ModBlocks.SORPTION_COLUMN.get())) return SORPTION_COLUMN;
+        if (state.is(ModBlocks.SYNCHROTRON.get())) return SYNCHROTRON;
+        if (state.is(ModBlocks.POSITRON_TRAP.get())) return POSITRON_TRAP;
+        if (state.is(ModBlocks.FISSION_PLANT.get())) return FISSION_PLANT;
+        if (state.is(ModBlocks.TURBINE_STAGE.get())) return TURBINE_STAGE;
+        if (state.is(ModBlocks.MATRIOSHKA_BRAIN.get())) return MATRIOSHKA_BRAIN;
+        if (state.is(ModBlocks.RECONSTRUCTION_CHAMBER.get())) return RECONSTRUCTION_CHAMBER;
+        if (state.is(ModBlocks.PRECISION_LINE.get())) return PRECISION_LINE;
+        if (state.is(ModBlocks.BONDING_HEAD.get())) return BONDING_HEAD;
         if (state.is(ModBlocks.RETURN_STATION.get())) return RETURN_STATION;
         if (state.is(ModBlocks.RETURN_ANTENNA.get())) return RETURN_ANTENNA;
         if (state.is(ModBlocks.ORIGIN_BEACON.get())) return ORIGIN_BEACON;
@@ -122,6 +146,28 @@ public enum ProcessAssembly {
         switch (this) {
             case CALIBRATION_CHAMBER -> rotate(pose, parts.bone("turret"), Axis.YP, turns, submit);
             case CABINET_CONSOLE -> rotate(pose, parts.bone("drive"), Axis.ZP, turns, submit);
+            case DISPATCH_YARD -> rotate(pose, parts.bone("drive"), Axis.YP, turns, submit);
+            case CORE_REACTOR -> rotate(pose, parts.bone("regulator"), Axis.ZP, turns, submit);
+            case CRYSTAL_REACTOR -> rotate(pose, parts.bone("prism"), Axis.YP, turns, submit);
+            case SORPTION_COLUMN -> rotate(pose, parts.bone("valve"), Axis.ZP, turns, submit);
+            case SYNCHROTRON -> rotate(pose, parts.bone("dial"), Axis.ZP, turns, submit);
+            case POSITRON_TRAP -> rotate(pose, parts.bone("dial"), Axis.ZP, turns, submit);
+            case FISSION_PLANT -> rotate(pose, parts.bone("dial"), Axis.ZP, turns, submit);
+            case TURBINE_STAGE -> rotate(pose, parts.bone("wheel"), Axis.ZP, turns, submit);
+            case MATRIOSHKA_BRAIN -> rotate(pose, parts.bone("dial"), Axis.ZP, turns, submit);
+            case RECONSTRUCTION_CHAMBER -> rotate(pose, parts.bone("dial"), Axis.ZP, turns, submit);
+            case PRECISION_LINE -> rotate(pose, parts.bone("dial"), Axis.ZP, turns, submit);
+            case BONDING_HEAD -> {
+                float travel = 20 * progress;
+                slide(pose, parts.bone("die"), -travel, submit);
+                var rod = parts.bone("guide_rod");
+                pose.pushPose();
+                pose.translate(0, rod.pivotY(), 0);
+                pose.scale(1, 1 + travel / 2, 1);
+                pose.translate(0, -rod.pivotY(), 0);
+                submit.accept(rod);
+                pose.popPose();
+            }
             case RETURN_STATION -> {
                 rotate(pose, parts.bone("takeup"), Axis.ZP, turns, submit);
                 rotate(pose, parts.bone("supply"), Axis.ZP, turns, submit);

@@ -1,0 +1,31 @@
+{
+  "meta": {"format_version":"5.0","backup":null,"model_format":"java_block","box_uv":false},
+  "name": "acoustic_probe",
+  "parent": "minecraft:block/block",
+  "java_block_version": "1.21.11",
+  "ambientocclusion": true,
+  "front_gui_light": false,
+  "visible_box": [1,1,0],
+  "variable_placeholders": "",
+  "multi_file_ruleset": "",
+  "variable_placeholder_buttons": [],
+  "unhandled_root_fields": {},
+  "resolution": {"width":64,"height":64},
+  "elements": [
+    {"name":"rack","from":[0,0,4],"to":[16,16,16],"faces":{"north":{"uv":[1,1,33,33],"texture":0},"east":{"uv":[35,1,59,33],"texture":0},"south":{"uv":[1,1,33,33],"texture":0},"west":{"uv":[35,1,59,33],"texture":0},"up":{"uv":[1,1,33,25],"texture":0},"down":{"uv":[1,1,33,25],"texture":0}},"type":"cube","uuid":"c41ffd82-c50d-05b4-586d-c15a2c1ed6e9","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"horn","from":[1,1,2],"to":[15,15,4],"faces":{"north":{"uv":[1,35,29,63],"texture":0},"east":{"uv":[1,1,5,29],"texture":0},"south":{"uv":[1,1,29,29],"texture":0},"west":{"uv":[1,1,5,29],"texture":0},"up":{"uv":[1,1,29,5],"texture":0},"down":{"uv":[1,1,29,5],"texture":0}},"type":"cube","uuid":"eab8bff3-94c0-ff48-707b-1449b3d9ac88","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"centre","from":[6,6,0],"to":[10,10,2],"faces":{"north":{"uv":[31,35,39,43],"texture":0},"east":{"uv":[31,45,35,53],"texture":0},"south":{"uv":[31,45,39,53],"texture":0},"west":{"uv":[31,45,35,53],"texture":0},"up":{"uv":[31,45,39,49],"texture":0},"down":{"uv":[31,45,39,49],"texture":0}},"type":"cube","uuid":"e24753cb-76ba-2cd6-a109-7f36e64db382","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"bolt00","from":[0,0,1],"to":[2,2,2],"faces":{"north":{"uv":[31,55,35,59],"texture":0},"east":{"uv":[31,55,33,59],"texture":0},"south":{"uv":[31,55,35,59],"texture":0},"west":{"uv":[31,55,33,59],"texture":0},"up":{"uv":[31,55,35,57],"texture":0},"down":{"uv":[31,55,35,57],"texture":0}},"type":"cube","uuid":"12dedb0a-a279-2df1-0bc6-19c1ed1e04f5","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"bolt014","from":[0,14,1],"to":[2,16,2],"faces":{"north":{"uv":[31,55,35,59],"texture":0},"east":{"uv":[31,55,33,59],"texture":0},"south":{"uv":[31,55,35,59],"texture":0},"west":{"uv":[31,55,33,59],"texture":0},"up":{"uv":[31,55,35,57],"texture":0},"down":{"uv":[31,55,35,57],"texture":0}},"type":"cube","uuid":"62a8afc6-2869-7a4e-c6df-8c942ac711aa","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"bolt140","from":[14,0,1],"to":[16,2,2],"faces":{"north":{"uv":[31,55,35,59],"texture":0},"east":{"uv":[31,55,33,59],"texture":0},"south":{"uv":[31,55,35,59],"texture":0},"west":{"uv":[31,55,33,59],"texture":0},"up":{"uv":[31,55,35,57],"texture":0},"down":{"uv":[31,55,35,57],"texture":0}},"type":"cube","uuid":"ebb5c630-be31-aeaf-2232-5d53b7f1c7f2","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"bolt1414","from":[14,14,1],"to":[16,16,2],"faces":{"north":{"uv":[31,55,35,59],"texture":0},"east":{"uv":[31,55,33,59],"texture":0},"south":{"uv":[31,55,35,59],"texture":0},"west":{"uv":[31,55,33,59],"texture":0},"up":{"uv":[31,55,35,57],"texture":0},"down":{"uv":[31,55,35,57],"texture":0}},"type":"cube","uuid":"905b708e-209f-e9bf-c82e-23ee37709e78","box_uv":false,"autouv":0,"origin":[8,8,8]}
+  ],
+  "groups": [
+    {"name":"transducer","uuid":"98a9489d-9d72-52be-4d5c-b3a475b2900a","export":true,"locked":false,"scope":0,"selected":false,"visibility":true,"_static":{"properties":{},"temp_data":{}},"name_regex":null,"origin":[8,8,8],"rotation":[0,0,0],"color":0,"children":[],"reset":false,"shade":true,"mirror_uv":false,"autouv":0,"isOpen":false,"primary_selected":false}
+  ],
+  "outliner": [
+    {"uuid":"98a9489d-9d72-52be-4d5c-b3a475b2900a","isOpen":false,"children":["c41ffd82-c50d-05b4-586d-c15a2c1ed6e9","eab8bff3-94c0-ff48-707b-1449b3d9ac88","e24753cb-76ba-2cd6-a109-7f36e64db382","12dedb0a-a279-2df1-0bc6-19c1ed1e04f5","62a8afc6-2869-7a4e-c6df-8c942ac711aa","ebb5c630-be31-aeaf-2232-5d53b7f1c7f2","905b708e-209f-e9bf-c82e-23ee37709e78"]}
+  ],
+  "textures": [{"name":"acoustic_probe.png","path":"","relative_path":"","folder":"block","namespace":"quantumindustries","id":"atlas","group":"","scope":0,"width":64,"height":64,"uv_width":64,"uv_height":64,"particle":true,"use_as_default":false,"layers_enabled":false,"sync_to_project":"","file_format":"png","render_mode":"default","render_sides":"auto","wrap_mode":"limited","pbr_channel":"color","fps":7,"force_translucent":false,"frame_time":1,"frame_order_type":"loop","frame_order":"","frame_interpolate":false,"visible":true,"internal":true,"saved":false,"uuid":"e41ffd82-c50d-05b4-586d-c15a2c1ed6e9","source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACy0lEQVR42u2bv0oDQRDG01jZJYUiCBJEoo2VjYEUCqayDfaCwcZGEMVWwdcQawtbax9BsBV8AgvryB6sTNbZ/zO3u7krPghxk9vvdzszu3Oxs7O7PxPaG45Ryb9TCn53t7dS6Xhyxqq19c1Ko6PJnDotAMtkN/rbbJLmIQAO4OL72QGIi/iOywKAbalT3W3su3QA1EnGqjgAcrJUcgoBOUlXAL5wfAAkyQFykmKw+mEKAD5JsNYQCE2CEFoomKxCwLR8TJmeA0BRZZADQBEhwLkR4gwBcQ2SKkBRHbKsAjkASBoCKghfs8VXgVgAjToMxYZII6uAC4CsNkKUhx9XAEX2A0LCY6FDIAZAFiEgT4WxWb4xLbHGHYdLPQu0XeE2BJj7ASUch6GyBFB0R2jhQsD1iU+xVQDeyUZWAQwAfDbAYdoEAL5HKS0Argv6TqwutQBUALcPj7M6JSfSu7wxSoYJRRUw/XCiGABywpQA5lbAyek1u4QhFcD518ds8PL8T74rIBTQHADd74SgPl+nqFw+ywkgVE4AoFFdeXOBUSQAk2kTjBwBGJMgBgAzvzQao3KBUNQKUM3rjJtAqBBiAJgyeehq0AIINW+DAAG4hhPXndeGQKx5E4ScAGhDAAIINa9CwAC8T4eVfu62UF0MupWyACDi1NU0HFscAJ15XwA6CBgAnUwAYhOgNwDs9dvsu5JtHAUA1XBIJdCNCwIgzUMIvgDkUn867KPCALia9lkdRQCI2fFlGwI64xQAikiCqlGdYlZA1mXQZvxgdblSSLb3yRnJNkKuAJJuhDi3wli3iOrwE1wF6jwM6QBQnfSCc0Bdx2FpvAqHq3tt2zppR4izIQIBmP6vj1PWjhBnS0yOFa/hA1Fqg7YQSdYUrQOAS5lM1haX71Gf9HyT6B8AzsfgUNidNk2asg+IAqj74aQNAGaUuiGaHYCU+gU/tA20B747lQAAAABJRU5ErkJggg=="}],
+  "display": {"gui":{"rotation":[26,212,0],"translation":[0,0,0],"scale":[0.625,0.625,0.625]},"ground":{"rotation":[0,0,0],"translation":[0,3,0],"scale":[0.25,0.25,0.25]},"fixed":{"rotation":[0,180,0],"translation":[0,0,0],"scale":[0.5,0.5,0.5]},"thirdperson_righthand":{"rotation":[75,45,0],"translation":[0,2.5,0],"scale":[0.375,0.375,0.375]},"firstperson_righthand":{"rotation":[0,45,0],"translation":[0,0,0],"scale":[0.4,0.4,0.4]}}
+}

@@ -4,7 +4,7 @@
 
 ## Do grão às estrelas
 
-[Baixar o JAR desta edição](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/quantumindustries-0.1.0.jar) · [Guia de produção e vídeos](docs/DO_GRAO_AS_ESTRELAS.md)
+[Baixar o JAR desta edição](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/quantumindustries-0.1.0.jar) · [Guia de produção e vídeos](docs/DO_GRAO_AS_ESTRELAS.md)
 
 Moa sementes no Moinho de Pedra e extraia graxa com a Prensa Mecânica de Fuso. As duas máquinas funcionam à mão ou por eixo. O Ejetor Mecânico comprime o fole quando um pacote chega ao tubo.
 
@@ -35,6 +35,36 @@ Expanda o [Computador Quântico](docs/DO_GRAO_AS_ESTRELAS.md#computação-em-par
 A [Central da Fábrica](docs/DO_GRAO_AS_ESTRELAS.md#central-da-fábrica) reúne itens, locais, Banco Atômico, energia e pedidos. Abra **Central** no computador. Procure um item com **Ctrl+F** ou siga a rede pelo mapa de cabos.
 
 [![Busca de cobre e saldos dos bancos](docs/qa/expansao/central.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/central.mp4)
+
+Programe o [Pátio de Expedição](docs/DO_GRAO_AS_ESTRELAS.md#pátio-de-expedição) para manter até seis saídas abastecidas. O carro transporta as peças do computador até as linhas de montagem. [Veja a reposição em movimento](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/patio.mp4).
+
+Experimente a [bruma do End](docs/DO_GRAO_AS_ESTRELAS.md#a-bruma-do-end). Regule a pressão de um leito de carvão, separe a enderina e vincule uma dose a uma magnetita para voltar à oficina.
+
+[![Coluna de adsorção, curva de eficiência e ampola de enderina](docs/qa/expansao/enderina.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/enderina.mp4)
+
+Construa o [síncrotron](docs/DO_GRAO_AS_ESTRELAS.md#o-síncrotron) em três escalas. Acompanhe as quatro leituras de cada volta e ajuste a fase das cavidades pelo console.
+
+[![Os três anéis, o feixe e a retomada de uma volta](docs/qa/expansao/sincrotron.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/sincrotron.mp4)
+
+Acople a [armadilha de pósitrons](docs/DO_GRAO_AS_ESTRELAS.md#pósitrons-sob-custódia) à traseira do anel. Sustente o campo, examine chips de fase e use o Gravador de Ajustes para replicar uma regulagem em outra máquina.
+
+[![Acoplamento e leitura de pósitrons](docs/qa/expansao/positrons.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/positrons.mp4)
+
+Converta o invólucro do Reator de Núcleo em uma [Central de Fissão](docs/DO_GRAO_AS_ESTRELAS.md#do-calor-à-eletricidade). Observe a turbina através do vidro, varie as temperaturas e acompanhe o consumo de água e a potência.
+
+[![Central de fissão, turbina e circuito de vapor](docs/qa/expansao/fissao.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/fissao.mp4)
+
+Calibre os [painéis orbitais](docs/DO_GRAO_AS_ESTRELAS.md#painéis-para-o-end) individualmente ou em cassetes de oito. A Câmara de Calibração mostra o efeito do alinhamento de dois filtros sobre a luz que chega ao sensor.
+
+[![Painéis em exposição e curva de Malus na câmara](docs/qa/expansao/paineis.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/paineis.mp4)
+
+Erga o [Cérebro de Matriosca no End](docs/DO_GRAO_AS_ESTRELAS.md#cérebro-de-matriosca). Seus três anéis ocupam 31 × 31 × 19 blocos. Acompanhe a energia, o nitrogênio e os quatro nós de cálculo. Isole um setor com redstone durante o serviço e observe a redistribuição.
+
+[![Anéis e setores do Cérebro de Matriosca](docs/qa/expansao/matriosca.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/matriosca.mp4)
+
+Use **V** para saltar e **Shift + V** para voltar. O [Bracelete de Fase e o Traje Quântico](docs/DO_GRAO_AS_ESTRELAS.md#do-bracelete-ao-traje-quântico) guardam 32 e 128 cargas. A armadura aprende com a exploração, a mineração e o combate. Prepare até três resgates na Câmara de Recriação e treine o traje nos quatro setores da Matriosca.
+
+[![Traje Quântico e Câmara de Recriação](docs/qa/expansao/traje.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/traje.mp4)
 
 ## Como começar
 

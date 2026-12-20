@@ -27,7 +27,7 @@ import static net.minecraft.world.level.block.state.properties.BlockStatePropert
 
 public final class ConsoleBlock extends BaseEntityBlock {
     public enum Type {
-        CALIBRATION_CHAMBER, CABINET_CONSOLE
+        CALIBRATION_CHAMBER, CABINET_CONSOLE, DISPATCH_YARD, CORE_REACTOR, CRYSTAL_REACTOR, SORPTION_COLUMN, PRECISION_LINE, RECONSTRUCTION_CHAMBER, MATRIOSHKA_BRAIN, FISSION_PLANT, POSITRON_TRAP, SYNCHROTRON
     }
     private final Type type;
     public Type type() { return type; }
@@ -63,6 +63,17 @@ public final class ConsoleBlock extends BaseEntityBlock {
         super.setPlacedBy(world, pos, state, placer, stack);
         if (placer instanceof ServerPlayer player && world.getBlockEntity(pos) instanceof Facility core)
             core.bind(player);
+    }
+    @Override protected InteractionResult useItemOn(net.minecraft.world.item.ItemStack held, BlockState state,
+            Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (held.getItem() instanceof br.com.quantumindustries.relay.OrbitalPlanItem
+                && level.getBlockEntity(pos) instanceof MatrioshkaBrain brain) {
+            if (player instanceof ServerPlayer operator) brain.importPlan(operator, held);
+            return InteractionResult.SUCCESS;
+        }
+        if (held.getItem() instanceof SetupRecorder tool && level.getBlockEntity(pos) instanceof OperatingCurve.Instrument)
+            return tool.useOn(new net.minecraft.world.item.context.UseOnContext(player, hand, hit));
+        return super.useItemOn(held, state, level, pos, player, hand, hit);
     }
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer user && level.getBlockEntity(pos) instanceof Facility core) {

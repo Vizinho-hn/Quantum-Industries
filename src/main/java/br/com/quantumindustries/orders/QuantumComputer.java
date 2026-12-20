@@ -52,9 +52,13 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         }
     }
 
-    public record Order(int serial, RequestPart part, int total, int delivered, boolean automatic) {
+    public record Order(int serial, RequestPart part, int total, int delivered, boolean automatic, BlockPos yard) {
+        public Order(int serial, RequestPart part, int total, int delivered, boolean automatic) {
+            this(serial, part, total, delivered, automatic, null);
+        }
+        public boolean managed() { return automatic || yard != null; }
         public int remaining() { return total - delivered; }
-        Order collect(int n) { return new Order(serial, part, total, delivered + n, automatic); }
+        Order collect(int n) { return new Order(serial, part, total, delivered + n, automatic, yard); }
     }
     private final OrderStock goods = new OrderStock(this::inventoryChanged);
     private final OrderPlanner planner = new OrderPlanner();
@@ -182,10 +186,26 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
     private StateCode status(StateCode code) { return status(code, Items.AIR, 0); }
 
     public boolean request(RequestPart part, int amount) { return enqueue(part, amount, false); }
+    public int readyForPickup(RequestPart part) { return goods.count(part.item(), true); }
+    public int pending(RequestPart part) {
+        int n = 0;
+        for (var job : queue) if (job.part == part) n += job.remaining();
+        return n;
+    }
+    public int stocked(Item item) { return goods.count(item, false); }
+    /** The yard interleaves its own backorders without disturbing manual requests. */
+    public boolean requestFromYard(br.com.quantumindustries.facility.DispatchYard yard, RequestPart part, int wanted) {
+        if (yard.getLevel() != level || !yard.ownedBy(owner) || !yard.enabled() || paused || !exporting || part == null
+                || pending(part) > 0 || wanted <= 0 || wanted > 64 || readyForPickup(part) > 0) return false;
+        return enqueue(part, wanted, false, yard.getBlockPos());
+    }
     private boolean enqueue(RequestPart part, int amount, boolean automatic) {
+        return enqueue(part, amount, automatic, null);
+    }
+    private boolean enqueue(RequestPart part, int amount, boolean automatic, BlockPos yard) {
         if (!(level instanceof ServerLevel) || owner == null || isRemoved() || queue.size() >= QUEUE
                 || amount < 1 || amount > 64 || part == null || part.item() == Items.AIR) return false;
-        queue.add(new Order(++serial, part, amount, 0, automatic));
+        queue.add(new Order(++serial, part, amount, 0, automatic, yard));
         inventoryChanged();
         return true;
     }
@@ -349,6 +369,20 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
             snapshot(WorkshopNetwork.scan(level, worldPosition));
             return state == StateCode.LOST ? state : StateCode.PAUSED;
         }
+        if (!occupied() && !queue.isEmpty() && queue.getFirst().yard != null) {
+            // A replacement console, a removed rule or a split network revokes new work.
+            // A batch already at a workstation always returns its physical cargo first.
+            var order = queue.getFirst();
+            var jobs = WorkshopNetwork.scan(level, worldPosition);
+            if (!exporting || jobs.conflict() || jobs.oversized() || !jobs.reaches(order.yard)
+                    || !level.hasChunkAt(order.yard)
+                    || !(level.getBlockEntity(order.yard) instanceof br.com.quantumindustries.facility.DispatchYard yard)
+                    || !yard.ownedBy(owner) || !yard.wants(order.part)) {
+                queue.removeFirst();
+                changed();
+                return status(StateCode.CANCELLED);
+            }
+        }
         if (!occupied() && queue.isEmpty() && keep != null) {
             int missing = threshold - goods.count(keep.item(), true);
             if (missing > 0) enqueue(keep, missing, true);
@@ -397,7 +431,14 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         var plan = planner.plan(level, network, goods.counts(), order.part.item());
         steps = plan.batches();
         quote = Math.max(0, plan.energy() - (OrderPlanner.START_COST - dispatchCost()) * plan.batches());
-        if (plan.next() == null) return status(plan.reason(), plan.hint(), plan.amount());
+        if (plan.next() == null) {
+            // A missing ingredient in one automatic bay must not starve a different product.
+            if (order.yard != null && queue.size() > 1) {
+                queue.addLast(queue.removeFirst());
+                changed();
+            }
+            return status(plan.reason(), plan.hint(), plan.amount());
+        }
         var rack = cabinet();
         int lanes = rack == null ? 1 : rack.lanes();
         int fee = rack == null ? OrderPlanner.START_COST : rack.fee();
@@ -491,6 +532,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
             out.putInt("total_" + i, order.total);
             out.putInt("delivered_" + i, order.delivered);
             out.putBoolean("auto_" + i, order.automatic);
+            if (order.yard != null) out.store("yard_" + i, BlockPos.CODEC, order.yard);
         }
         if (cabinetPos != null) out.store("cabinet", BlockPos.CODEC, cabinetPos);
         out.putLong("fees", fees);
@@ -535,7 +577,8 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
             int total = in.getIntOr("total_" + i, 0);
             int done = in.getIntOr("delivered_" + i, 0);
             if (part != null && total > 0 && total <= 64 && done >= 0 && done < total)
-                queue.add(new Order(in.getIntOr("id_" + i, 0), part, total, done, in.getBooleanOr("auto_" + i, false)));
+                queue.add(new Order(in.getIntOr("id_" + i, 0), part, total, done, in.getBooleanOr("auto_" + i, false),
+                        in.read("yard_" + i, BlockPos.CODEC).orElse(null)));
         }
         cabinetPos = in.read("cabinet", BlockPos.CODEC).orElse(null);
         fees = Math.max(0, in.getLongOr("fees", 0));

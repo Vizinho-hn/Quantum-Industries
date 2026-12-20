@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SIS",
+    "SIS",
+    "SIS"
+  ],
+  "key": {
+    "S": "minecraft:iron_nugget",
+    "I": "minecraft:iron_bars"
+  },
+  "result": {
+    "id": "quantumindustries:dispatch_track",
+    "count": 8
+  }
+}

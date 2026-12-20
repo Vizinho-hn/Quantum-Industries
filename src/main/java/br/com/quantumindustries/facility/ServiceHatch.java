@@ -41,6 +41,8 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
     private final HatchBlock.Type type;
     private final SimpleEnergyHandler store = new SimpleEnergyHandler(CAPACITY, RATE, RATE);
     private final MachineEnergyPort terminal;
+    private final TransferBudget budget;
+    private final WaterFeed water;
     private final ResourceHandler<ItemResource> slots;
     private UUID owner;
     private ItemStack feed = ItemStack.EMPTY, product = ItemStack.EMPTY;
@@ -50,10 +52,12 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
     public ServiceHatch(BlockPos pos, BlockState state) {
         super(ModBlocks.HATCH_ENTITY.get(), pos, state);
         type = ((HatchBlock) state.getBlock()).type();
+        water = type == WATER_INLET ? new WaterFeed(this, this::dirty) : null;
+        budget = type.power() ? new TransferBudget(RATE) : null;
         terminal = type.power() ? new MachineEnergyPort(this, store, () -> type == FE_INLET,
-                () -> type != FE_INLET, new TransferBudget(RATE), this::dirty) : null;
+                () -> type == FE_OUTLET, budget, this::dirty) : null;
         ResourceHandler<ItemResource> input = type.input()
-                ? new MachineItemSlot(this, () -> feed, stack -> feed = stack, this::accepts, 64, before -> dirty()) : null;
+                ? new MachineItemSlot(this, () -> feed, stack -> feed = stack, this::accepts, inputLimit(), before -> dirty()) : null;
         ResourceHandler<ItemResource> output = type.output()
                 ? new MachineItemSlot(this, () -> product, stack -> product = stack, null, 64, before -> dirty()) : null;
         slots = input == null ? output : output == null ? input : new CombinedResourceHandler<>(input, output);
@@ -65,7 +69,9 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
     public boolean accessible(UUID user) { return user != null && (owner == null || user.equals(owner)); }
     public void assign(UUID user) { if (owner == null) { owner = user; dirty(); } }
     public int comparator() {
+        if (water != null) return fill(water(), WaterFeed.CAPACITY);
         if (type.power()) return fill(energy(), capacity());
+        if (type == ORBITAL_RECEIVER) return fill(feed.getCount(), inputLimit());
         if (type == CRYOGENIC_INLET) return fill(coolant(), 64 * CYLINDER);
         var stack = type.input() ? feed : product;
         return stack.isEmpty() ? 0 : fill(stack.getCount(), stack.getMaxStackSize());
@@ -77,12 +83,22 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
     @Override public State statusState() { return comparator() > 0 ? State.READY : State.IDLE; }
     @Override public float statusProgress() { return comparator() / 15f; }
     @Override public Component statusDetail() {
+        if (type == ORBITAL_RECEIVER)
+            return Facility.tr("orbit.lot", feed.getCount(), inputLimit(), OrbitalPanel.lot(feed));
+        if (type == DRY_CASK) return Facility.tr("nuclear.cask", feed.getCount(), 64);
+        if (water != null) return Facility.tr("water.level", water(), WaterFeed.CAPACITY);
         if (type == STOCK_READER) return br.com.quantumindustries.orders.FactoryReport.tr("reader");
         if (type.power()) return Component.literal(energy() + " / " + capacity() + " FE");
         if (type == CRYOGENIC_INLET) return Facility.tr("nitrogen", coolant(), product.getCount());
         var stack = type.input() ? feed : product;
         return stack.isEmpty() ? Facility.tr("empty") : Component.literal(stack.getCount() + " × ").append(stack.getHoverName());
     }
+
+    public int water() { return water == null ? 0 : water.amount(); }
+    public ResourceHandler<net.neoforged.neoforge.transfer.fluid.FluidResource> fluid(Direction side) {
+        return water == null ? null : water.inlet(side);
+    }
+    boolean consumeWater(int amount) { return water != null && water.consume(amount); }
 
     public EnergyHandler electric(Direction direction) { return direction == null || direction == face() ? terminal : null; }
     @Override public int capacity() { return type.power() ? CAPACITY : 0; }
@@ -91,6 +107,16 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
     @Override public int receiveEnergy(int amount) { return type == FE_INLET ? terminal.receiveNow(amount) : 0; }
     @Override public int extractEnergy(int amount) { return type.power() && type != FE_INLET ? terminal.extractNow(amount) : 0; }
 
+    /** The collector has its own local input buffer. It never exports into a cable. */
+    int collect(int amount) {
+        if (!usable() || type != FE_INLET || amount <= 0) return 0;
+        int n = Math.min(amount, capacity() - energy());
+        if (n > 0) {
+            store.set(energy() + n);
+            dirty();
+        }
+        return n;
+    }
     boolean draw(int amount) {
         if (!usable() || type != FE_INLET || amount < 0 || amount > energy()) return false;
         store.set(energy() - amount);
@@ -105,8 +131,11 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
     }
 
     private boolean usable() { return level instanceof ServerLevel && !isRemoved(); }
+    private int inputLimit() { return type == ORBITAL_RECEIVER ? 8 : 64; }
     private boolean accepts(ItemStack stack) {
+        if (type == ORBITAL_RECEIVER) return stack.is(ModItems.CALIBRATED_PANEL.get());
         if (stack.isEmpty() || !type.input() || !ItemStack.isSameItemSameComponents(stack, new ItemStack(stack.getItem()))) return false;
+        if (type == DRY_CASK) return stack.is(ModItems.SPENT_BUNDLE.get());
         return type == MATERIAL_INLET || type == CRYOGENIC_INLET && stack.is(ModItems.NITROGEN_CYLINDER.get());
     }
     private static boolean room(ItemStack stock, ItemStack more) {
@@ -121,11 +150,11 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
         return type.input() && type.output() ? ConnectionMode.AUTO : type.input() ? ConnectionMode.PULL : ConnectionMode.PUSH;
     }
     @Override public boolean canSupply(ItemStack stack) {
-        return usable() && accepts(stack) && room(feed, stack.copyWithCount(1));
+        return usable() && accepts(stack) && feed.getCount() < inputLimit() && room(feed, stack.copyWithCount(1));
     }
     @Override public boolean supply(ItemStack stack) {
         if (!canSupply(stack)) return false;
-        int n = Math.min(stack.getCount(), stack.getMaxStackSize() - feed.getCount());
+        int n = Math.min(stack.getCount(), Math.min(stack.getMaxStackSize(), inputLimit()) - feed.getCount());
         if (feed.isEmpty()) feed = stack.split(n);
         else { feed.grow(n); stack.shrink(n); }
         dirty();
@@ -159,11 +188,19 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
         if (!usable() || type != CRYOGENIC_INLET || amount < 0 || amount > CYLINDER) return false;
         return gas >= amount || feed.is(ModItems.NITROGEN_CYLINDER.get()) && fits(new ItemStack(ModItems.EMPTY_CYLINDER.get()));
     }
-    boolean cool(int amount) {
-        if (!available(amount)) return false;
+    boolean cool(int amount) { return cool(amount, this); }
+    boolean available(int amount, ServiceHatch outlet) {
+        if (outlet == this) return available(amount);
+        return usable() && type == CRYOGENIC_INLET && amount >= 0 && amount <= CYLINDER
+                && outlet != null && outlet.type == COOLANT_RETURN && outlet.usable()
+                && (gas >= amount || feed.is(ModItems.NITROGEN_CYLINDER.get())
+                && outlet.fits(new ItemStack(ModItems.EMPTY_CYLINDER.get())));
+    }
+    boolean cool(int amount, ServiceHatch outlet) {
+        if (!available(amount, outlet)) return false;
         if (gas < amount) {
             feed.shrink(1);
-            put(new ItemStack(ModItems.EMPTY_CYLINDER.get()));
+            outlet.put(new ItemStack(ModItems.EMPTY_CYLINDER.get()));
             gas += CYLINDER;
         }
         gas -= amount;
@@ -181,11 +218,22 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
         user.sendOverlayMessage(statusDetail());
     }
 
+    // Only adjacent, opposed ports placed by the same operator can transfer without a pipe.
+    private void storeBundle(ServerLevel server) {
+        var adjacent = worldPosition.relative(face());
+        if (owner == null || !server.hasChunkAt(adjacent) || !server.isPositionEntityTicking(adjacent)
+                || !(server.getBlockEntity(adjacent) instanceof ServiceHatch source)
+                || source.type != MATERIAL_OUTLET || !source.ownedBy(owner) || source.face() != face().getOpposite()
+                || !canSupply(source.product)) return;
+        var fuel = source.takeProduct(1);
+        if (!fuel.isEmpty() && !supply(fuel)) source.put(fuel);
+    }
     private void dirty() { setChanged(); dirty = true; }
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;
-        if (type.power() && type != FE_INLET && energy() > 0)
-            CableNetwork.transfer(server, worldPosition, this::energy, this::extractEnergy, RATE);
+        if (type == DRY_CASK && server.getGameTime() % 10 == 0) storeBundle(server);
+        if (type == FE_OUTLET && energy() > 0)
+            CableNetwork.transfer(server, worldPosition, this::energy, this::extractEnergy, budget.extractRemaining(server.getGameTime()));
         if (dirty && (server.getGameTime() + worldPosition.asLong()) % 5 == 0) {
             dirty = false;
             int current = comparator();
@@ -219,11 +267,14 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
         if (!product.isEmpty()) out.store("out", ItemStack.CODEC, product);
         out.putInt("energy", energy());
         out.putInt("gas", gas);
+        if (water != null) water.save(out);
     }
     @Override protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
         owner = in.read("owner", UUIDUtil.CODEC).orElse(null);
+        if (water != null) water.load(in);
         feed = in.read("feed", ItemStack.CODEC).filter(this::accepts).orElse(ItemStack.EMPTY);
+        if (feed.getCount() > inputLimit()) feed.setCount(inputLimit());
         product = type.output() ? in.read("out", ItemStack.CODEC).orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
         store.set(Math.clamp(in.getIntOr("energy", 0), 0, capacity()));
         gas = type == CRYOGENIC_INLET ? Math.clamp(in.getIntOr("gas", 0), 0, CYLINDER - 1) : 0;

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SPS",
+    "CIC",
+    "SPS"
+  ],
+  "key": {
+    "S": "quantumindustries:invar_sheet",
+    "P": "quantumindustries:copper_impeller",
+    "C": "quantumindustries:copper_coil",
+    "I": "quantumindustries:electromagnetic_rotor"
+  },
+  "result": {
+    "id": "quantumindustries:turbine_stage",
+    "count": 1
+  }
+}

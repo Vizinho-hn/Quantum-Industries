@@ -53,12 +53,12 @@ public final class ComputerScreen extends QuiMachineScreen<ComputerMenu> {
     private Button choice(int index) {
         var item = icons[index];
         var btn = new Button(Button.builder(item.getHoverName(), button -> { choose(index); page(0); })
-                .bounds(leftPos + 195 + 18 * (index % 10), topPos + 49 + 21 * (index / 10), 18, 19)) {
+                .bounds(leftPos + 195 + 18 * (index % 10), topPos + 48 + 18 * (index / 10), 18, 18)) {
             @Override protected void extractDefaultLabel(net.minecraft.client.gui.ActiveTextCollector collector) {}
             @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float pt) {
                 int ink = isHoveredOrFocused() ? ACCENT : index == part ? PHOSPHOR : GRID;
-                g.fill(getX(), getY(), getX() + 18, getY() + 19, ink);
-                g.fill(getX() + 1, getY() + 1, getX() + 17, getY() + 18, TUBE);
+                g.fill(getX(), getY(), getX() + 18, getY() + 18, ink);
+                g.fill(getX() + 1, getY() + 1, getX() + 17, getY() + 17, TUBE);
                 g.item(item, getX() + 1, getY() + 1);
             }
         };

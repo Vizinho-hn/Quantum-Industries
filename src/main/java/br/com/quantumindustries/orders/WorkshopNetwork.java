@@ -23,6 +23,7 @@ public final class WorkshopNetwork {
     private final List<AtomicBank> banks = new ArrayList<>();
     private final List<Facility> sites = new ArrayList<>();
     private final List<ServiceHatch> readers = new ArrayList<>();
+    private final List<QuantumComputer> computers = new ArrayList<>();
     private boolean conflict, oversized;
     private final List<BlockPos> lines = new ArrayList<>();
     private int cables;
@@ -50,7 +51,10 @@ public final class WorkshopNetwork {
                     network.lines.add(next);
                 } else if (!pos.equals(base) && DataBusBlock.terminal(state)) {
                     var entity = level.getBlockEntity(next);
-                    if (entity instanceof QuantumComputer) network.conflict = true;
+                    if (entity instanceof QuantumComputer desk) {
+                        network.computers.add(desk);
+                        network.conflict = true;
+                    }
                     else if (entity instanceof PlantBlockEntity machine) network.plants.add(machine);
                     else if (entity instanceof AtomicBank bank) network.banks.add(bank);
                     else if (entity instanceof Facility site) network.sites.add(site);
@@ -63,6 +67,8 @@ public final class WorkshopNetwork {
         return network;
     }
 
+    /** When the search starts at a peripheral, exactly one attached controller must answer. */
+    public QuantumComputer controller() { return !oversized && computers.size() == 1 ? computers.getFirst() : null; }
     public int cables() { return cables; }
     public int deviceCount() { return plants.size() + banks.size() + sites.size() + readers.size(); }
     public List<Facility> sites() { return sites; }

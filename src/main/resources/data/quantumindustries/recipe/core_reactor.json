@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "HPH",
+    "WGW",
+    "HCH"
+  ],
+  "key": {
+    "H": "quantumindustries:kiln_casing",
+    "P": "quantumindustries:etched_processor",
+    "W": "quantumindustries:copper_wire",
+    "G": "quantumindustries:control_case",
+    "C": "quantumindustries:constantan_coil"
+  },
+  "result": {
+    "id": "quantumindustries:core_reactor",
+    "count": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PWP",
+    "IBI",
+    "PWP"
+  ],
+  "key": {
+    "P": "minecraft:iron_nugget",
+    "W": "quantumindustries:copper_wire",
+    "I": "quantumindustries:invar_sheet",
+    "B": "quantumindustries:copper_busbar"
+  },
+  "result": {
+    "id": "quantumindustries:fe_outlet",
+    "count": 2
+  }
+}

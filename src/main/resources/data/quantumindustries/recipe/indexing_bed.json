@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "I I",
+    "RSR",
+    "FFF"
+  ],
+  "key": {
+    "I": "quantumindustries:invar_sheet",
+    "R": "quantumindustries:iron_gear",
+    "S": "quantumindustries:mechanical_shaft",
+    "F": "quantumindustries:invar_frame"
+  },
+  "result": {
+    "id": "quantumindustries:indexing_bed",
+    "count": 3
+  }
+}

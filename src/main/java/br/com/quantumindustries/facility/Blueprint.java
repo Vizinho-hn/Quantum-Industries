@@ -27,7 +27,7 @@ import static net.minecraft.world.level.block.state.properties.BlockStatePropert
 /** A server-authored list of actual blocks. X is right, Z goes away from the viewer, SOUTH is the front. */
 public final class Blueprint {
     public enum Fault { OK, MISSING, OCCUPIED, TURN, UNLOADED, BORDER, ACCESS, PART }
-    public record Cell(BlockPos pos, Block block, Direction face, boolean optional, int layer) {
+    public record Cell(BlockPos pos, Block block, Direction face, boolean optional, int layer, int section) {
         public BlockState state() {
             var placed = block.defaultBlockState();
             return face == null ? placed : placed.setValue(HORIZONTAL_FACING, face);
@@ -44,12 +44,26 @@ public final class Blueprint {
     }
 
     public static final class Survey {
-        private int matched, faults, fins;
+        private int matched, faults, fins, failed;
+        private Map<Integer, EnumMap<HatchBlock.Type, ServiceHatch>> groups;
+
+        public boolean intact(int section) { return (failed & 1 << section) == 0; }
+        public ServiceHatch port(int section, HatchBlock.Type type) {
+            var group = groups == null ? null : groups.get(section);
+            return group == null ? null : group.get(type);
+        }
+        private void add(Cell cell, ServiceHatch hatch) {
+            parts.computeIfAbsent(hatch.type(), key -> new ArrayList<>()).add(hatch);
+            if (cell.section == 0) return;
+            if (groups == null) groups = new LinkedHashMap<>();
+            groups.computeIfAbsent(cell.section, k -> new EnumMap<>(HatchBlock.Type.class)).put(hatch.type(), hatch);
+        }
         private Cell problem;
         private Fault fault = Fault.OK;
         private final Map<HatchBlock.Type, List<ServiceHatch>> parts = new EnumMap<>(HatchBlock.Type.class);
         private void fault(Cell cell, Fault why) {
             faults++;
+            failed |= 1 << cell.section;
             if (problem == null) { problem = cell; fault = why; }
         }
         public boolean ready() { return faults == 0; }
@@ -70,6 +84,12 @@ public final class Blueprint {
         private final Direction front;
         private final Map<BlockPos, Cell> cells = new LinkedHashMap<>();
         private final int width, depth, height, shift;
+        private int section;
+        /** Section zero is always the common structure. Other sections can be surveyed independently. */
+        public void section(int index) {
+            if (index < 0 || index > 30) throw new IllegalArgumentException("Section index");
+            section = index;
+        }
         public Builder(BlockPos base, Direction front, int size, int height) {
             this(base, front, size, size, height, 0);
         }
@@ -101,7 +121,7 @@ public final class Blueprint {
             if (x < -width / 2 || x > width / 2 || z + shift < 0 || z + shift >= depth || y < 0 || y >= height)
                 throw new IllegalArgumentException("Outside plan " + x + "," + y + "," + z);
             var p = at(x, y, z);
-            var cell = new Cell(p, block, local == null ? null : turn(local), optional, y);
+            var cell = new Cell(p, block, local == null ? null : turn(local), optional, y, section);
             if (base.equals(p) || cells.putIfAbsent(p, cell) != null) throw new IllegalArgumentException("Duplicate " + p);
         }
         public boolean free(int x, int y, int z) {
@@ -156,7 +176,11 @@ public final class Blueprint {
                     report.fault(cell, Fault.ACCESS);
                     continue;
                 }
-                report.parts.computeIfAbsent(hatch.type(), key -> new ArrayList<>()).add(hatch);
+                if (cell.section != 0 && !level.isPositionEntityTicking(cell.pos)) {
+                    report.fault(cell, Fault.UNLOADED);
+                    continue;
+                }
+                report.add(cell, hatch);
             }
             if (cell.block == ModBlocks.COOLING_FIN.get()) report.fins++;
             if (!cell.optional) report.matched++;

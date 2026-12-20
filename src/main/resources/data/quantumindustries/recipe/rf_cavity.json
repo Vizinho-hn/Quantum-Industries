@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SCS",
+    "GPG",
+    "SCS"
+  ],
+  "key": {
+    "S": "quantumindustries:invar_sheet",
+    "C": "quantumindustries:constantan_coil",
+    "G": "minecraft:glass",
+    "P": "quantumindustries:pulse_guide"
+  },
+  "result": {
+    "id": "quantumindustries:rf_cavity",
+    "count": 2
+  }
+}

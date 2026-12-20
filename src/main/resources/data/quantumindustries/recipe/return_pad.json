@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SPS",
+    "BLB",
+    "FFF"
+  ],
+  "key": {
+    "S": "quantumindustries:invar_sheet",
+    "P": "quantumindustries:phase_chip",
+    "B": "quantumindustries:light_bus",
+    "L": "minecraft:lodestone",
+    "F": "quantumindustries:invar_frame"
+  },
+  "result": {
+    "id": "quantumindustries:return_pad",
+    "count": 1
+  }
+}

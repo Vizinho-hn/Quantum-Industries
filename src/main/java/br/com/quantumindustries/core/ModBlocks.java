@@ -127,6 +127,171 @@ public class ModBlocks {
     public static final DeferredBlock<HatchBlock> STOCK_READER =
             BLOCKS.registerBlock("stock_reader", props -> new HatchBlock(props, HatchBlock.Type.STOCK_READER),
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> GANTRY_RAIL =
+            BLOCKS.registerBlock("gantry_rail", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> GANTRY_TROLLEY =
+            BLOCKS.registerBlock("gantry_trolley", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> DISPATCH_YARD =
+            BLOCKS.registerBlock("dispatch_yard", props -> new ConsoleBlock(props, ConsoleBlock.Type.DISPATCH_YARD),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> DISPATCH_TRACK =
+            BLOCKS.registerBlock("dispatch_track", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> KILN_CASING =
+            BLOCKS.registerBlock("kiln_casing", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> CONTAINMENT_BAND =
+            BLOCKS.registerBlock("containment_band", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> PULSE_WINDOW =
+            BLOCKS.registerBlock("pulse_window", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> CONVERTER_CORE =
+            BLOCKS.registerBlock("converter_core", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 10).noOcclusion());
+    public static final DeferredBlock<HatchBlock> WATER_INLET =
+            BLOCKS.registerBlock("water_inlet", props -> new HatchBlock(props, HatchBlock.Type.WATER_INLET),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<HatchBlock> FE_OUTLET =
+            BLOCKS.registerBlock("fe_outlet", props -> new HatchBlock(props, HatchBlock.Type.FE_OUTLET),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> CORE_REACTOR =
+            BLOCKS.registerBlock("core_reactor", props -> new ConsoleBlock(props, ConsoleBlock.Type.CORE_REACTOR),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> RESONANT_STRUT =
+            BLOCKS.registerBlock("resonant_strut", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> PRISM_HEAD =
+            BLOCKS.registerBlock("prism_head", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 11).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> CRYSTAL_REACTOR =
+            BLOCKS.registerBlock("crystal_reactor", props -> new ConsoleBlock(props, ConsoleBlock.Type.CRYSTAL_REACTOR),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> SORPTION_BED =
+            BLOCKS.registerBlock("sorption_bed", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> FRACTION_HEAD =
+            BLOCKS.registerBlock("fraction_head", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> SORPTION_COLUMN =
+            BLOCKS.registerBlock("sorption_column", props -> new ConsoleBlock(props, ConsoleBlock.Type.SORPTION_COLUMN),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> PULSE_GUIDE =
+            BLOCKS.registerBlock("pulse_guide", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> BEND_MAGNET =
+            BLOCKS.registerBlock("bend_magnet", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> RF_CAVITY =
+            BLOCKS.registerBlock("rf_cavity", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> PULSE_CHAMBER =
+            BLOCKS.registerBlock("pulse_chamber", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> BEAM_MONITOR =
+            BLOCKS.registerBlock("beam_monitor", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> SYNCHROTRON =
+            BLOCKS.registerBlock("synchrotron", props -> new ConsoleBlock(props, ConsoleBlock.Type.SYNCHROTRON),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> VACUUM_CELL =
+            BLOCKS.registerBlock("vacuum_cell", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> TRAP_SOLENOID =
+            BLOCKS.registerBlock("trap_solenoid", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> TRAP_ELECTRODE =
+            BLOCKS.registerBlock("trap_electrode", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> PAIR_TARGET =
+            BLOCKS.registerBlock("pair_target", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> GAMMA_DETECTOR =
+            BLOCKS.registerBlock("gamma_detector", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> POSITRON_TRAP =
+            BLOCKS.registerBlock("positron_trap", props -> new ConsoleBlock(props, ConsoleBlock.Type.POSITRON_TRAP),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> GRADUATED_LINER =
+            BLOCKS.registerBlock("graduated_liner", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> STEAM_DRUM =
+            BLOCKS.registerBlock("steam_drum", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> STEAM_RETURN =
+            BLOCKS.registerBlock("steam_return", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> FISSION_PLANT =
+            BLOCKS.registerBlock("fission_plant", props -> new ConsoleBlock(props, ConsoleBlock.Type.FISSION_PLANT),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> TURBINE_STAGE =
+            BLOCKS.registerBlock("turbine_stage", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<HatchBlock> DRY_CASK =
+            BLOCKS.registerBlock("dry_cask", props -> new HatchBlock(props, HatchBlock.Type.DRY_CASK),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> FUEL_CHANNEL =
+            BLOCKS.registerBlock("fuel_channel", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> ORBITAL_TRUSS =
+            BLOCKS.registerBlock("orbital_truss", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 8).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> LIGHT_BUS =
+            BLOCKS.registerBlock("light_bus", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 11).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> HEAT_LOOP =
+            BLOCKS.registerBlock("heat_loop", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 8).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> ORBITAL_RADIATOR =
+            BLOCKS.registerBlock("orbital_radiator", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 10).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> ORBITAL_PROCESSOR =
+            BLOCKS.registerBlock("orbital_processor", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 11).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> COLLECTOR_WING =
+            BLOCKS.registerBlock("collector_wing", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 12).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> COORDINATOR_CORE =
+            BLOCKS.registerBlock("coordinator_core", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 13).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> MATRIOSHKA_BRAIN =
+            BLOCKS.registerBlock("matrioshka_brain", props -> new ConsoleBlock(props, ConsoleBlock.Type.MATRIOSHKA_BRAIN),
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 6).noOcclusion());
+    public static final DeferredBlock<HatchBlock> ORBITAL_RECEIVER =
+            BLOCKS.registerBlock("orbital_receiver", props -> new HatchBlock(props, HatchBlock.Type.ORBITAL_RECEIVER),
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 11).noOcclusion());
+    public static final DeferredBlock<HatchBlock> COOLANT_RETURN =
+            BLOCKS.registerBlock("coolant_return", props -> new HatchBlock(props, HatchBlock.Type.COOLANT_RETURN),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> RADIATOR_VANE =
+            BLOCKS.registerBlock("radiator_vane", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 9).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> RETURN_PAD =
+            BLOCKS.registerBlock("return_pad", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> PHASE_COIL =
+            BLOCKS.registerBlock("phase_coil", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> ECHO_EMITTER =
+            BLOCKS.registerBlock("echo_emitter", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> RECONSTRUCTION_CHAMBER =
+            BLOCKS.registerBlock("reconstruction_chamber", props -> new ConsoleBlock(props, ConsoleBlock.Type.RECONSTRUCTION_CHAMBER),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> INDEXING_BED =
+            BLOCKS.registerBlock("indexing_bed", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> BONDING_HEAD =
+            BLOCKS.registerBlock("bonding_head", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> ACOUSTIC_PROBE =
+            BLOCKS.registerBlock("acoustic_probe", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> PRECISION_LINE =
+            BLOCKS.registerBlock("precision_line", props -> new ConsoleBlock(props, ConsoleBlock.Type.PRECISION_LINE),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
     public static final DeferredBlock<ModuleBlock> INVAR_FRAME =
             BLOCKS.registerBlock("invar_frame", ModuleBlock::new,
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
@@ -164,10 +329,23 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ServiceHatch>> HATCH_ENTITY =
             BLOCK_ENTITIES.register("service_hatch", () -> new BlockEntityType<>(ServiceHatch::new,
                     Set.of(FE_INLET.get(),
+                            ORBITAL_RECEIVER.get(), COOLANT_RETURN.get(),
+                            DRY_CASK.get(),
+                            WATER_INLET.get(), FE_OUTLET.get(),
                             STOCK_READER.get(), CRYOGENIC_INLET.get(), MATERIAL_INLET.get(), MATERIAL_OUTLET.get()), false));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Facility>> FACILITY_ENTITY =
             BLOCK_ENTITIES.register("facility", () -> new BlockEntityType<>(Facility::create,
-                    Set.of(CALIBRATION_CHAMBER.get(), CABINET_CONSOLE.get()), false));
+                    Set.of(CALIBRATION_CHAMBER.get(),
+                            PRECISION_LINE.get(),
+                            RECONSTRUCTION_CHAMBER.get(),
+                            MATRIOSHKA_BRAIN.get(),
+                            FISSION_PLANT.get(),
+                            POSITRON_TRAP.get(),
+                            SYNCHROTRON.get(),
+                            SORPTION_COLUMN.get(),
+                            CRYSTAL_REACTOR.get(),
+                            CORE_REACTOR.get(),
+                            DISPATCH_YARD.get(), CABINET_CONSOLE.get()), false));
     public static final DeferredBlock<br.com.quantumindustries.block.ElectricalNetworkAnalyzerBlock> ELECTRICAL_NETWORK_ANALYZER =
             BLOCKS.registerBlock("electrical_network_analyzer",br.com.quantumindustries.block.ElectricalNetworkAnalyzerBlock::new,props->props.strength(2.5F).noOcclusion());
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>,BlockEntityType<br.com.quantumindustries.block.entity.ElectricalNetworkAnalyzerBlockEntity>> ELECTRICAL_NETWORK_ANALYZER_ENTITY =

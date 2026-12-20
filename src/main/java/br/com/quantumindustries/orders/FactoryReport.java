@@ -25,7 +25,7 @@ public record FactoryReport(int menuId, BlockPos origin, int wires, int flags, L
         public Component text() { return tr("role." + name().toLowerCase(Locale.ROOT)); }
     }
     public record Node(BlockPos pos, Item icon, Component status, int energy, int capacity,
-            int coolant, int heat, int progress, boolean warning) {}
+            int coolant, int water, int heat, int progress, boolean warning) {}
     public enum Kind { WIRE, TERMINAL, READER, STORAGE, LOCAL }
     public record Link(BlockPos pos, BlockPos parent, Kind kind) {}
     public record Lot(int node, Item item, Role role, int amount, boolean variant) {}
@@ -48,7 +48,7 @@ public record FactoryReport(int menuId, BlockPos origin, int wires, int flags, L
             new Type<>(Identifier.fromNamespaceAndPath(QuantumIndustries.MODID, "factory_report"));
     @Override public Type<FactoryReport> type() { return TYPE; }
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(TYPE, CODEC, (packet, context) -> context.enqueueWork(() -> {
+        event.registrar("2").playToClient(TYPE, CODEC, (packet, context) -> context.enqueueWork(() -> {
             if (context.player().containerMenu instanceof FactoryMenu menu) menu.accept(packet);
         }));
     }
@@ -70,6 +70,7 @@ public record FactoryReport(int menuId, BlockPos origin, int wires, int flags, L
             b.writeVarInt(n.energy);
             b.writeVarInt(n.capacity);
             b.writeVarInt(n.coolant);
+            b.writeVarInt(n.water);
             b.writeVarInt(n.heat);
             b.writeVarInt(n.progress);
             b.writeBoolean(n.warning);
@@ -110,7 +111,7 @@ public record FactoryReport(int menuId, BlockPos origin, int wires, int flags, L
         var nodes = new ArrayList<Node>();
         for (int i = bounded(b, MAX_NODES); i > 0; i--)
             nodes.add(new Node(b.readBlockPos(), Item.byId(b.readVarInt()), ComponentSerialization.STREAM_CODEC.decode(b),
-                    b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean()));
+                    b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean()));
         var stock = new ArrayList<Lot>();
         for (int i = bounded(b, MAX_STOCK); i > 0; i--)
             stock.add(new Lot(bounded(b, nodes.size() - 1), Item.byId(b.readVarInt()), b.readEnum(Role.class),

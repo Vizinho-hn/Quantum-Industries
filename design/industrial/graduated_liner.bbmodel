@@ -1,0 +1,32 @@
+{
+  "meta": {"format_version":"5.0","backup":null,"model_format":"java_block","box_uv":false},
+  "name": "graduated_liner",
+  "parent": "minecraft:block/block",
+  "java_block_version": "1.21.11",
+  "ambientocclusion": true,
+  "front_gui_light": false,
+  "visible_box": [1,1,0],
+  "variable_placeholders": "",
+  "multi_file_ruleset": "",
+  "variable_placeholder_buttons": [],
+  "unhandled_root_fields": {},
+  "resolution": {"width":64,"height":64},
+  "elements": [
+    {"name":"plate","from":[0,0,5],"to":[16,16,11],"faces":{"north":{"uv":[0,0,32,32],"texture":0},"east":{"uv":[0,32,12,64],"texture":0},"south":{"uv":[32,0,64,32],"texture":0},"west":{"uv":[0,32,12,64],"texture":0},"up":{"uv":[12,32,44,44],"texture":0},"down":{"uv":[12,32,44,44],"texture":0}},"type":"cube","uuid":"4f57b6a6-3453-a3c7-345d-8d0131d7da1e","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"rail_0","from":[0,0,4],"to":[2,16,5],"faces":{"north":{"uv":[44,32,48,64],"texture":0},"east":{"uv":[44,32,46,64],"texture":0},"south":{"uv":[44,32,48,64],"texture":0},"west":{"uv":[44,32,46,64],"texture":0},"up":{"uv":[44,32,48,34],"texture":0},"down":{"uv":[44,32,48,34],"texture":0}},"type":"cube","uuid":"5935ddd7-03ae-253f-df42-3a209ca840e4","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"rail_14","from":[14,0,4],"to":[16,16,5],"faces":{"north":{"uv":[44,32,48,64],"texture":0},"east":{"uv":[44,32,46,64],"texture":0},"south":{"uv":[44,32,48,64],"texture":0},"west":{"uv":[44,32,46,64],"texture":0},"up":{"uv":[44,32,48,34],"texture":0},"down":{"uv":[44,32,48,34],"texture":0}},"type":"cube","uuid":"6129eec7-3311-4acb-9cff-545187c2f1b3","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"clip_0_2","from":[0,2,3],"to":[2,4,4],"faces":{"north":{"uv":[48,32,52,36],"texture":0},"east":{"uv":[0,32,2,36],"texture":0},"south":{"uv":[0,32,4,36],"texture":0},"west":{"uv":[0,32,2,36],"texture":0},"up":{"uv":[0,32,4,34],"texture":0},"down":{"uv":[0,32,4,34],"texture":0}},"type":"cube","uuid":"3942e377-acd8-204c-25bf-030a9313756a","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"clip_14_2","from":[14,2,3],"to":[16,4,4],"faces":{"north":{"uv":[48,32,52,36],"texture":0},"east":{"uv":[0,32,2,36],"texture":0},"south":{"uv":[0,32,4,36],"texture":0},"west":{"uv":[0,32,2,36],"texture":0},"up":{"uv":[0,32,4,34],"texture":0},"down":{"uv":[0,32,4,34],"texture":0}},"type":"cube","uuid":"892abc21-08d6-85cb-ad21-808b22def113","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"clip_0_12","from":[0,12,3],"to":[2,14,4],"faces":{"north":{"uv":[48,32,52,36],"texture":0},"east":{"uv":[0,32,2,36],"texture":0},"south":{"uv":[0,32,4,36],"texture":0},"west":{"uv":[0,32,2,36],"texture":0},"up":{"uv":[0,32,4,34],"texture":0},"down":{"uv":[0,32,4,34],"texture":0}},"type":"cube","uuid":"5e1ce00a-c40b-7dec-ee54-7a98faa5ad92","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"clip_14_12","from":[14,12,3],"to":[16,14,4],"faces":{"north":{"uv":[48,32,52,36],"texture":0},"east":{"uv":[0,32,2,36],"texture":0},"south":{"uv":[0,32,4,36],"texture":0},"west":{"uv":[0,32,2,36],"texture":0},"up":{"uv":[0,32,4,34],"texture":0},"down":{"uv":[0,32,4,34],"texture":0}},"type":"cube","uuid":"88b8ff1a-aef9-6bd3-14fb-3a9e7822475c","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"tube","from":[5,5,11],"to":[11,11,16],"faces":{"north":{"uv":[0,32,12,44],"texture":0},"east":{"uv":[0,32,10,44],"texture":0},"south":{"uv":[32,0,44,12],"texture":0},"west":{"uv":[0,32,10,44],"texture":0},"up":{"uv":[0,32,12,42],"texture":0},"down":{"uv":[0,32,12,42],"texture":0}},"type":"cube","uuid":"0ffc4ec3-5106-3392-60a7-87d3ed6c0951","box_uv":false,"autouv":0,"origin":[8,8,8]}
+  ],
+  "groups": [
+    {"name":"scale","uuid":"58d63df9-da86-033a-5f2b-01c302a5f364","export":true,"locked":false,"scope":0,"selected":false,"visibility":true,"_static":{"properties":{},"temp_data":{}},"name_regex":null,"origin":[8,8,8],"rotation":[0,0,0],"color":0,"children":[],"reset":false,"shade":true,"mirror_uv":false,"autouv":0,"isOpen":false,"primary_selected":false}
+  ],
+  "outliner": [
+    {"uuid":"58d63df9-da86-033a-5f2b-01c302a5f364","isOpen":false,"children":["4f57b6a6-3453-a3c7-345d-8d0131d7da1e","5935ddd7-03ae-253f-df42-3a209ca840e4","6129eec7-3311-4acb-9cff-545187c2f1b3","3942e377-acd8-204c-25bf-030a9313756a","892abc21-08d6-85cb-ad21-808b22def113","5e1ce00a-c40b-7dec-ee54-7a98faa5ad92","88b8ff1a-aef9-6bd3-14fb-3a9e7822475c","0ffc4ec3-5106-3392-60a7-87d3ed6c0951"]}
+  ],
+  "textures": [{"name":"graduated_liner.png","path":"","relative_path":"","folder":"block","namespace":"quantumindustries","id":"atlas","group":"","scope":0,"width":64,"height":64,"uv_width":64,"uv_height":64,"particle":true,"use_as_default":false,"layers_enabled":false,"sync_to_project":"","file_format":"png","render_mode":"default","render_sides":"auto","wrap_mode":"limited","pbr_channel":"color","fps":7,"force_translucent":false,"frame_time":1,"frame_order_type":"loop","frame_order":"","frame_interpolate":false,"visible":true,"internal":true,"saved":false,"uuid":"ef57b6a6-3453-a3c7-345d-8d0131d7da1e","source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACQklEQVR42u2avUoDQRDH7xlMIQiCBBttrGwULLWyDfaCpY0girXga/ikkTkyce/Yj5ndu5m97BQTE3Pszf4y//nYpFu9fW59dnJ6PqmF7vO4eVEz8KuDh7P1xcBZydfgyOXVjbgdrY7/AWiaAdgBuLvfiNoeAP5DeuN4XwQgff9BBFgOaFkCtQBQk8CYjJT2xzlAVQI15ACTgGYVaLoRqqUPUJVADTnAJGCNkJIEajgPsFnAJGCNkP4soN0H2CxgErBGSHcW0D4PsFnAJGCNkH0vYLNAqxIAZzSsCgDa1j09f2y/fn695r4HzzF8rm8fvDZHqLprw6cGeQN8QX/wORhIi5sMewD4wl3MZylnwYGQpd5PGYYt+OlCAb/gk3x9//Y2WiQAVPMlErAaAOAvPnybjP1KpMPwpgKIhXoKQAmEEACsKFhKOQD6CJACUBoFLgDXj/EmRSWgBcCNgNKO0AC4VSBlSwfgTYJTAMBKAH9DzpdUgKoiwM3o3AioCcC+CrQMIEsCWoMLDi+zSIC6UOo6cEriMEM1B0hsMNXQNAEg1tkdPIAQEB8Aavsbum5RAHATqQjgzAQqAEqTJQUAdTgaAEhtkAIgdFrku6a5KlC6cW4EVAWAEhlUPXMkkIKxiCTYZBmMHWNVXwU4IR7b9GJzQK7eVSXgHn21kgOyxmGpdncKAKH1Bsfih9gJcnKNGoBQXqBEQgwApw3uI4Dj+FwSiDmdUwZZSZBy3O2adM3PmQZZADibz/n6eWobH8eXrvcHRjoW/it/b9YAAAAASUVORK5CYII="}],
+  "display": {"gui":{"rotation":[26,212,0],"translation":[0,0,0],"scale":[0.625,0.625,0.625]},"ground":{"rotation":[0,0,0],"translation":[0,3,0],"scale":[0.25,0.25,0.25]},"fixed":{"rotation":[0,180,0],"translation":[0,0,0],"scale":[0.5,0.5,0.5]},"thirdperson_righthand":{"rotation":[75,45,0],"translation":[0,2.5,0],"scale":[0.375,0.375,0.375]},"firstperson_righthand":{"rotation":[0,45,0],"translation":[0,0,0],"scale":[0.4,0.4,0.4]}}
+}

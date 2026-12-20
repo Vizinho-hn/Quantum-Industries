@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FIF",
+    "GRG",
+    "FIF"
+  ],
+  "key": {
+    "F": "quantumindustries:invar_frame",
+    "I": "quantumindustries:invar_sheet",
+    "G": "minecraft:gold_ingot",
+    "R": "quantumindustries:rf_cavity"
+  },
+  "result": {
+    "id": "quantumindustries:pair_target",
+    "count": 1
+  }
+}

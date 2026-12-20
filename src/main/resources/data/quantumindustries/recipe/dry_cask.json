@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SIS",
+    "CBC",
+    "SIS"
+  ],
+  "key": {
+    "S": "quantumindustries:invar_sheet",
+    "I": "quantumindustries:containment_band",
+    "C": "minecraft:stone_bricks",
+    "B": "minecraft:barrel"
+  },
+  "result": {
+    "id": "quantumindustries:dry_cask",
+    "count": 1
+  }
+}

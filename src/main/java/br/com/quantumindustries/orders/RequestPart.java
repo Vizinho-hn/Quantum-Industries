@@ -14,7 +14,7 @@ public enum RequestPart {
     FILTERED_AIR, COMPRESSED_AIR, LIQUID_AIR, NITROGEN_CYLINDER, OXYGEN_CYLINDER,
     CINDER_CRYSTAL, ECHO_CONDENSATE,
     COPPER_INGOT(true), TIN_INGOT, IRON_INGOT(true), QUARTZ(true), GRAPHITE_DUST, DIAMOND(true),
-    TRANSMISSION_DRIVE;
+    TRANSMISSION_DRIVE, CERAMIC_SLUG, ALLOY_SLEEVE, GRAPHENE_FOIL, NANITE_SEED;
 
     public static final java.util.List<RequestPart> ALL = java.util.List.of(values());
     private final Identifier key;

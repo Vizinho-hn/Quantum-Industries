@@ -235,3 +235,333 @@ Abra o **Computador Quântico** e pressione **Central**, no canto inferior direi
 [Vídeo da consulta](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/central.mp4) · [Leitor no Blockbench](../design/industrial/stock_reader.bbmodel)
 
 Reproduza a consulta com `-PproductionPreview=central` e a verificação em servidor com `bash tools/verify-expansion.sh central`. O cenário do vídeo abastece o banco com uma célula de exemplo e simula uma queda de cabo durante a busca.
+
+## Pátio de Expedição
+
+[![Ponte do pátio, programação das rotas e reposição de cobre](qa/expansao/patio.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/patio.mp4)
+
+Use o Pátio quando quiser manter várias linhas abastecidas. Cada saída da frente guarda uma peça e uma meta. O estoque de um barril servido pelo tubo fica fora dessa meta. Se o tubo retirar a produção continuamente, a rota continuará encomendando.
+
+| Pátio | Saídas e entradas | Limite por viagem | Custo por item enviado | Ida e retorno |
+| --- | ---: | ---: | ---: | ---: |
+| 5×5×3 | 2 de cada | 4 | 6 FE | 45 ticks |
+| 7×7×4 | 4 de cada | 8 | 4 FE | 40 ticks |
+| 9×9×5 | 6 de cada | 16 | 2 FE | 35 ticks |
+
+1. Fabrique um Carro de Içamento, Trilhos de Pórtico e o Pátio de Expedição. Escolha o tamanho no console e monte as camadas da planta. As mesas de roletes alinham as entradas traseiras e as saídas frontais.
+2. Conecte a tomada traseira ao Cabo de Dados de **um** Computador Quântico do mesmo jogador. Abra o computador e ative **Liberar saída**. Ligue FE no lado esquerdo do pátio e alimente o computador e as máquinas de produção.
+3. Abasteça as entradas traseiras com tubos ou à mão. O Pátio transfere materiais para as entradas do computador por 2 FE cada. As portas de trás alimentam um estoque comum. Os Leitores de Estoque continuam só para consulta.
+4. Em **Rotas**, escolha o número da saída, clique no item, selecione uma meta de 1, 4, 8, 16, 32 ou 64 e pressione **Gravar meta**. O limite da pilha é respeitado. Volte a **Operação** e ligue.
+5. Conecte os tubos na frente das saídas. Um comparador junto ao console mede a fração de metas completas. Com três das quatro atendidas, o sinal vale 11. Todas completas dão 15.
+
+O perfil **Produzir e distribuir** usa as entregas já disponíveis e encomenda as unidades que faltam. **Somente distribuir** escoa o que estiver pronto. **Produzir com sinal de redstone** permite novos envios quando o console recebe sinal. Uma viagem já iniciada termina. A energia do envio é debitada na retirada da carga.
+
+No vídeo, a segunda saída mantém 16 barras de cobre. Ao retirar 12, confira o movimento do carro e o retorno a 16. Para trocar o produto, retire a peça anterior. Uma saída bloqueada mostra a posição a corrigir. Para recuperar uma carga interrompida, pare e use **Desengatar**. Ao interromper uma rota, o computador deixa de iniciar novos lotes dela. O que já estava sendo fabricado volta ao estoque ao terminar.
+
+[Vídeo do Pátio](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/patio.mp4) · [Console](../design/industrial/dispatch_yard.bbmodel) · [Carro](../design/industrial/gantry_trolley.bbmodel) · [Trilho](../design/industrial/gantry_rail.bbmodel) · [Mesa](../design/industrial/dispatch_track.bbmodel)
+
+Use `-PproductionPreview=yard` para o cenário visual e `bash tools/verify-expansion.sh yard` para o servidor com reinício, interrupção da ponte, falta de receita, saída obstruída, sinal de redstone e perda de rede.
+
+## Reator de Núcleo
+
+[![Três usinas, janela de conversão, alarme e medição da saída](qa/expansao/reator.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/reator.mp4)
+
+Uma Carga de Núcleo combina ametista, redstone e cerâmica refratária. A receita rende duas unidades. O reator converte cada unidade em eletricidade e uma Matriz Exaurida. As grandezas são regras fictícias do jogo.
+
+**De onde vem a ideia?** Em uma usina nuclear de fissão, o núcleo é a região do reator onde o combustível libera calor. Em usinas como as de Angra, um circuito leva esse calor até um gerador de vapor. O vapor gira a turbina acoplada ao gerador elétrico. No Quantum Industries, essa cadeia é condensada em pulsos de FE. A receita de ametista faz parte da ficção do mod.
+
+| Planta | Dissipadores de base → nominais | Potência de base → nominal | Pulsos e produção por carga | Água por carga |
+| --- | ---: | ---: | ---: | ---: |
+| 7×7×5 | 2 → 2 | 160 FE/t | 40 × 800 = 32.000 FE | 1.000 mB |
+| 9×9×7 | 2 → 4 | 145 → 290 FE/t | 36 × 1.450 = 52.200 FE | 1.800 mB |
+| 11×11×9 | 4 → 8 | 240 → 480 FE/t | 32 × 2.400 = 76.800 FE | 3.200 mB |
+
+1. Reserve a área atrás do console. Escolha a planta, confira **Materiais** e use o projetor por camada. Deixe o miolo vazio ao redor da coluna. Procure os pontos azuis das aletas nos quatro cantos.
+2. De frente para o console, forneça água no lado esquerdo da usina por tubos ou baldes na face da entrada. A capacidade é de 16 baldes. Conecte a rede elétrica no lado direito. A saída guarda 64.000 FE e fornece até 512 FE por tick entre cabo e consumidores externos.
+3. Na frente, ponha a carga à esquerda do console e recolha a matriz à direita. Ligue no perfil **Automático**. Se faltarem aletas opcionais, ele espaça os pulsos. **Nominal** exige a quantidade da tabela. **Redstone** acompanha o sinal junto ao console.
+4. Acompanhe o núcleo pela janela e a produção no painel. A margem compara os dissipadores instalados com os necessários para a potência plena. A energia gerada fica registrada mesmo depois de escoar. A Central da Fábrica lê o conteúdo **atual** das portas quando há Cabo de Dados junto ao console.
+5. Se a estrutura quebrar, faltar água ou a saída lotar durante a conversão, corrija a causa e clique em **Ligar**. Cada pulso concluído mantém seu crédito e seu gasto. A planta fica travada até o fim do lote. Desmontar o próprio console com uma conversão em curso devolve a matriz gasta.
+
+Para uma estação isolada, os 32.000 FE da versão pequena cabem na porta duas vezes. Para aproveitar uma carga inteira na grande, escoe pelo menos 12.800 FE durante o ciclo, começando com a saída vazia. Recicle duas matrizes com uma bola de argila no Cadinho de Indução para recuperar um Tijolo Refratário.
+
+[Vídeo da usina](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/reator.mp4) · [Console](../design/industrial/core_reactor.bbmodel) · [Câmara](../design/industrial/converter_core.bbmodel) · [Visor](../design/industrial/pulse_window.bbmodel)
+
+Para reproduzir a cena, use `-PproductionPreview=reactor`. O cenário `bash tools/verify-expansion.sh reactor` monta em sobrevivência e reinicia o servidor com quatro pulsos registrados e 51 mB no tanque.
+
+## Reator de Cristal do End
+
+[![Prismas e captação no End em duas potências](qa/expansao/cristal.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/cristal.mp4)
+
+**A ideia vem do próprio jogo.** No Minecraft, o cristal emite um feixe que cura o dragão. Na oficina, os prismas captam um feixe fictício para gerar FE. Na física, a luz transporta energia. Uma célula fotovoltaica pode converter parte dela em eletricidade, enquanto um prisma desvia a luz. A conversão do feixe e o consumo de N₂ são regras desta máquina.
+
+Para alimentar um posto distante, leve ao End um console, as peças da planta, obsidiana, um Cristal do End e cilindros de nitrogênio. O console usa Condensado de Eco da linha atmosférica do End. Reserve uma área isolada de projéteis. O cristal mantém o comportamento normal do Minecraft, inclusive o risco de explosão ao sofrer dano.
+
+| Planta | Dissipadores de base → nominais | Potência de base → nominal | FE por pulso | N₂ por pulso |
+| --- | ---: | ---: | ---: | ---: |
+| 5×5×4 | 2 → 2 | 80 FE/t | 400 | 8 mB |
+| 7×7×5 | 2 → 4 | 80 → 160 FE/t | 800 | 12 mB |
+| 9×9×6 | 4 → 8 | 150 → 300 FE/t | 1.500 | 16 mB |
+
+1. Confira as setas dos quatro prismas de captação. Aponte as lentes para a obsidiana do centro. Termine a estrutura antes de colocar o cristal no pedestal.
+2. Ligue a porta da direita a um consumidor ou acumulador. Pela esquerda, entregue os cilindros e recolha os vazios. Um tubo pode fazer esse serviço. Se a porta de retorno lotar, retire os vazios para liberar outro cilindro.
+3. Use **Automático** para aproveitar a refrigeração instalada. Cada pulso nominal leva cinco ticks. **Nominal** pausa se o número de dissipadores cair. **Redstone** só gera com o console energizado por sinal.
+4. Confira a carga e a saída. A captação pausa quando falta o cristal, o resfriamento acaba ou a energia fica represada. Ela retorna sozinha após a correção. Use **Parar** para imobilizar o conjunto durante manutenção.
+
+O reator grande entrega 62 pulsos com um cilindro cheio. Os 8 mB restantes se somam ao próximo. O cristal permanece no pedestal. Um segundo cristal sobreposto bloqueia a captação.
+
+[Vídeo no End](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/cristal.mp4) · [Console](../design/industrial/crystal_reactor.bbmodel) · [Prisma](../design/industrial/prism_head.bbmodel) · [Coluna](../design/industrial/resonant_strut.bbmodel)
+
+Reproduza a cena com `-PproductionPreview=crystal` e o cenário de recarga com `bash tools/verify-expansion.sh crystal`.
+
+## A bruma do End
+
+![Colunas em três tamanhos, visor de pressão e experimento de adsorção](qa/expansao/enderina.jpg)
+
+**O que a fruta do coro carrega do End?** Na história da oficina, a superfície porosa do carvão retém uma molécula da bruma, a **enderina**. A fruta estourada ajuda a preparar uma amostra e uma magnetita dá ao salto um destino conhecido.
+
+1. No End, use três filtros e um cilindro vazio no Coletor Atmosférico. Passe a amostra pelo Compressor de Pistões, pelo Trocador de Calor e pela Coluna Criogênica. Só o coletor precisa ficar no End.
+2. Na bancada, junte **1 condensado de eco, 1 fruta do coro estourada e 1 frasco de vidro**. Uma amostra rende uma ampola.
+3. Abra a **Coluna de Adsorção**. Escolha a escala antes de ligar. Use a planta andar por andar e confira os blocos na aba de materiais. A frente recebe amostras por uma porta e devolve ampolas pela outra. Ligue energia na lateral marcada FE.
+4. Comece sem dissipadores. Veja o ponto amarelo avançar no gráfico ao aumentar a pressão com **+**. Ajuste o resfriamento pelo botão **Resfriar**. As aletas ativas usam nitrogênio. Ponha cilindros na entrada criogênica e retire os vazios por ali.
+5. Use uma ampola na **magnetita** para vincular uma dose. Beba na mesma dimensão, a até **96 blocos**, para voltar ao alto da pedra. O destino precisa estar carregado, liberado para o jogador e com dois blocos de ar acima. Uma viagem concluída devolve o frasco no modo Sobrevivência. Se o salto falhar, você conserva a dose.
+
+| Planta | Amostras por lote | Dissipadores para o máximo | 100 kPa sem aletas | 400 kPa com todas as aletas |
+| --- | ---: | ---: | ---: | ---: |
+| 3×3×4 | 1 | 2 | 512 FE | 800 FE e 120 mB de N₂ |
+| 5×5×6 | 2 | 4 | 768 FE | 1.200 FE e 240 mB de N₂ |
+| 7×7×8 | 4 | 6 | 1.024 FE | 1.600 FE e 360 mB de N₂ |
+
+O quadro mostra o custo de **um lote**, mesmo quando faltam amostras para ocupar todas as vagas. Por isso vale a pena acumular quatro antes de ligar a maior coluna. Se o suprimento falhar, o saldo fica reservado dentro da máquina. Com a coluna parada, **Desengatar** devolve as amostras e zera o progresso desse lote. Os gastos já feitos permanecem.
+
+### Experimento de adsorção
+
+Abra **Experimentos** no Códice e compare os pontos. A **100 kPa**, o ritmo básico é **64%**. A **400 kPa**, vai a **91%**. Ative o resfriamento completo e chega a **100%**. São 32, 22 e 20 etapas de cinco ticks. Subir a pressão custa energia e pode diminuir o tempo de espera. Para economizar FE por ampola, uma coluna grande e cheia a baixa pressão é uma boa opção.
+
+Na isoterma de Langmuir, uma superfície ideal tem um conjunto finito de sítios. Para uma pressão parcial *p*, a fração ocupada é *p / (p + p½)*. Na pressão *p½*, metade dos sítios está ocupada. Conforme o leito satura, outro aumento de pressão produz uma mudança menor.
+
+Na simulação, resfriar o leito favorece a adsorção e reduz *p½* de 65 para 25 kPa. A barra de rendimento indica a cobertura relativa ao melhor ajuste e controla a velocidade do lote. A enderina, os valores da substância, a conversão de cobertura em velocidade e o salto guiado são invenções do mod. A adsorção em superfícies é real.
+
+[Ver o salto no Minecraft](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/enderina.mp4) · [Console](../design/industrial/sorption_column.bbmodel) · [Leito](../design/industrial/sorption_bed.bbmodel) · [Cabeçote](../design/industrial/fraction_head.bbmodel)
+
+Reproduza a cena com `-PproductionPreview=sorption` e confira lotes, reinício e impedimentos ao salto com `bash tools/verify-expansion.sh sorption`.
+
+## O síncrotron
+
+![Síncrotron durante a leitura e painel de controle da volta](qa/expansao/sincrotron.jpg)
+
+O anel usa quatro ímãs de curvatura para mudar a direção do feixe e quatro cavidades de radiofrequência para acelerá-lo. O console divide a volta em quatro setores. Cada passagem válida acende um monitor e registra uma marca. O quarto registro completa o **Testemunho de Pulso**.
+
+| Planta | Guias | Cartuchos por volta | Dissipadores extras | Custo da volta a 90° com todos os dissipadores |
+| --- | ---: | ---: | ---: | ---: |
+| 9×9×3 | 24 | 1 | 2 | 4.640 FE e 320 mB de N₂ |
+| 15×15×5 | 48 | 2 | 4 | 6.960 FE e 560 mB de N₂ |
+| 21×21×7 | 72 | 4 | 6 | 9.280 FE e 800 mB de N₂ |
+
+1. Instale o console no centro da borda da frente. Deixe espaço para a planta atrás dele e escolha a escala. As guias ficam no andar 1, 2 ou 3, conforme o tamanho. Use a planta para conferir as setas das peças de canto.
+2. Na bancada, ponha uma ametista no centro, quatro pepitas de ferro nos cantos e quartzo nas quatro casas restantes. Coloque os **quatro cartuchos** na entrada ao lado do console. Alimente energia e cilindros de nitrogênio pelas portas da frente.
+3. Observe o marcador da fase no visor. Na aba **Experimentos** do Códice, suba de 45° para 90°. O ritmo passa de 64% a 91%. Instale o conjunto de dissipadores e ligue o reforço de resfriamento para chegar a 100%. A refrigeração básica continua obrigatória.
+4. Desligue a alimentação ao fim do terceiro setor. Verifique que o console guarda o lote e as marcas. Ao restabelecer o fornecimento, o feixe conclui o setor restante. Falta de espaço, de nitrogênio ou de uma região carregada também suspende a operação.
+5. Inverta uma guia durante outra volta. Ao detectar a falha física o console aponta a coordenada, descarta as marcas da volta e conserva os cartuchos. Ao corrigir a guia, a volta recomeça. O histórico de leituras e os gastos anteriores permanecem. Para recuperar os cartuchos, pare e use **Desengatar**.
+
+### De onde vem a curva
+
+O campo elétrico de uma cavidade de radiofrequência oscila. A energia recebida por uma partícula depende da fase no instante em que ela cruza a cavidade. Na convenção desta bancada, o ganho relativo ideal cresce com o seno da fase até 90°. Um síncrotron real combina várias condições de estabilidade e sincroniza os campos com o feixe. O maior ganho instantâneo pode não ser o ajuste mais estável.
+
+O mod converte esse ganho em trabalho a cada cinco ticks. As aletas corrigem uma perda fictícia de até 9%. Cada setor precisa de mil unidades e confirma a leitura antes do seguinte. No menor anel sem aletas, uma volta a 45° leva 64 etapas e consome 5.120 FE e 256 mB de N₂. A forma quadrada do anel, a luz visível e a gravação em ametista fazem parte da linguagem do Minecraft.
+
+[Ver o ensaio de interrupção](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/sincrotron.mp4) · [Console](../design/industrial/synchrotron.bbmodel) · [Cavidade](../design/industrial/rf_cavity.bbmodel) · [Ímã](../design/industrial/bend_magnet.bbmodel) · [Guia](../design/industrial/pulse_guide.bbmodel)
+
+Reproduza a cena com `-PproductionPreview=ring` e a interrupção com reinício em `bash tools/verify-expansion.sh ring`.
+
+## Pósitrons sob custódia
+
+![Acoplamento entre o síncrotron e a armadilha, reserva em queda e leitura de um lote](qa/expansao/positrons.jpg)
+
+**O que sai da máquina é um processador examinado.** Os pósitrons ficam no vácuo entre os eletrodos enquanto o campo está sustentado. Cada pacote usado na medição corresponde a um chip. O anel também continua entregando seus testemunhos.
+
+### Como montar
+
+1. No síncrotron, abra **Acoplamento**. Clique em **Projetar**. Vá ao quadrado indicado e instale o console da armadilha com a frente para fora. Os dois consoles precisam pertencer à mesma pessoa e ter a mesma seleção de escala. O alvo da armadilha encosta na cavidade traseira do anel.
+2. Arme uma estrutura de cada vez usando a planta. Para os dois detectores, combine uma ampola de enderina, ametista, lente, chapas de invar e processador. Instale as réguas de vácuo na parede traseira para destacar o movimento contra o fundo escuro. Preserve o espaço vazio no eixo da armadilha. Confira as duas setas dos detectores opostos.
+3. Entregue à armadilha cilindros de nitrogênio, FE e **chips de fase**. Ligue a armadilha antes da volta do anel e espere o estado **Pronta**. O painel de acoplamento confirma os consoles. A aba de operação indica se a estrutura e as reservas já aceitam injeção.
+4. Processe os cartuchos no anel. Uma volta concluída pode alimentar a armadilha com até um pacote por cartucho. A transferência acontece ao vivo quando as duas instalações estão carregadas, a armadilha está vazia e a reserva inicial pode ser paga. Um pulso que passou sem captura não fica em fila.
+5. Recolha os **processadores caracterizados**. Com um deles, fabrique o **Gravador de Ajustes**. Agache e use no console para copiar a regulagem e a escolha de resfriamento. Use em outro do mesmo tipo para aplicar o perfil. A capacidade de refrigeração física da instalação de destino determina o resultado.
+
+| Largura do anel | Armadilha | Distância entre consoles | Pacotes | Reserva inicial | Campo por 5 ticks |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 9 | 5×5×5 | 13 | 1 | 160 FE e 40 mB | 8 FE e 2 mB |
+| 15 | 7×7×7 | 21 | 2 | 320 FE e 60 mB | 16 FE e 3 mB |
+| 21 | 9×9×9 | 29 | 4 | 480 FE e 80 mB | 24 FE e 4 mB |
+
+O campo consome energia e N₂ mesmo com a saída cheia ou sem chips. A leitura custa recursos adicionais. Se quiser gastar menos por processador, prepare o lote completo antes de ativar o anel.
+
+### Duas escalas de tempo
+
+**A reserva de campo** dura até 100 ticks, cinco segundos a 20 ticks por segundo. Se o suprimento cair, reponha energia e nitrogênio enquanto a barra diminui. A recarga consome recursos e tem prioridade sobre a leitura. O tempo conta inclusive quando a região sai de simulação e o restante do mundo continua rodando. Pausar o servidor inteiro congela o relógio.
+
+**Parar** descarrega os pacotes no absorvedor. A perda de integridade da câmara ou o fim da reserva também provocam uma descarga. Os chips reservados continuam lá. Uma nova injeção compatível permite recomeçar a leitura. Se for desmontar, use **Parar** e **Desengatar** para retirá-los.
+
+**A janela do detector** está em picossegundos. Em **Experimentos** no Códice, compare 150 e 600 ps. Com o modelo de vida média única, a fração ideal de eventos registrados até o tempo *t* é *1 − exp(−t/τ)*. A bancada usa *τ* de 120 ps como exemplo. O gráfico é relativo ao resultado em 600 ps. O ritmo vai de 65% para 91% e atinge 100% com resfriamento extra. Aumentar a janela aumenta o custo de cada etapa.
+
+### O que vem da física
+
+Um pósitron é a antipartícula do elétron e tem carga positiva. Em instalações reais, fótons suficientemente energéticos podem produzir um elétron e um pósitron nas proximidades de um núcleo. Armadilhas de Penning combinam campos elétricos e magnéticos para confinar partículas carregadas em vácuo.
+
+Ao se aniquilar com um elétron, o pósitron pode produzir dois fótons. Para o par em repouso nesse canal, eles saem em sentidos opostos com 511 keV cada. O tempo de vida do pósitron no material pode revelar defeitos, como vacâncias na rede cristalina. Medir o chip caracteriza a amostra. Isso, por si só, não repara defeitos.
+
+A enderina nos detectores, o envio de pacotes por volta, a luz visível, o resfriamento em percentuais e a autonomia de cinco segundos são escolhas do jogo. Um equipamento real requer várias etapas adicionais de geração, seleção, transporte e detecção.
+
+[Ver a captura e a recuperação](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/positrons.mp4) · [Armadilha](../design/industrial/positron_trap.bbmodel) · [Detector](../design/industrial/gamma_detector.bbmodel) · [Solenoide](../design/industrial/trap_solenoid.bbmodel)
+
+Reproduza a cena com `-PproductionPreview=trap` e a queda de energia através de um reinício com `bash tools/verify-expansion.sh trap`.
+
+## Do calor à eletricidade
+
+[Ver a central funcionando no Minecraft](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/fissao.mp4)
+
+**Se já tem um Reator de Núcleo**, finalize a carga, pare o equipamento e retire os itens das portas. Guarde as peças de ametista para o ciclo de ressonância. Use o console antigo como ingrediente da Central de Fissão. Reaproveite as paredes, os vidros e as portas na mesma escala. Substitua o centro por um Vaso de Fissão. A planta indica onde colocar o Gerador de Vapor, a Turbina com Alternador e o Condensador atrás da janela. A planta mostra também quais aletas de resfriamento são opcionais.
+
+1. Instale uma tubulação de água na lateral e conecte a saída de energia a uma carga ou acumulador com espaço. Encha o reservatório antes de partir.
+2. Coloque um Elemento Combustível Selado na entrada, ao lado do console. A receita usa o lingote de urânio da oficina. A primeira etapa paga retira o elemento da fila.
+3. Na aba **Ciclo**, observe o fluxo de energia. O calor produz vapor, o vapor gira a turbina e o alternador gera FE. O condensador devolve água ao circuito. O consumo em mB representa a reposição para o resfriamento.
+4. Aponte o Casco de Armazenamento a Seco para a Saída de Produto. As faces de serviço devem ficar encostadas. Instale ambos com o mesmo jogador. O casco recolhe até 64 elementos usados, aceita leitura por comparador e permite retirada manual com a mão vazia ao agachar.
+
+### Um elemento em cada escala
+
+Estes valores pressupõem água e espaço de saída suficientes, todas as aletas, resfriamento ligado e fonte a 680 K durante o ciclo inteiro. A geração deposita um pulso de energia a cada 5 ticks. O medidor em FE/t mostra a média entre pulsos.
+
+| Planta | Aletas básicas + extras | Ticks | Potência média | Água | Energia por elemento |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 7 × 7 × 5 | 2 + 2 | 300 | 160 FE/t | 2.100 mB | 48.000 FE |
+| 9 × 9 × 7 | 2 + 4 | 360 | 320 FE/t | 5.040 mB | 115.200 FE |
+| 11 × 11 × 9 | 4 + 4 | 400 | 480 FE/t | 7.600 mB | 192.000 FE |
+
+**Experimento.** Na planta menor, comece com duas aletas e 530 K. A potência é 104 FE/t. Suba até 680 K e compare os 144 FE/t. Ative mais duas aletas para chegar a 160 FE/t. Observe como a água por pulso muda de 25 para 35 mB. Se a água for o recurso escasso da base, vale calcular quanta energia cada balde entrega.
+
+**Proteção.** Um sinal de redstone no console trava a partida. Durante o ciclo, perda de água, falta de espaço na saída ou acúmulo de FE também exigem intervenção. Identifique a causa no visor, resolva o problema e pressione **Ligar**. A central preserva a etapa paga até depois de reiniciar o mundo. Quebrar o console com uma carga em uso devolve um elemento usado.
+
+### Quanto calor pode virar trabalho?
+
+A fissão de um núcleo pesado libera energia. Em uma usina a vapor, o trabalho útil vem da transferência de calor entre regiões a temperaturas diferentes. Para uma máquina térmica ideal que opera entre dois reservatórios, o limite de Carnot é *1 − T fria / T quente*. Use temperaturas absolutas em kelvin. Com 296 K e 680 K, esse limite é de aproximadamente **56,47%**. Máquinas reais têm perdas adicionais.
+
+Na curva do Códice, o mod usa esse ponto como **100% da potência de projeto**. As temperaturas são as dos reservatórios do modelo. A receita de bancada, a duração do combustível, as proteções e o armazenamento instantâneo são simplificações de jogo. O elemento usado permanece distinto da matriz de ametista descarregada.
+
+[Fundamentos do ciclo de Carnot, OpenStax](https://openstax.org/books/university-physics-volume-2/pages/4-5-the-carnot-cycle) · [Como a fissão fornece eletricidade, AIEA](https://www.iaea.org/newscenter/news/what-is-nuclear-energy-the-science-of-nuclear-power)
+
+## Painéis para o End
+
+[Ver a aferição na Câmara de Calibração](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/paineis.mp4)
+
+A mesma Câmara de Calibração de 3 × 3 × 3 que mede núcleos quânticos faz a leitura dos painéis. As conexões continuam nos mesmos lugares. A energia entra por trás, o nitrogênio pela direita e o material pela seta verde.
+
+Use quatro vidraças azuis, duas chapas de invar, dois quartzos e um processador gravado para montar **quatro Painéis Orbitais Brutos**. Insira um deles diretamente na câmara ou use duas receitas e coloque os oito em volta de um Testemunho de Pulso. A segunda opção produz um cassete.
+
+| Entrada | Leituras | Saída | FE gastos | N₂ normal | N₂ com resfriamento |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Um painel bruto | 10 | 1 | 1.200 | 500 mB | 600 mB |
+| Oito painéis avulsos | 80 | 8 | 9.600 | 4.000 mB | 4.800 mB |
+| Um cassete | 16 | 8 | 3.360 | 1.440 mB | 1.600 mB |
+
+Estes números contam só o trabalho na câmara. Para comparar as duas rotas na fábrica inteira, inclua a energia e o nitrogênio da passagem pelo síncrotron e o cartucho mineral. Se a oficina já produz testemunhos, o cassete libera a câmara mais cedo para o próximo serviço. A rota avulsa permite montar a primeira estação antes de ter um acelerador.
+
+**Calibração.** Uma fonte emite luz polarizada. Um segundo filtro deixa passar a fração *cos² θ* da intensidade incidente para um ângulo *θ* entre os eixos. Essa relação é a lei de Malus. Observe no Códice a simetria entre os dois lados da curva. Girar de −32° até 0° leva a taxa do mod de 65% a 91%. Continue até +32° e a taxa volta a cair.
+
+O resfriamento adicional do sensor leva a taxa a 100% no alinhamento. Ele acrescenta 10 mB de N₂ a cada leitura que o utiliza. Esse bônus e os custos por leitura são regras de jogo. Colocar oito painéis em um cassete representa uma medição com referência compartilhada.
+
+**Lotes.** Cada pilha na saída compartilha um número visível na descrição dos painéis. A peça que entra na câmara recebe o número na primeira exposição. Esvazie a saída antes dela para iniciar outro lote. A etiqueta serve para rastrear a origem das placas. As permissões de comando ficam no servidor.
+
+Parar a máquina descarta apenas a exposição incompleta. A peça fica no berço. Desengatar devolve a peça sem restituir energia nem nitrogênio das leituras já feitas.
+
+[Polarização da luz e lei de Malus, OpenStax](https://openstax.org/books/university-physics-volume-3/pages/1-7-polarization)
+
+## Cérebro de Matriosca
+
+[Ver a montagem e a perda de um setor no End](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/matriosca.mp4)
+
+O console fica no centro de um volume de **31 × 31 × 19**. Reserve 15 blocos horizontais em cada direção e 18 acima do ponto de instalação. Escolha uma área do End onde você possa construir. Para usar uma plataforma, ponha o piso abaixo do nível do console.
+
+A aba **Materiais** lista as 576 peças obrigatórias além do console. As quatro aletas extras aparecem à parte. Em **Planta**, avance do nível 0 até o +18. **Montar** usa os blocos da mochila na camada selecionada. Você também pode seguir a projeção e encaixar os blocos à mão. Uma seta no holograma indica para onde virar a face de serviço.
+
+### Os quatro setores
+
+Abra **Anéis** e escolha uma das três camadas para localizar as conexões. Cada coluna representa uma direção do mundo. Equipamentos em colunas diferentes trabalham em paralelo. Uma coluna só participa quando os três serviços estão disponíveis.
+
+| Anel | Nível e diâmetro | Montagem em cada direção |
+| --- | --- | --- |
+| Cálculo | +4, 9 blocos | Vire o Nó de Processamento para fora e instale o rack acima. Redstone sob o nó permite isolá-lo. |
+| Refrigeração | +10, 17 blocos | Coloque cilindros de N₂ no lado de entrada do radiador. Recolha os vazios no Retorno Criogênico do outro lado. |
+| Captação | +16, 31 blocos | Instale de um a oito painéis calibrados do mesmo lote em cada coletor. Conecte uma fonte de FE ou um acumulador à entrada logo acima. |
+
+Passe o cursor na tabela para ver as coordenadas e o número do lote. As peças já medidas na câmara continuam instaladas. Para trocar o lote, retire a pilha antiga com a mão vazia ao agachar.
+
+**Primeira partida.** Conclua a montagem e pressione **Ligar**. O painel registra doze verificações locais conforme as condições de cada módulo ficam satisfeitas. A captação fictícia do End acrescenta 5 FE por painel a cada 10 ticks até encher a reserva daquele setor. Com oito painéis são 40 FE por pulso. Cada nó em serviço usa 120 FE no mesmo intervalo. Alimente a diferença ou deixe os acumuladores recarregarem entre etapas.
+
+**Primeiro cálculo.** Insira um Chip de Fase para fabricar um Circuito de Enlace Orbital. Um Processador Caracterizado pela armadilha de pósitrons rende quatro circuitos no mesmo tempo. A saída precisa comportar o lote inteiro. O chip fica no console durante o serviço. Pare a máquina e use **Desengatar** para recuperá-lo se precisar cancelar.
+
+**Registro 01.** Para autorizar a comunicação da instalação, use a Planta Orbital da Estação de Retorno no console. O servidor compara a cópia com o registro confirmado no mundo. Agache e use a planta no console para revogar a autorização. Os cálculos locais funcionam desde a primeira montagem.
+
+### Experimento de paralelismo
+
+Neste modelo, um quarto do cálculo é sequencial. O restante pode ser dividido entre *n* nós. A lei de Amdahl estima o ganho de velocidade em relação a um nó por *1 / (0,25 + 0,75 / n)*. Com dois nós, o ganho ideal é 1,6 vez. Com quatro, cerca de 2,29 vezes. O referencial de 100% do visor é o conjunto de quatro nós com resfriamento extra.
+
+| Configuração | Ritmo | Pulsos por lote | FE debitados | N₂ debitado |
+| --- | ---: | ---: | ---: | ---: |
+| Dois nós | 64% | 50 | 12.000 | 600 mB |
+| Quatro nós | 91% | 36 | 17.280 | 864 mB |
+| Quatro nós, quatro aletas a +12 e **Resfriar** | 100% | 32 | 15.360 | 1.280 mB |
+
+Estes custos pressupõem setores prontos durante todo o lote. A contabilidade separa captação e débitos. Resfriar eleva o consumo por nó de 6 para 10 mB por pulso. O arredondamento ocorre por pulso completo.
+
+Experimente cortar apenas um nó durante a terceira configuração. Com três rotas completas, o ritmo cai para 88%. O painel assinala o desvio e os pulsos de luz seguem os outros setores. O trabalho já pago também sobrevive à indisponibilidade de todas as rotas. Restaure uma coluna para retomar. A instalação respeita as regiões em simulação e não força o carregamento do mundo.
+
+### Onde termina a analogia
+
+O Cérebro de Matriosca é uma hipótese de engenharia em escala estelar. Camadas de computadores aproveitariam energia irradiada, com calor rejeitado por uma camada disponível a temperaturas inferiores nas camadas seguintes. Isso limita a quantidade de trabalho extra possível. Não existe um aparelho desse porte construído. A estrutura no End representa a distribuição de energia, calor e processamento com anéis, redstone e nitrogênio. A lei de Amdahl descreve uma limitação real de tarefas paralelas.
+
+[Artigo de Gene Amdahl sobre paralelismo, 1967](https://doi.org/10.1145/1465482.1465560)
+
+## Do bracelete ao traje quântico
+
+[![Traje, plataforma e painel de vínculos](qa/expansao/traje.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/traje.mp4)
+
+**V dá um salto na direção da mira. Shift + V traz você de volta.** As teclas podem ser trocadas em Controles. No bracelete, usar e agachar + usar também servem. Para saltar, mire em terra firme com dois blocos livres. A mira respeita a primeira colisão, a borda do mundo e o alcance da área carregada. Se o destino for recusado, a carga fica onde estava.
+
+| Equipamento | Salto | Retorno | Recarga |
+| --- | --- | --- | --- |
+| Bracelete de Fase, até no inventário | 1 de 32 cargas. Até 32 blocos | 2 cargas. Use o bracelete numa magnetita para marcar o destino. Mesma dimensão, até 512 blocos, área carregada | Agache e use o bracelete com uma ampola de enderina na outra mão. Receba o frasco vazio |
+| Quatro peças do traje | 1 de 128 cargas. Começa em 64 blocos | 4 cargas. Volte à câmara vinculada mesmo de outra dimensão | Abra **Vínculo → Recarregar**. Cada carga custa 50 FE na entrada da câmara |
+
+Se quiser levar dois destinos, segure o bracelete para dar preferência à magnetita. Guarde-o para voltar a usar o peitoral. Cada circuito orbital rende quatro malhas. As quatro peças usam quinze malhas, a armadura de diamante e o bracelete. Use malha ou chapa de invar para reparar a armadura numa bigorna.
+
+### O resgate
+
+1. Monte a **Câmara de Recriação**. A planta mede 3 × 3 × 4. Mantenha livres a entrada e o espaço entre a plataforma e o emissor.
+2. Com o conjunto completo, abra **Vínculo → Vincular**. Só o dono da câmara pode usar os controles. Um novo vínculo substitui o anterior. É possível desvincular mesmo se tiver perdido o traje.
+3. Alimente a porta de materiais à esquerda com Matrizes de Eco, forneça FE atrás e nitrogênio à direita. Ligue a câmara. Ela prepara e guarda até três ecos. A cada cinco ticks, consome 240 FE e 8 mB de N₂. Com as duas aletas instaladas e o resfriamento ativo, usa 12 mB.
+4. Confira **Resgate automático ativo**. O comparador indica 5, 10 ou 15 para um, dois ou três ecos disponíveis numa estação ligada, vinculada e completa. Retire os cilindros vazios e abasteça com tubos para repor o que usar.
+
+Um golpe fatal primeiro dá a chance de usar o totem do jogo. Se ainda houver morte, a câmara tenta trazer o próprio jogador de volta com vida cheia. O resgate gasta um eco, mesmo se a bateria estiver vazia. Os itens e níveis são os do momento do resgate. O que você gastou ou perdeu antes continua gasto ou perdido. A câmara não armazena uma cópia do inventário.
+
+O traje precisa continuar inteiro e vestido. A plataforma tem de estar livre, a câmara ligada e o vínculo válido. O resgate não funciona montado, transportando passageiros ou sob o comando administrativo de morte. O retorno só consulta a área da estação gravada pelo servidor quando solicitado ou em uma emergência. A câmara não mantém a base carregada à distância.
+
+### O que a IA aprende
+
+Abra **Vínculo → IA do traje**. No Sobrevivência, o conjunto completo registra três tipos de experiência. Cada trilha tem dois níveis locais. No End, ajuste os quatro setores da Matriosca para 100% e escolha **Anéis → Treinar traje**. A operação cobra uma rodada de 480 FE e 40 mB de N₂. Ela libera o terceiro nível e a previsão. O aprendizado pertence ao jogador neste mundo, inclusive quando ele troca de peitoral.
+
+| Trilha | Conte como experiência | Metas I / II / III | Ganho em cada nível | Quando prevista |
+| --- | --- | --- | --- | --- |
+| Mobilidade | Salto de pelo menos 8 blocos, um registro a cada 2 s | 8 / 32 / 96 | Alcance de 80 / 96 / 128 blocos | Intervalo de 0,2 s entre saltos |
+| Mineração | Extração com queda de minério ou recurso, sem recuperar o bloco intacto | 16 / 80 / 256 | +25 / 50 / 75% de velocidade | Mais 50 pontos percentuais |
+| Defesa | Monstro derrotado | 6 / 24 / 72 | −10 / 20 / 30% de dano comum | Mais 10 pontos de redução |
+
+A previsão usa uma **cadeia de Markov**. Para cada ação, o traje conta o que costuma ocorrer em seguida. Quando há pelo menos quatro registros e uma opção tem maioria absoluta, ela ganha o bônus. Depois de 24 observações de uma linha, o modelo reduz à metade os pesos dessa linha antes de somar a próxima observação. Assim, mudar de rotina muda a previsão. Toda a conta é feita no servidor de jogo.
+
+### Onde termina a física
+
+A curva da câmara aproxima a potência perto da ressonância por uma lorentziana. O jogo escolhe 320 Hz como centro. Compare 280 Hz (65%), 320 Hz (91%) e 360 Hz (65%). Repita a 320 Hz com aletas e refrigeração extra (100%). Cada matriz leva respectivamente 37, 27, 37 ou 24 passos. Os parâmetros e o bônus de refrigeração foram escolhidos para a oficina.
+
+O [teletransporte quântico](https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/entanglement-in-action/quantum-teleportation) usa emaranhamento compartilhado e comunicação clássica para transferir um estado quântico. O protocolo destrói o estado original no processo. O teorema da não clonagem impede copiar perfeitamente um estado arbitrário desconhecido. A movimentação de pessoas, a enderina e o resgate são ficção de Minecraft.
+
+[Vídeo no Minecraft](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/traje.mp4) · [Console no Blockbench](../design/industrial/reconstruction_chamber.bbmodel) · [Bobina](../design/industrial/phase_coil.bbmodel) · [Emissor](../design/industrial/echo_emitter.bbmodel) · [Plataforma](../design/industrial/return_pad.bbmodel)
+
+Os cenários de servidor usam `bash tools/verify-expansion.sh phase --offline` e `bash tools/verify-expansion.sh mind --offline`. O cliente integrado usa `-PproductionPreview=phase`.

@@ -159,6 +159,18 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
                     || state.getBlock() instanceof br.com.quantumindustries.matter.BankBlock
                     || assembly == ProcessAssembly.CALIBRATION_CHAMBER
                     || assembly == ProcessAssembly.CABINET_CONSOLE
+                    || assembly == ProcessAssembly.DISPATCH_YARD
+                    || assembly == ProcessAssembly.CORE_REACTOR
+                    || assembly == ProcessAssembly.CRYSTAL_REACTOR
+                    || assembly == ProcessAssembly.SORPTION_COLUMN
+                    || assembly == ProcessAssembly.SYNCHROTRON
+                    || assembly == ProcessAssembly.POSITRON_TRAP
+                    || assembly == ProcessAssembly.FISSION_PLANT
+                    || assembly == ProcessAssembly.TURBINE_STAGE
+                    || assembly == ProcessAssembly.MATRIOSHKA_BRAIN
+                    || assembly == ProcessAssembly.RECONSTRUCTION_CHAMBER
+                    || assembly == ProcessAssembly.PRECISION_LINE
+                    || assembly == ProcessAssembly.BONDING_HEAD
                     || assembly == ProcessAssembly.RETURN_STATION || assembly == ProcessAssembly.RETURN_ANTENNA
                     || assembly == ProcessAssembly.ORIGIN_BEACON || assembly == ProcessAssembly.RESONANCE_PYLON
                     || assembly == ProcessAssembly.QUANTUM_COMPUTER

@@ -29,6 +29,8 @@ Instruções para agentes de programação (incluindo Codex). Este arquivo compl
 
 ## Regras de implementação
 
+- [Traje Quântico](docs/DO_GRAO_AS_ESTRELAS.md#do-bracelete-ao-traje-quântico). Um retorno entre dimensões pode substituir a Block Entity da base. Confira o vínculo na instância atual e só debite o resgate após confirmar a chegada. O teste com jogador conectado é `-PproductionPreview=phase`.
+
 - Nos painéis da oficina, sincronize os slots ocultos com `hideMachineSlots`. Valide Shift + clique com a aba aberta no cliente e no servidor. Os projetos, pivôs, visores e cenários de teste da cadeia de biocombustível estão em [Oficina de biocombustível](docs/OFICINA_BIOCOMBUSTIVEL.md).
 
 - Em testes da Fornalha Elétrica, meça o débito de cada bobina na reserva interna antes e depois do tick. A recarga por cabo tem limite próprio e pode alimentar vários ticks. Confira também o saldo em `tools/verify-cables.sh`.
@@ -188,3 +190,5 @@ Não faça commits, push, merge, force-push nem mudanças destrutivas sem autori
 
 - Para GUIs de máquinas, consulte docs/QUANTUM_UI_DESIGN_SYSTEM.md. Capture o menu pelo uso normal do bloco e valide os valores exibidos contra débitos e estoques do servidor.
 - Na HUD do Gerador Térmico, use telemetria real do servidor: entrada de calor, FE gerada/exportada, temperatura, reserva e histórico não são intercambiáveis. Métrica de recuperação térmica é FE gerada dividida pelo calor removido da câmara; não a rotule como eficiência total do combustível. Ao ampliar os canais do menu, confira a faixa de sincronização de `ContainerData` e valide o painel no cliente, não apenas por compilação.
+
+- Para máquinas com ajuste, consulte [o padrão de eficiência](docs/EFFICIENCY_STANDARD.md). Compartilhe a mesma equação entre a produção e os gráficos do painel, do bloco e do Códice. O servidor deve aplicar incrementos ao valor que acabou de validar. Confira cliques consecutivos antes da próxima sincronização e distinga potencial de ritmo efetivo durante uma pausa.

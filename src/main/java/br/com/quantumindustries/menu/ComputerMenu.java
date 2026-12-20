@@ -61,7 +61,7 @@ public final class ComputerMenu extends PortConfigurationMenu {
                 case 1 -> order.part().ordinal();
                 case 2 -> order.total();
                 case 3 -> order.delivered();
-                default -> order.automatic() ? 1 : 0;
+                default -> order.managed() ? 1 : 0;
             };
         }
         if (i >= METRICS) return desk.balance(i - METRICS);

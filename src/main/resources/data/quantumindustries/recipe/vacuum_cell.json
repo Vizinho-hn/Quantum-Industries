@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SGS",
+    "GRG",
+    "SGS"
+  ],
+  "key": {
+    "S": "minecraft:iron_nugget",
+    "G": "minecraft:tinted_glass",
+    "R": "quantumindustries:invar_frame"
+  },
+  "result": {
+    "id": "quantumindustries:vacuum_cell",
+    "count": 8
+  }
+}
