@@ -280,6 +280,18 @@ public class ModBlocks {
     public static final DeferredBlock<ConsoleBlock> RECONSTRUCTION_CHAMBER =
             BLOCKS.registerBlock("reconstruction_chamber", props -> new ConsoleBlock(props, ConsoleBlock.Type.RECONSTRUCTION_CHAMBER),
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> INDEXING_BED =
+            BLOCKS.registerBlock("indexing_bed", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> BONDING_HEAD =
+            BLOCKS.registerBlock("bonding_head", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> ACOUSTIC_PROBE =
+            BLOCKS.registerBlock("acoustic_probe", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> PRECISION_LINE =
+            BLOCKS.registerBlock("precision_line", props -> new ConsoleBlock(props, ConsoleBlock.Type.PRECISION_LINE),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
     public static final DeferredBlock<ModuleBlock> INVAR_FRAME =
             BLOCKS.registerBlock("invar_frame", ModuleBlock::new,
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
@@ -324,6 +336,7 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Facility>> FACILITY_ENTITY =
             BLOCK_ENTITIES.register("facility", () -> new BlockEntityType<>(Facility::create,
                     Set.of(CALIBRATION_CHAMBER.get(),
+                            PRECISION_LINE.get(),
                             RECONSTRUCTION_CHAMBER.get(),
                             MATRIOSHKA_BRAIN.get(),
                             FISSION_PLANT.get(),

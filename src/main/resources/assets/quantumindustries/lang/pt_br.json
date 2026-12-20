@@ -3840,5 +3840,14 @@
   "guidebook.quantumindustries.quantum_chestplate.paragraph_0": "Use as quatro peças. Saltos de oito blocos ou mais, minérios sem Toque Suave e vitórias sobre monstros reforçam trilhas distintas. Veja o progresso em Vínculo na câmara.",
   "guidebook.quantumindustries.quantum_chestplate.paragraph_1": "No End, ligue a Matriosca com quatro setores prontos a 100%. Em Anéis, selecione Treinar traje. Isso paga um passo de cálculo e libera o nível III.",
   "guidebook.quantumindustries.quantum_chestplate.operation": "Uma cadeia de Markov conta as ações que costumam vir após a última. Se uma delas vira maioria, a IA reforça a habilidade prevista.",
-  "gui.quantumindustries.engineering.chain.echo": "Traje e resgate"
+  "gui.quantumindustries.engineering.chain.echo": "Traje e resgate",
+  "block.quantumindustries.indexing_bed": "Mesa de Indexação",
+  "block.quantumindustries.bonding_head": "Cabeçote de Selagem",
+  "block.quantumindustries.acoustic_probe": "Sonda Ultrassônica",
+  "block.quantumindustries.precision_line": "Linha de Microfabricação",
+  "item.quantumindustries.alloy_sleeve": "Camisa de Invar",
+  "item.quantumindustries.ceramic_slug": "Pastilha Cerâmica",
+  "item.quantumindustries.graphene_foil": "Filme de Grafeno",
+  "item.quantumindustries.nanite_seed": "Matriz de Nanitas",
+  "item.quantumindustries.nanite_cell": "Cápsula de Nanitas"
 }

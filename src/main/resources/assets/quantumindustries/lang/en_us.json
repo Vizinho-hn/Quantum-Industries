@@ -3840,5 +3840,14 @@
   "guidebook.quantumindustries.quantum_chestplate.paragraph_0": "Wear all four pieces. Jumps of eight blocks or more, mining without Silk Touch and defeating monsters advance separate tracks. Check the Link tab at the chamber.",
   "guidebook.quantumindustries.quantum_chestplate.paragraph_1": "In the End, run a fully tuned Matrioshka with four ready sectors. Select Train suit in Rings. This pays for one processing step and unlocks level III.",
   "guidebook.quantumindustries.quantum_chestplate.operation": "A Markov chain counts the actions that tend to follow the last one. A majority gives a bonus to the predicted skill.",
-  "gui.quantumindustries.engineering.chain.echo": "Suit and recovery"
+  "gui.quantumindustries.engineering.chain.echo": "Suit and recovery",
+  "block.quantumindustries.indexing_bed": "Indexing Bed",
+  "block.quantumindustries.bonding_head": "Bonding Head",
+  "block.quantumindustries.acoustic_probe": "Ultrasonic Probe",
+  "block.quantumindustries.precision_line": "Microfabrication Line",
+  "item.quantumindustries.alloy_sleeve": "Invar Sleeve",
+  "item.quantumindustries.ceramic_slug": "Ceramic Pellet",
+  "item.quantumindustries.graphene_foil": "Graphene Film",
+  "item.quantumindustries.nanite_seed": "Nanite Template",
+  "item.quantumindustries.nanite_cell": "Nanite Capsule"
 }

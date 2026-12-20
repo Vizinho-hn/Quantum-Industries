@@ -26,6 +26,8 @@ public enum ProcessAssembly {
     TURBINE_STAGE("turbine_stage"),
     MATRIOSHKA_BRAIN("matrioshka_brain"),
     RECONSTRUCTION_CHAMBER("reconstruction_chamber"),
+    PRECISION_LINE("precision_line"),
+    BONDING_HEAD("bonding_head"),
     RETURN_STATION("return_station"),
     RETURN_ANTENNA("return_antenna"),
     ORIGIN_BEACON("origin_beacon"),
@@ -82,6 +84,8 @@ public enum ProcessAssembly {
         if (state.is(ModBlocks.TURBINE_STAGE.get())) return TURBINE_STAGE;
         if (state.is(ModBlocks.MATRIOSHKA_BRAIN.get())) return MATRIOSHKA_BRAIN;
         if (state.is(ModBlocks.RECONSTRUCTION_CHAMBER.get())) return RECONSTRUCTION_CHAMBER;
+        if (state.is(ModBlocks.PRECISION_LINE.get())) return PRECISION_LINE;
+        if (state.is(ModBlocks.BONDING_HEAD.get())) return BONDING_HEAD;
         if (state.is(ModBlocks.RETURN_STATION.get())) return RETURN_STATION;
         if (state.is(ModBlocks.RETURN_ANTENNA.get())) return RETURN_ANTENNA;
         if (state.is(ModBlocks.ORIGIN_BEACON.get())) return ORIGIN_BEACON;
@@ -152,6 +156,18 @@ public enum ProcessAssembly {
             case TURBINE_STAGE -> rotate(pose, parts.bone("wheel"), Axis.ZP, turns, submit);
             case MATRIOSHKA_BRAIN -> rotate(pose, parts.bone("dial"), Axis.ZP, turns, submit);
             case RECONSTRUCTION_CHAMBER -> rotate(pose, parts.bone("dial"), Axis.ZP, turns, submit);
+            case PRECISION_LINE -> rotate(pose, parts.bone("dial"), Axis.ZP, turns, submit);
+            case BONDING_HEAD -> {
+                float travel = 20 * progress;
+                slide(pose, parts.bone("die"), -travel, submit);
+                var rod = parts.bone("guide_rod");
+                pose.pushPose();
+                pose.translate(0, rod.pivotY(), 0);
+                pose.scale(1, 1 + travel / 2, 1);
+                pose.translate(0, -rod.pivotY(), 0);
+                submit.accept(rod);
+                pose.popPose();
+            }
             case RETURN_STATION -> {
                 rotate(pose, parts.bone("takeup"), Axis.ZP, turns, submit);
                 rotate(pose, parts.bone("supply"), Axis.ZP, turns, submit);

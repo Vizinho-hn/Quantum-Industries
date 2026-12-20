@@ -183,7 +183,7 @@ public final class TechnologyCatalog {
         link(edges, Relation.FLUID, "water_inlet>fission_plant", "steam_drum>turbine_stage", "turbine_stage>steam_return",
                 "steam_return>steam_drum");
         link(edges, Relation.HEAT, "fuel_channel>steam_drum", "cooling_fin>fission_plant");
-        link(edges, Relation.PROCESS, "core_reactor>fission_plant", "uranium_ingot>fuel_bundle",
+        link(edges, Relation.PROCESS, "core_reactor>fission_plant", "precision_line>fuel_bundle",
                 "fuel_bundle>fission_plant", "fission_plant>spent_bundle");
         link(edges, Relation.ITEM, "spent_bundle>dry_cask");
         link(edges, Relation.ENVIRONMENT, "fuel_channel>fission_plant", "steam_drum>fission_plant",
@@ -384,7 +384,8 @@ public final class TechnologyCatalog {
                 chain("orbit", ChainKind.FLOW, "characterized_chip", "matrioshka_brain", "orbital_board"),
                 chain("panel_blank", ChainKind.PRODUCTION, "panel_blank", "calibration_chamber", "calibrated_panel"),
                 chain("panel_pack", ChainKind.PRODUCTION, "pulse_witness", "panel_pack", "calibration_chamber", "calibrated_panel"),
-                chain("fission_plant", ChainKind.FLOW, "uranium_ingot", "fuel_bundle", "fission_plant", "spent_bundle", "dry_cask"),
+                chain("fission_plant", ChainKind.FLOW, "uranium_ingot", "induction_crucible", "ceramic_slug",
+                        "precision_line", "fuel_bundle", "fission_plant", "spent_bundle", "dry_cask"),
                 chain("positron_trap", ChainKind.FLOW, "phase_chip", "positron_trap", "characterized_chip", "setup_recorder"),
                 chain("synchrotron", ChainKind.FLOW, "mineral_cartridge", "synchrotron", "pulse_witness"),
                 chain("sorption_column", ChainKind.FLOW, "echo_condensate", "chorus_sample", "sorption_column", "enderin_vial"),

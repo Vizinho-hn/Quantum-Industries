@@ -208,6 +208,15 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.QUANTUM_CHESTPLATE.get());
                     output.accept(ModItems.QUANTUM_LEGGINGS.get());
                     output.accept(ModItems.QUANTUM_BOOTS.get());
+                    output.accept(ModItems.INDEXING_BED.get());
+                    output.accept(ModItems.BONDING_HEAD.get());
+                    output.accept(ModItems.ACOUSTIC_PROBE.get());
+                    output.accept(ModItems.PRECISION_LINE.get());
+                    output.accept(ModItems.ALLOY_SLEEVE.get());
+                    output.accept(ModItems.CERAMIC_SLUG.get());
+                    output.accept(ModItems.GRAPHENE_FOIL.get());
+                    output.accept(ModItems.NANITE_SEED.get());
+                    output.accept(ModItems.NANITE_CELL.get());
                     output.accept(ModItems.FLOUR.get());
                     output.accept(ModItems.WOOD_PULP.get());
                     output.accept(ModItems.BREAD_DOUGH.get());

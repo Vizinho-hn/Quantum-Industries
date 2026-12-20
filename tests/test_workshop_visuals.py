@@ -14,6 +14,10 @@ PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
 ROTATIONS = {
+    "precision_line": (2, {"dial"}),
+    "acoustic_probe": (1, set()),
+    "bonding_head": (1, set()),
+    "indexing_bed": (1, set()),
     "reconstruction_chamber": (2, {"dial"}),
     "echo_emitter": (1, set()),
     "phase_coil": (1, set()),
@@ -194,6 +198,13 @@ def transform(box, owner, name, phase):
         center[2] += 5 * phase
         if group != "carriage":
             center[0] += 5 * (1 - math.cos(phase * 8 * math.pi)) / 2
+    elif name == "bonding_head" and group == "die":
+        center[1] -= phase * 20
+    elif name == "bonding_head" and group == "guide_rod":
+        pivot = owner["origin"][1]
+        scale = 1 + phase * 10
+        center[1] = pivot + (center[1] - pivot) * scale
+        ext[1] *= scale
     elif group == "ram":
         center[1] -= phase * 4
     elif name == "screw_press" and group in ("spindle", "follower"):
@@ -362,7 +373,12 @@ class WorkshopVisuals(unittest.TestCase):
                     poses = [transform(box, group, name, step / steps) for box, group in zip(boxes, groups)]
                     for index, (z, d, x, y, w, h, angle) in enumerate(poses):
                         cos, sin = abs(math.cos(angle)), abs(math.sin(angle))
-                        over = max(abs(z - 8) + d, abs(x - 8) + w * cos + h * sin,
+                        # The head requires two empty cells beneath its shaft, checked by PrecisionLine.
+                        axial = abs(z - 8) + d
+                        if name == "bonding_head" and groups[index]["name"] in ("guide_rod", "die"):
+                            self.assertGreaterEqual(z - d, -20 * step / steps - EPS)
+                            axial = z + d - 8
+                        over = max(axial, abs(x - 8) + w * cos + h * sin,
                                    abs(y - 8) + w * sin + h * cos)
                         self.assertLessEqual(over, 8 + EPS, (boxes[index]["name"], step))
                     for i, j in (dynamic if step else pairs):

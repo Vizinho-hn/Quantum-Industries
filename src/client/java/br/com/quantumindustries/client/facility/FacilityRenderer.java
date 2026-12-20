@@ -13,6 +13,7 @@ import br.com.quantumindustries.facility.FissionPlant;
 import br.com.quantumindustries.facility.MatrioshkaBrain;
 import br.com.quantumindustries.facility.ReconstructionChamber;
 import br.com.quantumindustries.facility.OperatingCurve;
+import br.com.quantumindustries.facility.PrecisionLine;
 import br.com.quantumindustries.facility.Synchrotron;
 import br.com.quantumindustries.facility.PositronTrap;
 import net.minecraft.client.gui.Font;
@@ -59,7 +60,8 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         boolean active, ring, trap, turbine;
         int confined, reserve, panels, meridians, orbits, online;
         float sinceInjection, sinceFlash, returnFlash;
-        int echoes;
+        int echoes, presses, filled;
+        boolean nano;
         OperatingCurve curve;
     }
     public FacilityRenderer(BlockEntityRendererProvider.Context context) { items = context.itemModelResolver(); }
@@ -94,6 +96,20 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         }
         f.turbine = machine instanceof FissionPlant && machine.complete();
         f.fraction = machine.statusProgress();
+        f.presses = f.filled = 0;
+        f.nano = false;
+        if (machine instanceof PrecisionLine line && line.complete()) {
+            f.presses = line.lanes();
+            f.filled = line.batch();
+            f.nano = line.job() == PrecisionLine.Job.SWARM;
+            if (f.filled > 0) {
+                var item = f.fraction >= .63f ? line.job().product(1) : line.job().carrier(1);
+                items.updateForTopItem(f.specimen, item, ItemDisplayContext.FIXED, level, null, 0);
+                items.updateForTopItem(f.trolley, line.job().feed(1), ItemDisplayContext.FIXED, level, null, 0);
+                float delta = (machine.displayStep(partial) - f.step) / 5f;
+                f.fraction = Math.min(1, (f.step + delta * f.curve.percent()) / machine.duration());
+            }
+        }
         f.echoes = 0;
         f.returnFlash = 0;
         if (machine instanceof ReconstructionChamber chamber && chamber.complete() && chamber.enabled()) {
@@ -184,7 +200,8 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
                     f.active ? 0xf000f0 : f.lightCoords);
             pose.popPose();
         }
-        if (!f.trolley.isEmpty()) trolley(f, pose, collector);
+        if (f.presses > 0) LineRenderer.submit(f, pose, collector);
+        else if (!f.trolley.isEmpty()) trolley(f, pose, collector);
         else if (!f.specimen.isEmpty()) {
             pose.pushPose();
             pose.translate(.5, 1.5, 1.5);
@@ -215,6 +232,8 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
                     (matrix, out) -> TrapRenderer.draw(new BeamMesh(matrix, out), f));
         else if (f.ring) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                 (matrix, out) -> BeamlineRenderer.draw(new BeamMesh(matrix, out), f));
+        else if (f.active && f.presses > 0) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
+                (matrix, out) -> LineRenderer.inspect(new BeamMesh(matrix, out), f));
         else if (f.active) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                 (matrix, out) -> cycle(new BeamMesh(matrix, out), f));
         pose.popPose();
@@ -440,7 +459,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         if (!machine.projected() && !machine.running() && !(machine instanceof DispatchYard)
                 && !(machine instanceof Synchrotron) && !(machine instanceof PositronTrap)
                 && !(machine instanceof MatrioshkaBrain) && !(machine instanceof FissionPlant)
-                && !(machine instanceof ReconstructionChamber)) return box;
+                && !(machine instanceof ReconstructionChamber) && !(machine instanceof PrecisionLine)) return box;
         var plan = machine.plan();
         int side = Math.max(plan.depth(), plan.width());
         if (machine.projected() && (machine instanceof Synchrotron || machine instanceof PositronTrap))

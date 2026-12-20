@@ -16,6 +16,7 @@ import br.com.quantumindustries.facility.OrbitalStructure;
 import br.com.quantumindustries.facility.OperatingCurve;
 import br.com.quantumindustries.facility.Synchrotron;
 import br.com.quantumindustries.facility.PositronTrap;
+import br.com.quantumindustries.facility.PrecisionLine;
 import br.com.quantumindustries.facility.GeneratorFacility;
 import br.com.quantumindustries.facility.ServiceHatch;
 import br.com.quantumindustries.menu.FacilityMenu;
@@ -67,7 +68,9 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         boolean thermal = menu.machine() instanceof FissionPlant;
         boolean orbital = menu.machine() instanceof MatrioshkaBrain;
         boolean echo = menu.machine() instanceof ReconstructionChamber;
-        int width = routes || beam || thermal || orbital || echo ? 68 : 90;
+        boolean press = menu.machine() instanceof PrecisionLine;
+        int width = routes || beam || thermal || orbital || echo || press ? 68 : 90;
+        if (press) tab("line.tab", null, 214, 29, 66, 16, () -> page == 3, () -> page = 3);
         if (echo) {
             tab("echo.tab", null, 214, 29, 66, 16, () -> page == 3 || page == 4, () -> page = 3);
             mind = tab("echo.mind", null, 291, 240, 86, 17, () -> page == 4, () -> page = page == 3 ? 4 : 3);
@@ -353,6 +356,32 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         fitted(g, tr("generator.mode." + m.mode()), 176, 161, 198, .94f, POWER);
     }
 
+    private void processLine(GuiGraphicsExtractor g, PrecisionLine line, int mx, int my) {
+        box(g, 13, 54, 365, 127, CRT);
+        int n = line.loading() == 0 ? line.lanes() : line.loading();
+        for (var recipe : PrecisionLine.Job.values()) {
+            int row = recipe.ordinal(), y = 62 + row * 42;
+            boolean chosen = line.job() == recipe;
+            int color = chosen ? MINT : MUTED;
+            box(g, 19, y, 3, 33, color);
+            fitted(g, tr("line.job" + row), 28, y + 3, 89, 1f, color);
+            fitted(g, tr("line.origin" + row), 28, y + 19, 99, .9f, MUTED);
+            int j = 0;
+            for (var item : new ItemStack[]{recipe.feed(1), recipe.carrier(1), recipe.product(1)}) {
+                int x = 130 + 82 * j;
+                box(g, x, y + 1, 58, 31, GRID);
+                g.item(item, leftPos + x + 5, topPos + y + 8);
+                fitted(g, Component.literal("× " + item.getCount()), x + 30, y + 12, 26, .92f, TEXT);
+                if (mx >= leftPos + x && mx < leftPos + x + 58 && my >= topPos + y && my < topPos + y + 33)
+                    g.setTooltipForNextFrame(item.getHoverName(), mx, my);
+                if (j < 2) value(g, j == 0 ? "+" : "→", x + 67, y + 12, color);
+                j++;
+            }
+        }
+        fitted(g, tr("line.steps", n, line.workEnergy(n), line.workGas(n)), 21, 148, 345, .93f, COLD);
+        bar(g, 21, 166, 345, 4, line.progress(), line.duration(), MINT);
+    }
+
     private void mind(GuiGraphicsExtractor g) {
         box(g, 13, 55, 365, 125, CRT);
         fitted(g, tr(menu.trained() ? "echo.adaptive" : "echo.local"), 20, 62, 165, 1f, MINT);
@@ -602,6 +631,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             case 2 -> tr("facility.checklist");
             case 4 -> tr(menu.trained() ? "echo.history" : "echo.unlock");
             case 3 -> tr(yard != null ? "yard.how" : m instanceof MatrioshkaBrain ? "orbits.how"
+                    : m instanceof PrecisionLine ? "line.how"
                     : m instanceof ReconstructionChamber ? "echo.how"
                     : m instanceof FissionPlant ? "fission.how" : "beam.how");
             default -> m.line(4);
@@ -609,6 +639,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         if (page == 1) map(g, m, mx, my);
         else if (page == 2) materials(g, m);
         else if (yard != null) yard.draw(g, (DispatchYard) m, mx, my, page == 3);
+        else if (page == 3 && m instanceof PrecisionLine line) processLine(g, line, mx, my);
         else if (page == 4 && m instanceof ReconstructionChamber) mind(g);
         else if (page == 3 && m instanceof ReconstructionChamber chamber) echo(g, chamber);
         else if (page == 3 && m instanceof MatrioshkaBrain brain) orbits(g, brain, mx, my);

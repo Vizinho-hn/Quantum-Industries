@@ -8,6 +8,7 @@ import br.com.quantumindustries.facility.FissionPlant;
 import br.com.quantumindustries.facility.Calibration;
 import br.com.quantumindustries.facility.MatrioshkaBrain;
 import br.com.quantumindustries.facility.ReconstructionChamber;
+import br.com.quantumindustries.facility.PrecisionLine;
 import br.com.quantumindustries.facility.SorptionColumn;
 import java.util.HashMap;
 import java.util.Map;
@@ -33,6 +34,8 @@ public final class ScienceLab {
                     MatrioshkaBrain.model(step + 2, cold))),
             Map.entry("reconstruction_chamber", new Trial(ReconstructionChamber.settingsCount(), (step, cold) ->
                     ReconstructionChamber.model(step, cold))),
+            Map.entry("precision_line", new Trial(PrecisionLine.settingsCount(), (step, cold) ->
+                    PrecisionLine.model(step, cold))),
             Map.entry("sorption_column", new Trial(SorptionColumn.settingsCount(), (step, cold) ->
                     SorptionColumn.model(step, SorptionColumn.halfPressure(cold ? 2 : 0, 2))))
     );

@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:precision_line",
+    "quantumindustries:acoustic_probe",
+    "quantumindustries:bonding_head",
+    "quantumindustries:indexing_bed",
     "quantumindustries:reconstruction_chamber",
     "quantumindustries:echo_emitter",
     "quantumindustries:phase_coil",

@@ -315,6 +315,15 @@ public class ModItems {
     public static final DeferredItem<br.com.quantumindustries.item.personal.QuantumArmor> QUANTUM_BOOTS =
             ITEMS.registerItem("quantum_boots", p -> new br.com.quantumindustries.item.personal.QuantumArmor(p,
                     net.minecraft.world.item.equipment.ArmorType.BOOTS));
+    public static final DeferredItem<BlockItem> INDEXING_BED = ITEMS.registerSimpleBlockItem(ModBlocks.INDEXING_BED);
+    public static final DeferredItem<BlockItem> BONDING_HEAD = ITEMS.registerSimpleBlockItem(ModBlocks.BONDING_HEAD);
+    public static final DeferredItem<BlockItem> ACOUSTIC_PROBE = ITEMS.registerSimpleBlockItem(ModBlocks.ACOUSTIC_PROBE);
+    public static final DeferredItem<BlockItem> PRECISION_LINE = ITEMS.registerSimpleBlockItem(ModBlocks.PRECISION_LINE);
+    public static final DeferredItem<Item> ALLOY_SLEEVE = ITEMS.registerSimpleItem("alloy_sleeve");
+    public static final DeferredItem<Item> CERAMIC_SLUG = ITEMS.registerSimpleItem("ceramic_slug");
+    public static final DeferredItem<Item> GRAPHENE_FOIL = ITEMS.registerSimpleItem("graphene_foil");
+    public static final DeferredItem<Item> NANITE_SEED = ITEMS.registerSimpleItem("nanite_seed");
+    public static final DeferredItem<Item> NANITE_CELL = ITEMS.registerSimpleItem("nanite_cell");
     public static final DeferredItem<Item> FLOUR = ITEMS.registerSimpleItem("flour");
     public static final DeferredItem<Item> WOOD_PULP = ITEMS.registerSimpleItem("wood_pulp");
     public static final DeferredItem<Item> BREAD_DOUGH = ITEMS.registerSimpleItem("bread_dough");

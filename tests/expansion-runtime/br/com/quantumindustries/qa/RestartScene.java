@@ -62,6 +62,7 @@ public abstract class RestartScene {
             case "orbit" -> new OrbitRestart(level);
             case "phase" -> new PhaseRestart(level);
             case "mind" -> new MindRestart(level);
+            case "precision" -> new PrecisionRestart(level);
             case "matter" -> new MatterRestart(level);
             case "orders" -> new OrdersRestart(level);
             case "origin" -> new OriginRestart(level);
