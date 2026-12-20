@@ -127,6 +127,7 @@ public final class TechnologyCatalog {
         group(nodes, Family.PERSONAL, 4, "setup_recorder:positron_trap");
         group(nodes, Family.SCIENCE, 4, "graduated_liner:positron_trap");
         group(nodes, Family.METALLURGY, 4, "precision_line:-");
+        group(nodes, Family.PRODUCTS, 4, "ceramic_slug:-");
         group(nodes, Family.ELECTRICITY, 4, "fission_plant");
         group(nodes, Family.HEAT, 4, "steam_drum:fission_plant", "turbine_stage:fission_plant",
                 "steam_return:fission_plant", "fuel_channel:fission_plant",
