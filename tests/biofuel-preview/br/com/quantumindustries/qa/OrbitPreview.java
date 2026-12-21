@@ -18,6 +18,9 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import br.com.quantumindustries.facility.Blueprint;
 import br.com.quantumindustries.facility.MatrioshkaBrain;
+import br.com.quantumindustries.facility.StellarTransit;
+import br.com.quantumindustries.facility.StellarProgress;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 import br.com.quantumindustries.menu.QuantumGuidebookMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -35,8 +38,13 @@ import static br.com.quantumindustries.qa.SupplyLinePreview.camera;
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class OrbitPreview extends FactoryScene<OrbitPreview.View> {
     enum View { ARRIVAL, INSIDE, TOWER, SHELL, WINGS, ROSTER, MAP, PARTS, BASIC, PARALLEL, COLD, DRIVE, DEAD, RED, ISOLATED, FLOW, RETURN, REPORT, BOOK, LAW, GAIN }
-    private static final OrbitPreview RUN = "orbit".equals(System.getProperty("quantumindustries.productionPreview"))
-            ? new OrbitPreview() : null;
+    private static final FactoryScene<?> RUN = switch (System.getProperty("quantumindustries.productionPreview", "")) {
+        case "orbit" -> new OrbitPreview();
+        case "stellar" -> new Flight();
+        case "stellar-return" -> new ReturnVisit();
+        case "orbit-states" -> new States();
+        default -> null;
+    };
     private volatile boolean shot;
 
     private OrbitPreview() { super(View.values()); }
@@ -44,7 +52,7 @@ public final class OrbitPreview extends FactoryScene<OrbitPreview.View> {
         if (RUN != null && event.getEntity() instanceof ServerPlayer player) RUN.server(player);
     }
     @SubscribeEvent public static void client(ClientTickEvent.Post event) throws Exception { if (RUN != null) RUN.client(); }
-    @SubscribeEvent public static void clip(RenderFrameEvent.Post event) { if (RUN != null) RUN.record(); }
+    @SubscribeEvent public static void clip(RenderFrameEvent.Post event) { if (RUN instanceof Flight flight) flight.frame(); else if (RUN != null) RUN.record(); }
     @Override protected int duration(View v) { return shot ? 15 : 2000; }
 
     private static final BlockPos BASE = ORIGIN.east(352).above(16);
@@ -94,7 +102,7 @@ public final class OrbitPreview extends FactoryScene<OrbitPreview.View> {
         build(p, 0, 5);
         camera(p, BASE, 10.3, 152, 19, 2.2);
     }
-    private void finish(ServerPlayer p, ServerLevel level) {
+    private void assemble(ServerPlayer p, ServerLevel level) {
         build(p, 13, 18);
         stand(p, BASE);
         ports = brain.plan().scan(level, p.getUUID());
@@ -103,10 +111,168 @@ public final class OrbitPreview extends FactoryScene<OrbitPreview.View> {
             check(ports.port(section(1, i), CRYOGENIC_INLET).supply(new ItemStack(ModItems.NITROGEN_CYLINDER.get(), 6)), "N₂");
             check(ports.port(section(2, i), ORBITAL_RECEIVER).supply(new ItemStack(ModItems.CALIBRATED_PANEL.get(), 8)), "panels");
         }
+    }
+    private void finish(ServerPlayer p, ServerLevel level) {
+        assemble(p, level);
         check(brain.command(p, START), "commission");
         close(p);
         camera(p, BASE, 26, 148, 23, 11.6);
     }
+    private enum Stage { INCOMPLETE, ASSEMBLED, DORMANT_DETAIL, RUNNING, PULSE, LIVE_DETAIL }
+
+    private static final class States extends FactoryScene<Stage> {
+        private final OrbitPreview setup = new OrbitPreview();
+        private volatile boolean ready;
+
+        States() { super(Stage.values()); }
+        @Override protected int duration(Stage stage) { return ready ? 15 : 2000; }
+        @Override protected String result() { return "Matrioshka: incomplete, assembled, computing, second pulse"; }
+
+        @Override protected void enter(Stage stage, ServerPlayer player, ServerLevel level) {
+            ready = false;
+            switch (stage) {
+                case INCOMPLETE -> setup.enter(View.ARRIVAL, player, level);
+                case ASSEMBLED -> {
+                    setup.assemble(player, level);
+                    close(player);
+                }
+                case RUNNING -> {
+                    stand(player, BASE);
+                    check(setup.brain.command(player, START), "start");
+                    check(setup.ports.port(MATERIAL_INLET).supply(
+                            new ItemStack(ModItems.CHARACTERIZED_CHIP.get(), 2)), "supply chips");
+                    close(player);
+                }
+                case DORMANT_DETAIL, PULSE, LIVE_DETAIL -> {}
+            }
+        }
+
+        @Override protected void tick(Stage stage, ServerPlayer player, ServerLevel level) {
+            check(age < 430, "timeout " + stage);
+            if (!setup.built) {
+                setup.age = age;
+                setup.tick(View.ARRIVAL, player, level);
+                if (!setup.built) return;
+                setup.build(player, 6, 12);
+                close(player);
+                age = 0;
+            }
+            if (stage == Stage.DORMANT_DETAIL || stage == Stage.LIVE_DETAIL)
+                camera(player, BASE, 10, 145, 1, 13.5);
+            else camera(player, BASE, 26, 145, 10, 10);
+            var brain = setup.brain;
+            if (setup.ports != null && setup.charged < 48) {
+                for (int i = 0; i < 4; i++) setup.ports.port(section(2, i), FE_INLET).receiveEnergy(256);
+                setup.charged++;
+            }
+            ready = age >= 48 && switch (stage) {
+                case INCOMPLETE -> !brain.complete();
+                case ASSEMBLED, DORMANT_DETAIL -> brain.complete() && !brain.running() && brain.activeMask() == 0;
+                case RUNNING, PULSE, LIVE_DETAIL -> brain.complete() && brain.running() && brain.activeMask() != 0;
+            };
+        }
+    }
+
+    @SubscribeEvent public static void telescope(ViewportEvent.ComputeFov event) {
+        if (RUN instanceof Flight flight && event.usedConfiguredFov()) event.setFOV(flight.fov);
+    }
+
+    private enum ReturnShot { DISTANT }
+
+    private static final class ReturnVisit extends FactoryScene<ReturnShot> {
+        private volatile boolean verified;
+        ReturnVisit() { super(ReturnShot.values()); }
+        @Override protected int duration(ReturnShot shot) { return verified ? 60 : 2000; }
+        @Override protected String result() { return "End sky restored outside controller tracking range"; }
+        @Override protected void enter(ReturnShot shot, ServerPlayer player, ServerLevel level) {
+            if (level.dimension() != Level.END) new OrbitPreview().enter(View.ARRIVAL, player, level);
+        }
+        @Override protected void tick(ReturnShot shot, ServerPlayer player, ServerLevel level) {
+            if (level.dimension() != Level.END) return;
+            check(StellarProgress.read(level) == StellarProgress.FINISHED, "missing saved construction");
+            player.connection.teleport(BASE.getX()+375,BASE.getY()+36,BASE.getZ()+48,180,-27);
+        }
+        @Override protected boolean interact(ReturnShot shot, Minecraft game) {
+            if (game.level == null || game.level.dimension()!=Level.END) return false;
+            verified = StellarProgress.read(game.level)==StellarProgress.FINISHED
+                    && game.level.getChunkSource().getChunkNow(BASE.getX()>>4, BASE.getZ()>>4)==null;
+            return verified;
+        }
+    }
+
+    private enum Shot { PLATFORM, FLIGHT }
+
+    private static final class Flight extends FactoryScene<Shot> {
+        private final OrbitPreview setup = new OrbitPreview();
+        private volatile boolean settled;
+        private int last = -1;
+        private volatile float fov = 70;
+        private final StellarCapture capture = new StellarCapture();
+        private int transfers;
+
+        Flight() { super(Shot.values()); }
+        @Override protected int timeoutTicks() { return 1600; }
+        @Override protected int duration(Shot shot) { return settled ? 10 : 1000; }
+        @Override protected String result() { return "End gateway and stellar construction"; }
+
+        void frame() {
+            var game = Minecraft.getInstance();
+            if (game.level == null || game.level.dimension() != Level.END ||
+                    !(game.level.getBlockEntity(BASE) instanceof MatrioshkaBrain brain) || !brain.running()) return;
+            int tick = (int)(3 * brain.motion(game.getDeltaTracker().getGameTimeDeltaPartialTick(false)));
+            if (tick <= last || tick > 1350) return;
+            last = tick;
+            capture.grab(game, tick);
+        }
+
+        @Override protected void enter(Shot shot, ServerPlayer player, ServerLevel level) {
+            settled = false;
+            if (shot == Shot.PLATFORM) setup.enter(View.ARRIVAL, player, level);
+            else {
+                stand(player, BASE);
+                level.getServer().tickRateManager().setTickRate(7f);
+                check(setup.brain.command(player, START), "start");
+                check(setup.ports.port(MATERIAL_INLET).supply(
+                        new ItemStack(ModItems.CHARACTERIZED_CHIP.get(), 2)), "chips");
+                close(player);
+            }
+        }
+
+        @Override protected void tick(Shot shot, ServerPlayer player, ServerLevel level) {
+            check(age < 620, "construction timed out");
+            if (!setup.built) {
+                setup.age = age;
+                setup.tick(View.ARRIVAL, player, level);
+                if (!setup.built) return;
+                setup.build(player, 6, 12);
+                setup.assemble(player, level);
+                close(player);
+                age = 0;
+            }
+            for (int i = 0; i < 4; i++) setup.ports.port(section(2, i), FE_INLET).receiveEnergy(256);
+            int t = (int) setup.brain.motion(0);
+            for (int id=0; id<StellarTransit.COUNT; id++) {
+                int bit = 1 << id;
+                check(((setup.brain.localBuilders() & bit)!=0) == (t < StellarTransit.crossing(id)), "local " + id);
+                check(((setup.brain.orbitalBuilders() & bit)!=0) == (t >= StellarTransit.arrival(id)), "remote " + id);
+                if (t==StellarTransit.arrival(id)) transfers |= bit;
+            }
+            // Fixed wide lens during dispatch. A separate observation shot isolates assembly.
+            boolean telescope = t>=123 && t<403;
+            fov = telescope ? 40 : 70;
+            double x = t<123 ? 7.4 : 13.9;
+            double z = t<123 ? 9.6 : 17.6;
+            player.connection.teleport(BASE.getX()+x, BASE.getY()+22.4-player.getEyeHeight(),
+                    BASE.getZ()+z, telescope ? 180 : 159, telescope ? -27 : -16);
+            if (t>=425) {
+                check(transfers==StellarTransit.ALL, "all seven builders must transfer");
+                check(StellarProgress.read(level)==StellarProgress.FINISHED, "incomplete sky record");
+            }
+            settled = shot == Shot.PLATFORM ? age >= 50 && setup.brain.complete()
+                    : t >= 460 && setup.brain.activeMask() != 0 && capture.finished();
+        }
+    }
+
     private void isolate(ServerLevel level, boolean off) {
         level.setBlockAndUpdate(brain.node(0, 1).below(), (off ? Blocks.REDSTONE_BLOCK : Blocks.AIR).defaultBlockState());
     }

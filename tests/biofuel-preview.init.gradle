@@ -38,7 +38,7 @@ allprojects {
                     }
                 }
                 java.nio.file.Files.deleteIfExists(new File(root, 'capture-complete.txt').toPath())
-                new File(root, 'options.txt').setText("onboardAccessibility:false\npauseOnLostFocus:false\nlang:${lang}\nguiScale:${scale}\nfullscreen:false\nrenderDistance:4\nmaxFps:60\ntutorialStep:none\nbobView:false\n", 'UTF-8')
+                new File(root, 'options.txt').setText("onboardAccessibility:false\npauseOnLostFocus:false\nlang:${lang}\nguiScale:${scale}\nfullscreen:false\nrenderDistance:${production.startsWith('stellar') ? 8 : 4}\nmaxFps:60\ntutorialStep:none\nbobView:false\n", 'UTF-8')
             }
             doLast {
                 if (!new File(root, 'capture-complete.txt').isFile()) throw new GradleException('Incomplete biofuel capture sequence.')

@@ -135,6 +135,8 @@ Estas orientações consolidam os guias visuais e as correções disponíveis na
 - Se Blockbench, Blender, MCP ou um teste não estiver disponível, declare a limitação e o que foi verificado por alternativa; não registre check_model sem executá-lo nem apresente pendência como aprovação. Não afirme fidelidade exata com base apenas na intenção.
 - Após aprovação ou correção confirmada, registre aqui somente o aprendizado geral reutilizável, sem transformar dimensões, paletas ou soluções de um único modelo em regra universal. Preserve os guias e as instruções úteis já existentes.
 
+- No Minecraft 26.1.2, o renderizador do jogador fornece um `PlayerModel` à extensão de armadura. Em `NanoSuitModel`, o conjunto completo usa os mapas de skin `eclipse_wide` e `eclipse_slim` no estado visual do avatar e na mão em primeira pessoa. As peças avulsas usam os atlas de equipamento. Regenere os PNGs com `java tools/NanoWeave.java`. Compare a silhueta em `-PproductionPreview=nano` com `tests/biofuel-preview.init.gradle` e confira `NANO_WALK` no log do servidor. A caminhada é testada também sem gravação. Use `-PcaptureFrames=true` apenas para capturar os quadros.
+
 ## Verificação proporcional ao risco
 - Verificações da CI: `python3 -m unittest discover -s tests -p 'test_*.py' -v`, `bash ./gradlew --no-daemon verifyLegacyResearch`, `bash tools/verify-mechanical.sh` e `bash ./gradlew --no-daemon build` (requer JDK 25).
 - Integração de bancada em servidor isolado: `./tools/verify-assay.sh`.
