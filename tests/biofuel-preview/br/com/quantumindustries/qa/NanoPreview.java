@@ -21,6 +21,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -42,6 +43,7 @@ public final class NanoPreview extends FactoryScene<NanoPreview.Shot> {
     private final boolean video = Boolean.getBoolean("quantumindustries.captureFrames");
     private final StellarCapture capture = new StellarCapture();
     private int frame;
+    private Vec3 walkStart;
     private volatile int elapsed;
     private volatile Shot view;
     private volatile int fov = 53;
@@ -54,12 +56,19 @@ public final class NanoPreview extends FactoryScene<NanoPreview.Shot> {
     @SubscribeEvent public static void client(ClientTickEvent.Post event) throws Exception {
         if (RUN == null) return;
         RUN.client();
-        if (RUN.video) {
-            var mc = Minecraft.getInstance();
-            mc.options.keyUp.setDown(RUN.view == Shot.EQUIPPED && RUN.elapsed >= 14 && RUN.elapsed < 23
-                    && mc.player != null && mc.player.getZ() < SITE.getZ() + 2.6);
-        }
     }
+
+    @SubscribeEvent public static void walk(ClientTickEvent.Pre event) {
+        if (RUN == null || RUN.view != Shot.EQUIPPED) return;
+        var mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        // Forward is relative to the client's yaw. Mouse movement can turn it between ticks.
+        mc.player.setYRot(0);
+        mc.player.setXRot(0);
+        int age = RUN.elapsed;
+        mc.options.keyUp.setDown(age >= 14 && age < 23 && mc.player.getZ() < SITE.getZ() + 2.6);
+    }
+
     @SubscribeEvent public static void lens(ViewportEvent.ComputeFov event) {
         if (RUN != null && event.usedConfiguredFov()) event.setFOV(RUN.fov);
     }
@@ -68,16 +77,16 @@ public final class NanoPreview extends FactoryScene<NanoPreview.Shot> {
         RUN.capture.grab(Minecraft.getInstance(), "nano-"+RUN.view.name().toLowerCase(java.util.Locale.ROOT),++RUN.frame);
     }
     @Override protected int duration(Shot shot) {
+        if (shot == Shot.EQUIPPED) return 54;
         if (!video) return 24;
         if (shot == Shot.RESTORED) return capture.finished() ? 24 : 500;
         return switch (shot) {
             case LAUNCH -> 69;
-            case EQUIPPED -> 54;
             case BARRIER, VEIN, REPAIR -> 52;
             default -> 33;
         };
     }
-    @Override protected String result() { return "Nano suit, four separate slots, avatar, wide/slim, four programs, standby, hand and skin restoration"; }
+    @Override protected String result() { return "Nano suit, four separate slots, avatar, wide/slim, forward walk, four programs, standby, hand and skin restoration"; }
 
     private static void equip(LivingEntity actor, int mask) {
         actor.setItemSlot(EquipmentSlot.HEAD, (mask&1)!=0 ? new ItemStack(ModItems.QUANTUM_HELMET.get()) : ItemStack.EMPTY);
@@ -146,12 +155,15 @@ public final class NanoPreview extends FactoryScene<NanoPreview.Shot> {
                 check(QuantumArmor.complete(p),"actual player");
                 fov=33;
             }
-            case EQUIPPED -> fov=54;
+            case EQUIPPED -> {
+                walkStart = p.position();
+                fov=54;
+            }
             case BACK -> {
-                if (video) {
-                    check(p.getZ()>SITE.getZ()+1.5 && p.getZ()<SITE.getZ()+7,"walk");
-                    System.out.println("NANO_WALK blocks=" + (p.getZ()-SITE.getZ()-.5));
-                }
+                Vec3 delta = p.position().subtract(walkStart);
+                check(delta.z > 1 && delta.z < 6.5 && Math.abs(delta.x) < .25 && Math.abs(delta.y) < .1,
+                        "walk from " + walkStart + " to " + p.position() + " delta=" + delta);
+                System.out.println("NANO_WALK blocks=" + delta.z + " delta=" + delta);
             }
             case HAND -> {
                 fov=54;
