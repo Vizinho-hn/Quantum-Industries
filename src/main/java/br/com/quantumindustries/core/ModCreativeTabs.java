@@ -131,6 +131,11 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.MATERIAL_OUTLET.get());
                     output.accept(ModItems.CALIBRATION_CHAMBER.get());
                     output.accept(ModItems.CABINET_CONSOLE.get());
+                    output.accept(ModItems.PARTICLE_ACCELERATOR.get());
+                    output.accept(ModItems.ACCELERATOR_GUIDE.get());
+                    output.accept(ModItems.ACCELERATOR_CORNER.get());
+                    output.accept(ModItems.MINERAL_CARTRIDGE.get());
+                    output.accept(ModItems.PULSE_WITNESS.get());
                     output.accept(ModItems.OPTICAL_CAPSULE.get());
                     output.accept(ModItems.RAW_CORE.get());
                     output.accept(ModItems.CALIBRATED_CORE.get());

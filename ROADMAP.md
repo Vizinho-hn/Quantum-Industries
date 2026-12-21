@@ -12,6 +12,7 @@ Consulte o [Sistema de pesquisa científica](docs/RESEARCH_SYSTEM.md), a [arquit
 
 - [x] Câmara de Calibração, dez leituras, planta por camada, montagem com peças do jogador e projeção no terreno.
 - [x] Computador independente e gabinetes em três tamanhos com uma fila persistente, dois a quatro canais, custo de despacho variável e limite térmico. [Construção e vídeo](docs/DO_GRAO_AS_ESTRELAS.md#computação-em-paralelo).
+- [x] Acelerador de Partículas (`15×15×5`): anel fechado, sintonia RF (20–120 MHz), deriva térmica, aletas opcionais (66% → 90% → 100%), Testemunhos de Pulso e receita em lote de Núcleos Quânticos Calibrados.
 
 ### Gestão da fábrica
 

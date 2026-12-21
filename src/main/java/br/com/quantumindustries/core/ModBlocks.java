@@ -160,6 +160,15 @@ public class ModBlocks {
     public static final DeferredBlock<ConsoleBlock> CABINET_CONSOLE =
             BLOCKS.registerBlock("cabinet_console", props -> new ConsoleBlock(props, ConsoleBlock.Type.CABINET_CONSOLE),
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> ACCELERATOR_GUIDE =
+            BLOCKS.registerBlock("accelerator_guide", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> ACCELERATOR_CORNER =
+            BLOCKS.registerBlock("accelerator_corner", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> PARTICLE_ACCELERATOR =
+            BLOCKS.registerBlock("particle_accelerator", props -> new ConsoleBlock(props, ConsoleBlock.Type.PARTICLE_ACCELERATOR),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ServiceHatch>> HATCH_ENTITY =
             BLOCK_ENTITIES.register("service_hatch", () -> new BlockEntityType<>(ServiceHatch::new,
@@ -167,7 +176,7 @@ public class ModBlocks {
                             STOCK_READER.get(), CRYOGENIC_INLET.get(), MATERIAL_INLET.get(), MATERIAL_OUTLET.get()), false));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Facility>> FACILITY_ENTITY =
             BLOCK_ENTITIES.register("facility", () -> new BlockEntityType<>(Facility::create,
-                    Set.of(CALIBRATION_CHAMBER.get(), CABINET_CONSOLE.get()), false));
+                    Set.of(CALIBRATION_CHAMBER.get(), CABINET_CONSOLE.get(), PARTICLE_ACCELERATOR.get()), false));
     public static final DeferredBlock<br.com.quantumindustries.block.ElectricalNetworkAnalyzerBlock> ELECTRICAL_NETWORK_ANALYZER =
             BLOCKS.registerBlock("electrical_network_analyzer",br.com.quantumindustries.block.ElectricalNetworkAnalyzerBlock::new,props->props.strength(2.5F).noOcclusion());
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>,BlockEntityType<br.com.quantumindustries.block.entity.ElectricalNetworkAnalyzerBlockEntity>> ELECTRICAL_NETWORK_ANALYZER_ENTITY =

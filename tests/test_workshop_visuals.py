@@ -15,6 +15,9 @@ AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": 
 EPS = 1e-6
 ROTATIONS = {
     "stock_reader": (1, set()),
+    "particle_accelerator": (1, {"emitter"}),
+    "accelerator_guide": (1, set()),
+    "accelerator_corner": (1, set()),
     "calibration_chamber": (1, {"turret"}),
     "cabinet_console": (2, {"drive"}),
     "material_outlet": (2, set()),

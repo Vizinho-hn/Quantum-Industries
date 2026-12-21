@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SPS",
+    "CLC",
+    "SKS"
+  ],
+  "key": {
+    "S": "quantumindustries:invar_sheet",
+    "P": "quantumindustries:etched_processor",
+    "C": "quantumindustries:copper_coil",
+    "L": "quantumindustries:polished_lens",
+    "K": "quantumindustries:control_case"
+  },
+  "result": {
+    "id": "quantumindustries:particle_accelerator",
+    "count": 1
+  }
+}

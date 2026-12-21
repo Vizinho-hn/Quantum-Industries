@@ -226,6 +226,12 @@ public class ModItems {
     public static final DeferredItem<BlockItem> MATERIAL_OUTLET = ITEMS.registerSimpleBlockItem(ModBlocks.MATERIAL_OUTLET);
     public static final DeferredItem<BlockItem> CALIBRATION_CHAMBER = ITEMS.registerSimpleBlockItem(ModBlocks.CALIBRATION_CHAMBER);
     public static final DeferredItem<BlockItem> CABINET_CONSOLE = ITEMS.registerSimpleBlockItem(ModBlocks.CABINET_CONSOLE);
+    public static final DeferredItem<BlockItem> ACCELERATOR_GUIDE = ITEMS.registerSimpleBlockItem(ModBlocks.ACCELERATOR_GUIDE);
+    public static final DeferredItem<BlockItem> ACCELERATOR_CORNER = ITEMS.registerSimpleBlockItem(ModBlocks.ACCELERATOR_CORNER);
+    public static final DeferredItem<BlockItem> PARTICLE_ACCELERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.PARTICLE_ACCELERATOR);
+    public static final DeferredItem<Item> MINERAL_CARTRIDGE = ITEMS.registerSimpleItem("mineral_cartridge");
+    public static final DeferredItem<br.com.quantumindustries.facility.PulseWitnessItem> PULSE_WITNESS =
+            ITEMS.registerItem("pulse_witness", br.com.quantumindustries.facility.PulseWitnessItem::new);
     public static final DeferredItem<Item> OPTICAL_CAPSULE = ITEMS.registerSimpleItem("optical_capsule");
     public static final DeferredItem<Item> RAW_CORE = ITEMS.registerSimpleItem("raw_core");
     public static final DeferredItem<Item> CALIBRATED_CORE = ITEMS.registerSimpleItem("calibrated_core");

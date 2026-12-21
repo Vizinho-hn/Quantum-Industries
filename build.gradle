@@ -248,6 +248,7 @@ sourceSets.test.java {
     include("**/ThermalGeneratorCheck.java")
     include("**/ElectricalSystemCheck.java")
     include("**/MaterialBlueprintCheck.java")
+    include("**/ParticleAcceleratorCurveCheck.java")
 }
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
@@ -276,6 +277,7 @@ tasks.named("check") {
     dependsOn("verifyThermalGeneratorModel")
     dependsOn("verifyThermalGenerator")
     dependsOn("verifyElectricalSystem")
+    dependsOn("verifyParticleAcceleratorCurve")
 }
 
 tasks.register("verifyMechanicalFoundation", JavaExec) {
@@ -337,4 +339,10 @@ tasks.register("verifyElectricalSystem", JavaExec) {
     dependsOn(tasks.named("testClasses"))
     classpath = sourceSets.test.runtimeClasspath
     mainClass = "br.com.quantumindustries.energy.ElectricalSystemCheck"
+}
+
+tasks.register("verifyParticleAcceleratorCurve", JavaExec) {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = "br.com.quantumindustries.facility.ParticleAcceleratorCurveCheck"
 }

@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public enum ProcessAssembly {
     CALIBRATION_CHAMBER("calibration_chamber"),
     CABINET_CONSOLE("cabinet_console"),
+    PARTICLE_ACCELERATOR("particle_accelerator"),
     RETURN_STATION("return_station"),
     RETURN_ANTENNA("return_antenna"),
     ORIGIN_BEACON("origin_beacon"),
@@ -62,6 +63,7 @@ public enum ProcessAssembly {
     public static ProcessAssembly of(BlockState state) {
         if (state.is(ModBlocks.CALIBRATION_CHAMBER.get())) return CALIBRATION_CHAMBER;
         if (state.is(ModBlocks.CABINET_CONSOLE.get())) return CABINET_CONSOLE;
+        if (state.is(ModBlocks.PARTICLE_ACCELERATOR.get())) return PARTICLE_ACCELERATOR;
         if (state.is(ModBlocks.RETURN_STATION.get())) return RETURN_STATION;
         if (state.is(ModBlocks.RETURN_ANTENNA.get())) return RETURN_ANTENNA;
         if (state.is(ModBlocks.ORIGIN_BEACON.get())) return ORIGIN_BEACON;
@@ -110,7 +112,8 @@ public enum ProcessAssembly {
                     || this == ORIGIN_BEACON && progress > 0 && "zenith".equals(bone.name())
                     || this == INDUCTION_CRUCIBLE && ("metal_pool".equals(bone.name()) || bone.name().startsWith("fill_"))
                     || this == CIRCUIT_ENGRAVER && "shine".equals(bone.name())
-                    || this == QUANTUM_COMPUTER && "indicator".equals(bone.name());
+                    || this == QUANTUM_COMPUTER && "indicator".equals(bone.name())
+                    || this == PARTICLE_ACCELERATOR && progress > 0;
             int brightness = glowing ? 0x00F000F0 : light;
             collector.submitCustomGeometry(pose, RenderTypes.entityCutout(texture),
                     (pass, consumer) -> QksCompiledModel.submitBone(bone, pass, consumer, brightness));
@@ -122,6 +125,7 @@ public enum ProcessAssembly {
         switch (this) {
             case CALIBRATION_CHAMBER -> rotate(pose, parts.bone("turret"), Axis.YP, turns, submit);
             case CABINET_CONSOLE -> rotate(pose, parts.bone("drive"), Axis.ZP, turns, submit);
+            case PARTICLE_ACCELERATOR -> rotate(pose, parts.bone("emitter"), Axis.YP, turns * 1.5f, submit);
             case RETURN_STATION -> {
                 rotate(pose, parts.bone("takeup"), Axis.ZP, turns, submit);
                 rotate(pose, parts.bone("supply"), Axis.ZP, turns, submit);

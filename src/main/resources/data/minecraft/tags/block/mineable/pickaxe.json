@@ -2,6 +2,9 @@
   "replace": false,
   "values": [
     "quantumindustries:stock_reader",
+    "quantumindustries:particle_accelerator",
+    "quantumindustries:accelerator_guide",
+    "quantumindustries:accelerator_corner",
     "quantumindustries:cabinet_console",
     "quantumindustries:calibration_chamber",
     "quantumindustries:material_outlet",

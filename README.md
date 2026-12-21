@@ -34,6 +34,8 @@ Expanda o [Computador Quântico](docs/DO_GRAO_AS_ESTRELAS.md#computação-em-par
 
 A [Central da Fábrica](docs/DO_GRAO_AS_ESTRELAS.md#central-da-fábrica) reúne itens, locais, Banco Atômico, energia e pedidos. Abra **Central** no computador. Procure um item com **Ctrl+F** ou siga a rede pelo mapa de cabos.
 
+O **Acelerador de Partículas** (`particle_accelerator`) forma um anel fechado de **15×15×5** com Guias de Anel, Dipolos de Canto, Estruturas de Invar e Berços Ópticos. Sintonia RF (20–120 MHz) e até 8 aletas de resfriamento elevam o rendimento de 66% até 100% na curva de ressonância, convertendo Cartuchos Minerais em **Testemunhos de Pulso** com quatro marcas ordenadas.
+
 [![Busca de cobre e saldos dos bancos](docs/qa/expansao/central.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/central.mp4)
 
 ## Como começar

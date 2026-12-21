@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SCS",
+    "PFS",
+    "SCS"
+  ],
+  "key": {
+    "S": "quantumindustries:invar_sheet",
+    "C": "quantumindustries:copper_coil",
+    "P": "quantumindustries:etched_processor",
+    "F": "quantumindustries:invar_frame"
+  },
+  "result": {
+    "id": "quantumindustries:accelerator_corner",
+    "count": 1
+  }
+}

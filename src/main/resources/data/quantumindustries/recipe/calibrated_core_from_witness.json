@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "quantumindustries:pulse_witness",
+    "quantumindustries:raw_core",
+    "quantumindustries:raw_core"
+  ],
+  "result": {
+    "id": "quantumindustries:calibrated_core",
+    "count": 2
+  }
+}

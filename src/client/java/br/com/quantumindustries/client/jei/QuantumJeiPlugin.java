@@ -52,7 +52,7 @@ public final class QuantumJeiPlugin implements IModPlugin {
     private static final List<String> MACHINES = List.of("electric_sawmill", "mechanical_sawmill", "jaw_crusher",
             "bellows_alloy_kiln", "electric_alloy_smelter", "forming_bench",
             "electromechanical_press", "wire_drawing_bench", "bellows_brazier",
-            "settling_vat", "manual_grain_mill", "stone_mill", "screw_press");
+            "settling_vat", "manual_grain_mill", "stone_mill", "screw_press", "particle_accelerator");
 
     record Process(List<List<ItemStack>> inputs, ItemStack output) {}
 
@@ -209,6 +209,11 @@ public final class QuantumJeiPlugin implements IModPlugin {
                 settling(Items.LAPIS_LAZULI, ModItems.GALVANIC_ELECTROLYTE.get()),
                 settling(ModItems.CHEMICAL_PRODUCTS.get("sulfur").get(), ModItems.GALVANIC_ELECTROLYTE.get()),
                 settling(ModItems.CHEMICAL_PRODUCTS.get("halite").get(), ModItems.HYDROCHLORIC_ACID.get())));
+        registration.addRecipes(type("particle_accelerator"), List.of(
+                new Process(List.of(
+                        List.of(new ItemStack(ModItems.MINERAL_CARTRIDGE.get())),
+                        List.of(new ItemStack(ModItems.NITROGEN_CYLINDER.get()))),
+                        new ItemStack(ModItems.PULSE_WITNESS.get()))));
     }
 
     private static Process settling(Item reagent, Item result) {

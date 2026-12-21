@@ -4,10 +4,12 @@ import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.client.render.BeamMesh;
 import br.com.quantumindustries.client.render.ProcessAssembly;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.facility.AcceleratorPhysics;
 import br.com.quantumindustries.facility.Blueprint;
 import br.com.quantumindustries.facility.Cabinet;
 import br.com.quantumindustries.facility.Calibration;
 import br.com.quantumindustries.facility.Facility;
+import br.com.quantumindustries.facility.ParticleAccelerator;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.ArrayList;
@@ -43,7 +45,8 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         ProcessAssembly assembly;
         float facing, motion, time;
         int tier, heat, load, step;
-        boolean active;
+        int freqMHz, effPct, fins, completedQuadrants;
+        boolean active, isAccelerator;
     }
     public FacilityRenderer(BlockEntityRendererProvider.Context context) { items = context.itemModelResolver(); }
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
@@ -66,8 +69,21 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         f.load = machine instanceof Cabinet cabinet ? cabinet.busy() : machine.load();
         f.active = machine.running();
         f.step = machine.progress();
-        if (machine instanceof Calibration && f.step > 0 && f.step < machine.duration())
-            items.updateForTopItem(f.specimen, new ItemStack(ModItems.RAW_CORE.get()), ItemDisplayContext.FIXED, level, null, 0);
+        if (machine instanceof ParticleAccelerator acc) {
+            f.isAccelerator = true;
+            f.freqMHz = acc.frequencyMHz();
+            f.effPct = acc.efficiencyPercent();
+            f.fins = acc.fins();
+            f.completedQuadrants = acc.completedQuadrants();
+            if (acc.hasCartridge()) {
+                items.updateForTopItem(f.specimen, new ItemStack(ModItems.MINERAL_CARTRIDGE.get()),
+                        ItemDisplayContext.FIXED, level, null, 0);
+            }
+        } else {
+            f.isAccelerator = false;
+            if (machine instanceof Calibration && f.step > 0 && f.step < machine.duration())
+                items.updateForTopItem(f.specimen, new ItemStack(ModItems.RAW_CORE.get()), ItemDisplayContext.FIXED, level, null, 0);
+        }
         if (!machine.projected()) return;
         for (var cell : machine.plan().cells()) {
             if (cell.layer() != machine.layer()) continue;
@@ -95,12 +111,20 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         f.assembly.submit(pose, f.motion / 60, f.active ? 1 : 0, collector, f.lightCoords);
         if (!f.specimen.isEmpty()) {
             pose.pushPose();
-            pose.translate(.5, 1.5, 1.5);
-            pose.mulPose(Axis.YP.rotationDegrees(f.motion * 3.5f));
-            pose.scale(.53f, .53f, .53f);
+            if (f.isAccelerator) {
+                pose.translate(.5, 2.5, .5);
+                pose.mulPose(Axis.YP.rotationDegrees(f.motion * 4.5f));
+                pose.scale(.5f, .5f, .5f);
+            } else {
+                pose.translate(.5, 1.5, 1.5);
+                pose.mulPose(Axis.YP.rotationDegrees(f.motion * 3.5f));
+                pose.scale(.53f, .53f, .53f);
+            }
             f.specimen.submit(pose, collector, 0xf000f0, 655360, 0);
             pose.popPose();
         }
+        if (f.isAccelerator) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
+                (matrix, out) -> liveScreen(new BeamMesh(matrix, out), f));
         if (f.active) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                 (matrix, out) -> cycle(new BeamMesh(matrix, out), f));
         pose.popPose();
@@ -145,7 +169,49 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
                 mesh.sparkle(start.lerp(end, t), .15, 0xffcf78);
                 mesh.beam(end, new Vec3(.5, 1.65, r + .5), .027, tone, 203);
             }
+        } else if (f.assembly == ProcessAssembly.PARTICLE_ACCELERATOR) {
+            double pulse = .5 + .5 * Math.cos(f.motion * Math.TAU / 16);
+            mesh.beam(new Vec3(.5, 2.0, .5), new Vec3(.5, 3.0, .5), .045 + .03 * pulse, 0x77fff1, 230);
+            Vec3[] corners = {
+                    new Vec3(7.5, 2.5, .5),
+                    new Vec3(-6.5, 2.5, .5),
+                    new Vec3(-6.5, 2.5, 14.5),
+                    new Vec3(7.5, 2.5, 14.5)
+            };
+            for (int q = 0; q < 4; q++) {
+                boolean done = q < f.completedQuadrants;
+                int color = done ? 0x8df8ff : 0x2ec7db;
+                int alpha = done ? 235 : 145;
+                mesh.beam(corners[q], corners[(q + 1) & 3], done ? .06 : .038, color, alpha);
+            }
+            double lap = (f.motion / 12.0) % 4.0;
+            int seg = (int) lap;
+            Vec3 packet = corners[seg].lerp(corners[(seg + 1) & 3], lap - seg);
+            mesh.sparkle(packet, .22 + .08 * pulse, 0x9cfaff);
         }
+    }
+    private static void liveScreen(BeamMesh mesh, Frame f) {
+        double x0 = .22, x1 = .78, y0 = .27, y1 = .51, z = .03;
+        Vec3 prev = null;
+        for (int i = 0; i <= 10; i++) {
+            double t = i / 10.0;
+            int freq = AcceleratorPhysics.MIN_FREQ + (int) Math.round(t * (AcceleratorPhysics.MAX_FREQ - AcceleratorPhysics.MIN_FREQ));
+            double eff = AcceleratorPhysics.efficiency(freq, f.fins, f.heat);
+            double px = x0 + t * (x1 - x0);
+            double py = y0 + ((eff - 0.50) / 0.50) * (y1 - y0);
+            Vec3 cur = new Vec3(px, py, z);
+            if (prev != null) mesh.beam(prev, cur, .012, 0x4de6f5, 200);
+            prev = cur;
+        }
+        double curT = (f.freqMHz - AcceleratorPhysics.MIN_FREQ) / (double) (AcceleratorPhysics.MAX_FREQ - AcceleratorPhysics.MIN_FREQ);
+        double curX = x0 + Math.clamp(curT, 0.0, 1.0) * (x1 - x0);
+        double curY = y0 + Math.clamp((f.effPct / 100.0 - 0.50) / 0.50, 0.0, 1.0) * (y1 - y0);
+        int markerColor = switch (AcceleratorPhysics.regime(f.freqMHz, f.fins, f.heat)) {
+            case OPTIMAL -> 0x8de7c0;
+            case UNDERTUNED -> 0xffcf76;
+            case HEATING, OVERDRIVE -> 0xff5a3d;
+        };
+        mesh.sparkle(new Vec3(curX, curY, z - .005), .038, markerColor);
     }
     static void ring(BeamMesh mesh, Vec3 center, double r, int color, double width) {
         var current = center.add(r, 0, 0);

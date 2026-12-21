@@ -24,7 +24,7 @@ import static br.com.quantumindustries.facility.HatchBlock.Type.*;
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 
 public abstract class Facility extends BlockEntity implements MachineStatusInspectable {
-    public enum Action { START, STOP, SMALLER, LARGER, PROJECT, BELOW, ABOVE, FIND, BUILD, FINS, MODE, ACCESS, CLEAR }
+    public enum Action { START, STOP, SMALLER, LARGER, PROJECT, BELOW, ABOVE, FIND, BUILD, FINS, MODE, ACCESS, CLEAR, TUNE_DOWN, TUNE_UP }
     public enum Condition {
         BLUEPRINT, HALTED, IDLE, INPUT, OUTPUT, POWER, COOLANT, RETURNS, TEMP, RUNNING, COMPLETE, OWNER, LOST, LIMIT, NO_NETWORK;
         public Component text() { return tr("state." + name().toLowerCase(Locale.ROOT)); }
@@ -49,6 +49,7 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
         return switch (((ConsoleBlock) state.getBlock()).type()) {
             case CALIBRATION_CHAMBER -> new Calibration(pos, state);
             case CABINET_CONSOLE -> new Cabinet(pos, state);
+            case PARTICLE_ACCELERATOR -> new ParticleAccelerator(pos, state);
         };
     }
     public static Component tr(String key, Object... args) {
@@ -111,12 +112,15 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
     public boolean locked() { return enabled || progress > 0; }
     public boolean hasAccess() { return false; }
     public boolean hasClear() { return false; }
+    public boolean hasTuning() { return false; }
     public int duration() { return 100; }
     public abstract Component line(int index);
     protected abstract Blueprint layout();
     protected abstract Condition operate(ServerLevel server);
     protected boolean access(ServerPlayer user) { return false; }
     protected boolean clear(ServerPlayer user) { return false; }
+    protected boolean tune(int delta) { return false; }
+    protected void onStructureBroken() { }
     protected void stopped() { }
     protected boolean eligible(ServerLevel server) { return true; }
     protected boolean allowed(ServerPlayer user, Action action) { return true; }
@@ -173,6 +177,8 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
             case MODE -> mode = (mode + 1) % settings();
             case ACCESS -> { return access(user); }
             case CLEAR -> { if (!clear(user)) return false; }
+            case TUNE_DOWN -> { if (!tune(-1)) return false; }
+            case TUNE_UP -> { if (!tune(1)) return false; }
         }
         wait = 0;
         refresh(server);
@@ -192,7 +198,10 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
         faults = survey.faults();
         fins = survey.fins();
         fault = survey.fault();
-        if (!survey.ready()) condition = Condition.BLUEPRINT;
+        if (!survey.ready()) {
+            condition = Condition.BLUEPRINT;
+            onStructureBroken();
+        }
         sample();
     }
     protected void sample() {

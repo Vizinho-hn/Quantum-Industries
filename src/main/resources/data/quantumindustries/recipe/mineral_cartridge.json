@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " Q ",
+    "SAS",
+    " W "
+  ],
+  "key": {
+    "Q": "minecraft:quartz",
+    "A": "minecraft:amethyst_shard",
+    "S": "quantumindustries:invar_sheet",
+    "W": "quantumindustries:copper_wire"
+  },
+  "result": {
+    "id": "quantumindustries:mineral_cartridge",
+    "count": 2
+  }
+}

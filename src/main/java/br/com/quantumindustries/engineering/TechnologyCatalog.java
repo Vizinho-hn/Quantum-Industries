@@ -108,6 +108,9 @@ public final class TechnologyCatalog {
                 "optical_cradle:cabinet_console");
         group(nodes, Family.PRODUCTS, 4, "optical_capsule:-", "raw_core:-", "calibrated_core:-", "control_case:-");
         group(nodes, Family.LOGISTICS, 4, "stock_reader");
+        group(nodes, Family.SCIENCE, 4, "particle_accelerator");
+        group(nodes, Family.LOGISTICS, 4, "accelerator_guide:particle_accelerator", "accelerator_corner:particle_accelerator");
+        group(nodes, Family.PRODUCTS, 4, "mineral_cartridge:-", "pulse_witness:-");
         NODES = java.util.Collections.unmodifiableMap(nodes);
 
         var edges = new ArrayList<Edge>();
@@ -115,15 +118,20 @@ public final class TechnologyCatalog {
         link(edges, Relation.DATA, "data_bus>data_socket", "data_socket>quantum_computer");
         link(edges, Relation.POWER, "copper_busbar>fe_inlet");
         link(edges, Relation.ITEM, "nitrogen_cylinder>cryogenic_inlet", "raw_core>material_inlet",
-                "material_outlet>calibrated_core");
+                "material_outlet>calibrated_core", "mineral_cartridge>material_inlet", "material_outlet>pulse_witness");
         link(edges, Relation.PROCESS, "optical_capsule>circuit_engraver", "circuit_engraver>raw_core",
                 "raw_core>calibration_chamber", "calibration_chamber>calibrated_core",
                 "control_case>circuit_engraver", "calibrated_core>circuit_engraver",
-                "circuit_engraver>cabinet_console");
+                "circuit_engraver>cabinet_console",
+                "mineral_cartridge>particle_accelerator", "particle_accelerator>pulse_witness", "pulse_witness>calibrated_core");
         link(edges, Relation.ENVIRONMENT, "optical_cradle>calibration_chamber", "invar_frame>calibration_chamber",
                 "memory_rack>cabinet_console", "quantum_computer>cabinet_console",
                 "cooling_fin>cabinet_console", "cryogenic_inlet>cabinet_console",
-                "fe_inlet>cabinet_console");
+                "fe_inlet>cabinet_console",
+                "accelerator_guide>particle_accelerator", "accelerator_corner>particle_accelerator",
+                "invar_frame>particle_accelerator", "optical_cradle>particle_accelerator",
+                "cooling_fin>particle_accelerator", "fe_inlet>particle_accelerator",
+                "cryogenic_inlet>particle_accelerator");
         link(edges, Relation.POWER, "copper_busbar>return_station");
         link(edges, Relation.PROCESS, "precision_lathe>transmission_drive", "return_station>orbital_plan");
         link(edges, Relation.ENVIRONMENT, "return_antenna>return_station");
@@ -263,6 +271,8 @@ public final class TechnologyCatalog {
                 chain("survey", ChainKind.PRODUCTION, "data_bus", "stock_reader", "quantum_computer"),
                 chain("calibrate", ChainKind.PRODUCTION, "optical_capsule", "circuit_engraver", "raw_core", "calibration_chamber",
                         "calibrated_core"),
+                chain("accelerator", ChainKind.PRODUCTION, "minecraft/quartz", "mineral_cartridge", "particle_accelerator",
+                        "pulse_witness", "calibrated_core"),
                 chain("parallel", ChainKind.PRODUCTION, "calibrated_core", "circuit_engraver", "cabinet_console"),
                 chain("return", ChainKind.PRODUCTION, "bronze_gear", "precision_lathe", "transmission_drive", "return_station",
                         "orbital_plan"),

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SCS",
+    "GFG",
+    "SCS"
+  ],
+  "key": {
+    "S": "quantumindustries:invar_sheet",
+    "C": "quantumindustries:copper_coil",
+    "G": "minecraft:glass_pane",
+    "F": "quantumindustries:invar_frame"
+  },
+  "result": {
+    "id": "quantumindustries:accelerator_guide",
+    "count": 4
+  }
+}

@@ -56,6 +56,7 @@ public abstract class RestartScene {
             case "origin" -> new OriginRestart(level);
             case "relay" -> new RelayRestart(level);
             case "facility" -> new FacilityRestart(level);
+            case "accelerator" -> new AcceleratorRestart(level);
             default -> null;
         };
         if (scene == null) return;
