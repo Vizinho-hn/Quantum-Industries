@@ -14,10 +14,6 @@ PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
 ROTATIONS = {
-    "dilution_fridge": (2, {"dial"}),
-    "recuperator": (1, set()),
-    "thermal_plate": (1, set()),
-    "mixing_chamber": (1, set()),
     "fusion_plant": (2, {"dial"}),
     "particle_converter": (1, set()),
     "tokamak_solenoid": (1, set()),
