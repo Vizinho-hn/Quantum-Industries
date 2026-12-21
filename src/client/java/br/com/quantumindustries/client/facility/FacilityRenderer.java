@@ -61,6 +61,9 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         int tier, heat, load, step;
         boolean active, ring, trap, turbine;
         int confined, reserve, panels, meridians, orbits, online;
+        boolean brainBuilt, stellar;
+        float construction;
+        int localBuilders;
         float sinceInjection, sinceFlash, returnFlash;
         int echoes, presses, filled;
         boolean nano, wind, plasma;
@@ -92,7 +95,13 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         f.active = machine.running();
         f.step = machine.progress();
         f.orbits = f.meridians = f.online = 0;
+        f.brainBuilt = machine instanceof MatrioshkaBrain && machine.complete();
+        f.localBuilders = 0;
+        f.construction = 0;
+        f.stellar = f.brainBuilt && level.dimension() == net.minecraft.world.level.Level.END;
         if (machine instanceof MatrioshkaBrain brain && brain.commissioned()) {
+            f.construction = brain.constructionTime(partial);
+            f.localBuilders = brain.localBuilders();
             f.orbits = brain.grid().structure();
             f.online = brain.grid().online();
             f.meridians = brain.activeMask();
@@ -239,10 +248,23 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             if (f.active || f.echoes != 0 || f.returnFlash > 0)
                 collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                         (matrix, out) -> EchoRenderer.draw(new BeamMesh(matrix, out), f));
-        } else if (f.orbits != 0)
+        } else if (f.brainBuilt || f.orbits != 0) {
+            if (f.stellar) {
+                pose.pushPose();
+                pose.translate(.5, 0, .5);
+                pose.mulPose(Axis.YP.rotationDegrees(180));
+                pose.translate(-.5, 0, -.5);
+                collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(MatrioshkaSky.ATLAS),
+                        (matrix, out) -> DroneGateway.draw(matrix, out, f.construction, f.localBuilders, f.time));
+                pose.popPose();
+            }
+            if (f.brainBuilt) {
+                collector.submitCustomGeometry(pose, RenderTypes.entityCutout(RAY),
+                        (matrix, out) -> OrbitalRenderer.shell(matrix, out, f));
+            }
             collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                     (matrix, out) -> OrbitalRenderer.draw(new BeamMesh(matrix, out), f));
-        else if (f.trap && (f.confined > 0 || f.sinceFlash < 14))
+        } else if (f.trap && (f.confined > 0 || f.sinceFlash < 14))
             collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                     (matrix, out) -> TrapRenderer.draw(new BeamMesh(matrix, out), f));
         else if (f.ring) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
@@ -491,6 +513,8 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
     }
     @Override public AABB getRenderBoundingBox(Facility machine) {
         var box = new AABB(machine.getBlockPos());
+        if (machine instanceof MatrioshkaBrain && machine.complete())
+            return box.inflate(17, 1, 17).expandTowards(0, 27, 0);
         if (!machine.projected() && !machine.running() && !(machine instanceof DispatchYard)
                 && !(machine instanceof Synchrotron) && !(machine instanceof PositronTrap)
                 && !(machine instanceof MatrioshkaBrain) && !(machine instanceof FissionPlant)

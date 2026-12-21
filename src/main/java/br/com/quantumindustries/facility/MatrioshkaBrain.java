@@ -35,6 +35,24 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
     public OrbitalGrid grid() { return grid; }
     public BlockPos node(int band, int card) { return OrbitalStructure.node(worldPosition, front(), band, card); }
     public int requested() { return mode + 2; }
+    private long publishedAt = -1;
+    private final StellarTransit fleet = new StellarTransit();
+    public int localBuilders() { return fleet.local(); }
+    public int orbitalBuilders() { return fleet.orbital(); }
+
+    @Override public void tick() {
+        super.tick();
+        if (level instanceof ServerLevel server) {
+            fleet.advance(clock);
+            if (commissioned && complete() && publishedAt < StellarProgress.FINISHED && clock != publishedAt) {
+                StellarProgress.publish(server, clock, running());
+                publishedAt = running() && clock < StellarProgress.FINISHED ? -1 : clock;
+            }
+        }
+    }
+
+    // The visual build runs once, even when the looping machinery clock wraps.
+    public float constructionTime(float partial) { return clock >= StellarProgress.FINISHED ? StellarProgress.FINISHED : Math.min(StellarProgress.FINISHED, motion(partial)); }
     public int activeMask() { return running() ? active : 0; }
     public int available() { return Integer.bitCount(grid.routes()); }
     public int reroutes() { return reroutes; }
@@ -251,6 +269,7 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
     }
     @Override protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
+        fleet.restore(clock);
         grid.load(in);
         carrier = in.read("chip", ItemStack.CODEC).filter(s -> yieldOf(s) > 0 && s.getCount() == 1).orElse(ItemStack.EMPTY);
         planCopy = in.read("orbital_plan", ItemStack.CODEC).filter(s -> s.is(ModItems.ORBITAL_PLAN.get())).orElse(ItemStack.EMPTY);

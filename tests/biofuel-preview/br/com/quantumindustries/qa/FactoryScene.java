@@ -37,6 +37,7 @@ abstract class FactoryScene<V extends Enum<V>> {
     protected abstract int duration(V view);
     protected abstract String result();
     protected boolean screen(V view) { return false; }
+    protected int timeoutTicks() { return 500; }
     protected boolean clip(V view) { return false; }
     protected boolean interact(V view, Minecraft game) { return true; }
     protected void check(boolean ok, String why) {
@@ -105,7 +106,7 @@ abstract class FactoryScene<V extends Enum<V>> {
             return;
         }
         game.options.hideGui = !screen(view);
-        if (++frames > 500) throw new AssertionError("Timeout at " + view);
+        if (++frames > timeoutTicks()) throw new AssertionError("Timeout at " + view);
         if (!acted && frames >= 4) acted = interact(view, game);
         if (!acted || saving || frames < 7 || sceneAge < duration(view)) return;
         saving = true;

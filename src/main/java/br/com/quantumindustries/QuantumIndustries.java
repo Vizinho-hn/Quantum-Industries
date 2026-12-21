@@ -34,6 +34,7 @@ public class QuantumIndustries {
         modEventBus.addListener(br.com.quantumindustries.engineering.EngineeringProtocol::register);
         br.com.quantumindustries.world.prospecting.ReserveFeature.FEATURES.register(modEventBus);
         br.com.quantumindustries.world.prospecting.ReserveFeature.ATTACHMENTS.register(modEventBus);
+        br.com.quantumindustries.facility.StellarProgress.ATTACHMENTS.register(modEventBus);
         ModItems.register(modEventBus);
         br.com.quantumindustries.fluid.Biofuel.register(modEventBus);
         ModCreativeTabs.register(modEventBus);

@@ -9,6 +9,8 @@ Shared repository skill for `Quantum-Industries` (`mod_id = quantumindustries`, 
 
 **Do not duplicate generic skills:** use `minecraft-modding-framework` for generic NeoForge lifecycle rules, `blockbench-model-architect` for 3D modeling/Blockbench, `datapack-json-automator` for bulk JSON/datapack syntax, and `minecraft-code-intelligence` for Graphify usage.
 
+Use the repository skills `quantum-visual-design` for visual acceptance and `minecraft-mod-development` for the integration and testing workflow.
+
 ## 1. Confirmed Stack & Authority
 
 - **Pinned versions (never bump without explicit alignment):** Minecraft `26.1.2`, NeoForge `26.1.2.125`, ModDevGradle `2.0.148`, Java `25`, Gradle Wrapper `9.2.1`, GeckoLib `5.5.2`, JEI `29.53.0.115`, Jade `26.1.12+neoforge`.

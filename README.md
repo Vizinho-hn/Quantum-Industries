@@ -60,9 +60,13 @@ Calibre os [painéis orbitais](docs/DO_GRAO_AS_ESTRELAS.md#painéis-para-o-end) 
 
 Erga o [Cérebro de Matriosca no End](docs/DO_GRAO_AS_ESTRELAS.md#cérebro-de-matriosca). Seus três anéis ocupam 31 × 31 × 19 blocos. Acompanhe a energia, o nitrogênio e os quatro nós de cálculo. Isole um setor com redstone durante o serviço e observe a redistribuição.
 
+**Protótipo visual no End.** Ao concluir a estrutura, procure o portal acima da plataforma superior. Nos primeiros 420 ticks de processamento, sete drones entram no portal. Cada um passa seis ticks em trânsito antes de surgir junto à estrela, onde a frota monta três camadas. A estrela mantém a mesma direção no céu quando o observador se desloca. O efeito usa o tempo de operação salvo do controlador e só fica visível perto da instalação. Os drones são visuais e não transportam itens.
+
 [![Anéis e setores do Cérebro de Matriosca](docs/qa/expansao/matriosca.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/matriosca.mp4)
 
 Use **V** para saltar e **Shift + V** para voltar. O [Bracelete de Fase e o Traje Quântico](docs/DO_GRAO_AS_ESTRELAS.md#do-bracelete-ao-traje-quântico) guardam 32 e 128 cargas. A armadura aprende com a exploração, a mineração e o combate. Prepare até três resgates na Câmara de Recriação e treine o traje nos quatro setores da Matriosca.
+
+Com as quatro peças equipadas, a malha grafite do Traje Quântico acompanha o corpo do jogador, tanto em braços clássicos quanto finos. O visor e os pulsos têm faixas turquesa. Ao retirar uma peça, a skin original volta a aparecer sob os equipamentos restantes. As nanitas saem das faixas dos pulsos e retornam a elas quando o programa muda ou entra em espera.
 
 [![Traje Quântico e Câmara de Recriação](docs/qa/expansao/traje.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/traje.mp4)
 
