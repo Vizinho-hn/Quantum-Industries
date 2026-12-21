@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CPC",
+    "IWI",
+    "CPC"
+  ],
+  "key": {
+    "C": "quantumindustries:copper_sheet",
+    "P": "quantumindustries:polished_lens",
+    "I": "quantumindustries:invar_sheet",
+    "W": "quantumindustries:constantan_coil"
+  },
+  "result": {
+    "id": "quantumindustries:thermal_plate",
+    "count": 4
+  }
+}

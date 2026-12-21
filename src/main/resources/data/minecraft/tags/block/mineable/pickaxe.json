@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:dilution_fridge",
+    "quantumindustries:recuperator",
+    "quantumindustries:thermal_plate",
+    "quantumindustries:mixing_chamber",
     "quantumindustries:fusion_plant",
     "quantumindustries:particle_converter",
     "quantumindustries:tokamak_solenoid",
