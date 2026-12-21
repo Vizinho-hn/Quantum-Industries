@@ -330,6 +330,12 @@ public class ModItems {
     public static final DeferredItem<BlockItem> ISOTOPE_CASCADE = ITEMS.registerSimpleBlockItem(ModBlocks.ISOTOPE_CASCADE);
     public static final DeferredItem<Item> DEUTERIUM_CYLINDER = ITEMS.registerSimpleItem("deuterium_cylinder");
     public static final DeferredItem<Item> HELIUM3_CYLINDER = ITEMS.registerSimpleItem("helium3_cylinder");
+    public static final DeferredItem<BlockItem> TOROIDAL_COIL = ITEMS.registerSimpleBlockItem(ModBlocks.TOROIDAL_COIL);
+    public static final DeferredItem<BlockItem> PLASMA_WALL = ITEMS.registerSimpleBlockItem(ModBlocks.PLASMA_WALL);
+    public static final DeferredItem<BlockItem> TOKAMAK_SOLENOID = ITEMS.registerSimpleBlockItem(ModBlocks.TOKAMAK_SOLENOID);
+    public static final DeferredItem<BlockItem> PARTICLE_CONVERTER = ITEMS.registerSimpleBlockItem(ModBlocks.PARTICLE_CONVERTER);
+    public static final DeferredItem<BlockItem> FUSION_PLANT = ITEMS.registerSimpleBlockItem(ModBlocks.FUSION_PLANT);
+    public static final DeferredItem<Item> HELIUM4_CYLINDER = ITEMS.registerSimpleItem("helium4_cylinder");
     public static final DeferredItem<Item> FLOUR = ITEMS.registerSimpleItem("flour");
     public static final DeferredItem<Item> WOOD_PULP = ITEMS.registerSimpleItem("wood_pulp");
     public static final DeferredItem<Item> BREAD_DOUGH = ITEMS.registerSimpleItem("bread_dough");

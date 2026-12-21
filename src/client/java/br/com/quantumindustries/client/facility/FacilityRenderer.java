@@ -10,6 +10,7 @@ import br.com.quantumindustries.facility.Calibration;
 import br.com.quantumindustries.facility.DispatchYard;
 import br.com.quantumindustries.facility.Facility;
 import br.com.quantumindustries.facility.FissionPlant;
+import br.com.quantumindustries.facility.FusionPlant;
 import br.com.quantumindustries.facility.MatrioshkaBrain;
 import br.com.quantumindustries.facility.ReconstructionChamber;
 import br.com.quantumindustries.facility.OperatingCurve;
@@ -62,7 +63,8 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         int confined, reserve, panels, meridians, orbits, online;
         float sinceInjection, sinceFlash, returnFlash;
         int echoes, presses, filled;
-        boolean nano, wind;
+        boolean nano, wind, plasma;
+        float field;
         OperatingCurve curve;
     }
     public FacilityRenderer(BlockEntityRendererProvider.Context context) { items = context.itemModelResolver(); }
@@ -94,6 +96,14 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             f.orbits = brain.grid().structure();
             f.online = brain.grid().online();
             f.meridians = brain.activeMask();
+        }
+        f.field = 0;
+        if (machine instanceof FusionPlant plant && plant.complete() && plant.charged()) {
+            f.field = 1;
+            f.plasma = plant.lastOutput() > 0;
+        } else if (machine instanceof FusionPlant plant && plant.running()) {
+            f.field = (float) plant.warmup() / plant.warmSteps();
+            f.plasma = false;
         }
         f.turbine = machine instanceof FissionPlant && machine.complete();
         f.fraction = machine.statusProgress();
@@ -222,7 +232,10 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             }
             pose.popPose();
         }
-        if (f.assembly == ProcessAssembly.RECONSTRUCTION_CHAMBER) {
+        if (f.field > 0) {
+            collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
+                    (matrix, out) -> FusionRenderer.draw(new BeamMesh(matrix, out), f));
+        } else if (f.assembly == ProcessAssembly.RECONSTRUCTION_CHAMBER) {
             if (f.active || f.echoes != 0 || f.returnFlash > 0)
                 collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                         (matrix, out) -> EchoRenderer.draw(new BeamMesh(matrix, out), f));

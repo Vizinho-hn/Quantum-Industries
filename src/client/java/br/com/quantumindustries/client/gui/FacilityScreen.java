@@ -6,6 +6,7 @@ import br.com.quantumindustries.orders.RequestPart;
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.facility.Facility;
 import br.com.quantumindustries.facility.FissionPlant;
+import br.com.quantumindustries.facility.FusionPlant;
 import br.com.quantumindustries.facility.MatrioshkaBrain;
 import br.com.quantumindustries.facility.ReconstructionChamber;
 import br.com.quantumindustries.item.personal.PhaseDrive;
@@ -71,7 +72,9 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         boolean echo = menu.machine() instanceof ReconstructionChamber;
         boolean press = menu.machine() instanceof PrecisionLine;
         boolean cascade = menu.machine() instanceof IsotopeCascade;
-        int width = routes || beam || thermal || orbital || echo || press || cascade ? 68 : 90;
+        boolean fusion = menu.machine() instanceof FusionPlant;
+        if (fusion) tab("fusion.tab", null, 214, 29, 66, 16, () -> page == 3, () -> page = 3);
+        int width = routes || beam || thermal || orbital || echo || press || cascade || fusion ? 68 : 90;
         if (cascade) {
             tab("iso.tab", null, 214, 29, 66, 16, () -> page == 3, () -> page = 3);
             deuterium = tab("iso.d", null, 14, 240, 178, 17,
@@ -369,6 +372,39 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         fitted(g, tr("generator.next", m.pulseFE(), m.pulseTicks()), 176, 131, 198, .93f, COLD);
         bar(g, 176, 146, 197, 7, m.condition() == Facility.Condition.COMPLETE ? m.duration() : m.progress(), m.duration(), MINT);
         fitted(g, tr("generator.mode." + m.mode()), 176, 161, 198, .94f, POWER);
+    }
+
+    private void fusion(GuiGraphicsExtractor g, FusionPlant m, int mx, int my, float pt) {
+        box(g, 13, 55, 365, 125, CRT);
+        var ports = new ItemStack[]{IsotopeCascade.product(false, 1), IsotopeCascade.product(true, 1),
+                new ItemStack(ModItems.HELIUM4_CYLINDER.get()), new ItemStack(ModItems.EMPTY_CYLINDER.get())};
+        int[] counts = {m.deuterium(), m.helium(), m.waste(), m.empties()};
+        fitted(g, tr("fusion.from"), 20, 62, 118, .94f, MINT);
+        fitted(g, tr("fusion.to"), 250, 62, 117, .94f, MINT);
+        for (int i = 0; i < ports.length; i++) {
+            int x = (i < 2 ? 20 : 250) + (i % 2) * 62;
+            box(g, x, 76, 55, 29, GRID);
+            g.item(ports[i], leftPos + x + 4, topPos + 82);
+            hover(g, x + 4, 82, 16, mx, my, ports[i].getHoverName());
+            fitted(g, Component.literal("× " + counts[i]), x + 24, 86, 30, .93f, TEXT);
+        }
+        int color = m.lastOutput() > 0 ? 0xffff91dc : m.warmup() > 0 ? COLD : GRID;
+        for (int j = 0; j < 40; j++) {
+            double a = Math.TAU * j / 40;
+            int x = 192 + (int) (32 * Math.cos(a)), y = 84 + (int) (15 * Math.sin(a));
+            box(g, x - 2, y - 1, 5, 3, color);
+            if (m.running() && (j + (int)(m.motion(pt) * .6)) % 10 == 0) box(g, x - 2, y - 2, 5, 5, TEXT);
+        }
+        value(g, "→", 144, 83, color);
+        value(g, "→", 233, 83, color);
+        value(g, "FE", 186, 80, color);
+        fitted(g, tr("fusion.start", m.warmup(), m.warmSteps(), m.starts()), 20, 112, 168, .95f, COLD);
+        fitted(g, tr("fusion.burn", m.pulse(), m.pulses(), m.cycles()), 202, 112, 168, .95f, ACCENT);
+        bar(g, 20, 124, 166, 4, m.warmup(), m.warmSteps(), COLD);
+        bar(g, 202, 124, 164, 4, m.pulse(), m.pulses(), 0xffff91dc);
+        fitted(g, tr("fusion.total", m.generated(), m.cost()), 20, 135, 348, .95f, TEXT);
+        fitted(g, tr("fusion.buffer", m.outlets(), m.buffer(), m.capacity()), 20, 150, 348, .92f, MUTED);
+        bar(g, 20, 165, 346, 5, m.buffer(), m.capacity(), m.buffer() * 10 > m.capacity() * 9 ? HOT : POWER);
     }
 
     private void isotopes(GuiGraphicsExtractor g, IsotopeCascade m, int mx, int my) {
@@ -671,6 +707,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
                     : m instanceof IsotopeCascade cascade ? cascade.batch() == 0 ? "iso.pick" : "iso.locked"
                     : m instanceof PrecisionLine ? "line.how"
                     : m instanceof ReconstructionChamber ? "echo.how"
+                    : m instanceof FusionPlant ? "fusion.how"
                     : m instanceof FissionPlant ? "fission.how" : "beam.how");
             default -> m.line(4);
         }, 15, 219, 362, .95f, COLD);
@@ -682,6 +719,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         else if (page == 4 && m instanceof ReconstructionChamber) mind(g);
         else if (page == 3 && m instanceof ReconstructionChamber chamber) echo(g, chamber);
         else if (page == 3 && m instanceof MatrioshkaBrain brain) orbits(g, brain, mx, my);
+        else if (page == 3 && m instanceof FusionPlant fusion) fusion(g, fusion, mx, my, pt);
         else if (page == 3 && m instanceof FissionPlant plant) cycle(g, plant, mx, my, pt);
         else if (page == 3 && (m instanceof Synchrotron || m instanceof PositronTrap)) dock(g, m);
         else if (m instanceof OperatingCurve.Instrument sensor) instrument(g, m, sensor.curve());

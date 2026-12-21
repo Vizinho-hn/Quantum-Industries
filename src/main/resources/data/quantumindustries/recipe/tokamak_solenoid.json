@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "CMC",
+    "PCP"
+  ],
+  "key": {
+    "P": "quantumindustries:plasma_wall",
+    "C": "quantumindustries:copper_coil",
+    "M": "quantumindustries:bend_magnet"
+  },
+  "result": {
+    "id": "quantumindustries:tokamak_solenoid",
+    "count": 2
+  }
+}

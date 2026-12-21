@@ -157,9 +157,22 @@ public final class TechnologyCatalog {
         group(nodes, Family.PERSONAL, 4, "nanite_cell", "graphene_foil:nanite_cell", "nanite_seed:nanite_cell");
         group(nodes, Family.SCIENCE, 4, "isotope_cascade", "mass_stage:isotope_cascade", "wind_collector:isotope_cascade",
                 "deuterium_cylinder:isotope_cascade", "helium3_cylinder");
+        group(nodes, Family.ELECTRICITY, 4, "fusion_plant", "plasma_wall:fusion_plant", "toroidal_coil:fusion_plant",
+                "tokamak_solenoid:fusion_plant", "particle_converter:fusion_plant");
+        group(nodes, Family.PRODUCTS, 4, "helium4_cylinder:fusion_plant");
         NODES = java.util.Collections.unmodifiableMap(nodes);
 
         var edges = new ArrayList<Edge>();
+        link(edges, Relation.CRAFT, "orbital_board>fusion_plant", "coordinator_core>fusion_plant",
+                "characterized_chip>fusion_plant", "mass_stage>particle_converter",
+                "bend_magnet>tokamak_solenoid", "rf_cavity>particle_converter");
+        link(edges, Relation.ENVIRONMENT, "toroidal_coil>fusion_plant", "tokamak_solenoid>fusion_plant",
+                "plasma_wall>fusion_plant", "particle_converter>fusion_plant",
+                "cooling_fin>fusion_plant");
+        link(edges, Relation.POWER, "fe_inlet>fusion_plant", "fusion_plant>fe_outlet");
+        link(edges, Relation.GAS, "cryogenic_inlet>fusion_plant", "deuterium_cylinder>fusion_plant",
+                "helium3_cylinder>fusion_plant");
+        link(edges, Relation.PROCESS, "fusion_plant>helium4_cylinder", "fusion_plant>empty_cylinder");
         link(edges, Relation.CRAFT, "calibrated_panel>wind_collector", "mass_stage>isotope_cascade",
                 "phase_chip>isotope_cascade");
         link(edges, Relation.ENVIRONMENT, "wind_collector>isotope_cascade", "cooling_fin>isotope_cascade");
@@ -408,6 +421,7 @@ public final class TechnologyCatalog {
                 "copper_busbar>insulated_conduit", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
         EDGES = List.copyOf(edges);
         CHAINS = List.of(
+                chain("fusion", ChainKind.FLOW, "isotope_cascade", "helium3_cylinder", "fusion_plant", "helium4_cylinder"),
                 chain("isotope", ChainKind.FLOW, "calibrated_panel", "wind_collector", "isotope_cascade", "helium3_cylinder"),
                 chain("nanites", ChainKind.FLOW, "orbital_board", "circuit_engraver", "nanite_seed", "precision_line", "nanite_cell",
                         "quantum_chestplate"),

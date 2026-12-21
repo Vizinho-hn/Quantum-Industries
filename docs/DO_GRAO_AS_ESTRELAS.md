@@ -643,3 +643,38 @@ O vento solar contém hélio-3. O End, o tamanho das reservas, a curva gaussiana
 [Console](../design/industrial/isotope_cascade.bbmodel) · [Estágio](../design/industrial/mass_stage.bbmodel) · [Coletor](../design/industrial/wind_collector.bbmodel)
 
 O cenário de interrupção é `bash tools/verify-expansion.sh isotope --offline`. Para ver a troca de dimensão, use `-PproductionPreview=isotope`.
+
+## Tokamak de Fusão
+
+[Ver as três escalas e dois ciclos consecutivos](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/fusao.mp4)
+
+**Antes de montar**, prepare os circuitos no Cérebro de Matriosca, os chips caracterizados na armadilha de pósitrons e os cilindros nas cascatas. Um par de cilindros serve para uma reação, em qualquer escala.
+
+- De frente para o console, conecte, da esquerda para a direita, **FE de partida, deutério, console, hélio-3 e N₂**.
+- Nas laterais, ligue as saídas de FE a consumidores ou acumuladores. Uma porta transfere até 512 FE/t. A vazão dos cabos e dos consumidores pode ser menor. Use ramais independentes e veja a reserva na aba **Plasma**.
+- Atrás, recolha o cilindro de hélio-4 e o cilindro vazio. As posições seguem as colunas das entradas de deutério e hélio-3, respectivamente. Recolha também os cilindros vazios da porta de nitrogênio.
+- Confira os espaços livres da planta, ligue o reator e observe os arcos. Durante a partida, a luz é azul. Quando o anel fica rosa, a central está produzindo. As cores ajudam a acompanhar o ciclo de longe.
+
+### Energia por par de cilindros
+
+Valores a 100%, com o ajuste em 200, todas as aletas ativas e nenhuma interrupção. As etapas duram cinco ticks. A potência é a média durante a geração. O consumo de partida é cobrado antes do primeiro pulso. A conta abaixo exclui o custo de fabricar os gases.
+
+| Planta | Aletas básicas + extras | Saídas | Partida | Geração | Potência | Total bruto |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 11 × 11 × 5 | 2 + 2 | 2 | 80 ticks e 5.120 FE | 300 ticks | 640 FE/t | 192.000 FE |
+| 15 × 15 × 7 | 4 + 4 | 4 | 120 ticks e 11.520 FE | 400 ticks | 1.600 FE/t | 640.000 FE |
+| 19 × 19 × 9 | 6 + 6 | 8 | 160 ticks e 20.480 FE | 500 ticks | 3.840 FE/t | 1.920.000 FE |
+
+**Manter o campo compensa.** Mantenha um segundo par nas entradas e espaço nas quatro rotas de saída, incluindo as baterias e o retorno de N₂. O reator inicia a próxima queima sem aquecer de novo. Na escala maior, dois ciclos seguidos deixam 3.819.520 FE depois de descontar a partida. Eles usam 13.920 mB de N₂, incluindo o aquecimento.
+
+**Se faltar espaço ou refrigeração**, a máquina interrompe o campo antes de gerar o próximo pulso. O mesmo vale para redstone, peças removidas ou uma interrupção prolongada do processamento. Para retomar, resolva a causa e forneça energia para aquecer novamente. Um par já aberto fica no reator e conserva os pulsos restantes. Desmontar o console durante a queima devolve os dois recipientes vazios. Para preservar o combustível, espere o fim do ciclo.
+
+### O que vem da física
+
+Um tokamak usa campos magnéticos para confinar plasma em forma de toro. Na reação principal entre deutério e hélio-3, os produtos são um núcleo de hélio-4 e um próton. Reações secundárias, como as que envolvem dois núcleos de deutério, podem produzir nêutrons. A produção comercial de eletricidade por fusão de deutério e hélio-3 continua em pesquisa.
+
+O gráfico da oficina usa o formato de uma curva de saturação exponencial. Para eventos independentes com taxa constante, a probabilidade de observar pelo menos um evento até o instante `t` cresce como `1 − exp(−t/τ)`. O jogo usa essa curva para representar ganhos decrescentes à medida que o índice de confinamento cresce. O rendimento de 65%, 92% ou 100% indica potência relativa ao máximo daquela planta. A física de um plasma real envolve densidade, distribuição de energia, transporte e perdas muito mais complexos.
+
+[Console](../design/industrial/fusion_plant.bbmodel) · [Bobina](../design/industrial/toroidal_coil.bbmodel) · [Solenoide](../design/industrial/tokamak_solenoid.bbmodel) · [Manto](../design/industrial/plasma_wall.bbmodel) · [Conversor](../design/industrial/particle_converter.bbmodel)
+
+Teste saturação, reinício e redistribuição com `bash tools/verify-expansion.sh fusion --offline`. O cenário com carga contínua usa `-PproductionPreview=fusion`.

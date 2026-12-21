@@ -10,6 +10,7 @@ import br.com.quantumindustries.facility.MatrioshkaBrain;
 import br.com.quantumindustries.facility.ReconstructionChamber;
 import br.com.quantumindustries.facility.PrecisionLine;
 import br.com.quantumindustries.facility.IsotopeCascade;
+import br.com.quantumindustries.facility.FusionPlant;
 import br.com.quantumindustries.facility.SorptionColumn;
 import java.util.HashMap;
 import java.util.Map;
@@ -39,6 +40,8 @@ public final class ScienceLab {
                     PrecisionLine.model(step, cold))),
             Map.entry("isotope_cascade", new Trial(IsotopeCascade.settingsCount(), (step, cold) ->
                     IsotopeCascade.model(step, cold, false))),
+            Map.entry("fusion_plant", new Trial(FusionPlant.settingsCount(), (step, cold) ->
+                    FusionPlant.model(step, cold))),
             Map.entry("sorption_column", new Trial(SorptionColumn.settingsCount(), (step, cold) ->
                     SorptionColumn.model(step, SorptionColumn.halfPressure(cold ? 2 : 0, 2))))
     );

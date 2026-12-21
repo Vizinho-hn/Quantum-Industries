@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IKI",
+    "BCB",
+    "IKI"
+  ],
+  "key": {
+    "I": "quantumindustries:invar_sheet",
+    "K": "quantumindustries:kiln_casing",
+    "B": "quantumindustries:containment_band",
+    "C": "quantumindustries:copper_sheet"
+  },
+  "result": {
+    "id": "quantumindustries:plasma_wall",
+    "count": 8
+  }
+}

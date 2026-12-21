@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PBP",
+    "RLR",
+    "MCM"
+  ],
+  "key": {
+    "P": "quantumindustries:plasma_wall",
+    "B": "quantumindustries:beam_monitor",
+    "R": "quantumindustries:rf_cavity",
+    "M": "quantumindustries:mass_stage",
+    "L": "quantumindustries:light_bus",
+    "C": "quantumindustries:phase_chip"
+  },
+  "result": {
+    "id": "quantumindustries:particle_converter",
+    "count": 2
+  }
+}

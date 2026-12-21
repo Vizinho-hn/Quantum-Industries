@@ -366,6 +366,7 @@ public final class GuidebookCatalog {
         machine("nanite_cell", null, 4, () -> new ItemStack(ModItems.NANITE_CELL.get())),
         machine("isotope_cascade", null, 4, () -> new ItemStack(ModItems.ISOTOPE_CASCADE.get())),
         machine("helium3_cylinder", null, 4, () -> new ItemStack(ModItems.HELIUM3_CYLINDER.get())),
+        machine("fusion_plant", null, 4, () -> new ItemStack(ModItems.FUSION_PLANT.get())),
         machine("biomass_vat", "fluid_hydrostatics", 2, () -> new ItemStack(ModItems.BIOMASS_VAT.get())),
         machine("biofuel_generator", "electromagnetic_induction", 2, () -> new ItemStack(ModItems.BIOFUEL_GENERATOR.get())),
         machine("thermal_generator", "electric_alloy_smelting", 2, () -> new ItemStack(ModItems.THERMAL_GENERATOR.get())),

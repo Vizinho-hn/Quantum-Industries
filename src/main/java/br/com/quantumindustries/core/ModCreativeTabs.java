@@ -222,6 +222,12 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.ISOTOPE_CASCADE.get());
                     output.accept(ModItems.DEUTERIUM_CYLINDER.get());
                     output.accept(ModItems.HELIUM3_CYLINDER.get());
+                    output.accept(ModItems.TOROIDAL_COIL.get());
+                    output.accept(ModItems.PLASMA_WALL.get());
+                    output.accept(ModItems.TOKAMAK_SOLENOID.get());
+                    output.accept(ModItems.PARTICLE_CONVERTER.get());
+                    output.accept(ModItems.FUSION_PLANT.get());
+                    output.accept(ModItems.HELIUM4_CYLINDER.get());
                     output.accept(ModItems.FLOUR.get());
                     output.accept(ModItems.WOOD_PULP.get());
                     output.accept(ModItems.BREAD_DOUGH.get());
