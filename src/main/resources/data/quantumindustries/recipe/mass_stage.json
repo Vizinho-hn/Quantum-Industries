@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SCS",
+    "PGP",
+    "SCS"
+  ],
+  "key": {
+    "S": "quantumindustries:invar_sheet",
+    "C": "quantumindustries:copper_coil",
+    "P": "quantumindustries:polished_lens",
+    "G": "minecraft:glass"
+  },
+  "result": {
+    "id": "quantumindustries:mass_stage",
+    "count": 2
+  }
+}

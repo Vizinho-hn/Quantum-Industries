@@ -14,6 +14,9 @@ PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
 ROTATIONS = {
+    "isotope_cascade": (2, {"dial"}),
+    "wind_collector": (1, set()),
+    "mass_stage": (1, set()),
     "precision_line": (2, {"dial"}),
     "acoustic_probe": (1, set()),
     "bonding_head": (1, set()),

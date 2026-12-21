@@ -17,6 +17,7 @@ import br.com.quantumindustries.facility.OperatingCurve;
 import br.com.quantumindustries.facility.Synchrotron;
 import br.com.quantumindustries.facility.PositronTrap;
 import br.com.quantumindustries.facility.PrecisionLine;
+import br.com.quantumindustries.facility.IsotopeCascade;
 import br.com.quantumindustries.facility.GeneratorFacility;
 import br.com.quantumindustries.facility.ServiceHatch;
 import br.com.quantumindustries.menu.FacilityMenu;
@@ -39,7 +40,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
     private static final int GRID = 0xff243c40, CRT = 0xff0e1c24, MINT = 0xff8de7c0, BLUE = 0xff8ac0ee;
     private final Map<Facility.Action, Button> controls = new EnumMap<>(Facility.Action.class);
     private int page, materialPage;
-    private Button earlier, later, lower, raise, coolant;
+    private Button earlier, later, lower, raise, coolant, deuterium, helium;
     private Button pair, revoke, replenish, mind, train;
     private boolean visited;
     private YardPanel yard;
@@ -69,7 +70,17 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         boolean orbital = menu.machine() instanceof MatrioshkaBrain;
         boolean echo = menu.machine() instanceof ReconstructionChamber;
         boolean press = menu.machine() instanceof PrecisionLine;
-        int width = routes || beam || thermal || orbital || echo || press ? 68 : 90;
+        boolean cascade = menu.machine() instanceof IsotopeCascade;
+        int width = routes || beam || thermal || orbital || echo || press || cascade ? 68 : 90;
+        if (cascade) {
+            tab("iso.tab", null, 214, 29, 66, 16, () -> page == 3, () -> page = 3);
+            deuterium = tab("iso.d", null, 14, 240, 178, 17,
+                    () -> menu.machine() instanceof IsotopeCascade m && !m.stellar(),
+                    () -> adjust(FacilityMenu.OPTION + IsotopeCascade.WATER));
+            helium = tab("iso.h", null, 197, 240, 180, 17,
+                    () -> menu.machine() instanceof IsotopeCascade m && m.stellar(),
+                    () -> adjust(FacilityMenu.OPTION + IsotopeCascade.WIND));
+        }
         if (press) tab("line.tab", null, 214, 29, 66, 16, () -> page == 3, () -> page = 3);
         if (echo) {
             tab("echo.tab", null, 214, 29, 66, 16, () -> page == 3 || page == 4, () -> page = 3);
@@ -131,6 +142,10 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, value);
     }
     private void keys(Facility m) {
+        if (m instanceof IsotopeCascade cascade) {
+            deuterium.visible = helium.visible = page == 3;
+            deuterium.active = helium.active = cascade.batch() == 0;
+        }
         if (m instanceof ReconstructionChamber echo) {
             mind.visible = page == 3 || page == 4;
             pair.visible = revoke.visible = replenish.visible = page == 3;
@@ -354,6 +369,28 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         fitted(g, tr("generator.next", m.pulseFE(), m.pulseTicks()), 176, 131, 198, .93f, COLD);
         bar(g, 176, 146, 197, 7, m.condition() == Facility.Condition.COMPLETE ? m.duration() : m.progress(), m.duration(), MINT);
         fitted(g, tr("generator.mode." + m.mode()), 176, 161, 198, .94f, POWER);
+    }
+
+    private void isotopes(GuiGraphicsExtractor g, IsotopeCascade m, int mx, int my) {
+        box(g, 13, 55, 365, 125, CRT);
+        for (int i = 0; i < 2; i++) {
+            boolean wind = i == 1;
+            int x = 19 + 180 * i;
+            boolean selected = m.stellar() == wind;
+            int tint = wind ? POWER : COLD;
+            box(g, x, 61, 173, 2, selected ? tint : GRID);
+            box(g, x, 66, 173, 42, selected ? GRID : 0xff16242c);
+            var icon = IsotopeCascade.product(wind, 1);
+            g.item(icon, leftPos + x + 6, topPos + 78);
+            hover(g, x + 5, 78, 18, mx, my, icon.getHoverName());
+            fitted(g, tr(wind ? "iso.he" : "iso.water"), x + 28, 73, 138, 1f, tint);
+            fitted(g, tr(wind ? "iso.end" : "iso.feed"), x + 28, 89, 139, .9f, TEXT);
+            fitted(g, tr("iso.meter", wind ? 300 : 200, m.produced(wind)), x + 2, 114, 167, .9f, MUTED);
+            fitted(g, wind ? tr("iso.sky", m.collectors(), m.lanes()) : tr("iso.tank", m.water()), x + 2, 130, 167, .95f, tint);
+        }
+        fitted(g, tr("iso.total", m.lanes(), 5 * m.steps(), m.energyStep(m.lanes()) * m.steps()),
+                21, 148, 346, .93f, TEXT);
+        bar(g, 20, 166, 350, 4, m.progress(), m.duration(), m.stellar() ? POWER : COLD);
     }
 
     private void processLine(GuiGraphicsExtractor g, PrecisionLine line, int mx, int my) {
@@ -631,6 +668,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             case 2 -> tr("facility.checklist");
             case 4 -> tr(menu.trained() ? "echo.history" : "echo.unlock");
             case 3 -> tr(yard != null ? "yard.how" : m instanceof MatrioshkaBrain ? "orbits.how"
+                    : m instanceof IsotopeCascade cascade ? cascade.batch() == 0 ? "iso.pick" : "iso.locked"
                     : m instanceof PrecisionLine ? "line.how"
                     : m instanceof ReconstructionChamber ? "echo.how"
                     : m instanceof FissionPlant ? "fission.how" : "beam.how");
@@ -639,6 +677,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         if (page == 1) map(g, m, mx, my);
         else if (page == 2) materials(g, m);
         else if (yard != null) yard.draw(g, (DispatchYard) m, mx, my, page == 3);
+        else if (page == 3 && m instanceof IsotopeCascade cascade) isotopes(g, cascade, mx, my);
         else if (page == 3 && m instanceof PrecisionLine line) processLine(g, line, mx, my);
         else if (page == 4 && m instanceof ReconstructionChamber) mind(g);
         else if (page == 3 && m instanceof ReconstructionChamber chamber) echo(g, chamber);

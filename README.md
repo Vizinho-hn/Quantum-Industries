@@ -70,6 +70,10 @@ Abasteça a fissão com a [Linha de Microfabricação](docs/DO_GRAO_AS_ESTRELAS.
 
 [![Linha de três pistas, nanitas e barreira em movimento](docs/qa/expansao/nanitas.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/nanitas.mp4)
 
+Separe deutério da água e capte hélio-3 no céu do End em [duas linhas de isótopos](docs/DO_GRAO_AS_ESTRELAS.md#duas-linhas-de-isótopos). Cada cascata tem até três colunas. Experimente a seleção por massa e o efeito do resfriamento no Códice.
+
+[![Cascata de Isótopos na Superfície e no End](docs/qa/expansao/isotopos.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/isotopos.mp4)
+
 ## Como começar
 
 A progressão industrial por eras foi encerrada. Hoje você avança ao reunir recursos, montar processos e construir a infraestrutura para sustentá-los. Use o livro de receitas do Minecraft para consultar a fabricação. Desative o filtro de itens fabricáveis para ver também as receitas que ainda precisam de ingredientes. Com JEI instalado, consulte insumos e produtos dos processos de cada máquina.

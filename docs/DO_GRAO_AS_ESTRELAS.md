@@ -615,3 +615,31 @@ O grafeno é uma camada de átomos de carbono organizados em uma rede hexagonal.
 [Console no Blockbench](../design/industrial/precision_line.bbmodel) · [Cabeçote](../design/industrial/bonding_head.bbmodel) · [Sonda](../design/industrial/acoustic_probe.bbmodel) · [Base](../design/industrial/indexing_bed.bbmodel)
 
 Use `bash tools/verify-expansion.sh precision --offline` e `bash tools/verify-expansion.sh swarm --offline` para repetir os cenários de produção e do peitoral. O cliente integrado usa `-PproductionPreview=swarm`.
+
+## Duas linhas de isótopos
+
+[Da água ao End no Minecraft](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/isotopos.mp4)
+
+Monte uma **Cascata de Isótopos** por gás para manter os dois estoques ao mesmo tempo. A menor mede 5 × 5 × 5. A segunda mede 7 × 5 × 6 e a maior, 9 × 5 × 7. Cada coluna processa um cilindro por lote. Forneça FE à esquerda da estrutura, nitrogênio à direita e cilindros vazios na frente, à esquerda do console. Os cheios saem à direita. Retire também os cilindros vazios da porta de nitrogênio.
+
+1. **Deutério.** Conecte água atrás e escolha a primeira rota na aba **Isótopos**. O tanque guarda 16 baldes. Regule a leitura para 200.
+2. **Hélio-3.** Monte a segunda cascata no End. Mantenha o céu livre acima dos coletores, inclusive de vidro. Escolha a segunda rota e ajuste para 300. Cada coletor usa dois painéis calibrados. Com menos coletores livres, o próximo lote enche menos cilindros.
+3. Instale duas aletas por coluna e ative o resfriamento. O ajuste padrão dá 65%, o pico dá 90% e o pico com refrigeração dá 100%. Fora do pico, a curva mais estreita pode piorar o resultado. Faça a comparação em **Experimentos**.
+4. Use um sinal de redstone para pausar. Se perder um coletor em uso, libere o céu para continuar o lote. Para mudar de gás, esvazie a saída. Termine o lote ou pare e recupere os cilindros vazios. A energia e os fluidos já consumidos permanecem gastos.
+
+### Custo de um lote de três cilindros
+
+| Gás | Ajuste | Tempo | FE | N₂ | Água |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Deutério | 90% | 135 ticks | 7.128 | 162 mB | 10.125 mB |
+| Deutério | 100% | 120 ticks | 6.336 | 288 mB | 9.000 mB |
+| Hélio-3 | 90% | 535 ticks | 43.656 | 1.284 mB | 0 |
+| Hélio-3 | 100% | 480 ticks | 39.168 | 2.304 mB | 0 |
+
+**Por que há dois picos?** O núcleo do deutério tem um próton e um nêutron. O hélio-3 tem dois prótons e um nêutron. Eles são estáveis. A tela compara íons atômicos com uma carga positiva. A razão entre massa e número de cargas, chamada m/z na espectrometria de massas, fica próxima de 2 e de 3, respectivamente. O mostrador multiplica a leitura por 100.
+
+O vento solar contém hélio-3. O End, o tamanho das reservas, a curva gaussiana convertida em velocidade de produção e a separação completa em uma única máquina são simplificações ou ficção do jogo. Um espectrômetro mede abundâncias e massas. A produção industrial de grandes quantidades de isótopos envolve outras tecnologias.
+
+[Console](../design/industrial/isotope_cascade.bbmodel) · [Estágio](../design/industrial/mass_stage.bbmodel) · [Coletor](../design/industrial/wind_collector.bbmodel)
+
+O cenário de interrupção é `bash tools/verify-expansion.sh isotope --offline`. Para ver a troca de dimensão, use `-PproductionPreview=isotope`.

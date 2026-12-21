@@ -64,6 +64,7 @@ public abstract class RestartScene {
             case "mind" -> new MindRestart(level);
             case "precision" -> new PrecisionRestart(level);
             case "swarm" -> new SwarmRestart(level);
+            case "isotope" -> new IsotopeRestart(level);
             case "matter" -> new MatterRestart(level);
             case "orders" -> new OrdersRestart(level);
             case "origin" -> new OriginRestart(level);

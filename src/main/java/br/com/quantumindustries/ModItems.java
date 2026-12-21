@@ -325,6 +325,11 @@ public class ModItems {
     public static final DeferredItem<Item> NANITE_SEED = ITEMS.registerSimpleItem("nanite_seed");
     public static final DeferredItem<br.com.quantumindustries.item.personal.NaniteCapsule> NANITE_CELL =
             ITEMS.registerItem("nanite_cell", br.com.quantumindustries.item.personal.NaniteCapsule::new);
+    public static final DeferredItem<BlockItem> MASS_STAGE = ITEMS.registerSimpleBlockItem(ModBlocks.MASS_STAGE);
+    public static final DeferredItem<BlockItem> WIND_COLLECTOR = ITEMS.registerSimpleBlockItem(ModBlocks.WIND_COLLECTOR);
+    public static final DeferredItem<BlockItem> ISOTOPE_CASCADE = ITEMS.registerSimpleBlockItem(ModBlocks.ISOTOPE_CASCADE);
+    public static final DeferredItem<Item> DEUTERIUM_CYLINDER = ITEMS.registerSimpleItem("deuterium_cylinder");
+    public static final DeferredItem<Item> HELIUM3_CYLINDER = ITEMS.registerSimpleItem("helium3_cylinder");
     public static final DeferredItem<Item> FLOUR = ITEMS.registerSimpleItem("flour");
     public static final DeferredItem<Item> WOOD_PULP = ITEMS.registerSimpleItem("wood_pulp");
     public static final DeferredItem<Item> BREAD_DOUGH = ITEMS.registerSimpleItem("bread_dough");

@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:isotope_cascade",
+    "quantumindustries:wind_collector",
+    "quantumindustries:mass_stage",
     "quantumindustries:precision_line",
     "quantumindustries:acoustic_probe",
     "quantumindustries:bonding_head",

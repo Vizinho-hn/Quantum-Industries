@@ -155,9 +155,19 @@ public final class TechnologyCatalog {
                 "acoustic_probe:precision_line", "alloy_sleeve:precision_line",
                 "invar_ingot:precision_line", "refractory_brick:precision_line");
         group(nodes, Family.PERSONAL, 4, "nanite_cell", "graphene_foil:nanite_cell", "nanite_seed:nanite_cell");
+        group(nodes, Family.SCIENCE, 4, "isotope_cascade", "mass_stage:isotope_cascade", "wind_collector:isotope_cascade",
+                "deuterium_cylinder:isotope_cascade", "helium3_cylinder");
         NODES = java.util.Collections.unmodifiableMap(nodes);
 
         var edges = new ArrayList<Edge>();
+        link(edges, Relation.CRAFT, "calibrated_panel>wind_collector", "mass_stage>isotope_cascade",
+                "phase_chip>isotope_cascade");
+        link(edges, Relation.ENVIRONMENT, "wind_collector>isotope_cascade", "cooling_fin>isotope_cascade");
+        link(edges, Relation.FLUID, "water_inlet>isotope_cascade");
+        link(edges, Relation.GAS, "cryogenic_inlet>isotope_cascade");
+        link(edges, Relation.POWER, "fe_inlet>isotope_cascade");
+        link(edges, Relation.ITEM, "empty_cylinder>isotope_cascade");
+        link(edges, Relation.PROCESS, "isotope_cascade>deuterium_cylinder", "isotope_cascade>helium3_cylinder");
         link(edges, Relation.PROCESS, "uranium_ingot>induction_crucible", "refractory_brick>induction_crucible",
                 "induction_crucible>ceramic_slug", "ceramic_slug>precision_line",
                 "invar_ingot>precision_lathe", "precision_lathe>alloy_sleeve",
@@ -398,6 +408,7 @@ public final class TechnologyCatalog {
                 "copper_busbar>insulated_conduit", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
         EDGES = List.copyOf(edges);
         CHAINS = List.of(
+                chain("isotope", ChainKind.FLOW, "calibrated_panel", "wind_collector", "isotope_cascade", "helium3_cylinder"),
                 chain("nanites", ChainKind.FLOW, "orbital_board", "circuit_engraver", "nanite_seed", "precision_line", "nanite_cell",
                         "quantum_chestplate"),
                 chain("echo", ChainKind.FLOW, "orbital_board", "quantum_weave", "quantum_chestplate", "reconstruction_chamber"),

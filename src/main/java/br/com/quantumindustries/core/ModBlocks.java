@@ -292,6 +292,15 @@ public class ModBlocks {
     public static final DeferredBlock<ConsoleBlock> PRECISION_LINE =
             BLOCKS.registerBlock("precision_line", props -> new ConsoleBlock(props, ConsoleBlock.Type.PRECISION_LINE),
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> MASS_STAGE =
+            BLOCKS.registerBlock("mass_stage", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> WIND_COLLECTOR =
+            BLOCKS.registerBlock("wind_collector", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> ISOTOPE_CASCADE =
+            BLOCKS.registerBlock("isotope_cascade", props -> new ConsoleBlock(props, ConsoleBlock.Type.ISOTOPE_CASCADE),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
     public static final DeferredBlock<ModuleBlock> INVAR_FRAME =
             BLOCKS.registerBlock("invar_frame", ModuleBlock::new,
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
@@ -336,6 +345,7 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Facility>> FACILITY_ENTITY =
             BLOCK_ENTITIES.register("facility", () -> new BlockEntityType<>(Facility::create,
                     Set.of(CALIBRATION_CHAMBER.get(),
+                            ISOTOPE_CASCADE.get(),
                             PRECISION_LINE.get(),
                             RECONSTRUCTION_CHAMBER.get(),
                             MATRIOSHKA_BRAIN.get(),

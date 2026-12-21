@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PSP",
+    "FDF",
+    "IMI"
+  ],
+  "key": {
+    "P": "quantumindustries:etched_processor",
+    "S": "quantumindustries:phase_chip",
+    "F": "quantumindustries:invar_frame",
+    "D": "quantumindustries:control_case",
+    "I": "quantumindustries:invar_sheet",
+    "M": "quantumindustries:mass_stage"
+  },
+  "result": {
+    "id": "quantumindustries:isotope_cascade",
+    "count": 1
+  }
+}
