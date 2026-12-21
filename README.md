@@ -66,6 +66,18 @@ Use **V** para saltar e **Shift + V** para voltar. O [Bracelete de Fase e o Traj
 
 [![Traje Quântico e Câmara de Recriação](docs/qa/expansao/traje.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/traje.mp4)
 
+Abasteça a fissão com a [Linha de Microfabricação](docs/DO_GRAO_AS_ESTRELAS.md#linha-de-microfabricação). Troque o material nas duas entradas para fabricar cápsulas de nanitas. O enxame do traje segue veios de minério, intercepta golpes e repara as peças. Use **N** para escolher o modo e **Shift + N** para consultar a reserva.
+
+[![Linha de três pistas, nanitas e barreira em movimento](docs/qa/expansao/nanitas.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/nanitas.mp4)
+
+Separe deutério da água e capte hélio-3 no céu do End em [duas linhas de isótopos](docs/DO_GRAO_AS_ESTRELAS.md#duas-linhas-de-isótopos). Cada cascata tem até três colunas. Experimente a seleção por massa e o efeito do resfriamento no Códice.
+
+[![Cascata de Isótopos na Superfície e no End](docs/qa/expansao/isotopos.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/isotopos.mp4)
+
+Alimente o [Tokamak de Fusão](docs/DO_GRAO_AS_ESTRELAS.md#tokamak-de-fusão) com os dois gases. Projete um anel de 11, 15 ou 19 blocos, mantenha o plasma entre ciclos e distribua até 3.840 FE/t por oito saídas.
+
+[![Plasma no anel de fusão e balanço de energia](docs/qa/expansao/fusao.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/fusao.mp4)
+
 ## Como começar
 
 A progressão industrial por eras foi encerrada. Hoje você avança ao reunir recursos, montar processos e construir a infraestrutura para sustentá-los. Use o livro de receitas do Minecraft para consultar a fabricação. Desative o filtro de itens fabricáveis para ver também as receitas que ainda precisam de ingredientes. Com JEI instalado, consulte insumos e produtos dos processos de cada máquina.

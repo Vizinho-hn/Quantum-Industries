@@ -126,8 +126,8 @@ public final class TechnologyCatalog {
                 "gamma_detector:positron_trap", "characterized_chip:positron_trap");
         group(nodes, Family.PERSONAL, 4, "setup_recorder:positron_trap");
         group(nodes, Family.SCIENCE, 4, "graduated_liner:positron_trap");
-        group(nodes, Family.METALLURGY, 4, "precision_line:-");
-        group(nodes, Family.PRODUCTS, 4, "ceramic_slug:-");
+        group(nodes, Family.METALLURGY, 4, "precision_line");
+        group(nodes, Family.PRODUCTS, 4, "ceramic_slug:precision_line");
         group(nodes, Family.ELECTRICITY, 4, "fission_plant");
         group(nodes, Family.HEAT, 4, "steam_drum:fission_plant", "turbine_stage:fission_plant",
                 "steam_return:fission_plant", "fuel_channel:fission_plant",
@@ -151,9 +151,48 @@ public final class TechnologyCatalog {
                 "quantum_helmet:quantum_chestplate",
                 "quantum_leggings:quantum_chestplate",
                 "quantum_boots:quantum_chestplate");
+        group(nodes, Family.METALLURGY, 4, "indexing_bed:precision_line", "bonding_head:precision_line",
+                "acoustic_probe:precision_line", "alloy_sleeve:precision_line",
+                "invar_ingot:precision_line", "refractory_brick:precision_line");
+        group(nodes, Family.PERSONAL, 4, "nanite_cell", "graphene_foil:nanite_cell", "nanite_seed:nanite_cell");
+        group(nodes, Family.SCIENCE, 4, "isotope_cascade", "mass_stage:isotope_cascade", "wind_collector:isotope_cascade",
+                "deuterium_cylinder:isotope_cascade", "helium3_cylinder");
+        group(nodes, Family.ELECTRICITY, 4, "fusion_plant", "plasma_wall:fusion_plant", "toroidal_coil:fusion_plant",
+                "tokamak_solenoid:fusion_plant", "particle_converter:fusion_plant");
+        group(nodes, Family.PRODUCTS, 4, "helium4_cylinder:fusion_plant");
         NODES = java.util.Collections.unmodifiableMap(nodes);
 
         var edges = new ArrayList<Edge>();
+        link(edges, Relation.CRAFT, "orbital_board>fusion_plant", "coordinator_core>fusion_plant",
+                "characterized_chip>fusion_plant", "mass_stage>particle_converter",
+                "bend_magnet>tokamak_solenoid", "rf_cavity>particle_converter");
+        link(edges, Relation.ENVIRONMENT, "toroidal_coil>fusion_plant", "tokamak_solenoid>fusion_plant",
+                "plasma_wall>fusion_plant", "particle_converter>fusion_plant",
+                "cooling_fin>fusion_plant");
+        link(edges, Relation.POWER, "fe_inlet>fusion_plant", "fusion_plant>fe_outlet");
+        link(edges, Relation.GAS, "cryogenic_inlet>fusion_plant", "deuterium_cylinder>fusion_plant",
+                "helium3_cylinder>fusion_plant");
+        link(edges, Relation.PROCESS, "fusion_plant>helium4_cylinder", "fusion_plant>empty_cylinder");
+        link(edges, Relation.CRAFT, "calibrated_panel>wind_collector", "mass_stage>isotope_cascade",
+                "phase_chip>isotope_cascade");
+        link(edges, Relation.ENVIRONMENT, "wind_collector>isotope_cascade", "cooling_fin>isotope_cascade");
+        link(edges, Relation.FLUID, "water_inlet>isotope_cascade");
+        link(edges, Relation.GAS, "cryogenic_inlet>isotope_cascade");
+        link(edges, Relation.POWER, "fe_inlet>isotope_cascade");
+        link(edges, Relation.ITEM, "empty_cylinder>isotope_cascade");
+        link(edges, Relation.PROCESS, "isotope_cascade>deuterium_cylinder", "isotope_cascade>helium3_cylinder");
+        link(edges, Relation.PROCESS, "uranium_ingot>induction_crucible", "refractory_brick>induction_crucible",
+                "induction_crucible>ceramic_slug", "ceramic_slug>precision_line",
+                "invar_ingot>precision_lathe", "precision_lathe>alloy_sleeve",
+                "alloy_sleeve>precision_line", "graphite_dust>electrolytic_cell",
+                "electrolytic_cell>graphene_foil", "orbital_board>circuit_engraver",
+                "circuit_engraver>nanite_seed", "graphene_foil>precision_line",
+                "nanite_seed>precision_line", "precision_line>nanite_cell");
+        link(edges, Relation.ITEM, "nanite_cell>quantum_chestplate");
+        link(edges, Relation.POWER, "fe_inlet>precision_line");
+        link(edges, Relation.GAS, "cryogenic_inlet>precision_line");
+        link(edges, Relation.ENVIRONMENT, "indexing_bed>precision_line", "bonding_head>precision_line",
+                "acoustic_probe>precision_line", "cooling_fin>precision_line");
         link(edges, Relation.CRAFT, "phase_chip>phase_bracer", "enderin_vial>phase_bracer", "enderin_vial>echo_matrix",
                 "orbital_board>quantum_weave", "phase_bracer>quantum_chestplate",
                 "quantum_weave>quantum_chestplate", "quantum_weave>quantum_helmet",
@@ -382,6 +421,10 @@ public final class TechnologyCatalog {
                 "copper_busbar>insulated_conduit", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
         EDGES = List.copyOf(edges);
         CHAINS = List.of(
+                chain("fusion", ChainKind.FLOW, "isotope_cascade", "helium3_cylinder", "fusion_plant", "helium4_cylinder"),
+                chain("isotope", ChainKind.FLOW, "calibrated_panel", "wind_collector", "isotope_cascade", "helium3_cylinder"),
+                chain("nanites", ChainKind.FLOW, "orbital_board", "circuit_engraver", "nanite_seed", "precision_line", "nanite_cell",
+                        "quantum_chestplate"),
                 chain("echo", ChainKind.FLOW, "orbital_board", "quantum_weave", "quantum_chestplate", "reconstruction_chamber"),
                 chain("orbit", ChainKind.FLOW, "characterized_chip", "matrioshka_brain", "orbital_board"),
                 chain("panel_blank", ChainKind.PRODUCTION, "panel_blank", "calibration_chamber", "calibrated_panel"),

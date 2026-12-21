@@ -1,0 +1,157 @@
+package br.com.quantumindustries.qa;
+
+import br.com.quantumindustries.ModItems;
+import br.com.quantumindustries.client.gui.FacilityScreen;
+import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.facility.Facility;
+import br.com.quantumindustries.facility.ServiceHatch;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import br.com.quantumindustries.facility.FusionPlant;
+import br.com.quantumindustries.menu.QuantumGuidebookMenu;
+
+import static br.com.quantumindustries.facility.Facility.Action.*;
+import static br.com.quantumindustries.facility.HatchBlock.Type.*;
+import static br.com.quantumindustries.qa.BiofuelPanelPreview.press;
+import static br.com.quantumindustries.qa.CabinetPreview.stand;
+import static br.com.quantumindustries.qa.SupplyLinePreview.ORIGIN;
+import static br.com.quantumindustries.qa.SupplyLinePreview.camera;
+
+@EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
+public final class FusionPreview extends FactoryScene<FusionPreview.View> {
+    enum View { SCALES, SMALL, TORUS, PLAN, BILL, CONSOLE, PEAK, COLD, INPUTS, RAMP, IGNITE, DISCHARGE, JETS, GLASS, RUN, HOLD, RETURN, OUTPUT, BOOK, LAB, GAIN }
+    private static final FusionPreview RUN = "fusion".equals(System.getProperty("quantumindustries.productionPreview"))
+            ? new FusionPreview() : null;
+    private volatile boolean shot;
+
+    private FusionPreview() { super(View.values()); }
+    @SubscribeEvent public static void server(PlayerTickEvent.Post event) {
+        if (RUN != null && event.getEntity() instanceof ServerPlayer player) RUN.server(player);
+    }
+    @SubscribeEvent public static void client(ClientTickEvent.Post event) throws Exception { if (RUN != null) RUN.client(); }
+    @SubscribeEvent public static void clip(RenderFrameEvent.Post event) { if (RUN != null) RUN.record(); }
+    @Override protected int duration(View v) { return shot ? 8 : 2000; }
+
+    private static final BlockPos FOCUS = ORIGIN.north(38), BASE = FOCUS.south(9);
+    private FusionPlant reactor;
+    private ServiceHatch d, he, ash, shells, input;
+    private java.util.List<ServiceHatch> outlets;
+    private long exported;
+
+    @Override protected boolean screen(View v) {
+        return switch (v) {
+            case SCALES, SMALL, TORUS, IGNITE, DISCHARGE, JETS, GLASS, RETURN -> false;
+            default -> true;
+        };
+    }
+    @Override protected boolean clip(View v) {
+        return switch (v) {
+            case TORUS, IGNITE, DISCHARGE, JETS, GLASS -> true;
+            default -> false;
+        };
+    }
+    @Override protected String result() {
+        return "Tokamak, two pairs of D + He-3, " + reactor.starts() + " startup, " + exported + " FE exported";
+    }
+    private void setup(ServerPlayer p, ServerLevel level) {
+        br.com.quantumindustries.engineering.TechnologyCatalog.validate();
+        var hall = new FactoryHall(level, FOCUS);
+        hall.build(31, 19);
+        for (int n = 0; n < 3; n++) {
+            int x = n == 0 ? -18 : n == 1 ? 19 : 0;
+            hall.sector(x, 0, 5 + 2 * n);
+            var site = FOCUS.offset(x, 0, 5 + 2 * n);
+            reactor = LabScene.plant(p, site, ModBlocks.FUSION_PLANT.get(), FusionPlant.class, n, true);
+        }
+        var ports = reactor.plan().scan(level, p.getUUID());
+        input = ports.port(FE_INLET);
+        d = ports.port(1, MATERIAL_INLET);
+        he = ports.port(2, MATERIAL_INLET);
+        ash = ports.port(1, MATERIAL_OUTLET);
+        shells = ports.port(2, MATERIAL_OUTLET);
+        outlets = ports.all(FE_OUTLET);
+        check(ports.port(CRYOGENIC_INLET).supply(new ItemStack(ModItems.NITROGEN_CYLINDER.get(), 16)), "N2");
+        close(p);
+        camera(p, FOCUS, 31, 185, 20, 2.6);
+    }
+    @Override protected void enter(View v, ServerPlayer p, ServerLevel level) {
+        shot = false;
+        switch (v) {
+            case SCALES -> setup(p, level);
+            case SMALL -> camera(p, FOCUS.west(18), 11.3, 159, 15, 2.45);
+            case PLAN, RUN, OUTPUT -> stand(p, BASE);
+            case RAMP -> {
+                check(reactor.power() == 3840, "peak reached");
+                check(d.supply(new ItemStack(ModItems.DEUTERIUM_CYLINDER.get(), 2)), "D");
+                check(he.supply(new ItemStack(ModItems.HELIUM3_CYLINDER.get(), 2)), "He");
+            }
+            case IGNITE -> close(p);
+            case RETURN -> {
+                close(p);
+                camera(p, FOCUS, 13, 328, 9, 3.35);
+            }
+            case BOOK -> {
+                check(ash.product().is(ModItems.HELIUM4_CYLINDER.get()) && ash.product().getCount() == 2
+                        && shells.product().getCount() == 2, "recovered");
+                check(exported == 3_840_000 && reactor.starts() == 1 && reactor.cost() == 20480, "continuous field");
+                QuantumGuidebookMenu.open(p, "fusion_plant");
+            }
+            default -> {}
+        }
+    }
+    @Override protected void tick(View v, ServerPlayer p, ServerLevel level) {
+        input.receiveEnergy(512);
+        for (var outlet : outlets) exported += outlet.extractEnergy(512);
+        if (age == 8 && (v == View.PLAN || v == View.RUN || v == View.OUTPUT)) click(p, BASE);
+        if (v == View.TORUS) camera(p, FOCUS, 17, 137 + age * .72f, 24, 3.8);
+        if (v == View.IGNITE) camera(p, FOCUS, 14.9, 159 + age * .26f, 12, 4.33);
+        if (v == View.DISCHARGE) camera(p, FOCUS, 14.9, 182 + age * .35f, 12, 4.33);
+        if (v == View.JETS) camera(p, FOCUS, 10.7, 178 - age * .43f, 4, 4.5);
+        if (v == View.GLASS) camera(p, FOCUS, 5.7, 190 + age * .72f, 0, 4.5);
+        shot = switch (v) {
+            case SCALES, SMALL -> age > 51;
+            case TORUS, JETS, GLASS -> age > 64;
+            case PLAN -> age > 42;
+            case PEAK -> reactor.curve().percent() == 92 && age > 23;
+            case COLD -> reactor.curve().percent() == 100 && age > 24;
+            case RAMP -> age > 40 && reactor.warmup() > 0;
+            case IGNITE -> reactor.warmup() >= 27;
+            case DISCHARGE -> reactor.lastOutput() == 3840 && age > 73;
+            case RUN -> age > 62;
+            case HOLD -> reactor.cycles() == 1 && age > 28;
+            case RETURN -> reactor.cycles() == 1 && reactor.pulse() > 55;
+            case OUTPUT -> exported == 3_840_000 && age > 32;
+            default -> age > 30;
+        };
+        check(age < 670, "wait " + reactor.condition() + " " + reactor.pulse() + " " + reactor.cycles() + " " + exported);
+    }
+    @Override protected boolean interact(View v, Minecraft game) {
+        if (v == View.BOOK) return game.screen instanceof br.com.quantumindustries.client.QuantumGuidebookScreen;
+        if (v == View.LAB) return LabScene.tap(game, 438, 87);
+        if (v == View.GAIN) {
+            for (int i = 0; i < 6; i++) LabScene.tap(game, 360, 221);
+            return LabScene.tap(game, 417, 221);
+        }
+        if (!screen(v)) return game.screen == null;
+        if (!(game.screen instanceof FacilityScreen)) return false;
+        switch (v) {
+            case PLAN -> press(game, "facility.drawing");
+            case BILL -> press(game, "facility.bill");
+            case CONSOLE -> press(game, "facility.work");
+            case PEAK -> { for (int i = 0; i < 6; i++) press(game, "curve.raise"); }
+            case COLD -> press(game, "curve.cooling");
+            case INPUTS, RUN, OUTPUT -> press(game, "fusion.tab");
+            default -> {}
+        }
+        return true;
+    }
+}

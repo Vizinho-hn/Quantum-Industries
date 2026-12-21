@@ -10,10 +10,12 @@ import br.com.quantumindustries.facility.Calibration;
 import br.com.quantumindustries.facility.DispatchYard;
 import br.com.quantumindustries.facility.Facility;
 import br.com.quantumindustries.facility.FissionPlant;
+import br.com.quantumindustries.facility.FusionPlant;
 import br.com.quantumindustries.facility.MatrioshkaBrain;
 import br.com.quantumindustries.facility.ReconstructionChamber;
 import br.com.quantumindustries.facility.OperatingCurve;
 import br.com.quantumindustries.facility.PrecisionLine;
+import br.com.quantumindustries.facility.IsotopeCascade;
 import br.com.quantumindustries.facility.Synchrotron;
 import br.com.quantumindustries.facility.PositronTrap;
 import net.minecraft.client.gui.Font;
@@ -61,7 +63,8 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         int confined, reserve, panels, meridians, orbits, online;
         float sinceInjection, sinceFlash, returnFlash;
         int echoes, presses, filled;
-        boolean nano;
+        boolean nano, wind, plasma;
+        float field;
         OperatingCurve curve;
     }
     public FacilityRenderer(BlockEntityRendererProvider.Context context) { items = context.itemModelResolver(); }
@@ -94,9 +97,18 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             f.online = brain.grid().online();
             f.meridians = brain.activeMask();
         }
+        f.field = 0;
+        if (machine instanceof FusionPlant plant && plant.complete() && plant.charged()) {
+            f.field = 1;
+            f.plasma = plant.lastOutput() > 0;
+        } else if (machine instanceof FusionPlant plant && plant.running()) {
+            f.field = (float) plant.warmup() / plant.warmSteps();
+            f.plasma = false;
+        }
         f.turbine = machine instanceof FissionPlant && machine.complete();
         f.fraction = machine.statusProgress();
         f.presses = f.filled = 0;
+        f.wind = machine instanceof IsotopeCascade cascade && cascade.stellar();
         f.nano = false;
         if (machine instanceof PrecisionLine line && line.complete()) {
             f.presses = line.lanes();
@@ -220,7 +232,10 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             }
             pose.popPose();
         }
-        if (f.assembly == ProcessAssembly.RECONSTRUCTION_CHAMBER) {
+        if (f.field > 0) {
+            collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
+                    (matrix, out) -> FusionRenderer.draw(new BeamMesh(matrix, out), f));
+        } else if (f.assembly == ProcessAssembly.RECONSTRUCTION_CHAMBER) {
             if (f.active || f.echoes != 0 || f.returnFlash > 0)
                 collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                         (matrix, out) -> EchoRenderer.draw(new BeamMesh(matrix, out), f));
@@ -320,7 +335,27 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         }
     }
     private static void cycle(BeamMesh mesh, Frame f) {
-        if (f.assembly == ProcessAssembly.FISSION_PLANT) {
+        if (f.assembly == ProcessAssembly.ISOTOPE_CASCADE) {
+            int ink = f.wind ? 0xffbf58 : 0x71e6ff;
+            int h = 4 + f.tier;
+            for (int i = 0; i <= f.tier; i++) {
+                double x = .5 + 2 * i - f.tier;
+                for (int n = 0; n < 6 * h; n++) {
+                    double t = (f.motion / (31 * h) + n / (6d * h)) % 1;
+                    double a = 2 * Math.TAU * t * h + 1.6 * i;
+                    var p = new Vec3(x + .286 * Math.cos(a), 1 + (h - 1) * (f.wind ? 1 - t : t),
+                            2.5 + .305 * Math.sin(a));
+                    mesh.beam(p.add(0, -.07, 0), p.add(0, .07, 0), .041, ink, 240);
+                }
+                if (f.wind) for (int n = 0; n < 9; n++) {
+                    double t = (f.motion / 25 + n / 9d) % 1;
+                    double theta = Math.TAU * n / 9;
+                    var at = new Vec3(x + (.2 + .49 * t) * Math.cos(theta),
+                            h + .56 + t * 1.83, 2.5 + (.2 + .49 * t) * Math.sin(theta));
+                    mesh.sparkle(at, .066 * (1 - t) + .018, ink);
+                }
+            }
+        } else if (f.assembly == ProcessAssembly.FISSION_PLANT) {
             double y = 2.5 + f.tier;
             for (int i = 0; i < 5; i++) {
                 double t = (f.motion / 36 + i / 5d) % 1;

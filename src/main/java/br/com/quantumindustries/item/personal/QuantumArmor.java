@@ -47,6 +47,7 @@ public final class QuantumArmor extends Item {
         if (part == ArmorType.CHESTPLATE) {
             PhaseDrive.describe(stack, lines);
             lines.accept(tr("recovery"));
+            NaniteSwarm.describe(stack, lines);
         }
     }
 }

@@ -422,7 +422,7 @@ Reproduza a cena com `-PproductionPreview=trap` e a queda de energia através de
 **Se já tem um Reator de Núcleo**, finalize a carga, pare o equipamento e retire os itens das portas. Guarde as peças de ametista para o ciclo de ressonância. Use o console antigo como ingrediente da Central de Fissão. Reaproveite as paredes, os vidros e as portas na mesma escala. Substitua o centro por um Vaso de Fissão. A planta indica onde colocar o Gerador de Vapor, a Turbina com Alternador e o Condensador atrás da janela. A planta mostra também quais aletas de resfriamento são opcionais.
 
 1. Instale uma tubulação de água na lateral e conecte a saída de energia a uma carga ou acumulador com espaço. Encha o reservatório antes de partir.
-2. Coloque um Elemento Combustível Selado na entrada, ao lado do console. A receita usa o lingote de urânio da oficina. A primeira etapa paga retira o elemento da fila.
+2. Coloque um Elemento Combustível Selado na entrada, ao lado do console. Mantenha uma [Linha de Microfabricação](#linha-de-microfabricação) produzindo elementos com pastilhas e camisas. A primeira etapa paga retira o elemento da fila.
 3. Na aba **Ciclo**, observe o fluxo de energia. O calor produz vapor, o vapor gira a turbina e o alternador gera FE. O condensador devolve água ao circuito. O consumo em mB representa a reposição para o resfriamento.
 4. Aponte o Casco de Armazenamento a Seco para a Saída de Produto. As faces de serviço devem ficar encostadas. Instale ambos com o mesmo jogador. O casco recolhe até 64 elementos usados, aceita leitura por comparador e permite retirada manual com a mão vazia ao agachar.
 
@@ -565,3 +565,116 @@ O [teletransporte quântico](https://quantum.cloud.ibm.com/learning/en/courses/b
 [Vídeo no Minecraft](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/traje.mp4) · [Console no Blockbench](../design/industrial/reconstruction_chamber.bbmodel) · [Bobina](../design/industrial/phase_coil.bbmodel) · [Emissor](../design/industrial/echo_emitter.bbmodel) · [Plataforma](../design/industrial/return_pad.bbmodel)
 
 Os cenários de servidor usam `bash tools/verify-expansion.sh phase --offline` e `bash tools/verify-expansion.sh mind --offline`. O cliente integrado usa `-PproductionPreview=phase`.
+
+## Linha de Microfabricação
+
+[Ver a linha e o traje no Minecraft](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/nanitas.mp4)
+
+A fissão e o traje compartilham a mesma prensa. Escolha **5 × 4 × 4**, **7 × 4 × 4** ou **9 × 4 × 4** para montar uma, duas ou três pistas. A aba **Lotes** mostra os pares aceitos. Olhando de frente para o console, alimente as duas entradas da frente. Instale energia à esquerda e N₂ à direita nas laterais. Recolha o produto na traseira e retire os cilindros vazios da porta de N₂.
+
+| Produto de uma pista | Entrada esquerda | Entrada direita |
+| --- | --- | --- |
+| 1 Elemento Combustível Selado | 4 Pastilhas Cerâmicas | 1 Camisa de Invar |
+| 4 Cápsulas de Nanitas | 2 Filmes de Grafeno | 1 Matriz de Nanitas |
+
+- **Para manter a fissão**, leve um lingote de urânio e um Tijolo Refratário de Grafite ao Cadinho de Indução para produzir quatro pastilhas. O Torno de Precisão transforma dois lingotes de invar e duas pepitas de ferro em uma camisa. Mantenha as duas máquinas abastecidas e encaminhe os elementos prontos à central.
+- **Para manter o traje**, use três pós de grafite e um fragmento de ametista na Célula Eletrolítica para obter quatro filmes. Um Circuito de Enlace Orbital e duas Lâminas Criotratadas rendem quatro matrizes na Gravadora de Circuitos. Para cada lote da gravadora, faça dois lotes na célula.
+
+Cada ciclo ocupa tantas pistas quantos pares completos houver, até o limite da estrutura. O lote começa se houver espaço para a saída inteira. Um sinal de redstone pausa a linha. Retire o sinal para continuar. Os insumos em processamento ficam reservados no console. Recupere-os antes de mudar o produto.
+
+### Experimento com o cabeçote
+
+Comece com uma razão de impedâncias de 30%. Compare 80% e 125% no Códice e veja por que o resultado se repete. Uma é o inverso da outra. Para uma onda sonora em incidência normal e uma interface ideal, a fração transmitida da energia é `4r/(1+r)²`, em que `r` é a razão entre as impedâncias acústicas dos dois meios. O máximo ocorre em 1.
+
+A oficina converte essa fração em velocidade de inspeção. O bônus térmico, as receitas e a escala de tempo são regras do mod. Instale uma aleta a mais que o número de pistas e ative **Resfriar** para usar todo o potencial.
+
+| Configuração | Rendimento | Tempo | N₂ por pista | FE por lote de três pistas |
+| --- | ---: | ---: | ---: | ---: |
+| 30%, normal | 65% | 235 ticks | 141 mB | 22.936 |
+| 100%, normal | 91% | 165 ticks | 99 mB | 16.104 |
+| 100%, resfriada | 100% | 150 ticks | 180 mB | 14.640 |
+
+Cada passo de cinco ticks custa 56 FE mais 144 FE por pista ocupada. Quando o nitrogênio é escasso, o ajuste de 91% economiza 81 mB por pista frente ao ciclo mais rápido. Uma linha de três pistas a 100% entrega três elementos ou doze cápsulas a cada 7,5 segundos a 20 ticks por segundo.
+
+## Nanitas no traje
+
+Vista as quatro peças e use uma cápsula na mão. Ela precisa de espaço para todas as 64 nanitas no peitoral, que guarda até 256. A carga de salto permanece independente. Pressione **N** para trocar o modo ou **Shift + N** para consultar o saldo. As teclas podem ser reconfiguradas.
+
+| Modo | Como usar | Custo |
+| --- | --- | --- |
+| Automático | Combina as três funções. A previsão da IA pode ampliar a próxima ação. | O reparo automático preserva as quatro últimas nanitas. |
+| Mineração | Quebre um minério com a ferramenta adequada. O enxame segue até sete blocos extras iguais, ligados por uma face e dentro do alcance. Agache para limitar a quebra a um bloco. | Uma nanita por bloco extra, com uso normal da ferramenta. |
+| Barreira | Intercepta um ataque direto ou projétil elegível. Absorve até 12 pontos de dano e deixa passar o excedente. | Quatro nanitas. Recarga de quatro segundos. |
+| Reparo | Pare em solo firme. A cada dois segundos o enxame recupera até oito pontos de durabilidade da peça proporcionalmente mais gasta. | Uma nanita por reparo. |
+| Desligado | Suspende os efeitos e oculta o enxame. | Nenhum. |
+
+No **Automático**, uma previsão de mineração eleva o limite para quinze blocos extras. Uma previsão de defesa absorve até vinte pontos por três nanitas, com recarga de 2,5 segundos. Uma previsão de viagem prepara o traje reparando doze pontos por vez. A IA usa o histórico do jogador após o treinamento no Cérebro de Matriosca. O modo manual dá controle sobre o consumo. A mineração em área de outras ferramentas fica separada.
+
+O grafeno é uma camada de átomos de carbono organizados em uma rede hexagonal. A fabricação com ametista e o comportamento coletivo das nanitas são ficção de Minecraft.
+
+[Console no Blockbench](../design/industrial/precision_line.bbmodel) · [Cabeçote](../design/industrial/bonding_head.bbmodel) · [Sonda](../design/industrial/acoustic_probe.bbmodel) · [Base](../design/industrial/indexing_bed.bbmodel)
+
+Use `bash tools/verify-expansion.sh precision --offline` e `bash tools/verify-expansion.sh swarm --offline` para repetir os cenários de produção e do peitoral. O cliente integrado usa `-PproductionPreview=swarm`.
+
+## Duas linhas de isótopos
+
+[Da água ao End no Minecraft](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/isotopos.mp4)
+
+Monte uma **Cascata de Isótopos** por gás para manter os dois estoques ao mesmo tempo. A menor mede 5 × 5 × 5. A segunda mede 7 × 5 × 6 e a maior, 9 × 5 × 7. Cada coluna processa um cilindro por lote. Forneça FE à esquerda da estrutura, nitrogênio à direita e cilindros vazios na frente, à esquerda do console. Os cheios saem à direita. Retire também os cilindros vazios da porta de nitrogênio.
+
+1. **Deutério.** Conecte água atrás e escolha a primeira rota na aba **Isótopos**. O tanque guarda 16 baldes. Regule a leitura para 200.
+2. **Hélio-3.** Monte a segunda cascata no End. Mantenha o céu livre acima dos coletores, inclusive de vidro. Escolha a segunda rota e ajuste para 300. Cada coletor usa dois painéis calibrados. Com menos coletores livres, o próximo lote enche menos cilindros.
+3. Instale duas aletas por coluna e ative o resfriamento. O ajuste padrão dá 65%, o pico dá 90% e o pico com refrigeração dá 100%. Fora do pico, a curva mais estreita pode piorar o resultado. Faça a comparação em **Experimentos**.
+4. Use um sinal de redstone para pausar. Se perder um coletor em uso, libere o céu para continuar o lote. Para mudar de gás, esvazie a saída. Termine o lote ou pare e recupere os cilindros vazios. A energia e os fluidos já consumidos permanecem gastos.
+
+### Custo de um lote de três cilindros
+
+| Gás | Ajuste | Tempo | FE | N₂ | Água |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Deutério | 90% | 135 ticks | 7.128 | 162 mB | 10.125 mB |
+| Deutério | 100% | 120 ticks | 6.336 | 288 mB | 9.000 mB |
+| Hélio-3 | 90% | 535 ticks | 43.656 | 1.284 mB | 0 |
+| Hélio-3 | 100% | 480 ticks | 39.168 | 2.304 mB | 0 |
+
+**Por que há dois picos?** O núcleo do deutério tem um próton e um nêutron. O hélio-3 tem dois prótons e um nêutron. Eles são estáveis. A tela compara íons atômicos com uma carga positiva. A razão entre massa e número de cargas, chamada m/z na espectrometria de massas, fica próxima de 2 e de 3, respectivamente. O mostrador multiplica a leitura por 100.
+
+O vento solar contém hélio-3. O End, o tamanho das reservas, a curva gaussiana convertida em velocidade de produção e a separação completa em uma única máquina são simplificações ou ficção do jogo. Um espectrômetro mede abundâncias e massas. A produção industrial de grandes quantidades de isótopos envolve outras tecnologias.
+
+[Console](../design/industrial/isotope_cascade.bbmodel) · [Estágio](../design/industrial/mass_stage.bbmodel) · [Coletor](../design/industrial/wind_collector.bbmodel)
+
+O cenário de interrupção é `bash tools/verify-expansion.sh isotope --offline`. Para ver a troca de dimensão, use `-PproductionPreview=isotope`.
+
+## Tokamak de Fusão
+
+[Ver as três escalas e dois ciclos consecutivos](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/fusao.mp4)
+
+**Antes de montar**, prepare os circuitos no Cérebro de Matriosca, os chips caracterizados na armadilha de pósitrons e os cilindros nas cascatas. Um par de cilindros serve para uma reação, em qualquer escala.
+
+- De frente para o console, conecte, da esquerda para a direita, **FE de partida, deutério, console, hélio-3 e N₂**.
+- Nas laterais, ligue as saídas de FE a consumidores ou acumuladores. Uma porta transfere até 512 FE/t. A vazão dos cabos e dos consumidores pode ser menor. Use ramais independentes e veja a reserva na aba **Plasma**.
+- Atrás, recolha o cilindro de hélio-4 e o cilindro vazio. As posições seguem as colunas das entradas de deutério e hélio-3, respectivamente. Recolha também os cilindros vazios da porta de nitrogênio.
+- Confira os espaços livres da planta, ligue o reator e observe os arcos. Durante a partida, a luz é azul. Quando o anel fica rosa, a central está produzindo. As cores ajudam a acompanhar o ciclo de longe.
+
+### Energia por par de cilindros
+
+Valores a 100%, com o ajuste em 200, todas as aletas ativas e nenhuma interrupção. As etapas duram cinco ticks. A potência é a média durante a geração. O consumo de partida é cobrado antes do primeiro pulso. A conta abaixo exclui o custo de fabricar os gases.
+
+| Planta | Aletas básicas + extras | Saídas | Partida | Geração | Potência | Total bruto |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 11 × 11 × 5 | 2 + 2 | 2 | 80 ticks e 5.120 FE | 300 ticks | 640 FE/t | 192.000 FE |
+| 15 × 15 × 7 | 4 + 4 | 4 | 120 ticks e 11.520 FE | 400 ticks | 1.600 FE/t | 640.000 FE |
+| 19 × 19 × 9 | 6 + 6 | 8 | 160 ticks e 20.480 FE | 500 ticks | 3.840 FE/t | 1.920.000 FE |
+
+**Manter o campo compensa.** Mantenha um segundo par nas entradas e espaço nas quatro rotas de saída, incluindo as baterias e o retorno de N₂. O reator inicia a próxima queima sem aquecer de novo. Na escala maior, dois ciclos seguidos deixam 3.819.520 FE depois de descontar a partida. Eles usam 13.920 mB de N₂, incluindo o aquecimento.
+
+**Se faltar espaço ou refrigeração**, a máquina interrompe o campo antes de gerar o próximo pulso. O mesmo vale para redstone, peças removidas ou uma interrupção prolongada do processamento. Para retomar, resolva a causa e forneça energia para aquecer novamente. Um par já aberto fica no reator e conserva os pulsos restantes. Desmontar o console durante a queima devolve os dois recipientes vazios. Para preservar o combustível, espere o fim do ciclo.
+
+### O que vem da física
+
+Um tokamak usa campos magnéticos para confinar plasma em forma de toro. Na reação principal entre deutério e hélio-3, os produtos são um núcleo de hélio-4 e um próton. Reações secundárias, como as que envolvem dois núcleos de deutério, podem produzir nêutrons. A produção comercial de eletricidade por fusão de deutério e hélio-3 continua em pesquisa.
+
+O gráfico da oficina usa o formato de uma curva de saturação exponencial. Para eventos independentes com taxa constante, a probabilidade de observar pelo menos um evento até o instante `t` cresce como `1 − exp(−t/τ)`. O jogo usa essa curva para representar ganhos decrescentes à medida que o índice de confinamento cresce. O rendimento de 65%, 92% ou 100% indica potência relativa ao máximo daquela planta. A física de um plasma real envolve densidade, distribuição de energia, transporte e perdas muito mais complexos.
+
+[Console](../design/industrial/fusion_plant.bbmodel) · [Bobina](../design/industrial/toroidal_coil.bbmodel) · [Solenoide](../design/industrial/tokamak_solenoid.bbmodel) · [Manto](../design/industrial/plasma_wall.bbmodel) · [Conversor](../design/industrial/particle_converter.bbmodel)
+
+Teste saturação, reinício e redistribuição com `bash tools/verify-expansion.sh fusion --offline`. O cenário com carga contínua usa `-PproductionPreview=fusion`.

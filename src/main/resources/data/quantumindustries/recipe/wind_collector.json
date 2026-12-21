@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "LIL",
+    " B "
+  ],
+  "key": {
+    "P": "quantumindustries:calibrated_panel",
+    "C": "quantumindustries:copper_coil",
+    "L": "quantumindustries:polished_lens",
+    "I": "quantumindustries:invar_frame",
+    "B": "quantumindustries:cooled_wafer"
+  },
+  "result": {
+    "id": "quantumindustries:wind_collector",
+    "count": 1
+  }
+}

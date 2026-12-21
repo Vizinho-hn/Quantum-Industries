@@ -292,6 +292,30 @@ public class ModBlocks {
     public static final DeferredBlock<ConsoleBlock> PRECISION_LINE =
             BLOCKS.registerBlock("precision_line", props -> new ConsoleBlock(props, ConsoleBlock.Type.PRECISION_LINE),
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> MASS_STAGE =
+            BLOCKS.registerBlock("mass_stage", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> WIND_COLLECTOR =
+            BLOCKS.registerBlock("wind_collector", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> ISOTOPE_CASCADE =
+            BLOCKS.registerBlock("isotope_cascade", props -> new ConsoleBlock(props, ConsoleBlock.Type.ISOTOPE_CASCADE),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> TOROIDAL_COIL =
+            BLOCKS.registerBlock("toroidal_coil", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> PLASMA_WALL =
+            BLOCKS.registerBlock("plasma_wall", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> TOKAMAK_SOLENOID =
+            BLOCKS.registerBlock("tokamak_solenoid", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> PARTICLE_CONVERTER =
+            BLOCKS.registerBlock("particle_converter", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> FUSION_PLANT =
+            BLOCKS.registerBlock("fusion_plant", props -> new ConsoleBlock(props, ConsoleBlock.Type.FUSION_PLANT),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
     public static final DeferredBlock<ModuleBlock> INVAR_FRAME =
             BLOCKS.registerBlock("invar_frame", ModuleBlock::new,
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
@@ -336,6 +360,8 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Facility>> FACILITY_ENTITY =
             BLOCK_ENTITIES.register("facility", () -> new BlockEntityType<>(Facility::create,
                     Set.of(CALIBRATION_CHAMBER.get(),
+                            FUSION_PLANT.get(),
+                            ISOTOPE_CASCADE.get(),
                             PRECISION_LINE.get(),
                             RECONSTRUCTION_CHAMBER.get(),
                             MATRIOSHKA_BRAIN.get(),

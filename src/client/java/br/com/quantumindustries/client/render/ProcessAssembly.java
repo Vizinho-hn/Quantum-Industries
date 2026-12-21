@@ -28,6 +28,8 @@ public enum ProcessAssembly {
     RECONSTRUCTION_CHAMBER("reconstruction_chamber"),
     PRECISION_LINE("precision_line"),
     BONDING_HEAD("bonding_head"),
+    ISOTOPE_CASCADE("isotope_cascade"),
+    FUSION_PLANT("fusion_plant"),
     RETURN_STATION("return_station"),
     RETURN_ANTENNA("return_antenna"),
     ORIGIN_BEACON("origin_beacon"),
@@ -86,6 +88,8 @@ public enum ProcessAssembly {
         if (state.is(ModBlocks.RECONSTRUCTION_CHAMBER.get())) return RECONSTRUCTION_CHAMBER;
         if (state.is(ModBlocks.PRECISION_LINE.get())) return PRECISION_LINE;
         if (state.is(ModBlocks.BONDING_HEAD.get())) return BONDING_HEAD;
+        if (state.is(ModBlocks.ISOTOPE_CASCADE.get())) return ISOTOPE_CASCADE;
+        if (state.is(ModBlocks.FUSION_PLANT.get())) return FUSION_PLANT;
         if (state.is(ModBlocks.RETURN_STATION.get())) return RETURN_STATION;
         if (state.is(ModBlocks.RETURN_ANTENNA.get())) return RETURN_ANTENNA;
         if (state.is(ModBlocks.ORIGIN_BEACON.get())) return ORIGIN_BEACON;
@@ -168,6 +172,8 @@ public enum ProcessAssembly {
                 submit.accept(rod);
                 pose.popPose();
             }
+            case ISOTOPE_CASCADE -> rotate(pose, parts.bone("dial"), Axis.ZP, turns, submit);
+            case FUSION_PLANT -> rotate(pose, parts.bone("dial"), Axis.ZP, turns, submit);
             case RETURN_STATION -> {
                 rotate(pose, parts.bone("takeup"), Axis.ZP, turns, submit);
                 rotate(pose, parts.bone("supply"), Axis.ZP, turns, submit);
