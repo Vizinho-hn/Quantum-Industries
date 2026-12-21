@@ -129,6 +129,7 @@ public final class SwarmPreview extends FactoryScene<SwarmPreview.View> {
             case REPAIR -> {
                 check(hit && p.getHealth() == p.getMaxHealth() && balance() == 246, "shield");
                 plate.setDamageValue(16);
+                p.connection.teleport(SITE.getX() + .5, SITE.getY(), SITE.getZ() + .5, 35, 6);
             }
             case OFF -> check(!plate.isDamaged() && balance() == 244, "repair");
             case BOOK, GUIDE -> {
@@ -144,9 +145,9 @@ public final class SwarmPreview extends FactoryScene<SwarmPreview.View> {
         if (v == View.BASELINE && age == 8) click(p, BASE);
         if (v == View.LOAD) camera(p, BASE.north(), 6.15, 194 - age * .37f, 7, 1.92);
         if (v == View.HEADS) camera(p, BASE.north(), 3.55, 163 + age * .38f, 2, 1.92);
-        if (v == View.AUTO || v == View.VEIN || v == View.REPAIR)
+        if (v == View.AUTO || v == View.VEIN)
             p.connection.teleport(SITE.getX() + .5, SITE.getY(), SITE.getZ() + .5,
-                    v == View.AUTO ? (age - 70) * 1.2f : v == View.VEIN ? (age - 49) * .66f : (age - 86) * .48f, 6);
+                    v == View.AUTO ? (age - 70) * 1.2f : (age - 49) * .66f, 6);
         if (v == View.BREAK && age == 25) check(p.gameMode.destroyBlock(SITE.north()), "real mining");
         if (v == View.IMPACT && age == 18) {
             var mob = EntityType.HUSK.create(level, EntitySpawnReason.COMMAND);
