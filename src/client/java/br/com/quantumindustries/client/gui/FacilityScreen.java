@@ -1,6 +1,7 @@
 package br.com.quantumindustries.client.gui;
 
 import br.com.quantumindustries.facility.Blueprint;
+import br.com.quantumindustries.facility.Cabinet;
 import br.com.quantumindustries.facility.DispatchYard;
 import br.com.quantumindustries.orders.RequestPart;
 import br.com.quantumindustries.ModItems;
@@ -51,7 +52,8 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         super(menu, inv, title, new ItemStack(inv.player.level().getBlockState(menu.position).getBlock()));
     }
     private void key(Facility.Action cmd, int x, int y, int w, String symbol) {
-        var button = tab("facility." + cmd.name().toLowerCase(Locale.ROOT), symbol, x, y, w, 17,
+        String label = cmd == START && menu.machine() instanceof Cabinet ? "prepare" : cmd.name().toLowerCase(Locale.ROOT);
+        var button = tab("facility." + label, symbol, x, y, w, 17,
                 () -> cmd == PROJECT && menu.machine().projected() || cmd == START && menu.machine().enabled(),
                 () -> {
                     if (minecraft.gameMode != null)
@@ -183,8 +185,25 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         controls.get(SMALLER).active = !m.locked() && m.tier() > 0;
         controls.get(LARGER).active = !m.locked() && m.tier() + 1 < m.tiers();
         controls.get(START).active = !m.enabled() && m.operational();
+        if (m instanceof Cabinet chamber) {
+            controls.get(ACCESS).active = chamber.ready() && chamber.condition() != Facility.Condition.POWER;
+        }
         controls.get(STOP).active = m.enabled();
         controls.get(FIND).active = m.problem() != null;
+        if (menu.remote()) {
+            controls.forEach((action, button) -> {
+                if (action != BELOW && action != ABOVE && (!m.reactor() || action != START && action != STOP))
+                    button.visible = false;
+            });
+            if (lower != null) lower.visible = raise.visible = false;
+            if (coolant != null) coolant.visible = false;
+            if (train != null) {
+                train.visible = false;
+                for (var sector : sectors) sector.visible = false;
+            }
+            if (deuterium != null) deuterium.visible = helium.visible = false;
+            if (mind != null) mind.visible = pair.visible = revoke.visible = replenish.visible = false;
+        }
         int pages = Math.ceilDiv(m.plan().materials().size(), 12);
         materialPage = Math.clamp(materialPage, 0, Math.max(0, pages - 1));
         earlier.visible = later.visible = page == 2 && pages > 1;
@@ -664,15 +683,32 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
     }
 
     private void work(GuiGraphicsExtractor g, Facility m) {
+        if (m instanceof Cabinet chamber && chamber.preparing()) {
+            box(g,13,55,153,125,CRT);
+            fitted(g,tr("facility.energy"),20,63,132,.93f,POWER);
+            fitted(g,Component.literal(m.charge()+" FE"),20,77,137,.95f,TEXT);
+            fitted(g,m.line(3),20,98,137,.96f,COLD);
+            bar(g,20,112,137,6,chamber.liquid(),1000,COLD);
+            fitted(g,tr("facility.inlet_n2",m.supply()),20,132,137,.92f,TEXT);
+            fitted(g,chamber.circuit(),20,157,137,.92f,POWER);
+            int[] values = {chamber.vacuum(),chamber.refrigeration(),chamber.stability()};
+            for (int i=0; i<3; i++) {
+                int y=62+i*38;
+                fitted(g,m.line(i),176,y,197,.98f,values[i]==100?MINT:TEXT);
+                bar(g,176,y+15,197,6,values[i],100,i==1?COLD:MINT);
+            }
+            return;
+        }
         box(g, 13, 55, 153, 125, CRT);
         fitted(g, tr("facility.energy"), 20, 63, 132, .93f, POWER);
-        fitted(g, Component.literal(m.charge() + " / " + ServiceHatch.CAPACITY + " FE"), 20, 75, 138, .94f, TEXT);
-        bar(g, 20, 87, 137, 6, m.charge(), ServiceHatch.CAPACITY, POWER);
-        fitted(g, tr("facility.coolant", m.supply()), 20, 101, 137, .93f, COLD);
+        int capacity = ServiceHatch.CAPACITY + (m instanceof Cabinet ? br.com.quantumindustries.orders.QuantumComputer.CAPACITY : 0);
+        fitted(g, Component.literal(m.charge() + " / " + capacity + " FE"), 20, 75, 138, .94f, TEXT);
+        bar(g, 20, 87, 137, 6, m.charge(), capacity, POWER);
+        fitted(g, tr(m instanceof Cabinet ? "facility.inlet_n2" : "facility.coolant", m.supply()), 20, 101, 137, .93f, COLD);
         fitted(g, tr("facility.return", m.returns()), 20, 114, 138, .94f, TEXT);
         fitted(g, tr("facility.heat", m.heat() / 10), 20, 132, 138, .93f, HOT);
         bar(g, 20, 145, 137, 6, m.heat(), 1000, m.heat() > 650 ? HOT : GOOD);
-        fitted(g, tr("facility.sinks", m.fins()), 20, 160, 138, .9f, MINT);
+        fitted(g, m instanceof Cabinet rack ? rack.circuit() : tr("facility.sinks", m.fins()), 20, 160, 138, .9f, MINT);
         for (int i = 0; i < 4; i++) fitted(g, m.line(i), 176, 61 + i * 17, 198, .96f, i == 0 ? ACCENT : TEXT);
         fitted(g, tr("facility.paid", m.cost(), m.used()), 176, 131, 198, .9f, COLD);
         bar(g, 176, 146, 197, 7, m.progress(), m.duration(), MINT);
@@ -711,6 +747,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
                     : m instanceof FissionPlant ? "fission.how" : "beam.how");
             default -> m.line(4);
         }, 15, 219, 362, .95f, COLD);
+        if (menu.remote() && page == 0) fitted(g,tr("facility.remote"),151,245,219,.95f,COLD);
         if (page == 1) map(g, m, mx, my);
         else if (page == 2) materials(g, m);
         else if (yard != null) yard.draw(g, (DispatchYard) m, mx, my, page == 3);

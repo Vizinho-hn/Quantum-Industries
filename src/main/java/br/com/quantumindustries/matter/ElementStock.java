@@ -10,7 +10,9 @@ import java.util.Optional;
 /** A unit is an element equivalent. No balance or rounding can be transferred to another element. */
 public final class ElementStock {
     public static final int LIMIT = 4096;
-    public static final List<String> SYMBOLS = List.of("Cu", "Sn", "Fe", "Si", "O", "C");
+    /** The first six feed the blueprint cards. New symbols go at the end; Rs and Lz are redstone and lapis. */
+    public static final List<String> SYMBOLS = List.of("Cu", "Sn", "Fe", "Si", "O", "C",
+            "Zn", "Ni", "Ag", "Au", "Pb", "Al", "Ti", "Co", "W", "Pt", "Os", "U", "H", "N", "S", "Ca", "Rs", "Lz");
     private final Map<String, Integer> balances = new LinkedHashMap<>();
 
     public ElementStock() { SYMBOLS.forEach(s -> balances.put(s, 0)); }
@@ -29,6 +31,24 @@ public final class ElementStock {
     boolean recover(MatterMaterial material) {
         if (!hasRoom(material)) return false;
         material.units().forEach((s, n) -> balances.put(s, get(s) + n));
+        return true;
+    }
+
+    boolean covers(Map<String, Integer> bill) {
+        return !bill.isEmpty() && bill.entrySet().stream().allMatch(e -> get(e.getKey()) >= e.getValue());
+    }
+    boolean hasRoom(Map<String, Integer> gain) {
+        return !gain.isEmpty() && gain.entrySet().stream().allMatch(e -> balances.containsKey(e.getKey())
+                && get(e.getKey()) <= LIMIT - e.getValue());
+    }
+    boolean take(Map<String, Integer> bill) {
+        if (!covers(bill)) return false;
+        bill.forEach((s, n) -> balances.put(s, get(s) - n));
+        return true;
+    }
+    boolean add(Map<String, Integer> gain) {
+        if (!hasRoom(gain)) return false;
+        gain.forEach((s, n) -> balances.put(s, get(s) + n));
         return true;
     }
 

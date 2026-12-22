@@ -16,6 +16,16 @@ Na Era III, grave um filme de difração e alinhe o decompositor, o Banco Atômi
 
 [![Arquivo de matéria em três blocos](docs/qa/expansao/banco.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/materia.mp4)
 
+O **Computador Quântico** precisa de uma câmara fechada. A menor ocupa 5×5×5 blocos e exibe o refrigerador pela janela de 3×3. Monte a planta pelo **Console de Computação**, forneça FE à esquerda e um cilindro de nitrogênio à direita. Clique em **Preparar** e acompanhe o vácuo, o resfriamento e a estabilização dos qubits. Use **Abrir rede** para acessar o estoque, a fabricação e as estações. O banho de 1.000 mB recircula. Para aumentar a refrigeração, pare o console e use nele um cilindro de hélio-3 e outro de hélio-4.
+
+Use o **Módulo Wi-Fi Industrial** no console para conectar suas estações e reatores em um raio de 64 blocos. Na aba **Rede**, selecione o equipamento e escolha **Painel** para acompanhar a produção e comandar o reator. O vínculo funciona em áreas carregadas da mesma dimensão.
+
+No **Estoque**, pegue e guarde itens direto na grade e aperte o botão do meio do mouse para [fabricar](docs/DO_GRAO_AS_ESTRELAS.md#fabricar-pelo-terminal). A **Fabricação** mostra a cadeia ao vivo, do estoque às máquinas e à CPU do Quantum. Tudo que entra no computador é aprendido e pode ser [criado com átomos](docs/DO_GRAO_AS_ESTRELAS.md#criar-itens-com-átomos) do Banco Atômico.
+
+A aba **IA** mede a produção e mostra o que falta, o que mais gasta e o que vale manter em estoque. A aba **Rede** oferece até 64 CPUs virtuais de 4 KiB para o AE2. Ative **Canais ∞** para a rede ou, com controladora, escolha um cabo comum com as setas. As 64 CPUs e o reforço consomem 288 FE/t juntos, além da supervisão do gabinete.
+
+Na aba **Fabricação**, ative **×16** para acelerar em 16 vezes as estações da oficina e agrupar até 16 lotes iguais em cada uma, com limite de 16 estações por envio. Os ingredientes e produtos são reais. Consulte os [custos e limites do modo](docs/DO_GRAO_AS_ESTRELAS.md#quantum-16) e [conexão, limites e testes](docs/QUANTUM_UI_DESIGN_SYSTEM.md#terminal-do-computador-quântico).
+
 Organize uma [rede de produção](docs/DO_GRAO_AS_ESTRELAS.md#a-primeira-encomenda). Peça uma Bússola Estelar no Computador Quântico e acompanhe os sete lotes entre o cadinho, o torno e a gravadora. A fila persiste ao sair do mundo.
 
 [![Computador, cadinho e gravadora durante uma encomenda](docs/qa/expansao/rede.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/rede.mp4)
@@ -60,11 +70,15 @@ Calibre os [painéis orbitais](docs/DO_GRAO_AS_ESTRELAS.md#painéis-para-o-end) 
 
 Erga o [Cérebro de Matriosca no End](docs/DO_GRAO_AS_ESTRELAS.md#cérebro-de-matriosca). Seus três anéis ocupam 31 × 31 × 19 blocos. Acompanhe a energia, o nitrogênio e os quatro nós de cálculo. Isole um setor com redstone durante o serviço e observe a redistribuição.
 
+Para [emprestar processamento ao Computador Quântico](docs/DO_GRAO_AS_ESTRELAS.md#processamento-entre-dimensões), use a Planta Orbital confirmada na Matriosca e depois no Console de Computação da sua oficina, em qualquer dimensão. A aba **Fabricação** mostra quantos trabalhos usam o End. Cada setor disponível permite despachar mais uma tarefa para uma máquina livre.
+
 **Protótipo visual no End.** Ao concluir a estrutura, procure o portal acima da plataforma superior. Nos primeiros 420 ticks de processamento, sete drones entram no portal. Cada um passa seis ticks em trânsito antes de surgir junto à estrela, onde a frota monta três camadas. A estrela mantém a mesma direção no céu quando o observador se desloca. O efeito usa o tempo de operação salvo do controlador e só fica visível perto da instalação. Os drones são visuais e não transportam itens.
 
 [![Anéis e setores do Cérebro de Matriosca](docs/qa/expansao/matriosca.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/matriosca.mp4)
 
 Use **V** para saltar e **Shift + V** para voltar. O [Bracelete de Fase e o Traje Quântico](docs/DO_GRAO_AS_ESTRELAS.md#do-bracelete-ao-traje-quântico) guardam 32 e 128 cargas. A armadura aprende com a exploração, a mineração e o combate. Prepare até três resgates na Câmara de Recriação e treine o traje nos quatro setores da Matriosca.
+
+Com o traje completo, mire no Console de Computação e use **Shift + B** para vincular. Depois, **B** abre o [Computador Quântico à distância](docs/DO_GRAO_AS_ESTRELAS.md#computador-quântico-no-traje) para retirar itens e pedir fabricação. Outra dimensão exige a Matriosca ligada à câmara. A câmara e a Matriosca mantêm os próprios chunks carregados enquanto estiverem ligadas.
 
 Com as quatro peças equipadas, a malha grafite do Traje Quântico acompanha o corpo do jogador, tanto em braços clássicos quanto finos. O visor e os pulsos têm faixas turquesa. Ao retirar uma peça, a skin original volta a aparecer sob os equipamentos restantes. As nanitas saem das faixas dos pulsos e retornam a elas quando o programa muda ou entra em espera.
 

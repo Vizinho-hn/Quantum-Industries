@@ -27,11 +27,12 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
     public enum Action { START, STOP, SMALLER, LARGER, PROJECT, BELOW, ABOVE, FIND, BUILD, FINS, MODE, ACCESS, CLEAR }
     public enum Condition {
         BLUEPRINT, HALTED, IDLE, INPUT, OUTPUT, POWER, COOLANT, RETURNS, TEMP, RUNNING, COMPLETE, OWNER, LOST, LIMIT, NO_NETWORK, EXPORT, NO_RULE, ORDERING, WATER, SATURATED, DISSIPATION, RESUME, DIMENSION, CRYSTAL, AMBIGUOUS,
-        NO_BEAM, ARMED, RESERVE, DISCHARGED, TRIPPED, ISOLATED, NO_ROUTE, PANELS;
+        NO_BEAM, ARMED, RESERVE, DISCHARGED, TRIPPED, ISOLATED, NO_ROUTE, PANELS, EVACUATING, CHILLING, STABILIZING;
         public Component text() { return tr("state." + name().toLowerCase(Locale.ROOT)); }
     }
     protected UUID owner;
     protected boolean enabled, projected;
+    private boolean held, holdKnown;
     protected int tier, layer, mode;
     protected int progress, cycles, heat, load, cooling;
     protected long cost, used, clock;
@@ -159,7 +160,7 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
     }
     @Override public State statusState() {
         return switch (condition) {
-            case RUNNING -> State.WORKING;
+            case RUNNING, EVACUATING, CHILLING, STABILIZING -> State.WORKING;
             case COMPLETE -> State.READY;
             case HALTED, IDLE, BLUEPRINT, ORDERING, ARMED -> State.IDLE;
             default -> State.BLOCKED;
@@ -170,6 +171,23 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
     /** The client selects an action and a layer. Only the server determines blocks, poses, costs and positions. */
     public boolean command(ServerPlayer user, Action action) {
         if (!(level instanceof ServerLevel server) || !bind(user)) return false;
+        return execute(user, action, server);
+    }
+
+    public boolean reactor() {
+        return switch (((ConsoleBlock) getBlockState().getBlock()).type()) {
+            case CORE_REACTOR, CRYSTAL_REACTOR, FUSION_PLANT, FISSION_PLANT -> true;
+            default -> false;
+        };
+    }
+
+    public boolean remoteCommand(ServerPlayer user, Action action, br.com.quantumindustries.orders.RemotePanel remote) {
+        if (!(level instanceof ServerLevel server) || remote.target() != this || !ownedBy(user.getUUID())
+                || !reactor() || (action != Action.START && action != Action.STOP) || !remote.valid(user)) return false;
+        return execute(user, action, server);
+    }
+
+    private boolean execute(ServerPlayer user, Action action, ServerLevel server) {
         if (action != Action.START && !allowed(user, action)) return false;
         switch (action) {
             case START -> {
@@ -239,6 +257,11 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
         long now = server.getGameTime();
         if (last == now) return;
         last = now;
+        if (keepsLoaded() && (!holdKnown || held != enabled)) {
+            ChunkKeeper.hold(server, worldPosition, enabled);
+            held = enabled;
+            holdKnown = true;
+        }
         var before = condition;
         if (wait-- <= 0 || survey == null) {
             refresh(server);
@@ -253,6 +276,12 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
         if (running()) clock++;
         if (heat > 0 && !running()) { heat = Math.max(0, heat - 2); changed(); }
         if (condition != before || (dirty || running()) && now - lastSend >= 5) send(server);
+    }
+    /** While enabled, the console keeps its own area running without a player nearby. */
+    protected boolean keepsLoaded() { return false; }
+    @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (keepsLoaded() && level instanceof ServerLevel server) ChunkKeeper.hold(server, pos, false);
     }
     protected int interval() { return enabled ? 5 : 15; }
     private void send(ServerLevel server) {

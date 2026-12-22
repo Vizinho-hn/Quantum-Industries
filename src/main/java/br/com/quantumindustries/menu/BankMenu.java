@@ -1,6 +1,7 @@
 package br.com.quantumindustries.menu;
 
 import br.com.quantumindustries.core.ModMenuTypes;
+import br.com.quantumindustries.orders.RemotePanel;
 import br.com.quantumindustries.matter.AtomicBank;
 import br.com.quantumindustries.matter.ElementStock;
 import br.com.quantumindustries.matter.MatterMaterial;
@@ -19,13 +20,18 @@ import static br.com.quantumindustries.matter.AtomicBank.*;
 
 public final class BankMenu extends PortConfigurationMenu {
     public static final int ONE = 90, EIGHT = 96, PACK = 102, CANCEL = 103, PAUSE = 104, RESUME = 105;
-    private static final int STOCK = 11;
+    private static final int STOCK = 12;
     private final Player viewer;
+    private final RemotePanel remote;
     private final AtomicBank bank;
     private final ContainerData data;
 
     public BankMenu(int id, Inventory inv, BlockPos pos) {
+        this(id, inv, pos, null);
+    }
+    public BankMenu(int id, Inventory inv, BlockPos pos, RemotePanel remote) {
         super(ModMenuTypes.BANK_MENU.get(), id, pos);
+        this.remote = remote;
         viewer = inv.player;
         bank = viewer.level() instanceof ServerLevel server && server.hasChunkAt(pos)
                 && server.getBlockEntity(pos) instanceof AtomicBank candidate ? candidate : null;
@@ -60,6 +66,7 @@ public final class BankMenu extends PortConfigurationMenu {
                     case 8 -> bank.working() == null ? -1 : bank.working().ordinal();
                     case 9 -> bank.layout();
                     case 10 -> bank.assembling() ? 1 : 0;
+                    case 11 -> bank.formula().isEmpty() ? 0 : net.minecraft.world.item.Item.getId(bank.formula().getItem());
                     default -> bank.balance(i - STOCK);
                 };
             }
@@ -80,9 +87,13 @@ public final class BankMenu extends PortConfigurationMenu {
     public int working() { return data.get(8); }
     public int layout() { return data.get(9); }
     public boolean assembling() { return data.get(10) != 0; }
+    /** The item handled outside the six cards, or air. */
+    public ItemStack formula() { return new ItemStack(net.minecraft.world.item.Item.byId(data.get(11) & 0xffff)); }
     public int balance(int i) { return data.get(STOCK + i); }
 
     @Override public boolean stillValid(Player player) {
+        if (remote != null) return player == viewer && player instanceof ServerPlayer user
+                && bank == remote.target() && remote.valid(user);
         return viewer == player && canUseMachine(player, bank)
                 && (player.level().isClientSide() || player instanceof ServerPlayer user && bank.canUse(user));
     }

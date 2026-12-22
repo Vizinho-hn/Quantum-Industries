@@ -15,7 +15,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 
-/** Breadth-first from real cables. No dimension hopping, implicit area search or chunk tickets. */
+/** Wired routes have priority. A fitted radio adds only owned endpoints in loaded chunks. */
 public final class WorkshopNetwork {
     public static final int MAX_CABLES = 96;
     private final Map<BlockPos, BlockPos> parent = new HashMap<>();
@@ -64,7 +64,16 @@ public final class WorkshopNetwork {
                 }
             }
         }
+        if (!network.conflict && level.hasChunkAt(base) && level.getBlockEntity(base) instanceof QuantumComputer desk
+                && desk.wireless()) desk.radio().connect(level, desk, network);
         return network;
+    }
+
+    void addWireless(BlockPos base, net.minecraft.world.level.block.entity.BlockEntity device) {
+        if (parent.putIfAbsent(device.getBlockPos(), base) != null) return;
+        if (device instanceof PlantBlockEntity plant) plants.add(plant);
+        if (device instanceof AtomicBank bank) banks.add(bank);
+        if (device instanceof Facility facility) sites.add(facility);
     }
 
     /** When the search starts at a peripheral, exactly one attached controller must answer. */
@@ -81,6 +90,10 @@ public final class WorkshopNetwork {
     public boolean has(Station station) {
         for (var plant : plants) if (plant.station() == station) return true;
         return false;
+    }
+    PlantBlockEntity any(Station station) {
+        for (var plant : plants) if (plant.station() == station) return plant;
+        return null;
     }
     public PlantBlockEntity ready(Station station) {
         for (var plant : plants) if (plant.station() == station && plant.canDispatch()) return plant;

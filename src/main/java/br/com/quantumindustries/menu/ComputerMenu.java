@@ -1,8 +1,20 @@
 package br.com.quantumindustries.menu;
 
+import br.com.quantumindustries.orders.IndustrialController;
+
 import br.com.quantumindustries.core.ModMenuTypes;
+import br.com.quantumindustries.facility.SuitTerminal;
 import br.com.quantumindustries.orders.QuantumComputer;
 import br.com.quantumindustries.orders.RequestPart;
+import br.com.quantumindustries.matter.ElementStock;
+import br.com.quantumindustries.orders.CascadeReport;
+import br.com.quantumindustries.orders.CatalogReport;
+import br.com.quantumindustries.orders.InsightReport;
+import br.com.quantumindustries.orders.FactoryReport;
+import br.com.quantumindustries.orders.FactorySurvey;
+import br.com.quantumindustries.orders.TerminalLink;
+import br.com.quantumindustries.orders.RemotePanel;
+import br.com.quantumindustries.production.PlantBlockEntity;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -15,6 +27,8 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import static br.com.quantumindustries.orders.QuantumComputer.*;
 
@@ -22,29 +36,250 @@ public final class ComputerMenu extends PortConfigurationMenu {
     public static final List<Integer> AMOUNTS = List.of(1, 4, 16, 64);
     public static final int ORDER = 1000, KEEP = 2000, FORGET = 301, PAUSE = 302, RESUME = 303,
             OPEN = 304, CLOSE = 305, FACTORY = 306, ROW_ACTION = 16384;
-    private static final int METRICS = 22, ORDERS = METRICS + 6, DATA = (ORDERS + QUEUE * 5) * 2;
+    public static final int INDUSTRIAL = 400, ADD_CPU = 410, REMOVE_CPU = 411, PREV_CABLE = 412, NEXT_CABLE = 413;
+    public static final int MAX_CPU = 414, ACCELERATE = 415, REMOVE_CPUS = 416;
+    private static final int METRICS = 40, ORDERS = METRICS + ElementStock.SYMBOLS.size(), DATA = (ORDERS + QUEUE * 5) * 2;
     private final QuantumComputer desk;
     private final Player viewer;
     private final ContainerData data;
+    private FactoryReport report;
+    private TerminalLink link;
+    /** WATCH takes an order serial, zero for the running order, or one of these. */
+    public static final int VIEW_INSIGHT = -1, VIEW_NONE = -2;
+    private static final int BURST = 8;
+    private CatalogReport catalog;
+    private CascadeReport cascade;
+    private InsightReport insight;
+    private int view = VIEW_NONE, quoted, burst, lessons = -1;
+    private Item quote;
+    private Object recipes;
+    private long nextSurvey, nextAction, nextView, burstTime;
+    public CatalogReport catalog() { return catalog; }
+    public CascadeReport cascade() { return cascade; }
+    public InsightReport insight() { return insight; }
+    public void accept(CatalogReport update) { if (viewer.level().isClientSide()) catalog = update; }
+    public void accept(CascadeReport update) { if (viewer.level().isClientSide()) cascade = update; }
+    public void accept(InsightReport update) { if (viewer.level().isClientSide()) insight = update; }
+    public FactoryReport report() { return report; }
+    public TerminalLink link() { return link; }
+    public void accept(FactoryReport update) {
+        if (viewer.level().isClientSide() && update.menuId() == containerId && position.equals(update.origin()))
+            report = update;
+    }
+    public void accept(TerminalLink update) {
+        if (viewer.level().isClientSide() && update.menuId() == containerId) link = update;
+    }
+    @Override public void broadcastChanges() {
+        super.broadcastChanges();
+        if (!(viewer instanceof ServerPlayer user) || user.containerMenu != this || !stillValid(user)) return;
+        long now = user.level().getGameTime();
+        if (now >= nextView) view(user, now);
+        if (now < nextSurvey) return;
+        nextSurvey = now + 10;
+        var fresh = FactorySurvey.read(containerId, user, desk);
+        if (fresh != null && !fresh.equals(report)) {
+            report = fresh;
+            PacketDistributor.sendToPlayer(user, fresh);
+        }
+        var network = TerminalLink.read(containerId, user, desk);
+        if (!network.equals(link)) {
+            link = network;
+            PacketDistributor.sendToPlayer(user, link);
+        }
+    }
+
+    /** Heavier reports exist only while their page is open. */
+    private void view(ServerPlayer user, long now) {
+        nextView = now + (view == VIEW_INSIGHT ? 20 : desk.occupied() ? 5 : 10);
+        var map = ((ServerLevel) desk.getLevel()).recipeAccess().recipeMap();
+        if (catalog == null || recipes != map || lessons != desk.learned().size() || !catalog.reserves().equals(desk.reserves())) {
+            recipes = map;
+            lessons = desk.learned().size();
+            catalog = CatalogReport.read(containerId, desk);
+            PacketDistributor.sendToPlayer(user, catalog);
+        }
+        if (view == VIEW_INSIGHT) {
+            var fresh = InsightReport.read(containerId, desk, link == null ? java.util.Map.of() : link.stock());
+            if (!fresh.equals(insight)) PacketDistributor.sendToPlayer(user, insight = fresh);
+        } else if (view != VIEW_NONE) {
+            var fresh = quote != null ? CascadeReport.quote(containerId, desk, quote, quoted)
+                    : CascadeReport.order(containerId, desk, view);
+            if (!fresh.equals(cascade)) PacketDistributor.sendToPlayer(user, cascade = fresh);
+        }
+    }
+    private boolean watch(TerminalLink.Request request) {
+        boolean preview = request.action() == TerminalLink.Action.PREVIEW;
+        if (preview && (request.amount() < 1 || request.amount() > 64) || !preview && request.amount() < VIEW_NONE) return false;
+        quote = preview ? request.item() : null;
+        quoted = preview ? request.amount() : 0;
+        view = preview ? 0 : request.amount();
+        nextView = 0;
+        return true;
+    }
+    private boolean online() { return link != null && link.state() == TerminalLink.State.ONLINE; }
+    /** From the shelf first, then from the ME network. The caller owns every unit returned here. */
+    private int pull(ServerPlayer user, Item item, int wanted) {
+        int moved = 0;
+        var sample = new ItemStack(item);
+        for (int i = SLOT_COUNT - 1; i >= 0 && moved < wanted; i--)
+            if (ItemStack.isSameItemSameComponents(desk.inventory().getItem(i), sample))
+                moved += desk.inventory().removeItem(i, wanted - moved).getCount();
+        if (moved < wanted && link.stock().containsKey(item)) moved += TerminalLink.extract(user, desk, item, wanted - moved);
+        return moved;
+    }
+    /** Returns what was stored. The workshop shelf comes first because the machines read it directly. */
+    private int store(ServerPlayer user, ItemStack stack, int amount) {
+        if (stack.isEmpty() || !desk.accepts(stack)) return 0;
+        var rest = stack.copyWithCount(Math.min(amount, stack.getCount()));
+        int wanted = rest.getCount();
+        rest.shrink(desk.deposit(rest, online()));
+        if (!rest.isEmpty() && online()) {
+            rest.shrink(TerminalLink.insert(user, desk, rest.getItem(), rest.getCount()));
+            if (!rest.isEmpty()) rest.shrink(desk.deposit(rest, false));
+        }
+        int moved = wanted - rest.getCount();
+        if (moved > 0) desk.learn(stack.getItem());
+        return moved;
+    }
+    private boolean terminal(ServerPlayer user, TerminalLink.Request request, long now) {
+        var item = request.item();
+        int amount = request.amount();
+        if (now != burstTime) burst = 0;
+        burstTime = now;
+        if (++burst > BURST || !position.equals(request.target()) || item == null) return false;
+        boolean done;
+        switch (request.action()) {
+            case TAKE -> {
+                if (showingFaces || !getCarried().isEmpty() || amount < 1 || amount > 64) return false;
+                int moved = pull(user, item, Math.min(amount, new ItemStack(item).getMaxStackSize()));
+                if (moved == 0) return feedback(user, "changed");
+                setCarried(new ItemStack(item, moved));
+                done = true;
+            }
+            case STORE -> {
+                var held = getCarried();
+                if (showingFaces || held.isEmpty() || amount < 0 || amount > 64) return false;
+                if (!desk.accepts(held)) return feedback(user, "special");
+                int moved = store(user, held, amount == 0 ? held.getCount() : amount);
+                if (moved == 0) return feedback(user, "shelf_full");
+                held.shrink(moved);
+                setCarried(held.isEmpty() ? ItemStack.EMPTY : held);
+                done = true;
+            }
+            case CRAFT, ATOMS, DISMANTLE -> {
+                if (desk.queued() >= QUEUE) return feedback(user, "queue_full");
+                done = desk.request(item, amount, Mode.valueOf(request.action().name()));
+                if (!done) return feedback(user, "refused");
+            }
+            case RESERVE -> {
+                done = desk.reserve(item, amount);
+                if (!done) return feedback(user, "refused");
+            }
+            default -> { return false; }
+        }
+        nextSurvey = nextView = now;
+        return done;
+    }
+
+    public boolean execute(ServerPlayer user, TerminalLink.Request request) {
+        if (request.menuId() != containerId || user.containerMenu != this || !stillValid(user)
+                || report == null || link == null) return false;
+        long now = user.level().getGameTime();
+        switch (request.action()) {
+            case WATCH, PREVIEW -> { return watch(request); }
+            case TAKE, STORE, CRAFT, ATOMS, DISMANTLE, RESERVE -> { return terminal(user, request, now); }
+            default -> { if (!getCarried().isEmpty()) return false; }
+        }
+        if (now < nextAction) return false;
+        nextAction = now + 2;
+        var item = request.item();
+        if (request.action() == TerminalLink.Action.PAUSE || request.action() == TerminalLink.Action.RESUME
+                || request.action() == TerminalLink.Action.PANEL) {
+            if (remote()) return false;
+            var target = request.target();
+            if (report.nodes().stream().noneMatch(n -> n.pos().equals(target) && n.icon() == item)) return false;
+            if (!user.level().hasChunkAt(target)) return false;
+            if (target.equals(position) && request.action() != TerminalLink.Action.PANEL) {
+                nextSurvey = now;
+                return desk.pauseStations(user, request.action() == TerminalLink.Action.PAUSE) > 0;
+            }
+            var device = user.level().getBlockEntity(target);
+            if (device == null || device.getBlockState().getBlock().asItem() != item) return false;
+            var remote = new RemotePanel(desk, device);
+            if (request.action() == TerminalLink.Action.PANEL) return remote.open(user);
+            if (!(device instanceof PlantBlockEntity plant) || !remote.valid(user)) return false;
+            plant.setPaused(request.action() == TerminalLink.Action.PAUSE);
+            nextSurvey = now;
+            return true;
+        }
+        boolean supply = request.action() == TerminalLink.Action.SUPPLY;
+        if (!position.equals(request.target()) || request.amount() < 1 || request.amount() > 64 || item == null
+                || item == net.minecraft.world.item.Items.AIR) return false;
+        if (!supply && showingFaces) return false;
+        if (supply && (desk.state() != StateCode.MISSING || desk.hint() != item || desk.deficit() <= 0)) return false;
+        var sample = new ItemStack(item);
+        int wanted = Math.min(sample.getMaxStackSize(), supply ? Math.min(desk.deficit(), 64) : request.amount());
+        // Plan all merges first. Inventory.add can discard a remainder for creative players.
+        var destination = supply ? desk.inventory() : user.getInventory();
+        int size = supply ? INPUT_END : 36;
+        int room = 0;
+        for (int i = 0; i < size && room < wanted; i++) {
+            var stack = destination.getItem(i);
+            if (stack.isEmpty() || ItemStack.isSameItemSameComponents(stack, sample))
+                room += Math.max(0, sample.getMaxStackSize() - stack.getCount());
+        }
+        if (room == 0) return feedback(user, "full");
+        wanted = Math.min(wanted, room);
+        int moved = !supply ? pull(user, item, wanted)
+                : link.stock().containsKey(item) ? TerminalLink.extract(user, desk, item, wanted) : 0;
+        if (moved == 0) return feedback(user, "changed");
+        for (int pass = 0; pass < 2 && moved > 0; pass++) {
+            for (int i = 0; i < size && moved > 0; i++) {
+                var stack = destination.getItem(i);
+                if (pass == 0 ? !ItemStack.isSameItemSameComponents(stack, sample) : !stack.isEmpty()) continue;
+                int add = Math.min(moved, sample.getMaxStackSize() - stack.getCount());
+                if (add <= 0) continue;
+                destination.setItem(i, sample.copyWithCount(stack.getCount() + add));
+                moved -= add;
+            }
+        }
+        // A third-party storage callback may have changed the destination during extraction.
+        if (moved > 0) user.drop(sample.copyWithCount(moved), false);
+        nextSurvey = now;
+        return true;
+    }
+    private boolean feedback(ServerPlayer user, String key) {
+        user.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                "gui.quantumindustries.qui.terminal." + key), true);
+        return false;
+    }
 
     public ComputerMenu(int id, Inventory inv, BlockPos pos) {
+        this(id, inv, pos, inv.player.level() instanceof ServerLevel server && server.hasChunkAt(pos)
+                && server.getBlockEntity(pos) instanceof QuantumComputer machine ? machine : null);
+    }
+    /** The suit may open a computer in another dimension, so the server passes the machine itself. */
+    public ComputerMenu(int id, Inventory inv, QuantumComputer desk) { this(id, inv, desk.getBlockPos(), desk); }
+    private ComputerMenu(int id, Inventory inv, BlockPos pos, QuantumComputer desk) {
         super(ModMenuTypes.COMPUTER_MENU.get(), id, pos);
         viewer = inv.player;
-        desk = viewer.level() instanceof ServerLevel server && server.hasChunkAt(pos)
-                && server.getBlockEntity(pos) instanceof QuantumComputer machine ? machine : null;
+        this.desk = desk;
         var storage = desk == null ? new SimpleContainer(SLOT_COUNT) : desk.inventory();
         for (int i = 0; i < SLOT_COUNT; i++) {
             int lane = i;
-            int x = i < INPUT_END ? 15 + 18 * (i % 9) : 103 + 18 * (i - INPUT_END);
-            int y = i < INPUT_END ? 49 + 18 * (i / 9) : 94;
+            int x = i < INPUT_END ? 11 + 18 * (i % 9) : 99 + 18 * (i - INPUT_END);
+            int y = i < INPUT_END ? 209 + 18 * (i / 9) : 254;
             addSlot(new Slot(storage, i, x, y) {
+                @Override public boolean isActive() { return !showingFaces; }
                 @Override public boolean mayPlace(ItemStack stack) {
                     return lane < INPUT_END && (desk == null || storage.canPlaceItem(lane, stack));
                 }
             });
         }
         for (int i = 0; i < 36; i++)
-            addSlot(new Slot(inv, (i + 9) % 36, 128 + 18 * (i % 9), i < 27 ? 200 + 18 * (i / 9) : 258));
+            addSlot(new Slot(inv, (i + 9) % 36, 185 + 18 * (i % 9), i < 27 ? 197 + 18 * (i / 9) : 255) {
+                @Override public boolean isActive() { return !showingFaces; }
+            });
         data = desk == null ? new SimpleContainerData(DATA) : new ContainerData() {
             @Override public int get(int i) { return metric(i / 2) >>> (16 * (i % 2)) & 0xffff; }
             @Override public void set(int i, int value) {}
@@ -58,10 +293,10 @@ public final class ComputerMenu extends PortConfigurationMenu {
             if (order == null) return 0;
             return switch ((i - ORDERS) % 5) {
                 case 0 -> order.serial();
-                case 1 -> order.part().ordinal();
+                case 1 -> Item.getId(order.item());
                 case 2 -> order.total();
                 case 3 -> order.delivered();
-                default -> order.managed() ? 1 : 0;
+                default -> (order.managed() ? 1 : 0) | order.mode().ordinal() << 1;
             };
         }
         if (i >= METRICS) return desk.balance(i - METRICS);
@@ -88,10 +323,49 @@ public final class ComputerMenu extends PortConfigurationMenu {
             case 19 -> desk.activeSerial();
             case 20 -> desk.banks();
             case 21 -> desk.dispatchCost();
+            case 22 -> desk.industrial().requested();
+            case 23 -> desk.industrial().loadUnits();
+            case 24 -> desk.bathLevel();
+            case 25 -> desk.industrial().status().ordinal();
+            case 26 -> desk.industrial().supplied();
+            case 27 -> desk.industrial().processors();
+            case 28 -> desk.industrial().canReduce() ? 1 : 0;
+            case 29 -> desk.orbitalLanes();
+            case 30 -> desk.inFlight();
+            case 31 -> desk.remoteFlights();
+            case 32 -> desk.orbitalGas();
+            case 33 -> desk.industrial().consumption();
+            case 34 -> desk.accelerated() ? 1 : 0;
+            case 35 -> desk.batches();
+            case 36 -> desk.lastBatches();
+            case 37 -> desk.lastMachines();
+            case 38 -> desk.lastCharge();
+            case 39 -> remote() ? 1 : 0;
             default -> 0;
         };
     }
     private int read(int n) { return data.get(2 * n) & 0xffff | data.get(2 * n + 1) << 16; }
+    public int orbitalLanes() { return read(29); }
+    public int inFlight() { return read(30); }
+    public boolean accelerated() { return read(34) != 0; }
+    public int batches() { return read(35); }
+    public int lastBatches() { return read(36); }
+    public int lastMachines() { return read(37); }
+    public int lastCharge() { return read(38); }
+    /** Station panels stay local, even in the same dimension. */
+    public boolean remote() {
+        return viewer instanceof ServerPlayer user ? !desk.canUse(user) : read(39) != 0;
+    }
+    public int mePower() { return read(33); }
+    public int orbitalGas() { return read(32); }
+    public int remoteFlights() { return read(31); }
+    public boolean canReduce() { return read(28) != 0; }
+    public int processors() { return read(27); }
+    public int policy() { return read(22); }
+    public int paid() { return read(23); }
+    public int nitrogen() { return read(24); }
+    public int industrialStatus() { return read(25); }
+    public int autoSupplied() { return read(26); }
     public int fee() { return read(21); }
     public int energy() { return read(0); }
     public StateCode state() { return StateCode.values()[read(1)]; }
@@ -117,14 +391,16 @@ public final class ComputerMenu extends PortConfigurationMenu {
     public int balance(int i) { return read(METRICS + i); }
     public Order row(int i) {
         int at = ORDERS + i * 5;
-        return i < 0 || i >= queued() ? null : new Order(read(at), RequestPart.ALL.get(read(at + 1)),
-                read(at + 2), read(at + 3), read(at + 4) != 0);
+        return i < 0 || i >= queued() ? null : new Order(read(at), Item.byId(read(at + 1)), Mode.values()[read(at + 4) >> 1],
+                read(at + 2), read(at + 3), (read(at + 4) & 1) != 0);
     }
 
     @Override public boolean stillValid(Player player) {
-        return viewer == player && canUseMachine(player, desk)
-                && (player.level().isClientSide() || player instanceof ServerPlayer operator && desk.canUse(operator));
+        return viewer == player && (player.level().isClientSide() || desk != null
+                && player instanceof ServerPlayer operator && (canUseMachine(player, desk) && desk.canUse(operator)
+                || SuitTerminal.allows(operator, desk)));
     }
+    @Override protected Block machineBlock(Player player) { return desk.getBlockState().getBlock(); }
     public static int command(int base, int selection, int qty) { return base + selection * AMOUNTS.size() + qty; }
     // Identify the displayed order, never just a row that can change before the click arrives.
     public static int rowAction(Order order, boolean cancel) {
@@ -132,10 +408,10 @@ public final class ComputerMenu extends PortConfigurationMenu {
     }
     @Override public boolean clickMenuButton(Player player, int id) {
         if (!(player instanceof ServerPlayer) || player.containerMenu != this || !stillValid(player)) return false;
-        if (id == OPEN_CODEX) return super.clickMenuButton(player, id);
+        if (id == OPEN_CODEX || id == HIDE_MACHINE_SLOTS || id == SHOW_MACHINE_SLOTS) return super.clickMenuButton(player, id);
         if (id == FACTORY && getCarried().isEmpty()) {
             ((ServerPlayer) player).openMenu(new net.minecraft.world.SimpleMenuProvider(
-                    (index, inv, user) -> new FactoryMenu(index, inv, position),
+                    (index, inv, user) -> new FactoryMenu(index, inv, desk),
                     br.com.quantumindustries.orders.FactoryReport.tr("title")), position);
             return true;
         }
@@ -154,6 +430,36 @@ public final class ComputerMenu extends PortConfigurationMenu {
                 if (id == rowAction(desk.order(i), cancel)) return cancel ? desk.cancel(i) : desk.prioritize(i);
             return false;
         }
+        if (id == PREV_CABLE || id == NEXT_CABLE) {
+            if (!TerminalLink.cycleCable((ServerPlayer)player, desk, id == PREV_CABLE ? -1 : 1)) return false;
+            nextSurvey = 0;
+            return true;
+        }
+        if (id == ACCELERATE) return desk.toggleAcceleration();
+        if (id == MAX_CPU) {
+            if (link == null || link.state() == TerminalLink.State.ABSENT) return false;
+            desk.industrial().changeProcessors(desk, IndustrialController.MAX_CPUS - desk.industrial().processors());
+            return true;
+        }
+        if (id == REMOVE_CPUS) {
+            if (!desk.industrial().canReduce()) return false;
+            desk.industrial().removeIdle(desk);
+            return true;
+        }
+        if (id == ADD_CPU || id == REMOVE_CPU) {
+            if (id == REMOVE_CPU && !desk.industrial().canReduce()) return false;
+            if (id == ADD_CPU && (link == null || link.state() == TerminalLink.State.ABSENT)) return false;
+            desk.industrial().changeProcessors(desk, id == ADD_CPU ? 1 : -1);
+            return true;
+        }
+        if (id >= INDUSTRIAL && id < INDUSTRIAL + 8) {
+            int flag = id - INDUSTRIAL;
+            int current = desk.industrial().requested();
+            if (Integer.bitCount(flag) != 1 || ((current & flag) == 0
+                    && (link == null || link.state() == TerminalLink.State.ABSENT))) return false;
+            desk.industrial().configure(desk, current ^ flag);
+            return true;
+        }
         if (id == FORGET) desk.replenish(null, 0);
         else if (id == PAUSE || id == RESUME) desk.setPaused(id == PAUSE);
         else if (id == OPEN || id == CLOSE) desk.allowExport(id == OPEN);
@@ -162,13 +468,18 @@ public final class ComputerMenu extends PortConfigurationMenu {
     }
 
     @Override public ItemStack quickMoveStack(Player player, int index) {
-        if (!stillValid(player) || index < 0 || index >= slots.size()) return ItemStack.EMPTY;
+        if (showingFaces || !stillValid(player) || index < 0 || index >= slots.size()) return ItemStack.EMPTY;
         var slot = getSlot(index);
         if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;
         var stock = slot.getItem();
         var before = stock.copy();
         if (index < SLOT_COUNT) {
             if (!moveItemStackTo(stock, SLOT_COUNT, slots.size(), true)) return ItemStack.EMPTY;
+        } else if (player instanceof ServerPlayer user && online()) {
+            // The client only predicts the shelf. The server may also use the ME network.
+            int moved = store(user, stock, stock.getCount());
+            if (moved == 0) return moveWithinInventory(player, index);
+            stock.shrink(moved);
         } else if (!getSlot(0).mayPlace(stock) || !moveItemStackTo(stock, 0, INPUT_END, false)) {
             return moveWithinInventory(player, index);
         }

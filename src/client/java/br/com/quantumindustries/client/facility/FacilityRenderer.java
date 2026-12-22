@@ -1,6 +1,8 @@
 package br.com.quantumindustries.client.facility;
 
 import br.com.quantumindustries.ModItems;
+import br.com.quantumindustries.client.kinetic.QksCompiledModel;
+import br.com.quantumindustries.client.kinetic.QksModelCache;
 import br.com.quantumindustries.client.render.BeamMesh;
 import br.com.quantumindustries.client.render.ProcessAssembly;
 import br.com.quantumindustries.core.ModBlocks;
@@ -46,6 +48,8 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 /** Layer hints are client geometry only. No display entities, marker blocks or chunk requests. */
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class FacilityRenderer implements BlockEntityRenderer<Facility, FacilityRenderer.Frame> {
+    private static final Identifier CRYOSTAT = Identifier.fromNamespaceAndPath("quantumindustries",
+            "textures/block/dilution_refrigerator.png");
     private static final Identifier RAY = Identifier.fromNamespaceAndPath("quantumindustries", "textures/block/origin_ray.png");
     private final ItemModelResolver items;
     private record Pallet(float x, int count, ItemStackRenderState model) {}
@@ -63,7 +67,8 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         int confined, reserve, panels, meridians, orbits, online;
         boolean brainBuilt, stellar;
         float construction;
-        int localBuilders;
+        int localBuilders, bath, radius, aperture;
+        boolean cabinet, stable;
         float sinceInjection, sinceFlash, returnFlash;
         int echoes, presses, filled;
         boolean nano, wind, plasma;
@@ -91,6 +96,11 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         f.time = Math.floorMod(level.getGameTime(), 7200) + partial;
         f.tier = machine.tier();
         f.heat = machine.heat();
+        f.cabinet = machine instanceof Cabinet && machine.complete();
+        f.radius = f.cabinet ? ((Cabinet) machine).radius() : 0;
+        f.aperture = f.cabinet ? machine.plan().height() - 2 : 0;
+        f.bath = f.cabinet ? ((Cabinet) machine).liquid() : 0;
+        f.stable = f.cabinet && ((Cabinet) machine).ready();
         f.load = machine instanceof Cabinet cabinet ? cabinet.busy() : machine.load();
         f.active = machine.running();
         f.step = machine.progress();
@@ -221,6 +231,9 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
                     f.active ? 0xf000f0 : f.lightCoords);
             pose.popPose();
         }
+        if (f.cabinet) refrigerator(f, pose, collector);
+        if (f.bath > 0) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
+                (matrix, out) -> bath(new BeamMesh(matrix, out), f));
         if (f.presses > 0) LineRenderer.submit(f, pose, collector);
         else if (!f.trolley.isEmpty()) trolley(f, pose, collector);
         else if (!f.specimen.isEmpty()) {
@@ -274,6 +287,87 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         else if (f.active) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                 (matrix, out) -> cycle(new BeamMesh(matrix, out), f));
         pose.popPose();
+    }
+
+    private static void refrigerator(Frame f, PoseStack pose, SubmitNodeCollector collector) {
+        var model = QksModelCache.get("dilution_refrigerator");
+        var layer = RenderTypes.entityCutout(CRYOSTAT);
+        int light = f.stable ? 0x00F000F0 : f.lightCoords;
+        int tint = !f.stable ? 0xff36505a : f.heat > 700 ? 0xffffaa56 : 0xffffffff;
+        float height = f.aperture;
+        // The front pane occupies the first block of depth. Keep the cold stack in front of the core.
+        pose.pushPose();
+        pose.translate(.5, 1, f.radius * .5);
+        pose.scale(height, height, f.radius);
+        pose.translate(-.5, 0, -.5);
+        collector.submitCustomGeometry(pose, layer, (pass, out) -> {
+            QksCompiledModel.submitBone(model.bone("cryostat"), pass, out, light);
+            QksCompiledModel.submitBone(model.bone("qubits"), pass, out, light, tint);
+        });
+        pose.popPose();
+        pose.pushPose();
+        pose.translate(.5, 1, 0);
+        pose.scale(2 * f.radius - 1, height, 1);
+        pose.translate(-.5, 0, 0);
+        collector.submitCustomGeometry(pose, layer, (pass, out) -> {
+            QksCompiledModel.submitBone(model.bone("bezel"), pass, out, f.lightCoords);
+            QksCompiledModel.submitBone(model.bone("lamps"), pass, out, light, tint);
+        });
+        pose.popPose();
+        if (f.radius == f.tier + 1) return;
+        float width = 2 * f.radius + 1;
+        float span = width / 5;
+        panel(pose, collector, model, f, "crown", .5, height, 0, span, 1, 1);
+        panel(pose, collector, model, f, "pylons", .5, 1, 0, span, height, 1);
+        panel(pose, collector, model, f, "plinth", .5, 1, 0, span, 1, 1);
+        panel(pose, collector, model, f, "canopy", .5, height + 1, 0, span, 1, span);
+        panel(pose, collector, model, f, "banks", .5, 1, 0, span, height / 3, span);
+        panel(pose, collector, model, f, "ports", .5, 1, 0, span, 1, span);
+        panel(pose, collector, model, f, "console", .5, 1, 0, 1, 1, 1);
+        if (f.stable) {
+            panel(pose, collector, model, f, "bank_leds", .5, 1, 0, span, height / 3, span);
+            panel(pose, collector, model, f, "scope", .5, 1, 0, 1, 1, 1);
+        }
+        // Line the open Invar skeleton, leaving the inlet faces and the data socket unobstructed.
+        for (int sign : new int[]{-1, 1}) {
+            for (int z : new int[]{0, 2 * f.radius}) {
+                panel(pose, collector, model, f, "liner", .5 + sign * f.radius, 0, z, 1, height + 2, 1);
+            }
+        }
+        panel(pose, collector, model, f, "liner", .5, height + 1, f.radius, width - 2, 1, width);
+        panel(pose, collector, model, f, "liner", .5, 0, f.radius, width - 2, 1, width - 2);
+    }
+
+    private static void panel(PoseStack pose, SubmitNodeCollector collector, QksCompiledModel model, Frame f,
+            String name, double x, double y, double z, float sx, float sy, float sz) {
+        pose.pushPose();
+        pose.translate(x, y, z);
+        pose.scale(sx, sy, sz);
+        pose.translate(-.5, 0, 0);
+        var bone = model.bone(name);
+        int light = name.equals("scope") || name.equals("bank_leds") ? 0x00F000F0 : f.lightCoords;
+        collector.submitCustomGeometry(pose, RenderTypes.entityCutout(CRYOSTAT),
+                (pass, out) -> QksCompiledModel.submitBone(bone, pass, out, light));
+        pose.popPose();
+    }
+
+    private static void bath(BeamMesh mesh, Frame f) {
+        double width = f.radius - .54;
+        double surface = 1.02 + (f.aperture - .10) * f.bath / 1000.0;
+        double x0 = .5 - width, x1 = .5 + width;
+        double z0 = .055, z1 = 2 * f.radius + .04;
+        int tint = f.heat >= 700 ? 0xffb45c : 0x63edff;
+        for (double y = 1.02; y < surface; y += .0625)
+            mesh.beam(new Vec3(x0,y,z0),new Vec3(x1,y,z0),.033,0x3389cc,24);
+        for (double z : new double[]{z0,z1})
+            mesh.beam(new Vec3(x0,surface,z),new Vec3(x1,surface,z),.016,tint,226);
+        for (double x : new double[]{x0,x1})
+            mesh.beam(new Vec3(x,surface,z0),new Vec3(x,surface,z1),.015,tint,225);
+        for (int i=0; i<10*(1+f.tier); i++) {
+            double phase = (f.time * (.006 + (i%3)*.002) + i*.38197) % 1;
+            double x = x0 + (x1-x0)*((.13+i*.61803)%1);
+            mesh.sparkle(new Vec3(x,1.02+(surface-1.02)*phase,z0-.012),.022*Math.sin(Math.PI*phase),tint);
+        }
     }
 
     private static void scope(PoseStack pose, SubmitNodeCollector collector, OperatingCurve curve) {
@@ -515,6 +609,10 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         var box = new AABB(machine.getBlockPos());
         if (machine instanceof MatrioshkaBrain && machine.complete())
             return box.inflate(17, 1, 17).expandTowards(0, 27, 0);
+        if (machine instanceof Cabinet rack && rack.complete() && !rack.projected())
+            return box.inflate(rack.radius() + 1, 0, rack.radius() + 1)
+                    .expandTowards(rack.front().getOpposite().getStepX() * rack.radius(), rack.plan().height() - 1,
+                            rack.front().getOpposite().getStepZ() * rack.radius());
         if (!machine.projected() && !machine.running() && !(machine instanceof DispatchYard)
                 && !(machine instanceof Synchrotron) && !(machine instanceof PositronTrap)
                 && !(machine instanceof MatrioshkaBrain) && !(machine instanceof FissionPlant)

@@ -106,12 +106,15 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
     @Override protected void init() {
         super.init();
         var recipes = CodexJeiBridge.process(BuiltInRegistries.ITEM.getKey(icon.getItem()).getPath());
-        if (recipes != null) tab("process_recipes", "?", 390, 179, 20, 16, () -> false, recipes);
+        if (recipes != null) tab("process_recipes", "?", toolX(), recipesY(), 20, 16, () -> false, recipes);
         if(menu instanceof br.com.quantumindustries.menu.PortConfigurationMenu &&
                 icon.getItem() instanceof net.minecraft.world.item.BlockItem block &&
                 br.com.quantumindustries.item.QuantumGuidebookItem.chapterFor(block.getBlock())!=null)
-            tab("codex","book",390,94,20,18,()->false,this::openCodex);
+            tab("codex","book",toolX(),bookY(),20,18,()->false,this::openCodex);
     }
+    int toolX() { return 390; }
+    int bookY() { return 94; }
+    int recipesY() { return 179; }
     private float fit() {
         return Math.min(1f, Math.min((width-4f)/W,(height-4f)/H));
     }
@@ -204,8 +207,9 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
         String label = era == 3 ? "III" : "IV";
         g.text(font, label, x + 17 - font.width(label) / 2, y + 4, 0xffe6eee3, false);
     }
+    void slotFrame(GuiGraphicsExtractor g, int x, int y) { slot(g, leftPos+x, topPos+y); }
     void finish(GuiGraphicsExtractor g,int mx,int my,float pt) {
-        for(var slot:menu.slots) if(slot.isActive()) slot(g,leftPos+slot.x,topPos+slot.y);
+        for(var slot:menu.slots) if(slot.isActive()) slotFrame(g,slot.x,slot.y);
         super.extractContents(g,mx,my,pt);
         extractTooltip(g,mx,my);
     }

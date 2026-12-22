@@ -34,8 +34,8 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import static br.com.quantumindustries.orders.FactoryReport.Role.*;
 
 final class CentralRestart extends RestartScene {
-    private static final BlockPos BANK = ORIGIN.west(3), TURN = ORIGIN.west(), A = ORIGIN.east(2), B = A.east(),
-            BARREL = B.east(), LOOT = ORIGIN.west(5), PRIVATE = LOOT.west(), GAP = ORIGIN.east().below();
+    private static final BlockPos DESK = ORIGIN.above(), LINE = Chamber.outlet(DESK), BANK = LINE.west(3), TURN = LINE.west(),
+            A = LINE.east(2), B = A.east(), BARREL = B.east(), LOOT = LINE.west(5), PRIVATE = LOOT.west(), GAP = LINE.east().below();
     private FakePlayer owner;
     private AtomicBank bank;
     private QuantumComputer desk;
@@ -51,13 +51,15 @@ final class CentralRestart extends RestartScene {
     }
     @Override protected void start() {
         owner = player("Analyst");
+        chamber = resumed ? Chamber.find(level, owner, DESK) : Chamber.build(this, owner, DESK);
+    }
+    @Override protected void begin() {
         if (!resumed) {
-            place(ORIGIN, ModBlocks.QUANTUM_COMPUTER.get());
             place(TURN, Station.PRECISION_LATHE.block());
             place(BANK, ModBlocks.ATOMIC_BANK.get());
             place(BANK.west(), ModBlocks.MATTER_DECOMPOSER.get());
             place(BANK.east(), ModBlocks.MATTER_ASSEMBLER.get());
-            for (int i = -6; i <= 4; i++) place(ORIGIN.east(i).below(), ModBlocks.DATA_BUS.get());
+            for (int i = -6; i <= 4; i++) place(LINE.east(i).below(), ModBlocks.DATA_BUS.get());
             for (var pos : List.of(A, B, BARREL, PRIVATE, LOOT)) {
                 place(pos, ModBlocks.STOCK_READER.get());
                 ((ServiceHatch) level.getBlockEntity(pos)).assign(
@@ -72,11 +74,11 @@ final class CentralRestart extends RestartScene {
             ((Container) level.getBlockEntity(BARREL.north())).setItem(5, renamed);
             ((RandomizableContainerBlockEntity) level.getBlockEntity(LOOT.north())).setLootTable(BuiltInLootTables.SIMPLE_DUNGEON);
         }
-        desk = (QuantumComputer) level.getBlockEntity(ORIGIN);
+        desk = chamber.desk();
         bank = (AtomicBank) level.getBlockEntity(BANK);
         lathe = (PlantBlockEntity) level.getBlockEntity(TURN);
         check(desk.bind(owner), "owner");
-        menu = new FactoryMenu(3, owner.getInventory(), ORIGIN);
+        menu = new FactoryMenu(3, owner.getInventory(), DESK);
         owner.containerMenu = menu;
         check(menu.stillValid(owner) && !menu.stillValid(player("Other")), "owner-only report");
         check(!menu.clickMenuButton(owner, 29000) && FactorySurvey.read(3, player("Other"), desk) == null, "reject forgery");
@@ -136,20 +138,21 @@ final class CentralRestart extends RestartScene {
             place(B.north().above(), Blocks.STONE);
             check(sum(FactorySurvey.read(3, owner, desk), Items.COPPER_INGOT, STORED) == 0, "whole double chest obstructed");
             place(B.north().above(), Blocks.AIR);
-            place(ORIGIN.east(), ModBlocks.QUANTUM_COMPUTER.get());
+            place(LINE.east(), ModBlocks.QUANTUM_COMPUTER.get());
             var conflict = FactorySurvey.read(3, owner, desk);
-            check((conflict.flags() & FactoryReport.CONFLICT) != 0 && conflict.nodes().size() == 1, "conflict isolation");
-            place(ORIGIN.east(), Blocks.AIR);
+            check((conflict.flags() & FactoryReport.CONFLICT) != 0 && conflict.nodes().size() == 2,
+                    "conflict leaves only the desk and its console " + conflict.nodes().size());
+            place(LINE.east(), Blocks.AIR);
         }
         if (desk.delivered() != 1 || bank.balance(0) != 1) return false;
         var r = audit();
         check(sum(r, ModItems.BRONZE_GEAR.get(), DELIVERY) == 1 && r.orders().isEmpty(), "result now in delivery slot");
         check(r.stock().stream().noneMatch(l -> l.role() == RESERVED), "no stale reservations");
-        owner.setPos(ORIGIN.getCenter().add(0, 0, 9));
+        owner.setPos(DESK.getCenter().add(0, 0, 9));
         check(!menu.stillValid(owner) && FactorySurvey.read(3, owner, desk) == null, "lost reach");
-        owner.setPos(ORIGIN.getCenter());
-        place(ORIGIN, Blocks.AIR);
-        place(ORIGIN, ModBlocks.QUANTUM_COMPUTER.get());
+        owner.setPos(DESK.getCenter());
+        place(DESK, Blocks.AIR);
+        place(DESK, ModBlocks.QUANTUM_COMPUTER.get());
         check(!menu.stillValid(owner) && FactorySurvey.read(3, owner, desk) == null, "replacement invalidates menu");
         return true;
     }

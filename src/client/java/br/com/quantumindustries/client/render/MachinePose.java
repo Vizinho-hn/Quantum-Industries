@@ -48,7 +48,7 @@ public record MachinePose(boolean active, float turns, float fill, float flame, 
             return new MachinePose(bank.running(), bank.turns(partial), bank.visualProgress(partial));
         if (entity instanceof br.com.quantumindustries.matter.BankArm arm) {
             var bank = arm.center();
-            if (bank == null || bank.working() == null || bank.assembling() != arm.assembling()) return IDLE;
+            if (bank == null || !bank.busy() || bank.assembling() != arm.assembling()) return IDLE;
             return new MachinePose(bank.running(), bank.turns(partial), bank.visualProgress(partial));
         }
         if (entity instanceof PlantBlockEntity machine)

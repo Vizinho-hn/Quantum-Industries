@@ -115,7 +115,7 @@ public final class BiofuelPanelPreview {
         for (int i = 0; i < 3 * BATCH_TICKS; i++) vat.tick();
     }
 
-    private static Button find(Minecraft game, String key) {
+    static Button find(Minecraft game, String key) {
         var label = Component.translatable("gui.quantumindustries.qui." + key);
         if (game.screen != null) for (var child : game.screen.children())
             if (child instanceof Button button && button.active && button.visible && button.getMessage().equals(label)) return button;

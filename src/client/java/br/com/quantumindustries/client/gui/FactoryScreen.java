@@ -328,17 +328,19 @@ public final class FactoryScreen extends QuiMachineScreen<FactoryMenu> {
         draw(g, msg("balances"), 17, 97, 185, COLD);
         draw(g, msg("designs", Integer.bitCount(bank.designs())), 224, 97, 151, ACCENT);
         for (int i = 0; i < ElementStock.SYMBOLS.size(); i++) {
-            int y = 114 + i * 21;
+            int x = 16 + 95 * (i % 2), y = 110 + i / 2 * 11;
             long total = 0;
             for (var b : r.banks()) total += b.balance().get(i);
             int value = bank.balance().get(i);
             var symbol = ElementStock.SYMBOLS.get(i);
-            fill(g, 16, y, 189, 19, BAND);
-            draw(g, raw(symbol), 20, y + 5, 16, POWER);
-            draw(g, raw(value), 42, y + 5, 27, TEXT);
-            ratio(g, 74, y + 7, 70, value, ElementStock.LIMIT, MINT);
-            draw(g, raw(total), 157, y + 5, 44, COLD);
-            tip(g, mx, my, 16, y, 189, 19, msg("element", symbol, value, ElementStock.LIMIT, total));
+            fill(g, x, y, 94, 10, BAND);
+            draw(g, raw(symbol), x + 3, y + 1, 15, POWER);
+            draw(g, raw(value), x + 20, y + 1, 25, value > 0 ? TEXT : MUTED);
+            ratio(g, x + 47, y + 2, 43, value, ElementStock.LIMIT, MINT);
+            tip(g, mx, my, x, y, 94, 10, msg("element", symbol, value, ElementStock.LIMIT, total));
+        }
+        for (int i = 0; i < MatterMaterial.ARCHIVE.size(); i++) {
+            int y = 114 + i * 21;
             var material = MatterMaterial.ARCHIVE.get(i);
             boolean ready = (bank.designs() & 1 << material.ordinal()) != 0;
             fill(g, 222, y, 154, 19, BAND);

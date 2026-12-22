@@ -12,6 +12,11 @@ allprojects {
         if ([stations, panels, line, !production.isEmpty()].count { it } > 1) throw new GradleException('Choose one client scenario.')
         if (noJei) configurations.localRuntime.exclude group: 'mezz.jei'
         sourceSets.main.java.srcDir('tests/biofuel-preview')
+        sourceSets.main.java.srcDir('tests/expansion-runtime/br/com/quantumindustries/relay')
+        if (production == 'terminal') {
+            if (!providers.gradleProperty('withAE2').isPresent()) throw new GradleException('Use -PwithAE2 for the ME test.')
+            sourceSets.main.java.srcDir('tests/terminal-preview')
+        }
         neoForge.runs.client {
             gameDirectory = root
             systemProperty 'quantumindustries.productionPreview', production

@@ -64,7 +64,9 @@ public final class ComputerBlock extends BaseEntityBlock {
         if (player instanceof ServerPlayer user && level.getBlockEntity(pos) instanceof QuantumComputer computer) {
             if (player.isShiftKeyDown() && computer.unlink(user, null))
                 user.sendOverlayMessage(br.com.quantumindustries.facility.Facility.tr("detached"));
-            else if (computer.bind(user))
+            else if (computer.bind(user) && !computer.workAllowed())
+                user.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("gui.quantumindustries.cpu.chamber"));
+            else if (computer.canUse(user))
                 user.openMenu(new SimpleMenuProvider((id, inv, viewer) -> new ComputerMenu(id, inv, pos),
                         computer.statusTitle()), pos);
             else user.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("gui.quantumindustries.cpu.private"));

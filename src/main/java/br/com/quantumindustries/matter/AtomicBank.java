@@ -41,7 +41,7 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
     public static final int FEED = 0, CATALYST = 1, CARDS = 2, PRODUCT = 8, RETURN = 9, SLOTS = 10;
     public enum Reason {
         EMPTY, READY, RECOVERING, FORMING, PAUSED, POWER, LEFT, RIGHT, ARCHIVE, MATERIAL,
-        REAGENT, OUTPUT, FULL, UNKNOWN, SEALED;
+        REAGENT, OUTPUT, FULL, UNKNOWN, SEALED, FEW;
         public Component text() {
             return Component.translatable("gui.quantumindustries.bank.state." + name().toLowerCase(Locale.ROOT));
         }
@@ -53,6 +53,9 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
     };
     private Commission commission;
     private boolean suppliedReagent;
+    /** A formula outside the six cards: the product of a computer order, or the item being taken apart. */
+    private ItemStack formula = ItemStack.EMPTY;
+    private boolean dismantling, collected;
     private RecipeMap source;
     private AtomicRecipe.Library library = AtomicRecipe.Library.EMPTY;
     private MatterMaterial target = MatterMaterial.COPPER, working;
@@ -64,6 +67,15 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
     public AtomicBank(BlockPos pos, BlockState state) {
         super(ModBlocks.ATOMIC_BANK_ENTITY.get(), pos, state, CAPACITY, RATE);
     }
+    private java.util.UUID operator;
+    public boolean ownedBy(java.util.UUID id) { return id != null && id.equals(operator); }
+    public void assignOperator(ServerPlayer player) {
+        if (operator == null && canUse(player)) {
+            operator = player.getUUID();
+            setChanged();
+        }
+    }
+
     public boolean canUse(ServerPlayer player) {
         return !reservedForDesk() && level == player.level() && !isRemoved() && player.isAlive() && !player.isSpectator()
                 && player.mayBuild() && level.mayInteract(player, worldPosition)
@@ -78,11 +90,21 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
     public int draw() { return draw; }
     public int pending() { return pending; }
     public boolean paused() { return paused; }
-    public boolean assembling() { return assembling; }
+    public boolean assembling() { return formula.isEmpty() ? assembling : !dismantling; }
     public MatterMaterial target() { return target; }
     public MatterMaterial working() { return working; }
     public Reason reason() { return reason; }
     public boolean running() { return reason == Reason.RECOVERING || reason == Reason.FORMING; }
+    public ItemStack formula() { return formula; }
+    public boolean busy() { return working != null || !formula.isEmpty() && progress > 0; }
+    private AtomicTable table() { return level instanceof ServerLevel server ? AtomicTable.of(server) : null; }
+    /** Any item with a known composition. A partial batch waits, so no fraction of an atom disappears unnoticed. */
+    public boolean separable(ItemStack stack) {
+        var table = table();
+        return table != null && !stack.isEmpty() && ItemStack.isSameItemSameComponents(stack, new ItemStack(stack.getItem()))
+                && library().forSample(stack) == null && table.known(stack.getItem())
+                && !table.split(stack.getItem(), table.batch(stack.getItem())).isEmpty();
+    }
     public boolean installed(MatterMaterial type) {
         return MatterMaterial.ARCHIVE.contains(type) && type.permits(stack(CARDS + type.ordinal()));
     }
@@ -114,7 +136,7 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
 
     private MachineItemSlot exposed(int slot) {
         return new MachineItemSlot(this, () -> stack(slot), item -> inventory.getItems().set(slot, item),
-                slot < CARDS ? item -> accepts(slot, item) : null, 64, before -> contentsChanged());
+                slot < CARDS ? item -> automated(slot, item) : null, 64, before -> contentsChanged());
     }
     private final ResourceHandler<ItemResource> incoming = new CombinedResourceHandler<>(exposed(FEED), exposed(CATALYST));
     private final ResourceHandler<ItemResource> outgoing = new CombinedResourceHandler<>(exposed(PRODUCT), exposed(RETURN));
@@ -137,10 +159,14 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
     private void contentsChanged() {
         if (level instanceof ServerLevel) changed();
     }
+    /** Pipes keep the original short list. Taking a machine apart is always a deliberate choice. */
+    private boolean automated(int lane, ItemStack stack) {
+        return accepts(lane, stack) && (lane != FEED || !separable(stack));
+    }
     public boolean accepts(int lane, ItemStack stack) {
         if (reservedForDesk() || !(level instanceof ServerLevel) || isRemoved() || stack.isEmpty()) return false;
         if (lane == FEED) return stack.is(ModItems.ELEMENT_CELL.get())
-                ? !ElementCellItem.contents(stack).isEmpty() : library().forSample(stack) != null;
+                ? !ElementCellItem.contents(stack).isEmpty() : library().forSample(stack) != null || separable(stack);
         if (lane == CATALYST) return ItemStack.isSameItemSameComponents(stack, MatterMaterial.DIAMOND.reagent());
         return lane >= CARDS && lane < PRODUCT && MatterMaterial.ARCHIVE.get(lane - CARDS).permits(stack);
     }
@@ -148,7 +174,7 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
         for (int i = FEED; i < CARDS; i++) {
             var old = stack(i);
             if ((old.isEmpty() || old.getCount() < old.getMaxStackSize()
-                    && ItemStack.isSameItemSameComponents(old, offered)) && accepts(i, offered)) return i;
+                    && ItemStack.isSameItemSameComponents(old, offered)) && automated(i, offered)) return i;
         }
         return -1;
     }
@@ -187,8 +213,62 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
 
     @Override public Commission commission() { return commission; }
     public boolean canDispatch() {
+        return available() && attached(true);
+    }
+    private boolean available() {
         return level instanceof ServerLevel && !isRemoved() && !reservedForDesk() && working == null
-                && !paused && pending == 0 && stack(FEED).isEmpty() && stack(PRODUCT).isEmpty() && attached(true);
+                && !paused && pending == 0 && stack(FEED).isEmpty() && stack(PRODUCT).isEmpty();
+    }
+    public boolean canDismantle() { return available() && attached(false); }
+    /** Condensate the order must bring. A few pieces left in the slot by hand cannot be mixed with a delivery. */
+    public ItemStack requiredItem(AtomicTable.Bill bill) {
+        return bill.reagent() <= stack(CATALYST).getCount() ? ItemStack.EMPTY
+                : MatterMaterial.DIAMOND.reagent().copyWithCount(bill.reagent());
+    }
+    public boolean affords(AtomicTable.Bill bill) {
+        return bill != null && stock.covers(bill.atoms()) && (bill.reagent() <= stack(CATALYST).getCount()
+                || stack(CATALYST).isEmpty() && bill.reagent() <= MatterMaterial.DIAMOND.reagent().getMaxStackSize());
+    }
+    public boolean hasRoom(Map<String, Integer> atoms) { return stock.hasRoom(atoms); }
+    /** Assembles a batch the computer has learned. The bill is read again here and once more before the debit. */
+    public boolean assemble(Commission ticket, net.minecraft.world.item.Item item, int count, ItemStack catalyst) {
+        var bill = canDispatch() && ticket != null && count > 0 && count <= new ItemStack(item).getMaxStackSize()
+                ? table().cost(item, count) : null;
+        if (!affords(bill) || !ItemStack.matches(requiredItem(bill), catalyst)) return false;
+        start(ticket, new ItemStack(item, count), false, bill.energy());
+        suppliedReagent = !catalyst.isEmpty();
+        if (suppliedReagent) inventory.setItem(CATALYST, catalyst);
+        changed();
+        return true;
+    }
+    public boolean dismantle(Commission ticket, ItemStack feed) {
+        if (!canDismantle() || ticket == null || !separable(feed) && library().forSample(feed) == null
+                || feed.getCount() > feed.getMaxStackSize()) return false;
+        if (!stock.hasRoom(atoms(feed))) return false;
+        start(ticket, feed.copy(), true, splitCost(feed));
+        inventory.setItem(FEED, feed);
+        changed();
+        return true;
+    }
+    /** The original samples keep their exact formula and give the cylinder back. */
+    public Map<String, Integer> atoms(ItemStack feed) {
+        var sample = library().forSample(feed);
+        if (sample == null) return table().split(feed.getItem(), feed.getCount());
+        var units = new java.util.HashMap<String, Integer>();
+        sample.material().units().forEach((symbol, n) -> units.put(symbol, n * feed.getCount()));
+        return units;
+    }
+    private int splitCost(ItemStack feed) {
+        return atoms(feed).values().stream().mapToInt(Integer::intValue).sum() * AtomicTable.SPLIT_FE;
+    }
+    private void start(Commission ticket, ItemStack order, boolean split, int energy) {
+        commission = ticket;
+        formula = order;
+        dismantling = split;
+        collected = false;
+        progress = 0;
+        draw = RATE;
+        duration = Math.max(20, Math.ceilDiv(energy, RATE));
     }
     public ItemStack requiredItem(MatterMaterial material) {
         var reagent = material.reagent();
@@ -208,11 +288,12 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
         return true;
     }
     @Override public boolean completed() {
-        return reservedForDesk() && pending == 0 && !stack(PRODUCT).isEmpty();
+        return reservedForDesk() && (collected || pending == 0 && !stack(PRODUCT).isEmpty());
     }
     @Override public List<ItemStack> cargo() {
         if (!reservedForDesk()) return List.of();
-        if (completed()) return List.of(stack(PRODUCT).copy());
+        if (completed()) return collected ? List.of() : List.of(stack(PRODUCT).copy());
+        if (dismantling) return List.of(stack(FEED).copy());
         return suppliedReagent && !stack(CATALYST).isEmpty() ? List.of(stack(CATALYST).copy()) : List.of();
     }
     @Override public void release(Commission ticket, boolean transferred) {
@@ -220,8 +301,10 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
         if (transferred) {
             inventory.removeItemNoUpdate(PRODUCT);
             if (suppliedReagent) inventory.removeItemNoUpdate(CATALYST);
+            if (dismantling) inventory.removeItemNoUpdate(FEED);
         }
         commission = null;
+        clearFormula();
         suppliedReagent = false;
         cancel();
     }
@@ -247,7 +330,7 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
         changed();
     }
     public boolean pack() {
-        if (reservedForDesk() || !(level instanceof ServerLevel) || isRemoved() || working != null || pending != 0 || !stack(RETURN).isEmpty())
+        if (reservedForDesk() || !(level instanceof ServerLevel) || isRemoved() || working != null || !formula.isEmpty() || pending != 0 || !stack(RETURN).isEmpty())
             return false;
         var cell = drain();
         if (cell.isEmpty()) return false;
@@ -269,6 +352,56 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
         return Reason.SEALED;
     }
 
+    private void clearFormula() {
+        if (formula.isEmpty()) return;
+        formula = ItemStack.EMPTY;
+        dismantling = collected = false;
+        progress = draw = duration = 0;
+    }
+    private Reason workFormula(ServerLevel server) {
+        if (collected || !dismantling && !stack(PRODUCT).isEmpty()) return Reason.READY;
+        var table = AtomicTable.of(server);
+        var item = formula.getItem();
+        int count = formula.getCount();
+        if (!attached(!dismantling)) return dismantling ? Reason.LEFT : Reason.RIGHT;
+        var bill = dismantling ? null : table.cost(item, count);
+        var atoms = dismantling ? atoms(formula) : null;
+        if (dismantling) {
+            if (stack(FEED).getCount() < count || !stack(FEED).is(item) || atoms.isEmpty()) return Reason.UNKNOWN;
+            if (!stock.hasRoom(atoms)) return Reason.FULL;
+        } else {
+            if (bill == null) return Reason.UNKNOWN;
+            if (!stock.covers(bill.atoms())) return Reason.MATERIAL;
+            if (stack(CATALYST).getCount() < bill.reagent()) return Reason.REAGENT;
+        }
+        if (!spend(draw)) return Reason.POWER;
+        cycle = (cycle + 1) % 2400;
+        if (++progress < duration) return dismantling ? Reason.RECOVERING : Reason.FORMING;
+        if (dismantling) {
+            var shell = library().forSample(formula);
+            var left = shell == null ? ItemStack.EMPTY : shell.material().recovery().copyWithCount(count);
+            if (!fits(RETURN, left)) { progress = duration - 1; return Reason.OUTPUT; }
+            stock.add(atoms);
+            stack(FEED).shrink(count);
+            add(RETURN, left);
+            collected = reservedForDesk();
+        } else {
+            stock.take(bill.atoms());
+            if (bill.reagent() > 0) stack(CATALYST).shrink(bill.reagent());
+            add(PRODUCT, formula.copy());
+        }
+        chime(server, !dismantling);
+        if (!reservedForDesk()) clearFormula();
+        changed();
+        return Reason.READY;
+    }
+    private void chime(ServerLevel server, boolean build) {
+        var pos = armPos(build);
+        server.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, .48f, build ? 1.44f : .82f);
+        var center = pos.getCenter();
+        server.sendParticles(ParticleTypes.END_ROD, center.x, center.y + .42, center.z, 4, .14, .05, .14, .01);
+    }
+
     private void clearJob() {
         working = null;
         progress = draw = duration = 0;
@@ -288,11 +421,23 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
 
     private Reason work(ServerLevel server) {
         if (paused) return Reason.PAUSED;
+        if (!formula.isEmpty() && (reservedForDesk() || ItemStack.isSameItemSameComponents(formula, stack(FEED))
+                && stack(FEED).getCount() >= formula.getCount())) return workFormula(server);
+        clearFormula();
         if (working == null && stack(FEED).is(ModItems.ELEMENT_CELL.get())) return restore();
         var recipes = library();
         var synthesis = pending > 0 ? recipes.synthesis().get(target) : null;
         var reclaim = recipes.forSample(stack(FEED));
         var forming = pending > 0 ? canAssemble(synthesis) : Reason.EMPTY;
+        if (working == null && forming != Reason.FORMING && separable(stack(FEED))) {
+            int batch = AtomicTable.of(server).batch(stack(FEED).getItem());
+            if (stack(FEED).getCount() < batch) return Reason.FEW;
+            var feed = stack(FEED).copyWithCount(batch);
+            if (!attached(false)) return Reason.LEFT;
+            if (!stock.hasRoom(atoms(feed))) return Reason.FULL;
+            start(null, feed, true, splitCost(feed));
+            return workFormula(server);
+        }
         // Finish an in-flight recovery first. Otherwise draw only when the entire item can be assembled.
         boolean build = working == null ? forming == Reason.FORMING || pending > 0 && reclaim == null : assembling;
         var job = build ? synthesis : reclaim;
@@ -339,10 +484,7 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
         }
         clearJob();
         changed();
-        var pos = armPos(build);
-        server.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, .48f, build ? 1.44f : .82f);
-        var center = pos.getCenter();
-        server.sendParticles(ParticleTypes.END_ROD, center.x, center.y + .42, center.z, 4, .14, .05, .14, .01);
+        chime(server, build);
         return Reason.READY;
     }
     public void tick() {
@@ -391,11 +533,17 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
 
     @Override protected void saveAdditional(ValueOutput out) {
         super.saveAdditional(out);
+        if (operator != null) out.store("radio_owner", net.minecraft.core.UUIDUtil.CODEC, operator);
         for (int i = 0; i < SLOTS; i++) if (!stack(i).isEmpty()) out.store("slot_" + i, ItemStack.CODEC, stack(i));
         for (String s : ElementStock.SYMBOLS) out.putInt("stock_" + s, stock.get(s));
         if (commission != null) {
             commission.write(out);
             out.putBoolean("supplied_reagent", suppliedReagent);
+        }
+        if (!formula.isEmpty()) {
+            out.store("formula", ItemStack.CODEC, formula);
+            out.putBoolean("dismantling", dismantling);
+            out.putBoolean("collected", collected);
         }
         out.putString("target", target.getSerializedName());
         out.putInt("pending", pending);
@@ -409,6 +557,7 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
     }
     @Override protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
+        operator = in.read("radio_owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
         for (int i = 0; i < SLOTS; i++) inventory.getItems().set(i, in.read("slot_" + i, ItemStack.CODEC).orElse(ItemStack.EMPTY));
         for (String s : ElementStock.SYMBOLS) stock.restore(s, in.getIntOr("stock_" + s, 0));
         commission = Commission.read(in);
@@ -423,10 +572,14 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
         assembling = in.getBooleanOr("assembling", false);
         paused = in.getBooleanOr("paused", false);
         duration = Math.clamp(in.getIntOr("duration", 0), 0, 12000);
-        draw = Math.clamp(in.getIntOr("draw", 0), 0, 64);
+        draw = Math.clamp(in.getIntOr("draw", 0), 0, RATE);
         progress = Math.clamp(in.getIntOr("progress", 0), 0, Math.max(0, duration - 1));
         cycle = Math.floorMod(in.getIntOr("cycle", 0), 2400);
-        if (working == null || duration == 0 || draw == 0 || assembling && (pending == 0 || working != target)) clearJob();
+        formula = in.read("formula", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+        dismantling = in.getBooleanOr("dismantling", false);
+        collected = in.getBooleanOr("collected", false);
+        if (!formula.isEmpty()) working = null;
+        else if (working == null || duration == 0 || draw == 0 || assembling && (pending == 0 || working != target)) clearJob();
         source = null;
         reason = Reason.values()[Math.clamp(in.getIntOr("display", 0), 0, Reason.values().length - 1)];
         sampleTime = in.getLongOr("sample_time", 0);
@@ -438,6 +591,13 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
         tag.putInt("stored_fe", energy());
         tag.putInt("cycle", cycle);
         tag.putLong("sample_time", level == null ? 0 : level.getGameTime());
+        if (busy() && working == null) {
+            tag.store("formula", ItemStack.CODEC, registry.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), formula);
+            tag.putBoolean("dismantling", dismantling);
+            tag.putInt("duration", duration);
+            tag.putInt("draw", draw);
+            tag.putInt("progress", progress);
+        }
         if (working != null) {
             tag.putString("working", working.getSerializedName());
             tag.putInt("duration", duration);

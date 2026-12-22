@@ -199,6 +199,7 @@ public class ModItems {
     public static final DeferredItem<BlockItem> INDUCTION_CRUCIBLE = ITEMS.registerSimpleBlockItem(ModBlocks.INDUCTION_CRUCIBLE);
     public static final DeferredItem<BlockItem> CIRCUIT_ENGRAVER = ITEMS.registerSimpleBlockItem(ModBlocks.CIRCUIT_ENGRAVER);
     public static final DeferredItem<BlockItem> QUANTUM_COMPUTER = ITEMS.registerSimpleBlockItem(ModBlocks.QUANTUM_COMPUTER);
+    public static final DeferredItem<Item> WIRELESS_MODULE = ITEMS.registerSimpleItem("wireless_module");
     public static final DeferredItem<BlockItem> DATA_BUS = ITEMS.registerSimpleBlockItem(ModBlocks.DATA_BUS);
     public static final DeferredItem<Item> ETCHED_PROCESSOR = ITEMS.registerSimpleItem("etched_processor");
     public static final DeferredItem<Item> PHASE_CHIP = ITEMS.registerSimpleItem("phase_chip");

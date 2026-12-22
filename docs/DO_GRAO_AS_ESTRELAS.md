@@ -96,7 +96,7 @@ As [taxas do banco](../src/main/resources/data/quantumindustries/recipe/atomic) 
 O **Computador Quântico** controla uma célula de produção. A graxa feita no moinho e na prensa volta a ter uso aqui. A liga precisa girar no torno, a gravação precisa de uma mesa livre e os gases de outras dimensões precisam chegar à oficina.
 
 1. Faça uma **Gravadora de Circuitos**. Combine uma lâmina resfriada e dois fios de cobre para gravar dois processadores. Monte o computador com o primeiro par. Reserve outro processador para a bússola.
-2. Coloque o **Cadinho de Indução**, o **Torno de Precisão**, a gravadora e o computador lado a lado. Ligue energia atrás de cada um e passe uma fileira de **Cabos de Dados** logo abaixo. A aba **Rede** deve mostrar três máquinas e quatro cabos. Uma rede comporta um computador e até 96 cabos. Também é possível dobrar a rede ou subi-la por uma lateral.
+2. Monte a [câmara de computação](#computação-em-paralelo) com o núcleo no centro. Ligue o **Cadinho de Indução**, o **Torno de Precisão** e a gravadora à energia e à tomada de dados traseira da câmara por **Cabos de Dados**. Uma rede comporta um computador e até 96 cabos.
 3. Para a primeira encomenda, deixe as estações vazias. Coloque **3 lingotes de cobre, 1 de estanho, 1 graxa vegetal, 1 processador gravado, 1 condensado de eco, 1 cristal de cinza, 1 vidraça e 1 quartzo moído** no estoque do computador. Se faltar um material, confira o aviso ao lado da barra de progresso.
 4. Abra **Catálogo**, escolha **Bússola Estelar**, selecione **1** e clique em **Pedir**. A última gravação sincroniza o rotor e o prisma e só funciona por encomenda.
 
@@ -112,7 +112,7 @@ O **Computador Quântico** controla uma célula de produção. A graxa feita no 
 | Gravadora | Lente + cristal de cinza | Prisma de cinza | 1.760 FE |
 | Gravadora | Rotor + prisma | Bússola Estelar | 4.800 FE |
 
-O custo desse percurso é de **11.782 FE**, incluindo 40 FE por envio. Sobram dois lingotes de bronze. Uma peça já disponível no estoque encurta a rota. Também dá para conectar o **Banco Atômico** pelo centro e emprestar o montador para recompor matérias-primas com saldos e documentos instalados. Se o estanho vier do banco, acrescente uma operação de 720 FE e um envio de 40 FE. O painel mostra uma estimativa para a próxima peça e recalcula a rota depois de cada lote.
+No gabinete 5×5×5 em modo automático, os sete lotes custam **11.726 FE** com os sete envios de 32 FE. Preparação e supervisão da câmara são cobradas à parte. Sobram dois lingotes de bronze. Uma peça disponível encurta a rota. Se o estanho vier do Banco Atômico, acrescente uma operação de 720 FE e um envio.
 
 ### Fila e interrupções
 
@@ -175,7 +175,7 @@ Mantenha os dois postos e o caminho carregados. Faltou energia ou algo bloqueou 
 
 [![Câmara em serviço, três gabinetes e quatro tornos](qa/expansao/gabinetes.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/gabinetes.mp4)
 
-A fila, o estoque e as entregas ficam no Computador Quântico. O gabinete amplia a capacidade de despachar lotes independentes. Para ver quatro serviços simultâneos, ligue quatro Tornos de Precisão aos mesmos cabos de dados, alimente cada um com energia e peça um lote grande de engrenagens. Uma etapa que usa o produto de outra espera a entrega.
+A fila, o estoque e as entregas ficam no Computador Quântico. O gabinete completo exibe o refrigerador de placas douradas atrás do vidro. As luzes do chip acendem quando os qubits se estabilizam. Quanto maior o gabinete, mais lotes independentes ele despacha. Para ver quatro serviços simultâneos, ligue quatro Tornos de Precisão aos mesmos cabos de dados, alimente cada um com energia e peça um lote grande de engrenagens. Uma etapa que usa o produto de outra espera a entrega.
 
 ### A primeira calibração
 
@@ -187,14 +187,15 @@ A fila, o estoque e as entregas ficam no Computador Quântico. O gabinete amplia
 
 ### Dimensionamento
 
-| Estrutura | Canais máximos | FE por despacho normal | Dissipadores para carga plena | N₂ por canal ocupado a cada 5 ticks |
+| Estrutura | Canais máximos | FE por despacho normal | Dissipadores para carga plena sem ME | Carga por tarefa |
 | --- | ---: | ---: | ---: | ---: |
-| Computador avulso | 1 | 40 | 0 | 0 |
-| 3×3×3 | 2 | 32 | 1 | 1 mB |
-| 5×5×4 | 3 | 26 | 3 | 2 mB |
-| 7×7×5 | 4 | 20 | 4 | 3 mB |
+| 5×5×5 | 2 | 32 | 1 | 2 |
+| 7×7×6 | 3 | 26 | 3 | 3 |
+| 9×9×7 | 4 | 20 | 4 | 4 |
 
-Escolha o tamanho com as setas antes de montar. Energia à esquerda, nitrogênio à direita e dados na tomada traseira. O computador fica no interior, um bloco acima da base. **Abrir rede** dá acesso a ele. Instale dissipadores extras nos encaixes azuis da cobertura. Com trabalho em andamento, a supervisão custa mais 1 FE a cada 5 ticks. Os custos de fabricação continuam a cargo de cada máquina.
+Use as setas para escolher largura, profundidade e altura. A menor câmara tem janela de 3×3 blocos. Os consoles antigos já vinculados preservam as dimensões originais. Confira o vidro e as demais peças na planta antes de reativá-los. Instale o computador um bloco acima do piso, feche as janelas com vidro e conecte os dados atrás. Forneça FE à esquerda, coloque um cilindro de N₂ à direita e recolha o vazio na mesma porta. Clique em **Preparar**. O console faz o vácuo, resfria o núcleo e estabiliza os qubits. Use **Abrir rede** após a preparação. Se faltar energia ou uma janela quebrar, o computador fica indisponível. O banho de 1.000 mB é recuperado no próprio gabinete. A supervisão custa 1 FE a cada 5 ticks com carga.
+
+Cada dissipador retira 4 unidades de calor. Para ganhar mais 4, pare o console e clique nele com um cilindro de hélio-3 da cascata e um de hélio-4 da fusão, em qualquer ordem. Os cilindros voltam vazios. A mistura fica selada no console. Prepare outra vez para acompanhar as metas de 50 K e 4 K e a diluição até 10 mK. As temperaturas representam etapas simuladas do jogo. O circuito de hélio é separado do banho de nitrogênio.
 
 - **Automático** limita os canais ao que os dissipadores aguentam.
 - **Econômico** mantém um canal.
@@ -210,7 +211,7 @@ O cenário de servidor `bash tools/verify-expansion.sh facility` salva com quatr
 
 [![Visão geral, busca e saldos do banco na Central](qa/expansao/central.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/central.mp4)
 
-Abra o **Computador Quântico** e pressione **Central**, no canto inferior direito. Se o computador estiver num gabinete, use **Abrir rede** no console. O painel se atualiza a cada meio segundo enquanto estiver aberto. Para voltar aos pedidos, use a seta do canto superior direito.
+Use **Abrir rede** no console. Na aba **Rede** do terminal, selecione o Computador Quântico e pressione **Central**. O painel se atualiza a cada meio segundo enquanto estiver aberto. Para voltar aos pedidos, use a seta do canto superior direito.
 
 ### Conecte a oficina
 
@@ -225,7 +226,7 @@ Abra o **Computador Quântico** e pressione **Central**, no canto inferior direi
 | --- | --- |
 | Resumo | Total físico, estoque disponível ao computador, reservas em curso, entregas, FE armazenados, nitrogênio, maior temperatura relativa e avisos. Clique no aviso para localizar a causa. |
 | Itens | Pressione **Ctrl+F** e procure por nome sem acentos ou identificador. O botão ao lado de Tudo alterna a situação. Use A / 9 para mudar a ordenação. Selecione o item e depois um local para ver a ficha. |
-| Banco Atômico | Confira os seis elementos, os braços e os projetos de cada banco. Use as setas para comparar. O total da rede é informativo. Uma montagem usa um banco de cada vez. |
+| Banco Atômico | Confira os elementos, os braços e os projetos de cada banco. Use as setas para comparar. O total da rede é informativo. Uma montagem usa um banco de cada vez. |
 | Dispositivos | Clique num bloco para ler as coordenadas, o estado, o progresso e as reservas de energia e refrigeração disponíveis. |
 | Pedidos | Acompanhe até quatro pedidos, as quantidades concluídas e as falhas na produção. Volte ao computador para alterar a fila. |
 | Mapa | Siga o caminho do computador até cada ponto. Passe o mouse sobre uma máquina, clique nela para abrir a ficha e use as setas para isolar um andar. A roda do mouse amplia a planta em torno do ponteiro. |
@@ -500,6 +501,44 @@ Passe o cursor na tabela para ver as coordenadas e o número do lote. As peças 
 
 **Registro 01.** Para autorizar a comunicação da instalação, use a Planta Orbital da Estação de Retorno no console. O servidor compara a cópia com o registro confirmado no mundo. Agache e use a planta no console para revogar a autorização. Os cálculos locais funcionam desde a primeira montagem.
 
+### Fabricar pelo terminal
+
+No **Estoque** do computador, aperte o botão do meio do mouse sobre um item, escolha a quantidade e use **Fabricar**. O computador monta a cadeia inteira. As receitas de máquina vão para as estações ligadas. As receitas de bancada sem forma ou com forma ficam com a CPU do Quantum, que leva 10 ticks, junta até 4 montagens iguais e cobra a taxa de envio da câmara por montagem. Se uma peça tiver receita nas duas, a estação vem primeiro. A CPU assume quando a estação não pode concluir. Sem graxa para o torno, por exemplo, ela monta a engrenagem de ferro com um lingote e quatro pepitas. Receitas especiais, como tingir ou copiar mapas, continuam na bancada comum.
+
+A aba **Fabricação** mostra cada etapa ao vivo. Os itens produzidos no caminho não contam como estoque gasto. O produto pronto fica no **Estoque**. Com **Liberar saída** ligado, ele vai para as entregas, de onde um tubo pode retirá-lo. Cancelar devolve o que ainda não foi transformado.
+
+### Criar itens com átomos
+
+Todo item que entra no Computador Quântico é aprendido, tanto pelas entradas quanto pela produção. Com um **Banco Atômico** e um **Montador de Matéria** na rede, um item aprendido pode ser criado com **Criar com átomos**. Um **Decompositor de Matéria** faz o caminho inverso com **Decompor**.
+
+- A fórmula vem das receitas do item. O produto nunca tem mais átomos do que os ingredientes, então decompor e montar de novo não cria matéria.
+- Montar custa 100 FE por átomo e decompor custa o mesmo, além da taxa de envio. Frações de átomo são cobradas inteiras na montagem e perdidas na decomposição. Itens leves, como gravetos, rendem mais em pilhas.
+- Itens feitos com diamante também gastam Condensado de Eco.
+- Itens sem receita conhecida, como a Estrela do Nether, não têm fórmula.
+- O banco guarda 24 elementos.
+
+### Quantum ×16
+
+Na aba **Fabricação**, ligue **×16** com a oficina sem tarefas em curso. O Computador Quântico passa a enviar receitas iguais em grupo. Cada estação recebe até 16 lotes de uma vez e termina a receita em 1/16 do tempo, arredondado para cima. Um envio usa até 16 estações, ou 256 lotes.
+
+- Os ingredientes de todos os lotes saem do estoque no envio. Se só houver material para cinco lotes, o grupo tem cinco. Entradas, produtos e subprodutos precisam caber nos slots da estação, o que reduz grupos de itens com pilha menor.
+- Cada lote paga a taxa de envio da câmara e um pulso extra igual ao consumo da receita por tick. A estação gasta seu FE normal por tick durante o ciclo curto. Dezesseis engrenagens de bronze num gabinete 5×5×5 custam 592 FE no envio e 25 FE no torno.
+- Um grupo de 16 lotes gera 3 unidades de calor. O modo automático desconta a carga do AE2 e abre os grupos que a câmara sustenta. Sem reforços ME e com todos os dissipadores, são 9 no gabinete 5×5×5, 14 no 7×7×6 e 16 no 9×9×7. O circuito de hélio eleva os dois primeiros para 10 e 16. O modo intensivo abre 16 em qualquer tamanho e pode desarmar a câmara por temperatura.
+- O agrupamento vale quando a receita produz a peça pedida com o material em estoque. Nas etapas intermediárias, cada máquina recebe um lote por vez, com a mesma aceleração, e os demais pedidos esperam. A CPU do Quantum junta até 16 montagens de bancada, contra 4 no modo normal. O Banco Atômico mantém a velocidade normal.
+- O modo usa somente os canais locais. Desligue-o para usar os nós da Matriosca.
+
+Cancelar devolve ao estoque os ingredientes do grupo inteiro. O FE gasto não volta. Quebrar a estação solta os ingredientes no chão e pausa a fila.
+
+O cenário de cliente `-PproductionPreview=quantum` compara os dois modos no mesmo torno e verifica as interrupções. O cenário de servidor `bash tools/verify-expansion.sh quantum` reinicia com um grupo de 16 lotes parado em 2/5.
+
+### Processamento entre dimensões
+
+Com a Matriosca ligada no End, use a Planta Orbital confirmada no console dela e leve essa mesma cópia até o **Console de Computação** na dimensão da oficina. Use a planta no console da câmara. Os dois consoles precisam pertencer a você. O vínculo independe do rádio e do AE2. Ao carregar um mundo antigo, passe a planta novamente na Matriosca para gravar o destino.
+
+Faça um pedido de várias peças na aba **Fabricação**. Com dois canais locais e cinco tornos livres, por exemplo, três nós da Matriosca permitem começar cinco engrenagens juntas. Cada despacho extra consome 120 FE e 6 mB de N₂ no setor do End, ou 10 mB com refrigeração intensiva e as quatro aletas. A oficina continua pagando sua taxa de despacho. Cada setor atende uma vez por pulso de dez ticks, até o limite configurado de dois, três ou quatro nós, compartilhado entre os computadores vinculados.
+
+A câmara e as máquinas de fabricação ficam na dimensão da oficina. Os ingredientes e produtos permanecem nessa rede. O servidor ativa temporariamente a área dos anéis sob demanda. A produção de circuitos na Matriosca tem prioridade. Com o enlace indisponível, os trabalhos aceitos terminam e os próximos usam os canais locais. Para desvincular só a câmara, agache e use a planta no Console de Computação. Para revogar todas as cópias daquele enlace, faça isso na Matriosca.
+
 ### Experimento de paralelismo
 
 Neste modelo, um quarto do cálculo é sequencial. O restante pode ser dividido entre *n* nós. A lei de Amdahl estima o ganho de velocidade em relação a um nó por *1 / (0,25 + 0,75 / n)*. Com dois nós, o ganho ideal é 1,6 vez. Com quatro, cerca de 2,29 vezes. O referencial de 100% do visor é o conjunto de quatro nós com resfriamento extra.
@@ -555,6 +594,22 @@ Abra **Vínculo → IA do traje**. No Sobrevivência, o conjunto completo regist
 | Defesa | Monstro derrotado | 6 / 24 / 72 | −10 / 20 / 30% de dano comum | Mais 10 pontos de redução |
 
 A previsão usa uma **cadeia de Markov**. Para cada ação, o traje conta o que costuma ocorrer em seguida. Quando há pelo menos quatro registros e uma opção tem maioria absoluta, ela ganha o bônus. Depois de 24 observações de uma linha, o modelo reduz à metade os pesos dessa linha antes de somar a próxima observação. Assim, mudar de rotina muda a previsão. Toda a conta é feita no servidor de jogo.
+
+### Computador Quântico no traje
+
+1. Vista as quatro peças, mire no Console de Computação da sua câmara e use **Shift + B**. Um novo vínculo substitui o anterior.
+2. Use **B** em qualquer distância da mesma dimensão. O terminal funciona como na oficina: pegue e guarde itens, fabrique com o botão do meio, crie com átomos e acompanhe a produção.
+3. Para usar em outra dimensão, vincule a câmara à Matriosca com a [Planta Orbital](#processamento-entre-dimensões). A Matriosca precisa estar ligada e com energia.
+
+A câmara precisa estar ligada, abastecida e pronta. O servidor tenta abrir por até cinco segundos.
+
+### Área sempre carregada
+
+O Console de Computação e o Cérebro de Matriosca carregam 5 × 5 chunks em volta de si enquanto estiverem ligados. A oficina continua produzindo com você longe, em outra dimensão ou com o terminal fechado. Desligar ou quebrar o console libera a área. O carregamento é salvo com o mundo e não cobra FE à parte.
+
+Deixe os geradores e as estações dentro dos 5 × 5 chunks. O que estiver fora para quando ninguém estiver por perto. Um servidor dedicado que pausa sem jogadores também pausa a oficina. Em saves antigos, visite cada console ligado uma vez para ativar o carregamento.
+
+Tirar uma peça, desligar a câmara ou perder a Matriosca em outra dimensão fecha o terminal. Os painéis das máquinas e os botões de iniciar e pausar cada estação continuam exigindo a presença na oficina. O uso à distância não tem custo próprio.
 
 ### Onde termina a física
 

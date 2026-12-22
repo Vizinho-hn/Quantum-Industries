@@ -1,0 +1,266 @@
+package br.com.quantumindustries.qa;
+
+import br.com.quantumindustries.ModItems;
+import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.facility.Cabinet;
+import br.com.quantumindustries.facility.ServiceHatch;
+import br.com.quantumindustries.matter.AtomicBank;
+import br.com.quantumindustries.matter.AtomicTable;
+import br.com.quantumindustries.matter.ElementStock;
+import br.com.quantumindustries.menu.ComputerMenu;
+import br.com.quantumindustries.orders.CascadeReport;
+import br.com.quantumindustries.orders.InsightReport;
+import br.com.quantumindustries.orders.QuantumComputer;
+import br.com.quantumindustries.orders.QuantumComputer.Mode;
+import br.com.quantumindustries.orders.QuantumComputer.StateCode;
+import br.com.quantumindustries.orders.TerminalLink.Action;
+import br.com.quantumindustries.orders.TerminalLink.Request;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
+import net.neoforged.neoforge.common.util.FakePlayer;
+
+import static br.com.quantumindustries.facility.Facility.Action.*;
+import static br.com.quantumindustries.facility.HatchBlock.Type.*;
+
+/** Terminal actions run through the real menu. Every step counts the items, atoms and energy again. */
+final class TerminalRestart extends RestartScene {
+    private static final BlockPos HUB = new BlockPos(6, 148, 10), OUTLET = new BlockPos(6, 149, 5), BANK = OUTLET.north(2);
+    /** The electric sawmill gets eight planks from a log, so a chest holds the matter of one log. */
+    private static final Map<String, Integer> CHEST = Map.of("C", 1, "H", 2, "O", 1);
+    private FakePlayer user;
+    private Cabinet hub;
+    private QuantumComputer cpu;
+    private AtomicBank bank;
+    private ServiceHatch power;
+    private ComputerMenu menu;
+    private int phase, waited;
+    private long fees;
+    private boolean cascade;
+
+    TerminalRestart(ServerLevel level) { super(level); }
+    private int stock(Item item) { return cpu.inventory().countItem(item); }
+    private boolean send(Action action, Item item, int amount) {
+        return menu.execute(user, new Request(menu.containerId, action, item, amount, menu.position));
+    }
+    private void attach() {
+        hub = (Cabinet) level.getBlockEntity(HUB);
+        cpu = hub.computer();
+        bank = (AtomicBank) level.getBlockEntity(BANK);
+        power = hub.plan().scan(level, user.getUUID()).port(FE_INLET);
+    }
+    private void open() {
+        menu = new ComputerMenu(7, user.getInventory(), cpu);
+        user.containerMenu = menu;
+        menu.broadcastChanges();
+        check(menu.report() != null && menu.link() != null && menu.catalog() != null, "reports");
+    }
+    /** Independent of the table's own relaxation: no grid recipe may turn a stack into more atoms. */
+    private void matter() {
+        var table = AtomicTable.of(level);
+        int known = 0;
+        for (var holder : level.recipeAccess().recipeMap().byType(RecipeType.CRAFTING)) {
+            var recipe = holder.value();
+            java.util.List<Ingredient> parts = recipe instanceof ShapedRecipe shaped
+                    ? shaped.getIngredients().stream().flatMap(java.util.Optional::stream).toList()
+                    : recipe instanceof ShapelessRecipe ? recipe.placementInfo().ingredients() : java.util.List.of();
+            if (parts.isEmpty() || recipe.isSpecial()) continue;
+            var made = recipe.assemble(CraftingInput.EMPTY);
+            if (made.isEmpty() || !table.known(made.getItem())) continue;
+            var paid = new HashMap<String, Integer>();
+            boolean complete = true;
+            for (var part : parts) {
+                Map<String, Integer> least = null;
+                for (var option : AtomicTable.options(part)) {
+                    var bill = table.cost(option, 64);
+                    if (bill == null) continue;
+                    if (least == null) least = new HashMap<>(bill.atoms());
+                    else least.replaceAll((symbol, n) -> Math.min(n, bill.atoms().getOrDefault(symbol, 0)));
+                }
+                if (least == null) { complete = false; break; }
+                least.forEach((symbol, n) -> paid.merge(symbol, n, Integer::sum));
+            }
+            if (!complete) continue;
+            known++;
+            table.split(made.getItem(), 64 * made.getCount()).forEach((symbol, n) ->
+                    check(n <= paid.getOrDefault(symbol, 0), "matter created by " + holder.id().identifier() + " " + symbol + n));
+        }
+        check(known > 500, "formulas " + known);
+        for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            var bill = table.cost(item, 1);
+            if (bill != null) table.split(item, 1).forEach((symbol, n) ->
+                    check(n <= bill.atoms().getOrDefault(symbol, 0), "round trip " + item));
+        }
+        for (var item : java.util.List.of(Items.CHEST, Items.OAK_PLANKS, Items.BAMBOO_PLANKS, Items.CRIMSON_PLANKS, Items.STICK, Items.OAK_SLAB))
+            System.out.println("QI_TEST atoms of 64 " + item + " " + table.cost(item, 64).atoms() + " batch " + table.batch(item));
+        check(table.cost(Items.CHEST, 1).atoms().equals(CHEST), "chest formula " + table.cost(Items.CHEST, 1));
+        for (var item : java.util.List.of(Items.NETHER_STAR, Items.BEDROCK, Items.DRAGON_EGG, Items.TOTEM_OF_UNDYING))
+            check(!table.known(item), "formula for " + item);
+        System.out.println("QI_TEST terminal matter " + known + " recipes");
+    }
+    private void balance(Map<String, Integer> atoms, String label) {
+        for (int i = 0; i < ElementStock.SYMBOLS.size(); i++)
+            check(bank.balance(i) == atoms.getOrDefault(ElementStock.SYMBOLS.get(i), 0), label + " " + bank.balances());
+    }
+    @Override protected void start() {
+        user = player("Cabinetmaker");
+        user.setPos(HUB.south(2).getCenter());
+        if (resumed) {
+            attach();
+            check(cpu.knows(Items.CHEST) && cpu.knows(Items.OAK_LOG) && !cpu.knows(Items.IRON_BLOCK), "lessons");
+            check(cpu.reserves().equals(Map.of(Items.STICK, 6)), "rule " + cpu.reserves());
+            check(cpu.occupied() && cpu.order(0).mode() == Mode.CRAFT && cpu.order(0).item() == Items.LADDER, "order");
+            check(stock(Items.STICK) == 0 && stock(Items.OAK_PLANKS) == 64, "sticks stay on the bench");
+            return;
+        }
+        matter();
+        place(HUB, ModBlocks.CABINET_CONSOLE.get());
+        hub = (Cabinet) level.getBlockEntity(HUB);
+        check(hub.bind(user), "claim");
+        for (var e : hub.plan().materials().entrySet())
+            for (int left = e.getValue(); left > 0; left -= 64)
+                check(user.getInventory().add(new ItemStack(e.getKey(), Math.min(64, left))), "space");
+        for (int i = 0; i < hub.plan().height(); i++) check(hub.plan().build(user, i, false, 256) > 0, "layer " + i);
+        place(OUTLET, ModBlocks.DATA_BUS.get());
+        place(OUTLET.north(), ModBlocks.DATA_BUS.get());
+        place(BANK, ModBlocks.ATOMIC_BANK.get());
+        attach();
+        place(bank.armPos(true), ModBlocks.MATTER_ASSEMBLER.get());
+        place(bank.armPos(false), ModBlocks.MATTER_DECOMPOSER.get());
+        check(hub.plan().scan(level, user.getUUID()).port(CRYOGENIC_INLET)
+                .supply(new ItemStack(ModItems.NITROGEN_CYLINDER.get())), "nitrogen");
+        check(hub.command(user, START), "start");
+    }
+    private void hands() {
+        open();
+        check(!cpu.knows(Items.OAK_LOG), "clean slate");
+        menu.setCarried(new ItemStack(Items.OAK_LOG, 10));
+        check(send(Action.STORE, Items.OAK_LOG, 1) && stock(Items.OAK_LOG) == 1 && menu.getCarried().getCount() == 9, "store one");
+        check(send(Action.STORE, Items.OAK_LOG, 0) && stock(Items.OAK_LOG) == 10 && menu.getCarried().isEmpty(), "store all");
+        check(cpu.knows(Items.OAK_LOG), "learned on entry");
+        check(send(Action.TAKE, Items.OAK_LOG, 5) && stock(Items.OAK_LOG) == 5 && menu.getCarried().getCount() == 5, "take half");
+        check(!send(Action.TAKE, Items.OAK_LOG, 1) && menu.getCarried().getCount() == 5, "hand already full");
+        check(send(Action.STORE, Items.OAK_LOG, 0) && stock(Items.OAK_LOG) == 10, "back on the shelf");
+        check(!send(Action.TAKE, Items.OAK_LOG, 65) && !send(Action.TAKE, Items.OAK_LOG, -1)
+                && !send(Action.TAKE, Items.DIAMOND, 1), "bad requests");
+        check(stock(Items.OAK_LOG) == 10 && menu.getCarried().isEmpty(), "nothing moved");
+    }
+    private void special() {
+        var named = new ItemStack(Items.OAK_LOG, 3);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("Keep"));
+        menu.setCarried(named.copy());
+        check(!send(Action.STORE, Items.OAK_LOG, 0) && ItemStack.matches(menu.getCarried(), named) && stock(Items.OAK_LOG) == 10, "named stack");
+        menu.setCarried(ItemStack.EMPTY);
+        check(!menu.execute(user, new Request(menu.containerId + 1, Action.TAKE, Items.OAK_LOG, 1, menu.position))
+                && !menu.execute(player("Other"), new Request(menu.containerId, Action.TAKE, Items.OAK_LOG, 1, menu.position)), "foreign");
+        check(!send(Action.CRAFT, Items.BEDROCK, 1) && !send(Action.CRAFT, Items.CHEST, 0) && !send(Action.CRAFT, Items.CHEST, 65)
+                && !send(Action.ATOMS, Items.CHEST, 1) && !send(Action.DISMANTLE, Items.BEDROCK, 1)
+                && !send(Action.RESERVE, Items.BEDROCK, 4), "refused orders");
+        check(cpu.queued() == 0 && cpu.reserves().isEmpty(), "no trace of refused orders");
+    }
+    private boolean idle() { return cpu.queued() == 0 && !cpu.occupied(); }
+    private void next() { phase++; waited = 0; }
+
+    @Override protected boolean tick() {
+        power.receiveEnergy(512);
+        bank.receiveEnergy(96);
+        waited++;
+        if (waited > 500) throw new AssertionError(phase + " " + hub.condition() + " / " + cpu.state() + " " + cpu.hint() + " / " + bank.reason());
+        return resumed ? after() : before();
+    }
+    private boolean before() {
+        switch (phase) {
+            case 0 -> {
+                if (!cpu.workAllowed() || cpu.energy() < 4000 || bank.energy() < 9000) return false;
+                hands();
+                next();
+            }
+            case 1 -> {
+                special();
+                fees = cpu.fees();
+                check(send(Action.WATCH, Items.AIR, 0) && send(Action.CRAFT, Items.CHEST, 1) && cpu.queued() == 1, "craft a chest");
+                next();
+            }
+            case 2 -> {
+                menu.broadcastChanges();
+                var view = menu.cascade();
+                if (cpu.occupied() && view != null && view.target() != null && view.stages().size() == 2) {
+                    cascade = true;
+                    for (var stage : view.stages()) check(stage.kind() == CascadeReport.Kind.CPU, "cascade " + stage);
+                    check(view.stages().getFirst().output() == Items.OAK_PLANKS && view.stages().getLast().output() == Items.CHEST, "order of the cascade");
+                    check(view.parts().size() == 1 && view.parts().getFirst().item() == Items.OAK_LOG
+                            && view.parts().getFirst().used() + view.parts().getFirst().need() == 2, "two logs " + view.parts());
+                }
+                if (!idle()) return false;
+                check(cascade, "cascade seen while it ran");
+                check(stock(Items.CHEST) == 1 && stock(Items.OAK_LOG) == 8 && stock(Items.OAK_PLANKS) == 0, "one chest from two logs");
+                long spent = cpu.fees() - fees;
+                check(spent >= 3L * cpu.dispatchCost(), "three crafts paid " + spent);
+                check(cpu.knows(Items.CHEST) && cpu.knows(Items.OAK_PLANKS), "products learned");
+                menu.broadcastChanges();
+                balance(Map.of(), "clean bank");
+                check(send(Action.DISMANTLE, Items.CHEST, 1), "split the chest");
+                next();
+            }
+            case 3 -> {
+                if (!idle()) return false;
+                balance(CHEST, "chest atoms");
+                check(stock(Items.CHEST) == 0 && bank.inventory().isEmpty(), "chest is gone");
+                check(!cpu.knows(Items.IRON_BLOCK) && !send(Action.ATOMS, Items.IRON_BLOCK, 1), "never seen");
+                check(send(Action.ATOMS, Items.CHEST, 2), "two chests, atoms for one");
+                next();
+            }
+            case 4 -> {
+                if (cpu.occupied() || cpu.state() != StateCode.ATOMS) return false;
+                balance(Map.of(), "exact debit");
+                check(stock(Items.CHEST) == 1 && cpu.order(0).delivered() == 1, "one paid, one waiting");
+                check(cpu.cancel(0) && stock(Items.CHEST) == 1, "cancel keeps the first");
+                check(cpu.supply(new ItemStack(Items.OAK_LOG, 8)) && stock(Items.OAK_LOG) == 16, "sixteen logs");
+                check(cpu.toggleAcceleration() && send(Action.CRAFT, Items.OAK_PLANKS, 64), "one group of sixteen");
+                next();
+            }
+            case 5 -> {
+                if (cpu.occupied()) check(cpu.batches() == 16 && cpu.inFlight() == 1, "group " + cpu.batches());
+                if (!idle()) return false;
+                check(stock(Items.OAK_PLANKS) == 64 && stock(Items.OAK_LOG) == 0 && waited < 30, "64 planks in " + waited);
+                check(cpu.toggleAcceleration(), "ordinary speed");
+                var insight = InsightReport.read(1, cpu, Map.of());
+                check(!insight.advice().isEmpty() && insight.stations().stream().anyMatch(w -> w.item() == ModItems.QUANTUM_COMPUTER.get() && w.batches() >= 19)
+                        && insight.items().stream().anyMatch(f -> f.item() == Items.OAK_LOG && f.used() == 18), "ledger " + insight);
+                check(cpu.supply(new ItemStack(Items.STICK, 14)) && send(Action.CRAFT, Items.LADDER, 6), "ladders");
+                check(send(Action.RESERVE, Items.STICK, 6), "rule");
+                next();
+            }
+            case 6 -> {
+                if (!cpu.occupied()) return false;
+                check(stock(Items.STICK) == 0, "fourteen sticks on the bench");
+                return true;
+            }
+            default -> throw new AssertionError("phase");
+        }
+        return false;
+    }
+    private boolean after() {
+        if (!idle() || stock(Items.LADDER) == 0 || stock(Items.STICK) < 8) return false;
+        check(stock(Items.LADDER) == 6, "six ladders once " + stock(Items.LADDER));
+        int tray = 0;
+        for (int i = QuantumComputer.INPUT_END; i < QuantumComputer.SLOT_COUNT; i++)
+            if (cpu.inventory().getItem(i).is(Items.STICK)) tray += cpu.inventory().getItem(i).getCount();
+        check(tray == 6 && stock(Items.STICK) == 8 && stock(Items.OAK_PLANKS) == 60, "rule filled the tray " + tray);
+        open();
+        check(menu.catalog().reserves().equals(Map.of(Items.STICK, 6)), "rule in the catalog");
+        check(send(Action.RESERVE, Items.STICK, 0) && cpu.reserves().isEmpty(), "rule removed");
+        return true;
+    }
+}

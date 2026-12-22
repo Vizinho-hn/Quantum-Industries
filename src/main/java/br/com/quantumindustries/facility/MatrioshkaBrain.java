@@ -6,6 +6,8 @@ import br.com.quantumindustries.item.personal.QuantumArmor;
 import br.com.quantumindustries.item.personal.SuitMind;
 import br.com.quantumindustries.relay.OrbitalPlanItem;
 import java.util.List;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -28,7 +30,8 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
     private ItemStack carrier = ItemStack.EMPTY, planCopy = ItemStack.EMPTY;
     private boolean activeCooling, commissioned, central, authorized;
     private int active, cursor, reroutes, boards;
-    private long captured, nextPulse;
+    private long captured, nextPulse, remoteUntil;
+    private int remoteMask;
 
     MatrioshkaBrain(BlockPos pos, BlockState state) { super(pos, state); }
     @Override protected Blueprint layout() { return OrbitalStructure.plan(worldPosition, front()); }
@@ -63,6 +66,7 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
     public boolean cold() { return activeCooling && fins() == 4; }
     public int nitrogen() { return cold() ? 10 : 6; }
     public static int settingsCount() { return 3; }
+    @Override protected boolean keepsLoaded() { return true; }
     @Override public int settings() { return settingsCount(); }
     @Override protected int interval() { return enabled ? STEP : 20; }
     @Override public int duration() { return 3200; }
@@ -123,6 +127,13 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
             user.sendOverlayMessage(tr("orbit.invalid"));
             return false;
         }
+        var links = OrbitalLinks.get(server);
+        if (user.isShiftKeyDown()) {
+            links.revoke(linkKey(), owner, worldPosition);
+            OrbitalPlanItem.stamp(held, null);
+        } else {
+            OrbitalPlanItem.stamp(held, links.publish(linkKey(), owner, worldPosition));
+        }
         planCopy = user.isShiftKeyDown() ? ItemStack.EMPTY : held.copyWithCount(1);
         authorized = !planCopy.isEmpty();
         changed();
@@ -130,6 +141,38 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
         user.sendOverlayMessage(tr(authorized ? "orbit.accept" : "orbit.revoke"));
         return true;
     }
+    UUID linkKey() { return OrbitalPlanItem.key(planCopy); }
+
+    boolean relays() {
+        return enabled && authorized && commissioned && central && operational() && available() > 0;
+    }
+
+    int remoteCapacity() {
+        var inlet = port(MATERIAL_INLET);
+        if (!enabled || !authorized || !commissioned || !central || !operational()
+                || !carrier.isEmpty() || inlet == null || yieldOf(inlet.stock()) > 0) return 0;
+        return Math.min(requested(), available());
+    }
+
+    // All linked desks share the same ten-tick window. Local chip production takes priority.
+    boolean dispatchRemote(BooleanSupplier submit) {
+        if (!(level instanceof ServerLevel server) || server.dimension() != Level.END) return false;
+        refresh(server);
+        long now = server.getGameTime();
+        if (now >= remoteUntil || remoteUntil > now + STEP) {
+            remoteUntil = now + STEP;
+            remoteMask = 0;
+        }
+        if (remoteCapacity() == 0 || Integer.bitCount(remoteMask) >= requested()) return false;
+        int node = grid.select(1, cursor, ALL & ~remoteMask);
+        // Submission and debit run synchronously on the server in disjoint inventories.
+        if (node == 0 || !submit.getAsBoolean()) return false;
+        if (!spend(node)) throw new IllegalStateException("Orbital route changed during dispatch");
+        remoteMask |= node;
+        sample();
+        return true;
+    }
+
     @Override protected boolean clear(ServerPlayer user) {
         if (!hasClear()) return false;
         user.getInventory().placeItemBackInInventory(carrier);
@@ -246,6 +289,8 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
     }
 
     @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level instanceof ServerLevel server && server.dimension() == Level.END && !planCopy.isEmpty())
+            OrbitalLinks.get(server).revoke(linkKey(), owner, worldPosition);
         super.preRemoveSideEffects(pos, state);
         if (!carrier.isEmpty() && level instanceof ServerLevel server) {
             Block.popResource(server, pos, carrier);
@@ -266,6 +311,8 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
         out.putInt("boards", boards);
         out.putLong("captured", captured);
         out.putLong("pulse_due", nextPulse);
+        out.putLong("remote_until", remoteUntil);
+        out.putInt("remote_mask", remoteMask);
     }
     @Override protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
@@ -284,6 +331,8 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
         boards = Math.max(0, in.getIntOr("boards", 0));
         captured = Math.max(0, in.getLongOr("captured", 0));
         nextPulse = in.getLongOr("pulse_due", 0);
+        remoteUntil = in.getLongOr("remote_until", 0);
+        remoteMask = in.getIntOr("remote_mask", 0) & ALL;
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registry) {
         var tag = super.getUpdateTag(registry);

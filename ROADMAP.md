@@ -71,6 +71,19 @@ Consulte o [Sistema de pesquisa científica](docs/RESEARCH_SYSTEM.md), a [arquit
 - [x] Testes automatizados da cadeia em survival com suprimentos preparados, reinício real, carga compartilhada, inventários e chunks.
 - [x] [Registro 01 e Estação de Retorno](docs/DO_GRAO_AS_ESTRELAS.md#a-segunda-transmissão), transmissão em duas pontas e Planta Orbital registrada no mundo.
 - [x] [Farol de Origem](docs/DO_GRAO_AS_ESTRELAS.md#o-eco-da-cratera) com quatro pedestais, observação noturna, música e conversão da bússola em estrela.
+- [x] [Processamento entre dimensões](docs/DO_GRAO_AS_ESTRELAS.md#processamento-entre-dimensões) com Planta Orbital, até quatro despachos extras por pulso da Matriosca e operação local na perda de sinal.
+- [x] [Terminal do Computador Quântico](docs/QUANTUM_UI_DESIGN_SYSTEM.md#terminal-do-computador-quântico) com estoque manipulável, fabricação pelo botão do meio, cascata ao vivo, criação por átomos, controle da rede, análise medida e integração opcional com o AE2 via Interface ME.
+- [x] Câmara obrigatória com vácuo, banho fechado de nitrogênio, estabilização e circuito opcional de diluição com hélio-3 e hélio-4.
+- [x] Wi-Fi industrial para estações do operador e consulta de painéis, com partida e parada dos reatores.
+- [x] Protótipo de reposição automática via ME, canais ilimitados na rede ou em um cabo e até 64 CPUs virtuais de 4 KiB com consumo de FE e carga térmica.
+- [x] Modo Quantum ×16 na fabricação, com até 16 lotes iguais por estação, 16 estações por envio, taxa por lote e refrigeração.
+- Direção: o Quantum ×16 é forte por escolha de design. O custo está em construir e manter a câmara. A Matriosca amplia esse poder.
+- [ ] Estender o agrupamento do Quantum ×16 às etapas intermediárias, ao Banco Atômico e aos nós da Matriosca.
+- [x] Manter a área do Computador Quântico e da Matriosca carregada enquanto estiverem ligados.
+- [x] Conectar a armadura ao Computador Quântico para retirar itens e pedir fabricação à distância.
+- [ ] Controlar a velocidade de rotação das máquinas pelo Computador Quântico com um item regulador.
+- [ ] Converter FE em torque para acionar máquinas com o poder da Matriosca.
+- [ ] Avaliar balanceamento, interrupções durante pedidos longos e múltiplos operadores em redes ME grandes.
 - [x] [Computador Quântico e primeira encomenda](docs/DO_GRAO_AS_ESTRELAS.md#a-primeira-encomenda), cabo, cadinho, gravadora, biblioteca do banco, fila persistente, prioridade e reposição de peças na oficina.
 - [x] [Banco Atômico de três blocos](docs/DO_GRAO_AS_ESTRELAS.md#arquivo-de-matéria), Analisador de Materiais, cápsulas, seis blueprints e recuperação de matérias-primas.
 - [x] Torno de Precisão, Célula Eletrolítica e [linha de ar em três dimensões](docs/DO_GRAO_AS_ESTRELAS.md#a-linha-de-ar) com 21 lotes iniciais, seis painéis, coluna de dois blocos e categorias no JEI.

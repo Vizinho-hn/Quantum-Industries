@@ -1,6 +1,7 @@
 package br.com.quantumindustries.relay;
 
 import br.com.quantumindustries.ModItems;
+import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -33,6 +34,20 @@ public final class OrbitalPlanItem extends Item {
         return plan;
     }
 
+    public static UUID key(ItemStack plan) {
+        String id = plan.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getStringOr("brain", "");
+        if (id.isEmpty()) return null;
+        try { return UUID.fromString(id); }
+        catch (IllegalArgumentException invalid) { return null; }
+    }
+
+    public static void stamp(ItemStack plan, UUID key) {
+        CustomData.update(DataComponents.CUSTOM_DATA, plan, tag -> {
+            if (key == null) tag.remove("brain");
+            else tag.putString("brain", key.toString());
+        });
+    }
+
     public static boolean valid(ServerLevel level, ItemStack plan) {
         if (!plan.is(ModItems.ORBITAL_PLAN.get())) return false;
         var archive = ArrivalArchive.get(level);
@@ -40,6 +55,12 @@ public final class OrbitalPlanItem extends Item {
         return archive.confirmed() && data.getIntOr("record", 0) == archive.first().number()
                 && data.getLongOr("checksum", -1) == archive.first().checksum()
                 && data.getStringOr("source", "").equals(archive.first().world().toString());
+    }
+
+    @Override public boolean doesSneakBypassUse(ItemStack stack, net.minecraft.world.level.LevelReader level,
+            net.minecraft.core.BlockPos pos, Player player) {
+        return level.getBlockEntity(pos) instanceof br.com.quantumindustries.facility.Cabinet
+                || level.getBlockEntity(pos) instanceof br.com.quantumindustries.facility.MatrioshkaBrain;
     }
 
     @Override public InteractionResult use(Level level, Player player, InteractionHand hand) {
@@ -58,5 +79,6 @@ public final class OrbitalPlanItem extends Item {
             Consumer<Component> lines, TooltipFlag flag) {
         lines.accept(Component.translatable(LABEL + "target"));
         lines.accept(Component.translatable(LABEL + "layout"));
+        lines.accept(Component.translatable(LABEL + (key(stack) == null ? "publish" : "connect")));
     }
 }

@@ -17,8 +17,9 @@ import static br.com.quantumindustries.client.gui.WorkshopTheme.*;
 /** Six ledger windows and six physical card slots. Selection is local, orders are checked on the server. */
 public final class BankScreen extends QuiMachineScreen<BankMenu> {
     private static final int[] INK = {0xfff7a572, 0xffbddcde, 0xffece2d0, 0xffcaa6ef, 0xff84ddff, 0xffc6c6b4};
+    private static final int WINDOWS = 6, PAGES = Math.ceilDiv(ElementStock.SYMBOLS.size(), WINDOWS);
     private static final String[] SYMBOL = {"Cu", "Sn", "Fe", "SiO₂", "C", "♦"};
-    private int selected;
+    private int selected, page;
     private Button one, eight, cancel, pack;
     private boolean started;
 
@@ -36,6 +37,7 @@ public final class BankScreen extends QuiMachineScreen<BankMenu> {
             tab("bank.choose." + MatterMaterial.ARCHIVE.get(i).getSerializedName(), SYMBOL[i],
                     BankMenu.cardX(i) - 4, 163, 24, 17, () -> selected == n, () -> selected = n);
         }
+        tab("bank.more", "›", 246, 30, 15, 13, () -> false, () -> page = (page + 1) % PAGES);
         one = tab("bank.one", "+1", 198, 163, 39, 17, () -> false, () -> action(BankMenu.ONE + selected));
         eight = tab("bank.eight", "+8", 240, 163, 39, 17, () -> false, () -> action(BankMenu.EIGHT + selected));
         cancel = tab("bank.cancel", null, 283, 163, 91, 17, () -> false, () -> action(BankMenu.CANCEL));
@@ -51,24 +53,25 @@ public final class BankScreen extends QuiMachineScreen<BankMenu> {
 
     private void ledger(GuiGraphicsExtractor g, int mx, int my) {
         panelAt(g, 118, 27, 147, 93);
-        fitted(g, tr("bank.ledger", ElementStock.LIMIT), 125, 33, 134, .91f, COLD);
-        for (int i = 0; i < INK.length; i++) {
+        fitted(g, tr("bank.ledger", ElementStock.LIMIT), 125, 33, 98, .91f, COLD);
+        fitted(g, Component.literal((page + 1) + "/" + PAGES), 226, 33, 18, .86f, MUTED);
+        for (int i = page * WINDOWS; i < Math.min((page + 1) * WINDOWS, ElementStock.SYMBOLS.size()); i++) {
             String symbol = ElementStock.SYMBOLS.get(i);
-            int x = 124 + 46 * (i % 3), y = 46 + 23 * (i / 3), amount = menu.balance(i);
+            int cell = i % WINDOWS, x = 124 + 46 * (cell % 3), y = 46 + 23 * (cell / 3), amount = menu.balance(i);
             var material = MatterMaterial.ARCHIVE.get(selected);
             int need = material.units().getOrDefault(symbol, 0);
-            int ink = need == 0 ? INK[i] : amount >= need ? GOOD : HOT;
+            int ink = need == 0 ? INK[cell] : amount >= need ? GOOD : HOT;
             int left = leftPos + x, top = topPos + y;
             g.fill(left - 1, top - 1, left + 42, top + 20, need == 0 ? 0xff14181a : ink);
             g.fill(left, top, left + 41, top + 19, 0xff1c2526);
-            fitted(g, Component.literal(symbol), x + 2, y + 3, 13, .92f, INK[i]);
+            fitted(g, Component.literal(symbol), x + 2, y + 3, 13, .92f, INK[cell]);
             fitted(g, Component.literal(Integer.toString(amount)), x + 16, y + 3, 24, .86f, TEXT);
             bar(g, x + 2, y + 13, 37, 5, amount, ElementStock.LIMIT, ink);
             if (mx >= left && mx < left + 42 && my >= top && my < top + 20)
                 g.setTooltipForNextFrame(tr("bank.details", symbol, amount, ElementStock.LIMIT, need), mx, my);
         }
         int percent = menu.duration() == 0 ? 0 : menu.progress() * 100 / menu.duration();
-        var caption = menu.working() < 0 ? tr("bank.in_out") : MatterMaterial.values()[menu.working()].sample().getHoverName();
+        var caption = !menu.formula().isEmpty() ? menu.formula().getHoverName() : menu.working() < 0 ? tr("bank.in_out") : MatterMaterial.values()[menu.working()].sample().getHoverName();
         fitted(g, caption, 124, 94, 104, .86f, TEXT);
         fitted(g, Component.literal(percent + "%"), 231, 94, 27, .85f, GOOD);
         bar(g, 124, 106, 135, 7, percent, 100, menu.assembling() ? POWER : COLD);
@@ -90,8 +93,8 @@ public final class BankScreen extends QuiMachineScreen<BankMenu> {
         one.active = order && menu.pending() < AtomicBank.MAX_ORDER;
         eight.active = order && menu.pending() <= AtomicBank.MAX_ORDER - 8;
         cancel.active = menu.pending() > 0;
-        pack.active = !cancel.active && menu.working() < 0 && !menu.getSlot(AtomicBank.RETURN).hasItem()
-                && java.util.stream.IntStream.range(0, INK.length).anyMatch(i -> menu.balance(i) > 0);
+        pack.active = !cancel.active && menu.working() < 0 && menu.formula().isEmpty() && !menu.getSlot(AtomicBank.RETURN).hasItem()
+                && java.util.stream.IntStream.range(0, ElementStock.SYMBOLS.size()).anyMatch(i -> menu.balance(i) > 0);
         g.item(raw, leftPos + 196, topPos + 128);
         fitted(g, raw.getHoverName(), 216, 132, 97, .94f, TEXT);
         fitted(g, tr("bank.queue", menu.pending()), 316, 132, 59, .9f, GOOD);
@@ -111,7 +114,7 @@ public final class BankScreen extends QuiMachineScreen<BankMenu> {
         int tint = switch (reason) {
             case READY, SEALED, FORMING -> GOOD;
             case RECOVERING -> COLD;
-            case EMPTY, PAUSED -> IDLE;
+            case EMPTY, PAUSED, FEW -> IDLE;
             case POWER -> POWER;
             default -> HOT;
         };

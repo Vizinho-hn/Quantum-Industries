@@ -108,6 +108,7 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.CIRCUIT_ENGRAVER.get());
                     output.accept(ModItems.QUANTUM_COMPUTER.get());
                     output.accept(ModItems.DATA_BUS.get());
+                    output.accept(ModItems.WIRELESS_MODULE.get());
                     output.accept(ModItems.ETCHED_PROCESSOR.get());
                     output.accept(ModItems.PHASE_CHIP.get());
                     output.accept(ModItems.CINDER_PRISM.get());

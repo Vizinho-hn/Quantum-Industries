@@ -4,6 +4,7 @@ import br.com.quantumindustries.logistics.MachineFaces;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -31,6 +32,8 @@ public abstract class PortConfigurationMenu extends AbstractContainerMenu {
                 && level.getBlockEntity(position) == bound && level.mayInteract(player, position)
                 && player.distanceToSqr(position.getCenter()) <= 64;
     }
+
+    protected Block machineBlock(Player player) { return player.level().getBlockState(position).getBlock(); }
 
     /** A hidden input must not become the target of a shift-click, drag or double-click. */
     @Override public void clicked(int index, int button, ContainerInput action, Player player) {
@@ -70,7 +73,7 @@ public abstract class PortConfigurationMenu extends AbstractContainerMenu {
             return true;
         }
         if (action == OPEN_CODEX) {
-            var chapter = br.com.quantumindustries.item.QuantumGuidebookItem.chapterFor(player.level().getBlockState(position).getBlock());
+            var chapter = br.com.quantumindustries.item.QuantumGuidebookItem.chapterFor(machineBlock(player));
             if (chapter == null) return false;
             QuantumGuidebookMenu.open(operator, chapter.id());
             return true;

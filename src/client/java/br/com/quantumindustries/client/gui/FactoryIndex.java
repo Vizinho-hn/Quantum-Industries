@@ -75,7 +75,7 @@ final class FactoryIndex {
         while (remembered.size() > 512) remembered.remove(remembered.keySet().iterator().next());
         remembered.forEach((pos, icon) -> {
             if (seen.contains(pos)) return;
-            var offline = new Node(pos, icon, FactoryReport.tr("offline"), 0, 0, 0, 0, 0, 0, true);
+            var offline = new Node(pos, icon, FactoryReport.tr("offline"), 0, 0, 0, 0, 0, 0, 0, 0, true);
             devices.add(offline);
             issues.add(offline);
         });

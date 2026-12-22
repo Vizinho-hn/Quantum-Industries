@@ -1,6 +1,7 @@
 package br.com.quantumindustries.menu;
 
 import br.com.quantumindustries.core.ModMenuTypes;
+import br.com.quantumindustries.orders.RemotePanel;
 import br.com.quantumindustries.production.PlantBlockEntity;
 import br.com.quantumindustries.production.Station;
 import net.minecraft.core.BlockPos;
@@ -18,12 +19,17 @@ public final class PlantMenu extends PortConfigurationMenu {
     public static final int PAUSE = 123, RESUME = 124;
     private static final int DATA = 6;
     private final Player viewer;
+    private final RemotePanel remote;
     private final PlantBlockEntity machine;
     private final ContainerData data;
     public final Station station;
 
     public PlantMenu(int id, Inventory inventory, BlockPos position, Station station) {
+        this(id, inventory, position, station, null);
+    }
+    public PlantMenu(int id, Inventory inventory, BlockPos position, Station station, RemotePanel remote) {
         super(ModMenuTypes.PLANT_MENU.get(), id, position);
+        this.remote = remote;
         this.station = station;
         viewer = inventory.player;
         machine = viewer.level() instanceof ServerLevel server && server.hasChunkAt(position)
@@ -66,6 +72,8 @@ public final class PlantMenu extends PortConfigurationMenu {
     public boolean paused() { return data.get(5) != 0; }
 
     @Override public boolean stillValid(Player player) {
+        if (remote != null) return player == viewer && player instanceof ServerPlayer user
+                && machine == remote.target() && remote.valid(user);
         return viewer == player && canUseMachine(player, machine)
                 && (player.level().isClientSide() || player instanceof ServerPlayer operator && machine.canUse(operator));
     }

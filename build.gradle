@@ -143,6 +143,13 @@ configurations {
 }
 
 dependencies {
+    // Optional ME terminal. Keep both jars off the published runtime classpath.
+    compileOnly 'maven.modrinth:ae2:26.1.16-beta'
+    if (providers.gradleProperty('withAE2').isPresent()) {
+        localRuntime 'maven.modrinth:ae2:26.1.16-beta'
+        localRuntime 'maven.modrinth:guideme:26.1.17-beta'
+    }
+
     // JEI (Just Enough Items) - Recipe viewer & creative lookup
     compileOnly "mezz.jei:jei-26.1.2-common-api:29.53.0.115"
     compileOnly "mezz.jei:jei-26.1.2-neoforge-api:29.53.0.115"

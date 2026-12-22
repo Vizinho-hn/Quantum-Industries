@@ -25,7 +25,8 @@ import static br.com.quantumindustries.facility.HatchBlock.Type.*;
 import static br.com.quantumindustries.orders.RequestPart.*;
 
 final class YardRestart extends RestartScene {
-    private static final BlockPos HUB = ORIGIN.south(4), CPU = HUB.north(8), GAP = CPU.south();
+    private static final BlockPos HUB = ORIGIN.south(4), GAP = HUB.north(7),
+            CPU = ORIGIN.above(6), TURN = Chamber.outlet(CPU).below().west();
     private FakePlayer user;
     private DispatchYard yard;
     private ServiceHatch battery;
@@ -50,17 +51,20 @@ final class YardRestart extends RestartScene {
         for (var e : yard.plan().materials().entrySet())
             check(user.getInventory().add(new ItemStack(e.getKey(), e.getValue())), "parts");
         for (int i = 0; i < yard.plan().height(); i++) check(yard.plan().build(user, i, false, 256) > 0, "construction");
-        place(CPU, ModBlocks.QUANTUM_COMPUTER.get());
-        place(CPU.west(), ModBlocks.DATA_BUS.get());
-        place(CPU.west(2), Station.PRECISION_LATHE.block());
+        // The chamber stands above the yard. A riser brings its data socket down to the gap.
+        for (int i = 1; i <= 5; i++) place(GAP.above(i), ModBlocks.DATA_BUS.get());
+        place(TURN, Station.PRECISION_LATHE.block());
     }
     @Override protected void start() {
         user = player("Freight");
         user.setPos(HUB.south(2).getCenter());
         if (!resumed) setup();
+        chamber = resumed ? Chamber.find(level, user, CPU) : Chamber.build(this, user, CPU);
+    }
+    @Override protected void begin() {
         yard = (DispatchYard) level.getBlockEntity(HUB);
-        desk = (QuantumComputer) level.getBlockEntity(CPU);
-        lathe = (PlantBlockEntity) level.getBlockEntity(CPU.west(2));
+        desk = chamber.desk();
+        lathe = (PlantBlockEntity) level.getBlockEntity(TURN);
         var survey = yard.plan().scan(level, user.getUUID());
         check(survey.ready(), "structure " + survey.problem());
         battery = survey.port(FE_INLET);

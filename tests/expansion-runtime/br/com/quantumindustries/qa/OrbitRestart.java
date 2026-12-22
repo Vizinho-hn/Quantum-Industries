@@ -39,6 +39,7 @@ final class OrbitRestart extends OrbitRig {
             if (resumed) {
                 survey = brain.plan().scan(end, user.getUUID());
                 if (!brain.authorized() || brain.condition() != Facility.Condition.ISOLATED) return false;
+                br.com.quantumindustries.facility.OrbitalLinkChecks.verify(end, brain, user.getUUID());
                 check(brain.commissioned() && brain.reroutes() >= 1, "commission and reroute history");
                 check(brain.progress() > 0 && brain.progress() < brain.duration() && brain.cost() > 0, "partial schedule");
                 check(brain.workInProgress().getFirst().is(ModItems.CHARACTERIZED_CHIP.get()), "paid carrier");
@@ -90,11 +91,18 @@ final class OrbitRestart extends OrbitRig {
             for (int i = 0; i < 4; i++) signal(i, false);
             var pos = brain.node(2, 3);
             end.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false);
+            since = ticks;
             phase = 7;
-        } else if (phase == 7 && brain.activeMask() == 7) {
+        } else if (phase == 7 && ticks - since > 45) {
+            check(brain.activeMask() == 15 && brain.grid().state(2, 3) != OrbitalGrid.State.INCOMPLETE,
+                    "a running console keeps its branches loaded " + brain.activeMask());
+            br.com.quantumindustries.facility.OrbitalLinkChecks.hold(end, brain, false);
+            phase = 70;
+        } else if (phase == 70 && brain.activeMask() == 7) {
             check(brain.grid().state(2, 3) == OrbitalGrid.State.INCOMPLETE, "sleeping energy branch");
             var pos = brain.node(2, 3);
             end.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+            br.com.quantumindustries.facility.OrbitalLinkChecks.hold(end, brain, true);
             phase = 8;
         } else if (phase == 8 && brain.cycles() == 1) {
             check(brain.complete() && brain.grid().routes() == 15 && brain.boards() == 4, "restored");
