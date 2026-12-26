@@ -57,11 +57,6 @@ public final class ElectromechanicalPressBlock extends BaseEntityBlock implement
         return level.isClientSide() ? null : createTickerHelper(type, ModBlocks.ELECTROMECHANICAL_PRESS_ENTITY.get(), (l, p, s, b) -> b.tick());
     }
 
-    /** The die works behind the front, so nothing connects there. */
-    @Override public boolean sealed(BlockState state, Direction side) {
-        return side == state.getValue(BlockStateProperties.HORIZONTAL_FACING);
-    }
-
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(BlockStateProperties.HORIZONTAL_FACING);
         PORTS.values().forEach(builder::add);

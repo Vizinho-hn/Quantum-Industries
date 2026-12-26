@@ -107,7 +107,7 @@ class PortedVisuals:
     glowing = False
     lights = ("false", "true")
     sides = ("north", "east", "south", "west", "up", "down")
-    sealed = ()
+    sealed = ("north",)
 
     def setUp(self):
         super().setUp()
@@ -186,7 +186,7 @@ class FurnaceVisuals(PortedVisuals, DrawbenchVisuals):
     moving = {"fan"}
     copper = ("port_", "contact_", "bezel_", "bus_", "insulator_", "spoke_")
     contacts = {(0, 0): "port_west", (0, 16): "port_east", (1, 0): "port_floor", (1, 16): "contact_top",
-                (2, 0): "contact_front", (2, 16): "port_back"}
+                (2, 16): "port_back"}
 
     def test_silhouette_is_not_a_cube(self):
         shell = [p for p in itertools.product([n + .5 for n in range(16)], repeat=3) if {0, 15} & set(map(int, p))]
@@ -221,9 +221,8 @@ class SmelterVisuals(PortedVisuals, DrawbenchVisuals):
     name = "electric_alloy_smelter"
     moving = {"agitator"}
     glowing = True
-    copper = ("port_", "core_", "arm_")
-    contacts = {(0, 0): "port_west", (0, 16): "port_east", (1, 0): "port_down", (1, 16): "port_up",
-                (2, 0): "port_north", (2, 16): "port_south"}
+    copper = ("port_", "core_")
+    contacts = {(0, 0): "port_west", (0, 16): "port_east", (1, 0): "port_down", (1, 16): "port_up", (2, 16): "port_south"}
 
     def test_the_bath_is_seen_from_the_front(self):
         """The melt stays inside the machine, below the rim, and nothing closes the front."""
@@ -247,7 +246,6 @@ class PressVisuals(PortedVisuals, DrawbenchVisuals):
     name = "electromechanical_press"
     moving = {"ram"}
     lights = ("false",)
-    sealed = ("north",)
     copper = ("port_", "core_", "sleeve_")
     contacts = {(0, 0): "port_west", (0, 16): "port_east", (1, 0): "port_down", (1, 16): "port_up", (2, 16): "port_south"}
 

@@ -4,7 +4,7 @@ Base: main 95cea1b. Registro de telas em ClientMenus e de menus em ModMenuTypes.
 
 | Interface | Classe ou provedor | Tipo e tema na base | Função e contrato preservados | Alteração necessária |
 |---|---|---|---|---|
-| Prensa | ElectromechanicalPressBlock, ElectromechanicalPressBlockEntity | Interação no mundo | Inserir lingotes, recolher chapas, partida a quente, energia, automação e NBT | Primeiro painel de processo ligado às duas pilhas reais |
+| Prensa | PressScreen / PressMenu | Contêiner de prensagem | Material, chapa, energia, partida a quente e causas de pausa | Refeita em `PanelScreen`, com planta azul e conexões em 3D |
 | Termoelétrico | ThermoelectricScreen / Menu | Contêiner industrial cinza | Quatro módulos, inventário, eficiência, dois gráficos, proteção do servidor | Painel energético, vista do equipamento, escalas, legenda e diagnóstico |
 | Mecânica QKS | GogglesReadings, MechanicalOverlayRenderer, HydraulicOverlayRenderer | Inspeção e overlay no mundo | RPM, carga, sentido, volante, guincho, molas, contribuições hidráulicas | Piloto mecânico e apresentação normal/avançada |
 | Britador | MachineProcessingScreen / Menu | Contêiner de britagem | Insumo, produto, manivela, shift-click e progresso | Família de processo com acionamento |

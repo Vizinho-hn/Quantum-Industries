@@ -198,45 +198,6 @@
     {
       "when": {
         "facing": "north",
-        "north": "true"
-      },
-      "apply": {
-        "model": "quantumindustries:block/electric_furnace_port_north"
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "east": "true"
-      },
-      "apply": {
-        "model": "quantumindustries:block/electric_furnace_port_north",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "south": "true"
-      },
-      "apply": {
-        "model": "quantumindustries:block/electric_furnace_port_north",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "west": "true"
-      },
-      "apply": {
-        "model": "quantumindustries:block/electric_furnace_port_north",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
         "south": "true"
       },
       "apply": {

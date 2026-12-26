@@ -37,12 +37,8 @@ public final class MachineFaces {
         }
     }
 
-    public static boolean sealed(BlockState state,Direction side){
-        return side!=null && state.getBlock() instanceof PortedMachine machine && machine.sealed(state,side);
-    }
-
     public static ConnectionMode physical(BlockEntity machine,Medium medium,Direction face){
-        if (sealed(machine.getBlockState(), face)) return ConnectionMode.NONE;
+        if (PortedMachine.sealed(machine.getBlockState(), face)) return ConnectionMode.NONE;
         if (medium == Medium.ITEMS && machine instanceof ProductionPort port) return port.itemMode(face);
         if (machine instanceof BiofuelMachineBlockEntity) {
             return switch (BiofuelMachineBlock.port(machine.getBlockState(), face)) {

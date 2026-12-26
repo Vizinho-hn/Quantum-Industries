@@ -183,6 +183,10 @@ final class GogglesReadings {
                 rows.add(work(smelter, smelter.progress(), color));
                 glance = 1;
             }
+            case ElectromechanicalPressBlockEntity press -> {
+                rows.add(work(press, press.progress(), color));
+                glance = 1;
+            }
             case LoadRelayBlockEntity relay -> rows.add(Row.text(relay.inspectDetail(), TEXT));
             case CreativeEnergySourceBlockEntity source -> {
                 rows.add(Row.text(source.inspectDetail(), TEXT));

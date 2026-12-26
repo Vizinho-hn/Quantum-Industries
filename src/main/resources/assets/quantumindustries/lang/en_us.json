@@ -2745,6 +2745,7 @@
   "gui.quantumindustries.qui.panel.other_metal": "Needs another metal",
   "gui.quantumindustries.qui.panel.more_metal": "Needs more metal",
   "gui.quantumindustries.qui.panel.alloy": "Alloy",
+  "gui.quantumindustries.qui.panel.product": "Product",
   "gui.quantumindustries.qui.panel.duration": "Duration",
   "gui.quantumindustries.qui.panel.circuit": "Circuit",
   "gui.quantumindustries.qui.ledger": "Readings",

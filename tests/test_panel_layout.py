@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 MENUS = ROOT / "src/main/java/br/com/quantumindustries/menu"
 SHEETS = ROOT / "src/main/resources/assets/quantumindustries/textures/gui/panel"
 PANELS = {"ElectricFurnaceMenu": ("blueprint", ("INPUT", "OUTPUT", "HEATER")),
-          "MachineProcessingMenu": ("blueprint", ("METAL_A", "METAL_B", "OUTPUT"))}
+          "MachineProcessingMenu": ("blueprint", ("METAL_A", "METAL_B", "OUTPUT")),
+          "PressMenu": ("blueprint", ("INPUT", "OUTPUT"))}
 
 
 def layout(menu):

@@ -118,7 +118,8 @@ public final class FurnacePreview {
         switch (view) {
             case CLOSED -> {
                 clear(level);
-                player.setGameMode(GameType.CREATIVE);
+                // Flying, because the low cameras of the next views would fall through the floor.
+                stand(player);
                 look(player, POS, 9.9, 101.9, 6.1);
                 // Placed by hand, because a machine set by a command keeps the old habit of opening every side.
                 use(level, player, new ItemStack(ModBlocks.ELECTRIC_FURNACE.get()), POS.below(), Direction.UP);
@@ -127,12 +128,12 @@ public final class FurnacePreview {
                 expect(level);
             }
             case OPENED -> {
-                for (var side : new Direction[] { Direction.EAST, Direction.UP, Direction.NORTH }) wrench(level, player, side, ConnectionMode.AUTO);
-                expect(level, Direction.EAST, Direction.UP, Direction.NORTH);
+                for (var side : new Direction[] { Direction.EAST, Direction.UP }) wrench(level, player, side, ConnectionMode.AUTO);
+                wrench(level, player, Direction.NORTH, ConnectionMode.NONE);
+                expect(level, Direction.EAST, Direction.UP);
             }
             case SHUT -> {
-                for (var side : new Direction[] { Direction.UP, Direction.NORTH })
-                    for (var mode : new ConnectionMode[] { ConnectionMode.PULL, ConnectionMode.PUSH, ConnectionMode.NONE }) wrench(level, player, side, mode);
+                for (var mode : new ConnectionMode[] { ConnectionMode.PULL, ConnectionMode.PUSH, ConnectionMode.NONE }) wrench(level, player, Direction.UP, mode);
                 expect(level, Direction.EAST);
                 // The open side stays where it is when the machine turns.
                 player.setShiftKeyDown(true);
@@ -196,8 +197,8 @@ public final class FurnacePreview {
             }
             case TURNED -> {
                 for (var medium : MachineFaces.Medium.values()) for (var side : Direction.values())
-                    if (!player.containerMenu.clickMenuButton(player, MachineFaces.button(medium, side, ConnectionMode.NONE, false)))
-                        throw new AssertionError("The panel did not close " + side);
+                    if (player.containerMenu.clickMenuButton(player, MachineFaces.button(medium, side, ConnectionMode.NONE, false)) == (side == Direction.NORTH))
+                        throw new AssertionError("The panel is wrong about " + side);
                 expect(level);
             }
             case NO_ENERGY -> {

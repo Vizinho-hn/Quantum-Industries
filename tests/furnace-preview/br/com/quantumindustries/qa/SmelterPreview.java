@@ -143,8 +143,9 @@ public final class SmelterPreview {
             case OPENED -> {
                 smelter.menuInventory().setItem(2, ItemStack.EMPTY);
                 feed(smelter);
-                for (var side : Direction.values()) FurnacePreview.wrench(level, player, side, ConnectionMode.AUTO);
-                FurnacePreview.expect(level, Direction.values());
+                for (var side : Direction.values())
+                    FurnacePreview.wrench(level, player, side, side == Direction.NORTH ? ConnectionMode.NONE : ConnectionMode.AUTO);
+                FurnacePreview.expect(level, Direction.EAST, Direction.UP, Direction.WEST, Direction.SOUTH, Direction.DOWN);
             }
             case BACK -> FurnacePreview.look(player, POS, 7.1, 101.5, 10.4);
             case BELOW -> {
@@ -155,9 +156,6 @@ public final class SmelterPreview {
             case CABLES -> {
                 player.setGameMode(GameType.CREATIVE);
                 front(player);
-                FurnacePreview.wrench(level, player, Direction.NORTH, ConnectionMode.PULL);
-                FurnacePreview.wrench(level, player, Direction.NORTH, ConnectionMode.PUSH);
-                FurnacePreview.wrench(level, player, Direction.NORTH, ConnectionMode.NONE);
                 // Sneaking, as a player does to place a cable against a machine that has a panel.
                 player.setShiftKeyDown(true);
                 for (var side : new Direction[] { Direction.EAST, Direction.UP, Direction.WEST })

@@ -3,7 +3,11 @@ package br.com.quantumindustries.qa;
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.block.entity.ElectromechanicalPressBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.client.gui.PanelScreen;
+import br.com.quantumindustries.client.gui.PressScreen;
 import br.com.quantumindustries.logistics.ConnectionMode;
+import br.com.quantumindustries.logistics.MachineFaces;
+import br.com.quantumindustries.menu.PressMenu;
 import java.nio.file.Files;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
@@ -13,11 +17,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -29,11 +35,26 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class PressPreview {
     private static final BlockPos POS = FurnacePreview.POS;
 
-    private enum View { EMPTY, INGOT, FALLING, PRESSED, RAISED, READY, PAPER, FRONT, OPENED, BACK, BELOW, CABLES, FAMILY, ITEM }
+    private enum View { EMPTY, INGOT, FALLING, PRESSED, RAISED, READY, PAPER, FRONT, OPENED, BACK, BELOW, CABLES, FAMILY, ITEM,
+        IDLE, SEALED, NO_ENERGY, WORKING, FULL, PORTS, TURNED, DETAILS, GOGGLES, GOGGLES_SHIFT;
+
+        boolean block() { return compareTo(ITEM) <= 0; }
+        boolean goggles() { return compareTo(GOGGLES) >= 0; }
+
+        PanelScreen.Page page() {
+            return this == PORTS || this == TURNED ? PanelScreen.Page.PORTS : this == DETAILS ? PanelScreen.Page.DETAILS : PanelScreen.Page.MAIN;
+        }
+    }
+
+    /** Only the panel and the goggles, for the runs that change the language or the window. */
+    private static final View FIRST = Boolean.getBoolean("quantumindustries.furnacePanelOnly") ? View.IDLE : View.EMPTY;
+    private static final View LAST = Boolean.getBoolean("quantumindustries.furnaceBlockOnly") ? View.ITEM : View.GOGGLES_SHIFT;
 
     private static volatile boolean ready, captured, settled;
-    private static volatile View requested = View.EMPTY, applied;
+    private static volatile View requested = FIRST, applied;
     private static int age, ticks, frames;
+    private static int steady;
+    private static float eyes;
     private static boolean saving;
 
     /** Tick of the stroke, out of 20, at which the picture is taken. */
@@ -48,7 +69,7 @@ public final class PressPreview {
             var server = level.getServer();
             for (var line : new String[] { "time set noon", "weather clear" })
                 server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), line);
-            player.setGameMode(GameType.CREATIVE);
+            FurnacePreview.stand(player);
             FurnacePreview.clear(level);
         }
         if (ticks < 30) return;
@@ -62,6 +83,7 @@ public final class PressPreview {
             applied = view;
         }
         age++;
+        if (!view.block()) { panel(view, level, player); return; }
         // A click on the window of the desktop may open the panel.
         if (player.containerMenu != player.inventoryMenu) player.closeContainer();
         if (!(level.getBlockEntity(POS) instanceof ElectromechanicalPressBlockEntity press)) { settled = age > 20; return; }
@@ -69,6 +91,23 @@ public final class PressPreview {
         if (view == View.READY && press.output().isEmpty() || press.progress() < stop(view) && press.energy() < ElectromechanicalPressBlockEntity.ENERGY_PER_TICK)
             press.receiveEnergy(ElectromechanicalPressBlockEntity.ENERGY_PER_TICK);
         settled = age > 15 && (view == View.READY ? press.output().is(ModItems.COPPER_SHEET.get()) : press.progress() == stop(view));
+    }
+
+    /** Keeps the panel open, or the eyes on the machine, while the press goes on by itself. */
+    private static void panel(View view, ServerLevel level, ServerPlayer player) {
+        var press = (ElectromechanicalPressBlockEntity) level.getBlockEntity(POS);
+        if (!view.goggles() && age % 60 == 12 && !(player.containerMenu instanceof PressMenu))
+            level.getBlockState(POS).useWithoutItem(level, player, new BlockHitResult(POS.getCenter(), Direction.NORTH, POS, false));
+        if (view.goggles() && (eyes != player.getEyeHeight() || Math.hypot(player.getX() - 9.1, player.getZ() - 5.6) > .05)) {
+            eyes = player.getEyeHeight();
+            FurnacePreview.look(player, POS, 9.1, 101.72, 5.6);
+        }
+        if (view.compareTo(View.WORKING) >= 0) {
+            press.receiveEnergy(ElectromechanicalPressBlockEntity.MAX_RECEIVE);
+            if (view != View.FULL && press.input().getCount() < 6) press.menuInventory().setItem(0, new ItemStack(Items.IRON_INGOT, 12));
+            if (view != View.FULL && press.output().getCount() > 40) press.menuInventory().setItem(1, ItemStack.EMPTY);
+        }
+        settled = age > 20;
     }
 
     private static void apply(View view, ServerLevel level, ServerPlayer player) {
@@ -130,8 +169,71 @@ public final class PressPreview {
                 player.getInventory().setSelectedSlot(0);
                 for (int i = 0; i < hotbar.length; i++) player.getInventory().setItem(i, hotbar[i]);
             }
+            case IDLE, SEALED -> {
+                player.closeContainer();
+                FurnacePreview.clear(level);
+                player.getInventory().clearContent();
+                FurnacePreview.stand(player);
+                FurnacePreview.use(level, player, new ItemStack(ModBlocks.ELECTROMECHANICAL_PRESS.get()), POS.below(), Direction.UP);
+                if (view == View.SEALED) ((ElectromechanicalPressBlockEntity) level.getBlockEntity(POS)).menuInventory().setItem(0, new ItemStack(ModItems.WOOD_PULP.get(), 5));
+            }
+            case NO_ENERGY -> {
+                player.closeContainer();
+                FurnacePreview.wrench(level, player, Direction.EAST, ConnectionMode.AUTO);
+            }
+            case WORKING -> press.menuInventory().setItem(0, new ItemStack(Items.IRON_INGOT, 12));
+            case FULL -> press.menuInventory().setItem(1, new ItemStack(ModItems.IRON_SHEET.get(), 64));
+            case PORTS -> {
+                press.menuInventory().setItem(1, ItemStack.EMPTY);
+                level.setBlock(POS.east(), ModBlocks.COPPER_BUSBAR.get().defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(POS.west(), net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), Block.UPDATE_ALL);
+            }
+            case GOGGLES -> {
+                player.closeContainer();
+                for (var side : new Direction[] { Direction.EAST, Direction.WEST }) level.removeBlock(POS.relative(side), false);
+                FurnacePreview.stand(player);
+                player.setItemSlot(EquipmentSlot.HEAD, ModItems.ENERGY_INSPECTION_GOGGLES.get().getDefaultInstance());
+                eyes = 0;
+            }
             default -> {}
         }
+    }
+
+    /** True once the picture may be taken. */
+    private static boolean panelReady(Minecraft game, View view) throws ReflectiveOperationException {
+        var press = (ElectromechanicalPressBlockEntity) game.level.getBlockEntity(POS);
+        if (view.goggles()) {
+            if (!(game.player.pick(6, 0, false) instanceof BlockHitResult hit) || !hit.getBlockPos().equals(POS)
+                    || game.player.isShiftKeyDown() != (view == View.GOGGLES_SHIFT) || FurnacePreview.snapshot() == null
+                    || press == null || press.progress() < 5 || press.progress() > 15) return false;
+            FurnacePreview.readings(press, hit, view == View.GOGGLES_SHIFT);
+            return true;
+        }
+        if (!(game.screen instanceof PressScreen panel) || !(game.player.containerMenu instanceof PressMenu menu)) return false;
+        // A stray click on the window may leave the page, so it is asked for again until it stays.
+        if (panel.page() != view.page()) {
+            var other = view.page() == PanelScreen.Page.MAIN ? panel.page() : view.page();
+            if (frames % 20 == 0) FurnacePreview.press(game, other == PanelScreen.Page.PORTS ? "connections" : "information");
+            steady = 0;
+            return false;
+        }
+        if (view == View.TURNED && steady == 5) FurnacePreview.changeSide(game, panel);
+        var side = view == View.TURNED && steady > 5 ? panel.sideOnScreen(Direction.EAST) : null;
+        FurnacePreview.point(game, "xpos", side == null ? 0 : side.x + 11);
+        if (side != null) FurnacePreview.point(game, "ypos", side.y);
+        if (menu.showingFaces != (view.page() != PanelScreen.Page.MAIN) || ++steady < 25) return false;
+        return switch (view) {
+            case SEALED, NO_ENERGY -> !menu.result().isEmpty() && menu.energy() == 0;
+            case WORKING -> menu.progress() > 7 && menu.progress() < 14 && menu.energy() > 300;
+            case FULL -> menu.outputBlocked() && menu.progress() == 0;
+            case TURNED -> {
+                var server = game.getSingleplayerServer();
+                var saved = server.submit(() -> MachineFaces.effective(server.overworld().getBlockEntity(POS), MachineFaces.Medium.ITEMS, Direction.EAST)).join();
+                if (saved != FurnacePreview.faced) throw new AssertionError("The server kept " + saved + " instead of " + FurnacePreview.faced);
+                yield true;
+            }
+            default -> true;
+        };
     }
 
     private static final Direction[] OPEN = without(Direction.NORTH);
@@ -164,23 +266,27 @@ public final class PressPreview {
         if (!ready && game.screen == null && game.getOverlay() == null) ready = true;
         if (requested != applied) return;
         View view = requested;
-        if (view != View.ITEM) FurnacePreview.aim(game.player, POS);
+        if (view.block() && view != View.ITEM || view.goggles()) FurnacePreview.aim(game.player, POS);
         if (captured) {
             saving = captured = false;
-            frames = 0;
-            if (view == View.ITEM) {
-                Files.writeString(game.gameDirectory.toPath().resolve("capture-complete.txt"), "PASS " + View.values().length + " views");
+            frames = steady = 0;
+            if (view == View.ITEM) game.setScreen(null);
+            if (view == LAST) {
+                game.options.keyShift.setDown(false);
+                Files.writeString(game.gameDirectory.toPath().resolve("capture-complete.txt"), "PASS " + (LAST.ordinal() + 1 - FIRST.ordinal()) + " views");
                 game.stop();
             } else requested = View.values()[view.ordinal() + 1];
             return;
         }
         if (view == View.ITEM && frames == 0)
             game.setScreen(new CreativeModeInventoryScreen(game.player, game.player.connection.enabledFeatures(), false));
-        game.options.hideGui = view != View.ITEM;
-        if (++frames > 600) throw new AssertionError("Timed out at " + view);
-        if (saving || !settled || frames < (view == View.EMPTY ? 100 : 40)) return;
-        if (view != View.ITEM && game.screen != null) return;
-        if (game.level.getBlockEntity(POS) instanceof ElectromechanicalPressBlockEntity seen && seen.progress() != stop(view)) return;
+        if (view == View.GOGGLES_SHIFT && frames == 0) game.options.keyShift.setDown(true);
+        game.options.hideGui = view.compareTo(View.ITEM) < 0;
+        if (++frames > 900) throw new AssertionError("Timed out at " + view + " with " + game.screen);
+        if (saving || !settled || frames < (view == FIRST ? 100 : 40)) return;
+        if (!view.block() && !panelReady(game, view)) return;
+        if (view.compareTo(View.ITEM) < 0 && game.screen != null) return;
+        if (view.block() && game.level.getBlockEntity(POS) instanceof ElectromechanicalPressBlockEntity seen && seen.progress() != stop(view)) return;
         saving = true;
         Screenshot.grab(game.gameDirectory, view.name().toLowerCase(Locale.ROOT) + ".png",
                 game.getMainRenderTarget(), 1, message -> captured = true);

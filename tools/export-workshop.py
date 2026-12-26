@@ -166,8 +166,6 @@ PORTED = {"electric_furnace", "electric_alloy_smelter", "electromechanical_press
 # Ports that show the bath have a second model with the running texture.
 GLOWING_PORTS = {"electric_alloy_smelter"}
 SIDES = ("north", "east", "south", "west")
-# Sides of the model that the machine works through. The block never opens them, so they have no port.
-SEALED = {"electromechanical_press": {"north"}}
 # An inventory item has no consumables, installed modules or running lights.
 ACTIVE_ONLY = {
     "industrial/electrolytic_cell": {"electrolyte"},
@@ -340,8 +338,8 @@ def export(project, animated):
 def ported(name, parts):
     """The machine turns with its front, while each open side belongs to a direction of the world."""
     model = f"quantumindustries:block/{name}"
-    if {part[5:] for part in parts if part.startswith("port_")} != {*SIDES, "up", "down"} - SEALED.get(name, set()):
-        raise ValueError(f"{name}: draw one port on each side that opens")
+    if {part[5:] for part in parts if part.startswith("port_")} != {*SIDES[1:], "up", "down"}:
+        raise ValueError(f"{name}: draw one port on each side but the front")
 
     def turned(part, turn):
         return {"model": model + part} | ({"y": turn * 90} if turn else {})

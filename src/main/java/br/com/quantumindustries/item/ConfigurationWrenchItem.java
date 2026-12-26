@@ -66,7 +66,7 @@ public final class ConfigurationWrenchItem extends Item {
                 && level.getBlockEntity(pos) instanceof MachineFaces.Owner owner) {
             if (level instanceof ServerLevel server && player instanceof ServerPlayer operator) {
                 var side = context.getClickedFace();
-                if (MachineFaces.sealed(state, side)) {
+                if (br.com.quantumindustries.logistics.PortedMachine.sealed(state, side)) {
                     operator.sendOverlayMessage(Component.translatable("gui.quantumindustries.connection.sealed"));
                     return InteractionResult.SUCCESS;
                 }

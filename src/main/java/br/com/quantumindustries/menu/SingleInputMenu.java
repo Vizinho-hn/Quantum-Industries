@@ -31,10 +31,15 @@ abstract class SingleInputMenu<T extends BlockEntity> extends PortConfigurationM
     }
 
     protected final void addInventory(Inventory inventory, Container storage, Predicate<ItemStack> accepts) {
+        addInventory(inventory, storage, accepts, 64, 322, 80, 128, 200, 258);
+    }
+
+    protected final void addInventory(Inventory inventory, Container storage, Predicate<ItemStack> accepts,
+            int inputX, int outputX, int machineY, int left, int top, int hotbar) {
         checkContainerSize(storage, 2);
         for (int i = 0; i < 2; i++) {
             boolean input = i == 0;
-            addSlot(new Slot(storage, i, input ? 64 : 322, 80) {
+            addSlot(new Slot(storage, i, input ? inputX : outputX, machineY) {
                 @Override public boolean isActive() { return !showingFaces; }
                 @Override public boolean mayPlace(ItemStack stack) { return input && accepts.test(stack); }
                 @Override public void setChanged() {
@@ -44,7 +49,7 @@ abstract class SingleInputMenu<T extends BlockEntity> extends PortConfigurationM
             });
         }
         for (int i = 0; i < 36; i++)
-            addSlot(new Slot(inventory, (i + 9) % 36, 128 + i % 9 * 18, i < 27 ? 200 + i / 9 * 18 : 258));
+            addSlot(carried(inventory, (i + 9) % 36, left + i % 9 * 18, i < 27 ? top + i / 9 * 18 : hotbar));
     }
 
     protected abstract void inventoryChanged();
