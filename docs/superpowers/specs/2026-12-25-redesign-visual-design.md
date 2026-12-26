@@ -14,6 +14,7 @@ Pedido de 25/12/2026: refazer o design e a HUD de quase todos os blocos do mod.
 | Assunto | Decisão |
 | --- | --- |
 | Estilo das telas | Novo. O estilo dos mockups de 25/12, com a máquina em corte ocupando a tela, foi recusado. O motivo não foi informado. |
+| Evolução das telas | Em 26/12: organização simples do estilo A com o traço à mão do B. O papel fica só nas máquinas mais antigas, e a tela evolui com as máquinas. Proposta mostrada: papel (carvão, água e vapor), planta técnica azul (elétricas), quadro-negro (atômicas) e vidro com traço de luz (quânticas). A planta azul foi aprovada para a Fornalha. |
 | Blocos | Modelo novo por máquina: forma, textura e animação. Função, receitas, IDs, conexões e mundos salvos continuam iguais. |
 | Piloto | Fornalha Elétrica completa: bloco, tela e óculos. |
 | Óculos | Sem Shift, uma linha. O restante aparece com Shift. O mostrador do Alternador já está aprovado e não muda. |

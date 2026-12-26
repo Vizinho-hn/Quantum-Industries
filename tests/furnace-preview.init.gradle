@@ -9,6 +9,7 @@ allprojects {
         neoForge.runs.client {
             gameDirectory = root
             systemProperty 'quantumindustries.furnacePreview', 'true'
+            systemProperty 'quantumindustries.furnacePanelOnly', providers.gradleProperty('furnacePanelOnly').getOrElse('false')
             programArguments.addAll '--quickPlaySingleplayer', 'FurnaceQA',
                     '--width', providers.gradleProperty('furnaceWidth').getOrElse('1280'),
                     '--height', providers.gradleProperty('furnaceHeight').getOrElse('800')

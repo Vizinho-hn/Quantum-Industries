@@ -36,12 +36,9 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
         var machine=minecraft.level.getBlockEntity(position);
         if(!(machine instanceof br.com.quantumindustries.logistics.MachineFaces.Owner)||minecraft.gameMode==null)return;
         var face=faces()[side];
-        var physical=br.com.quantumindustries.logistics.MachineFaces.physical(machine,medium,face);
-        var current=br.com.quantumindustries.logistics.MachineFaces.effective(machine,medium,face);
-        var next=physical==br.com.quantumindustries.logistics.ConnectionMode.AUTO?current.next():
-                current==br.com.quantumindustries.logistics.ConnectionMode.NONE?physical:br.com.quantumindustries.logistics.ConnectionMode.NONE;
-        if(physical!=br.com.quantumindustries.logistics.ConnectionMode.NONE)
-            minecraft.gameMode.handleInventoryButtonClick(menu.containerId,br.com.quantumindustries.logistics.MachineFaces.button(medium,face,next,sync));
+        if(br.com.quantumindustries.logistics.MachineFaces.physical(machine,medium,face)!=br.com.quantumindustries.logistics.ConnectionMode.NONE)
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId,br.com.quantumindustries.logistics.MachineFaces.button(medium,face,
+                    br.com.quantumindustries.logistics.MachineFaces.next(machine,medium,face),sync));
     }
     boolean connectionControls(net.minecraft.core.BlockPos pos,boolean items) {
         position=pos;

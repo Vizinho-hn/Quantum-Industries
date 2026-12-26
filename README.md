@@ -197,7 +197,7 @@ Veja [operação de máquinas, orçamento de cabos e análise instrumental](docs
 A resistência e o indicador acendem enquanto a Fornalha Elétrica aquece ou processa um item. O brilho indica atividade, sem medir o calor residual.
 
 Na Fornalha Elétrica, instale uma bobina de cobre ou constantan e alimente a máquina para comparar resistência, tensão nos terminais, corrente e potência. Na Estação de Engenharia Industrial, o arquivo científico exibe as propriedades dos materiais analisados. Veja [propriedades, unidades e montagem do circuito](docs/MATERIAL_PROPERTIES_C1_C2.md).
-O painel da Fornalha reúne entrada, prévia da máquina, saída, progresso da receita e reserva de energia. As guias dão acesso à configuração de conexões, às leituras da bobina e ao diagnóstico térmico.
+O painel da Fornalha é uma planta técnica azul com entrada, bobina, saída, progresso, temperatura e reserva de energia. Quando a máquina para, ele mostra o motivo. As abas laterais abrem as conexões, as leituras da bobina e do calor e o Códice. Um clique na seta abre as receitas no JEI.
 
 
 O Códice, o caderno de pesquisas, os nomes e as descrições dos itens e os relatórios acompanham o idioma do Minecraft, em português (`pt_br`) e inglês (`en_us`). As traduções ficam em `assets/quantumindustries/lang/`. Para verificar a troca de idioma em um servidor isolado, use `bash tools/verify-localization.sh`.

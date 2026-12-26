@@ -3,6 +3,7 @@ package br.com.quantumindustries.qa;
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity.OperatingState;
+import br.com.quantumindustries.client.gui.PanelScreen;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.menu.ElectricFurnaceMenu;
 import java.nio.file.Files;
@@ -11,7 +12,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -41,7 +43,7 @@ public final class FurnacePreview {
 
     private enum View {
         FRONT, RIGHT, BACK, LEFT, LIT, FAMILY, CABLES, ITEM,
-        IDLE, NO_ENERGY, HEATING, PROCESSING, OUTPUT_FULL, PORTS, DETAILS,
+        IDLE, NO_ENERGY, HEATING, PROCESSING, OUTPUT_FULL, PORTS, DETAILS, RECIPES,
         GOGGLES, GOGGLES_SHIFT;
 
         boolean screen() { return compareTo(IDLE) >= 0 && compareTo(DETAILS) <= 0; }
@@ -60,7 +62,10 @@ public final class FurnacePreview {
     }
 
     private static volatile boolean ready, captured;
-    private static volatile View requested = View.FRONT, applied;
+    /** Only the pages of the panel, for the runs that change the language or the window. */
+    private static final boolean PANEL_ONLY = Boolean.getBoolean("quantumindustries.furnacePanelOnly");
+    private static final View FIRST = PANEL_ONLY ? View.IDLE : View.FRONT, LAST = PANEL_ONLY ? View.RECIPES : View.GOGGLES_SHIFT;
+    private static volatile View requested = FIRST, applied;
     private static int age, ticks, frames, steady;
     private static float aimed;
     private static boolean saving;
@@ -127,10 +132,7 @@ public final class FurnacePreview {
             }
             case ITEM -> {
                 clear(level);
-                player.setGameMode(GameType.CREATIVE);
-                player.getAbilities().flying = true;
-                player.onUpdateAbilities();
-                look(player, POS, 9.7, 101.72, 5.8);
+                stand(player);
                 var hotbar = new ItemStack[] {
                         new ItemStack(ModBlocks.ELECTRIC_FURNACE.get()), new ItemStack(ModBlocks.ELECTROMECHANICAL_PRESS.get()),
                         new ItemStack(ModBlocks.ELECTRIC_ALLOY_SMELTER.get()), new ItemStack(Items.FURNACE), new ItemStack(Items.BLAST_FURNACE) };
@@ -138,6 +140,7 @@ public final class FurnacePreview {
                 for (int i = 0; i < hotbar.length; i++) player.getInventory().setItem(i, hotbar[i]);
             }
             case IDLE -> {
+                stand(player);
                 player.getInventory().clearContent();
                 fresh(level);
             }
@@ -152,6 +155,14 @@ public final class FurnacePreview {
             }
             default -> {}
         }
+    }
+
+    /** Within reach of the machine, or its menu closes at once. */
+    private static void stand(ServerPlayer player) {
+        player.setGameMode(GameType.CREATIVE);
+        player.getAbilities().flying = true;
+        player.onUpdateAbilities();
+        look(player, POS, 9.7, 101.72, 5.8);
     }
 
     private static void fresh(ServerLevel level) {
@@ -184,6 +195,14 @@ public final class FurnacePreview {
                 (float) Math.toDegrees(-Math.atan2(dy, Math.hypot(dx, dz))));
     }
 
+    private static PanelScreen.Page page(View view) {
+        return switch (view) {
+            case PORTS -> PanelScreen.Page.PORTS;
+            case DETAILS -> PanelScreen.Page.DETAILS;
+            default -> PanelScreen.Page.MAIN;
+        };
+    }
+
     /** Finds a button by its name, whatever the screen looks like. */
     private static Button button(Minecraft game, String key) {
         Component label = Component.translatable("gui.quantumindustries.qui." + key);
@@ -195,7 +214,13 @@ public final class FurnacePreview {
     private static void press(Minecraft game, String key) {
         var button = button(game, key);
         if (button == null) throw new AssertionError("No enabled button " + key + " on " + game.screen);
-        button.onPress(new KeyEvent(32, 0, 0));
+        click(game, button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
+    }
+
+    private static void click(Minecraft game, int x, int y) {
+        var event = new MouseButtonEvent(x, y, new MouseButtonInfo(0, 0));
+        if (!game.screen.mouseClicked(event, false)) throw new AssertionError("Nothing took the click at " + x + ", " + y);
+        if (game.screen != null) game.screen.mouseReleased(event);
     }
 
     @SubscribeEvent public static void client(ClientTickEvent.Post event) throws Exception {
@@ -208,11 +233,11 @@ public final class FurnacePreview {
         if (captured) {
             saving = captured = false;
             frames = steady = 0;
-            if (view == View.ITEM) game.setScreen(null);
-            if (view == View.values()[View.values().length - 1]) {
+            if (view == View.ITEM || view == View.RECIPES) game.setScreen(null);
+            if (view == LAST) {
                 game.options.keyShift.setDown(false);
                 Files.writeString(game.gameDirectory.toPath().resolve("capture-complete.txt"),
-                        "PASS " + View.values().length + " views");
+                        "PASS " + (LAST.ordinal() - FIRST.ordinal() + 1) + " views");
                 game.stop();
             } else requested = View.values()[view.ordinal() + 1];
             return;
@@ -223,24 +248,30 @@ public final class FurnacePreview {
             default -> {}
         }
         // A stray click on the window may leave the page, so it is asked for again until it stays.
-        if ((view == View.PORTS || view == View.DETAILS) && frames % 20 == 0 && button(game, "information") == null == (view == View.DETAILS))
-            press(game, "connections");
-        if (view == View.DETAILS && frames % 20 == 1) press(game, "information");
+        if ((view.screen() || view == View.RECIPES) && frames % 20 == 0 && game.screen instanceof PanelScreen<?> panel && panel.page() != page(view))
+            press(game, page(view) == PanelScreen.Page.MAIN ? panel.page() == PanelScreen.Page.PORTS ? "connections" : "information"
+                    : page(view) == PanelScreen.Page.PORTS ? "connections" : "information");
+        if (view == View.RECIPES && frames % 20 == 10 && game.screen instanceof PanelScreen<?> panel && panel.page() == PanelScreen.Page.MAIN)
+            click(game, (game.screen.width - ElectricFurnaceMenu.Layout.WIDTH) / 2 + ElectricFurnaceMenu.Layout.PROGRESS_X + 25,
+                    (game.screen.height - ElectricFurnaceMenu.Layout.HEIGHT) / 2 + ElectricFurnaceMenu.Layout.PROGRESS_Y + 9);
         game.options.hideGui = view.compareTo(View.CABLES) <= 0;
         var menu = game.player.containerMenu instanceof ElectricFurnaceMenu open ? open : null;
         var entity = game.level.getBlockEntity(POS) instanceof ElectricFurnaceBlockEntity furnace ? furnace : null;
         if (++frames > 900) throw new AssertionError("Timed out at " + view + " with " + game.screen
                 + (menu == null ? "" : " state=" + menu.operatingState() + " temperature=" + menu.temperatureC()
                 + " progress=" + menu.progress() + " energy=" + menu.energy()));
-        if (saving || frames < (view == View.FRONT ? 100 : 40)) return;
+        if (saving || frames < (view == FIRST ? 100 : 40)) return;
         if (view.screen()) {
             if (menu == null) return;
             if (view.state() != null && menu.operatingState() != view.state()) return;
             if (view == View.HEATING && menu.temperatureC() < 60) return;
             if (view == View.PROCESSING && (menu.progress() < 40 || menu.progress() > 50)) return;
-            steady = menu.showingFaces == (view == View.PORTS || view == View.DETAILS)
-                    && button(game, "information") == null == (view == View.PORTS) ? steady + 1 : 0;
+            steady = game.screen instanceof PanelScreen<?> panel && panel.page() == page(view)
+                    && menu.showingFaces == (page(view) != PanelScreen.Page.MAIN) ? steady + 1 : 0;
             if (steady < 5) return;
+        } else if (view == View.RECIPES) {
+            if (game.screen == null || game.screen instanceof PanelScreen<?>) return;
+            if (++steady < 10) return;
         } else if (view.state() != null && (entity == null || !entity.isProcessing() || entity.progress() < 30)) return;
         if (view.compareTo(View.GOGGLES) >= 0 && (!(game.player.pick(6, 0, false) instanceof BlockHitResult hit)
                 || !hit.getBlockPos().equals(POS) || game.player.isShiftKeyDown() != (view == View.GOGGLES_SHIFT))) return;

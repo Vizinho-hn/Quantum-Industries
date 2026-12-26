@@ -58,6 +58,13 @@ public final class MachineFaces {
         if(physical==ConnectionMode.NONE || configured==ConnectionMode.NONE)return ConnectionMode.NONE;
         return configured==ConnectionMode.AUTO||configured==physical?physical:ConnectionMode.NONE;
     }
+    /** Mode a face takes on the next click. A port with a fixed direction only opens and closes. */
+    public static ConnectionMode next(BlockEntity machine, Medium medium, Direction face) {
+        var physical = physical(machine, medium, face);
+        var current = effective(machine, medium, face);
+        if (physical == ConnectionMode.AUTO) return current.next();
+        return current == ConnectionMode.NONE ? physical : ConnectionMode.NONE;
+    }
     public static boolean compatible(BlockEntity adjacent,Medium medium){
         return medium==Medium.ITEMS?adjacent instanceof PneumaticTubeBlockEntity:
                 adjacent instanceof CopperCableBlockEntity && !(adjacent.getBlockState().getBlock() instanceof IndustrialCircuitSwitchBlock);
