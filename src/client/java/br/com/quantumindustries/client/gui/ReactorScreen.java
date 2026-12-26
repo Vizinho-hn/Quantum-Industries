@@ -1,5 +1,6 @@
 package br.com.quantumindustries.client.gui;
 
+import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.client.codex.CodexTheme;
 import br.com.quantumindustries.facility.Blueprint;
 import br.com.quantumindustries.facility.CoreReactor;
@@ -27,16 +28,22 @@ import static br.com.quantumindustries.facility.Facility.Action.*;
 
 /** The large generators. Coolant is on the left and the energy waiting to leave is on the right. */
 public final class ReactorScreen extends VisorScreen<FacilityMenu> {
-    private enum Page { VIEW, PLAN, LIST }
+    private enum Page { VIEW, PLAN, LIST, PLASMA }
     private static final int ROW = 140, SECOND = 161, MAP = 88, CELL = 40, COLUMNS = 4, ROWS = 5;
     private Page page;
     private Button start, stop, lower, raise, find, smaller, larger;
     private int scroll;
     private boolean remote;
+    private PlasmaLens lens;
+    private final ItemStack[] cylinders;
 
     public ReactorScreen(FacilityMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, 188, inventory.player.level().getBlockState(menu.position).getBlock());
         page = menu.machine().complete() ? Page.VIEW : Page.PLAN;
+        cylinders = menu.machine() instanceof FusionPlant ? new ItemStack[]{
+                new ItemStack(ModItems.DEUTERIUM_CYLINDER.get()), new ItemStack(ModItems.HELIUM3_CYLINDER.get()),
+                new ItemStack(ModItems.HELIUM4_CYLINDER.get()), new ItemStack(ModItems.EMPTY_CYLINDER.get())
+        } : new ItemStack[0];
     }
 
     @Override protected void init() {
@@ -46,6 +53,12 @@ public final class ReactorScreen extends VisorScreen<FacilityMenu> {
         sideTab(Icon.VIEW, "facility.work", () -> page == Page.VIEW, () -> show(Page.VIEW));
         sideTab(Icon.PLAN, "facility.drawing", () -> page == Page.PLAN, () -> show(Page.PLAN));
         sideTab(Icon.LIST, "facility.bill", () -> page == Page.LIST, () -> show(Page.LIST));
+        lens = null;
+        if (menu.machine() instanceof FusionPlant plant) {
+            sideTab(Icon.ATOM, "fusion.tab", () -> page == Page.PLASMA, () -> show(Page.PLASMA));
+            if (page == Page.PLASMA) lens = addRenderableWidget(new PlasmaLens(plant,
+                    leftPos + VIEW_X + 17, topPos + VIEW_Y + 2, VIEW_W - 34, VIEW_H - 4));
+        }
         if (!menu.remote()) codexTab();
         if (page == Page.VIEW) operation();
         else if (page == Page.PLAN && !menu.remote()) construction();
@@ -105,6 +118,7 @@ public final class ReactorScreen extends VisorScreen<FacilityMenu> {
     }
 
     @Override public boolean mouseScrolled(double x, double y, double dx, double dy) {
+        if (lens != null && lens.mouseScrolled(x, y, dx, dy)) return true;
         if (page != Page.LIST) return super.mouseScrolled(x, y, dx, dy);
         scroll = Math.clamp(scroll - (int) Math.signum(dy), 0, Math.max(0, Math.ceilDiv(menu.machine().plan().materials().size(), COLUMNS) - ROWS));
         return true;
@@ -132,6 +146,7 @@ public final class ReactorScreen extends VisorScreen<FacilityMenu> {
             case VIEW -> operation(g, m, lamp, mx, my);
             case PLAN -> plan(g, m, mx, my);
             case LIST -> list(g, m, mx, my);
+            case PLASMA -> plasma(g, (FusionPlant) m, mx, my);
         }
         finish(g, mx, my, partial);
     }
@@ -177,6 +192,50 @@ public final class ReactorScreen extends VisorScreen<FacilityMenu> {
             tooltip(g, mx, my, curve.reading(), tr("curve.target").copy().append(": " + curve.percent() + "%"));
         else if (onReading(mx, my)) tooltip(g, mx, my, m.statusDetail(), m.line(m instanceof CoreReactor || m instanceof FusionPlant || m instanceof FissionPlant ? 1 : 0),
                 Component.empty().append(m.line(4)).withColor(DIM & 0xffffff));
+    }
+
+    /** The original controls stay on the operation tab. Everything on this page is local to this viewer. */
+    private void plasma(GuiGraphicsExtractor g, FusionPlant m, int mx, int my) {
+        boolean help = over(VIEW_X + VIEW_W - 42, 4, 32, 15, mx, my);
+        fitted(g, Component.literal(lens.elevation() + "° ?"), leftPos + VIEW_X + VIEW_W - 26, topPos + 8, 32,
+                help ? AMBER : BLUE);
+        if (help) tooltip(g, mx, my, tr("fusion.section"), tr(lens.toggleHint()), tr("fusion.how"), tr("fusion.keys"));
+        boolean heating = m.running() && !m.charged();
+        boolean complete = m.condition() == Facility.Condition.COMPLETE;
+        int count = heating ? m.warmup() : complete ? m.pulses() : m.pulse();
+        int steps = heating ? m.warmSteps() : m.pulses();
+        int color = heating ? BLUE : m.lastOutput() > 0 ? 0xffff91cd : DIM;
+        gauge(g, false, m.supply() / (64d * ServiceHatch.CYLINDER), BLUE);
+        gauge(g, true, m.buffer() / (double) m.capacity(), AMBER);
+        reading(g, heating ? tr("visor.heating", 100 * count / steps)
+                : m.lastOutput() > 0 ? energy(m.lastOutput())
+                : m.generated() > 0 ? tr("fusion.sum", Facility.grouped(m.generated())) : m.condition().text(), color);
+        progress(g, 135, count / (double) steps, color);
+
+        var phase = heating ? tr("fusion.start", count, steps, m.starts())
+                : tr("fusion.burn", count, steps, m.cycles());
+        fitted(g, phase, leftPos + W / 2, topPos + ROW + 2, VIEW_W, INK);
+        for (int i = 0; i < cylinders.length; i++) {
+            int left = VIEW_X + (i < 2 ? 0 : 87) + (i % 2) * 38;
+            int amount = switch (i) {
+                case 0 -> m.deuterium();
+                case 1 -> m.helium();
+                case 2 -> m.waste();
+                default -> m.empties();
+            };
+            g.fill(leftPos + left, topPos + 155, leftPos + left + 36, topPos + 175, Stage.current().slotDark);
+            g.item(cylinders[i], leftPos + left + 2, topPos + 157);
+            fitted(g, Component.literal("×" + amount), leftPos + left + 26, topPos + 161, 17, i < 2 ? BLUE : GREEN);
+            if (over(left, 155, 36, 20, mx, my))
+                tooltip(g, mx, my, cylinders[i].getHoverName(), tr(i < 2 ? "fusion.from" : "fusion.to"));
+        }
+        fitted(g, Component.literal("→"), leftPos + W / 2, topPos + 161, 11, color);
+        if (onGauge(false, mx, my)) tooltip(g, mx, my, tr("facility.coolant", Facility.grouped(m.supply())),
+                tr("facility.sinks", m.fins()));
+        else if (onGauge(true, mx, my)) tooltip(g, mx, my, tr("fusion.buffer", m.outlets(),
+                Facility.grouped(m.buffer()), Facility.grouped(m.capacity())));
+        else if (onReading(mx, my) || over(VIEW_X, 135, VIEW_W, 19, mx, my))
+            tooltip(g, mx, my, m.statusDetail(), m.line(0), tr("fusion.total", Facility.grouped(m.generated()), Facility.grouped(m.cost())));
     }
 
     /** One level of the structure seen from above, with what is missing in amber. */

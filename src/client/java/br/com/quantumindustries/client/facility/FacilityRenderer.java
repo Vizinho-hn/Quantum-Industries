@@ -73,8 +73,8 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         boolean cabinet, stable;
         float sinceInjection, sinceFlash, returnFlash;
         int echoes, presses, filled;
-        boolean nano, wind, plasma;
-        float field;
+        boolean nano, wind;
+        FusionRenderer.State fusion;
         OperatingCurve curve;
     }
     public FacilityRenderer(BlockEntityRendererProvider.Context context) { items = context.itemModelResolver(); }
@@ -118,14 +118,8 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             f.online = brain.grid().online();
             f.meridians = brain.activeMask();
         }
-        f.field = 0;
-        if (machine instanceof FusionPlant plant && plant.complete() && plant.charged()) {
-            f.field = 1;
-            f.plasma = plant.lastOutput() > 0;
-        } else if (machine instanceof FusionPlant plant && plant.running()) {
-            f.field = (float) plant.warmup() / plant.warmSteps();
-            f.plasma = false;
-        }
+        f.fusion = machine instanceof FusionPlant plant && plant.complete()
+                ? FusionRenderer.state(plant, partial) : null;
         f.turbine = machine instanceof FissionPlant && machine.complete();
         f.trains = machine instanceof GeothermalPlant && machine.complete() ? 1 + machine.tier() : 0;
         f.fraction = machine.statusProgress();
@@ -264,9 +258,9 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             }
             pose.popPose();
         }
-        if (f.field > 0) {
+        if (f.fusion != null && f.fusion.field() > 0) {
             collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
-                    (matrix, out) -> FusionRenderer.draw(new BeamMesh(matrix, out), f));
+                    (matrix, out) -> FusionRenderer.draw(matrix, out, f.fusion));
         } else if (f.assembly == ProcessAssembly.RECONSTRUCTION_CHAMBER) {
             if (f.active || f.echoes != 0 || f.returnFlash > 0)
                 collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),

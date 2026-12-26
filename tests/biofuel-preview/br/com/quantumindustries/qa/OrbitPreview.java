@@ -42,6 +42,8 @@ public final class OrbitPreview extends FactoryScene<OrbitPreview.View> {
         case "orbital" -> new OrbitalLinkPreview();
         case "suit" -> new SuitPreview();
         case "orbit" -> new OrbitPreview();
+        case "observatory" -> new Observatory();
+        case "megastructures" -> new MegastructurePreview();
         case "stellar" -> new Flight();
         case "stellar-return" -> new ReturnVisit();
         case "orbit-states" -> new States();
@@ -179,7 +181,7 @@ public final class OrbitPreview extends FactoryScene<OrbitPreview.View> {
         if (RUN instanceof Flight flight && event.usedConfiguredFov()) event.setFOV(flight.fov);
     }
 
-    private enum ReturnShot { DISTANT }
+    private enum ReturnShot { DISTANT, TRANSLATED }
 
     private static final class ReturnVisit extends FactoryScene<ReturnShot> {
         private volatile boolean verified;
@@ -187,18 +189,98 @@ public final class OrbitPreview extends FactoryScene<OrbitPreview.View> {
         @Override protected int duration(ReturnShot shot) { return verified ? 60 : 2000; }
         @Override protected String result() { return "End sky restored outside controller tracking range"; }
         @Override protected void enter(ReturnShot shot, ServerPlayer player, ServerLevel level) {
+            verified = false;
             if (level.dimension() != Level.END) new OrbitPreview().enter(View.ARRIVAL, player, level);
         }
         @Override protected void tick(ReturnShot shot, ServerPlayer player, ServerLevel level) {
             if (level.dimension() != Level.END) return;
             check(StellarProgress.read(level) == StellarProgress.FINISHED, "missing saved construction");
-            player.connection.teleport(BASE.getX()+375,BASE.getY()+36,BASE.getZ()+48,180,-27);
+            int offset = shot == ReturnShot.DISTANT ? 375 : 615;
+            player.connection.teleport(BASE.getX()+offset,BASE.getY()+36,BASE.getZ()+48,180,-27);
         }
         @Override protected boolean interact(ReturnShot shot, Minecraft game) {
             if (game.level == null || game.level.dimension()!=Level.END) return false;
             verified = StellarProgress.read(game.level)==StellarProgress.FINISHED
                     && game.level.getChunkSource().getChunkNow(BASE.getX()>>4, BASE.getZ()>>4)==null;
             return verified;
+        }
+    }
+
+    private enum Watch { BEFORE, BUILDING, TRANSIT, CATCH_UP, BUILT, REPLAY, PAUSED, BACK, AHEAD, RESUMED, LIVE, FIRST, SECOND, THIRD, FOURTH, FIFTH, SIXTH, SEVENTH, WIDE, DRAG, SECTORS }
+
+    private static final class Observatory extends FactoryScene<Watch> {
+        private final OrbitPreview setup = new OrbitPreview();
+        private volatile boolean ready;
+        private int completeFrames;
+        @Override protected boolean clip(Watch stage) {
+            return stage == Watch.BUILDING || stage == Watch.BUILT || stage == Watch.FIRST
+                    || stage == Watch.THIRD || stage == Watch.SEVENTH;
+        }
+        Observatory() {
+            super(Watch.values());
+            br.com.quantumindustries.client.gui.OrbitalPlaybackChecks.verify();
+        }
+        @Override protected int duration(Watch stage) { return ready ? 10 : 2000; }
+        @Override protected int timeoutTicks() { return 1100; }
+        @Override protected boolean screen(Watch stage) { return true; }
+        @Override protected String result() { return "End observatory, live assembly, local playback and sector controls"; }
+        @Override protected void enter(Watch stage, ServerPlayer player, ServerLevel level) {
+            ready = false;
+            if (stage == Watch.BEFORE) setup.enter(View.ARRIVAL, player, level);
+            if (stage == Watch.BUILDING) {
+                check(setup.brain.command(player, START), "commission");
+                check(setup.ports.port(MATERIAL_INLET).supply(
+                        new ItemStack(ModItems.CHARACTERIZED_CHIP.get(), 2)), "supply");
+            }
+        }
+        @Override protected void tick(Watch stage, ServerPlayer player, ServerLevel level) {
+            check(age < 720, "timeout " + stage);
+            if (!setup.built) {
+                setup.age = age;
+                setup.tick(View.ARRIVAL, player, level);
+                if (!setup.built) return;
+                setup.build(player, 6, 12);
+                setup.assemble(player, level);
+                stand(player, BASE);
+                age = 0;
+            }
+            if (stage == Watch.BEFORE && age == 24) click(player, BASE);
+            for (int i = 0; i < 4; i++) setup.ports.port(section(2, i), FE_INLET).receiveEnergy(256);
+            int t = StellarProgress.read(level);
+            if (stage.ordinal() >= Watch.REPLAY.ordinal()) check(t == StellarProgress.FINISHED, "no server rewind");
+            ready = switch (stage) {
+                case BEFORE -> age > 40 && t == 0;
+                case BUILDING -> t >= 195;
+                case BUILT -> t == StellarProgress.FINISHED;
+                case REPLAY -> age >= 120;
+                case FIRST, SECOND, THIRD, FOURTH, FIFTH, SIXTH, SEVENTH -> age >= 50;
+                default -> age >= 15;
+            };
+        }
+        @Override protected boolean interact(Watch stage, Minecraft game) {
+            if (!(game.screen instanceof FacilityScreen) || game.level == null) return false;
+            int t = StellarProgress.read(game.level);
+            if (stage == Watch.BUILT && (t != StellarProgress.FINISHED || ++completeFrames < 9)) return false;
+            switch (stage) {
+                case BEFORE -> press(game, "sky.tab");
+                case TRANSIT, DRAG -> br.com.quantumindustries.client.gui.OrbitalPlaybackChecks.scrub(game, stage == Watch.DRAG);
+                case CATCH_UP -> press(game, "sky.live");
+                case REPLAY -> press(game, "sky.replay");
+                case PAUSED -> press(game, "sky.pause");
+                case BACK -> press(game, "sky.back");
+                case AHEAD -> press(game, "sky.forward");
+                case RESUMED -> press(game, "sky.resume");
+                case LIVE -> press(game, "sky.live");
+                case FIRST, SECOND, THIRD, FOURTH, FIFTH, SIXTH, SEVENTH, WIDE -> {
+                    int index = Math.min(6, stage.ordinal() - Watch.FIRST.ordinal());
+                    var screen = game.screen;
+                    BiofuelPanelPreview.click(game, (screen.width - 416) / 2 + 204 + index * 26,
+                            (screen.height - 282) / 2 + 158, false);
+                }
+                case SECTORS -> press(game, "orbits.tab");
+                default -> {}
+            }
+            return true;
         }
     }
 

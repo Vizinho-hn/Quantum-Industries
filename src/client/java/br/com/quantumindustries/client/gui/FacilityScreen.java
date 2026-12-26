@@ -1,5 +1,9 @@
 package br.com.quantumindustries.client.gui;
 
+import br.com.quantumindustries.client.facility.MatrioshkaSky;
+import br.com.quantumindustries.client.facility.StellarObservatoryRenderer;
+import br.com.quantumindustries.facility.StellarProgress;
+import br.com.quantumindustries.facility.StellarTransit;
 import br.com.quantumindustries.facility.Blueprint;
 import br.com.quantumindustries.facility.Cabinet;
 import br.com.quantumindustries.facility.DispatchYard;
@@ -43,6 +47,11 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
     private YardPanel yard;
     private final Button[] sectors = new Button[3];
 
+    private final Button[] builders = new Button[StellarTransit.COUNT];
+    private final OrbitalPlayback playback = new OrbitalPlayback();
+    private Button live, replay, back, pause, resume, forward;
+    private OrbitalTimeline timeline;
+
     public FacilityScreen(FacilityMenu menu, Inventory inv, Component title) {
         super(menu, inv, title, new ItemStack(inv.player.level().getBlockState(menu.position).getBlock()));
     }
@@ -68,7 +77,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         boolean echo = menu.machine() instanceof ReconstructionChamber;
         boolean press = menu.machine() instanceof PrecisionLine;
         boolean cascade = menu.machine() instanceof IsotopeCascade;
-        int width = routes || beam || orbital || echo || press || cascade ? 68 : 90;
+        int width = orbital ? 54 : routes || beam || echo || press || cascade ? 68 : 90;
         if (cascade) {
             tab("iso.tab", null, 214, 29, 66, 16, () -> page == 3, () -> page = 3);
             deuterium = tab("iso.d", null, 14, 240, 178, 17,
@@ -92,7 +101,25 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         if (orbital) {
             train = tab("echo.train", null, 279, 240, 98, 17, () -> false,
                     () -> adjust(FacilityMenu.OPTION + 13));
-            tab("orbits.tab", null, 214, 29, 66, 16, () -> page == 3, () -> page = 3);
+            tab("orbits.tab", null, 10 + width * 3, 29, width - 2, 16, () -> page == 3, () -> page = 3);
+            tab("sky.tab", null, 10 + width * 4, 29, 62, 16, () -> page == 5, () -> page = 5);
+            timeline = addRenderableWidget(new OrbitalTimeline(leftPos + 194, topPos + 70, playback));
+            for (int i = 0; i < builders.length; i++) {
+                int id = i;
+                var button = tab("sky.fleet", Integer.toString(id + 1), 194 + 26 * id, 149, 21, 19,
+                        () -> playback.selected() == id, () -> {
+                            var route = StellarObservatoryRenderer.route(id, playback.position());
+                            playback.select(id, StellarTransit.arrival(id), route.start(), route.finish());
+                        });
+                button.setMessage(tr("sky.track", id + 1));
+                builders[id] = button;
+            }
+            live = tab("sky.live", null, 14, 240, 65, 17, playback::live, playback::follow);
+            replay = tab("sky.replay", null, 81, 240, 73, 17, () -> false, playback::replay);
+            back = tab("sky.back", null, 156, 240, 61, 17, () -> false, () -> playback.seek(-40));
+            pause = tab("sky.pause", null, 219, 240, 92, 17, () -> false, playback::toggle);
+            resume = tab("sky.resume", null, 219, 240, 92, 17, () -> false, playback::toggle);
+            forward = tab("sky.forward", null, 313, 240, 65, 17, () -> false, () -> playback.seek(40));
             for (int i = 0; i < 3; i++) {
                 int band = i;
                 sectors[i] = tab("orbits.jump" + i, null, 15 + 88 * i, 240, 85, 17, () -> false, () -> {
@@ -137,7 +164,17 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         if (minecraft.gameMode != null)
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, value);
     }
-    private void keys(Facility m) {
+    @Override public boolean mouseScrolled(double x, double y, double dx, double dy) {
+        // AbstractContainerScreen only forwards wheel input to hovered item slots.
+        if (page == 5 && timeline != null && timeline.mouseScrolled(logicalX(x), logicalY(y), dx, dy))
+            return true;
+        return super.mouseScrolled(x, y, dx, dy);
+    }
+    @Override protected void containerTick() {
+        super.containerTick();
+        if (menu.machine() instanceof MatrioshkaBrain) playback.tick();
+    }
+    private void keys(Facility m, float pt) {
         if (m instanceof IsotopeCascade cascade) {
             deuterium.visible = helium.visible = page == 3;
             deuterium.active = helium.active = cascade.batch() == 0;
@@ -153,6 +190,20 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         if (m instanceof MatrioshkaBrain) {
             for (var button : sectors) button.visible = page == 3;
             train.visible = page == 3;
+            playback.observe(StellarProgress.read(minecraft.level), MatrioshkaSky.construction(minecraft.level, pt),
+                    minecraft.level.getGameTime() % 24000 + pt, pt);
+            for (int i = 0; i < builders.length; i++) {
+                builders[i].visible = page == 5;
+                builders[i].active = playback.limit() > StellarTransit.arrival(i);
+            }
+            live.visible = replay.visible = back.visible = forward.visible = page == 5;
+            pause.visible = page == 5 && !playback.paused();
+            resume.visible = page == 5 && playback.paused();
+            float frame = playback.position();
+            timeline.visible = page == 5;
+            replay.active = pause.active = timeline.active = playback.limit() > 0;
+            back.active = frame > 0;
+            forward.active = resume.active = frame < playback.limit();
         }
         if (lower != null) {
             lower.visible = raise.visible = page == 0 && m.settings() > 1;
@@ -489,6 +540,46 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         fitted(g, tr("echo.balance", chamber.charge(), ReconstructionChamber.PRICE), 176, 156, 198, .95f, COLD);
     }
 
+    private void sky(GuiGraphicsExtractor g, int mx, int my) {
+        float tick = playback.position();
+        int local = StellarTransit.localAt((int) tick);
+        int arrived = StellarTransit.arrivedAt((int) tick);
+        int transit = StellarTransit.ALL & ~(local | arrived);
+        int total = StellarObservatoryRenderer.sectorCount();
+        box(g, 13, 54, 365, 127, 0xff0b1017);
+        StellarObservatoryRenderer.show(g, leftPos + 14, topPos + 55, 171, 125, tick,
+                playback.time(), playback.selected());
+        int x = 194;
+        fitted(g, tr(playback.live() ? "sky.live" : playback.paused() ? "sky.frozen" : "sky.review"),
+                x, 61, 75, .94f, playback.live() ? GOOD : ACCENT);
+        fitted(g, tr("sky.time", decimal(tick / 20), StellarProgress.FINISHED / 20), 274, 61, 98, .96f, TEXT);
+        for (int layer = 0; layer < 3; layer++) {
+            int y = 83 + layer * 17;
+            int count = StellarObservatoryRenderer.finished(layer, tick);
+            int color = layer == 0 ? ACCENT : layer == 1 ? GOOD : COLD;
+            fitted(g, tr("sky.layer" + layer), x, y, 61, .9f, color);
+            bar(g, 256, y + 1, 73, 6, count, total, color);
+            fitted(g, Component.literal(count + "/" + total), 334, y, 39, .95f, TEXT);
+        }
+        fitted(g, tr("sky.fleet"), x, 136, 174, .93f, MUTED);
+        for (int id = 0; id < StellarTransit.COUNT; id++) {
+            int bit = 1 << id, left = x + id * 26;
+            boolean away = (arrived & bit) != 0, crossing = (transit & bit) != 0;
+            int ink = away ? GOOD : crossing ? ACCENT : COLD;
+            box(g, left, 170, 21, 2, ink);
+            hover(g, left, 149, 21, mx, my, tr(away ? "sky.away" : crossing ? "sky.transit" : "sky.docked", id + 1));
+        }
+        int selected = playback.selected();
+        if (selected >= 0) {
+            var route = StellarObservatoryRenderer.route(selected, tick);
+            fitted(g, tr("sky.route", selected + 1, tr("sky.layer" + route.layer()), route.completed(), route.total()),
+                    15, 201, 362, 1f, TEXT);
+        } else {
+            fitted(g, tr("sky.counts", Integer.bitCount(local), Integer.bitCount(transit), Integer.bitCount(arrived)),
+                    15, 201, 362, 1f, TEXT);
+        }
+    }
+
     private void orbits(GuiGraphicsExtractor g, MatrioshkaBrain brain, int mx, int my) {
         var grid = brain.grid();
         box(g, 12, 54, 366, 127, 0xff0b1017);
@@ -618,7 +709,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
     @Override public void extractContents(GuiGraphicsExtractor g, int mx, int my, float pt) {
         var m = menu.machine();
         if (m == null || minecraft.level == null) return;
-        keys(m);
+        keys(m, pt);
         if (yard != null) yard.keys((DispatchYard) m);
         int ink = switch (m.statusState()) {
             case IDLE -> MUTED;
@@ -631,12 +722,14 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         fitted(g, Component.literal(plan.width() + "×" + plan.depth() + "×" + plan.height()), 313, 34, 47, .91f, TEXT);
         panelAt(g, 7, 48, 377, 140);
         panelAt(g, 7, 191, 387, 82);
-        fitted(g, m.problem() == null ? m.statusDetail() : m.statusDetail().copy().append(
+        if (page != 5) fitted(g, m.problem() == null ? m.statusDetail() : m.statusDetail().copy().append(
                 m.problem().face() == null ? Component.empty() : Component.literal(" • ").append(tr("facility." + m.problem().face().getName()))),
                 15, 201, 361, 1f, m.problem() != null ? POWER : ink);
         fitted(g, switch (page) {
             case 1 -> tr("facility.guide");
             case 2 -> tr("facility.checklist");
+            case 5 -> tr(playback.limit() == 0 ? "sky.first" : playback.selected() >= 0 ? "sky.wide"
+                    : playback.live() ? "sky.how" : "sky.local");
             case 4 -> tr(menu.trained() ? "echo.history" : "echo.unlock");
             case 3 -> tr(yard != null ? "yard.how" : m instanceof MatrioshkaBrain ? "orbits.how"
                     : m instanceof IsotopeCascade cascade ? cascade.batch() == 0 ? "iso.pick" : "iso.locked"
@@ -653,6 +746,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         else if (page == 3 && m instanceof PrecisionLine line) processLine(g, line, mx, my);
         else if (page == 4 && m instanceof ReconstructionChamber) mind(g);
         else if (page == 3 && m instanceof ReconstructionChamber chamber) echo(g, chamber);
+        else if (page == 5 && m instanceof MatrioshkaBrain) sky(g, mx, my);
         else if (page == 3 && m instanceof MatrioshkaBrain brain) orbits(g, brain, mx, my);
         else if (page == 3 && (m instanceof Synchrotron || m instanceof PositronTrap)) dock(g, m);
         else if (m instanceof OperatingCurve.Instrument sensor) instrument(g, m, sensor.curve());
