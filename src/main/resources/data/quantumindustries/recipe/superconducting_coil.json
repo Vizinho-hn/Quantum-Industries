@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PFP",
+    "CNC",
+    "PFP"
+  ],
+  "key": {
+    "P": "quantumindustries:platinum_contact",
+    "F": "quantumindustries:flux_coil",
+    "C": "quantumindustries:constantan_coil",
+    "N": "quantumindustries:cooled_wafer"
+  },
+  "result": {
+    "id": "quantumindustries:superconducting_coil",
+    "count": 1
+  }
+}

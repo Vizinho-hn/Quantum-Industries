@@ -80,6 +80,13 @@ public final class GasTransporterBlock extends BaseEntityBlock {
                             && face == facing && own.allowsInput()
                             || machine.kind() == IndustrialConversionBlock.Kind.STEAM_ENGINE
                             && face == facing.getOpposite() && own.allowsOutput();
+                } else if (other.is(ModBlocks.CRYOGENIC_COLUMN.get())) {
+                    connected = own.allowsInput();
+                } else if (other.getBlock() instanceof br.com.quantumindustries.facility.HatchBlock hatch
+                        && hatch.type() == br.com.quantumindustries.facility.HatchBlock.Type.CRYOGENIC_INLET) {
+                    connected = face == other.getValue(BlockStateProperties.HORIZONTAL_FACING) && own.allowsOutput();
+                } else if (other.getBlock() instanceof PressurizedGasTankBlock) {
+                    connected = own.allowsInput() || own.allowsOutput();
                 }
             }
             state = state.setValue(PROPERTY_BY_DIRECTION.get(side), connected);

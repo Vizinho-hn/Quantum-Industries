@@ -47,7 +47,7 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
     private final Station station;
     private Commission commission;
     private String program = "";
-    private int progress, duration, draw, cycleTick;
+    private int progress, duration, draw, cycleTick, pipedNitrogen;
     private boolean paused, invalidate = true;
     private String reserved = "";
     private Reason reason = Reason.EMPTY;
@@ -99,6 +99,35 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
             operator = player.getUUID();
             setChanged();
         }
+    }
+
+    public int extractPressurizedGas(br.com.quantumindustries.gas.IndustrialGas wanted, int maxAmount) {
+        if (!(level instanceof ServerLevel) || station != Station.CRYOGENIC_COLUMN
+                || wanted != br.com.quantumindustries.gas.IndustrialGas.NITROGEN || maxAmount <= 0) return 0;
+        if (pipedNitrogen <= 0) {
+            ItemStack out = stack(2);
+            ItemStack additiveSlot = stack(1);
+            boolean canReturnCylinder = additiveSlot.isEmpty()
+                    || (additiveSlot.is(br.com.quantumindustries.ModItems.EMPTY_CYLINDER.get())
+                    && additiveSlot.getCount() < additiveSlot.getMaxStackSize());
+            if (out.is(br.com.quantumindustries.ModItems.NITROGEN_CYLINDER.get()) && canReturnCylinder) {
+                out.shrink(1);
+                if (out.isEmpty()) inventory.getItems().set(2, ItemStack.EMPTY);
+                if (additiveSlot.isEmpty()) {
+                    inventory.getItems().set(1, new ItemStack(br.com.quantumindustries.ModItems.EMPTY_CYLINDER.get()));
+                } else {
+                    additiveSlot.grow(1);
+                }
+                pipedNitrogen = 1000;
+                contentsChanged();
+            }
+        }
+        int taken = Math.min(maxAmount, pipedNitrogen);
+        if (taken > 0) {
+            pipedNitrogen -= taken;
+            changed();
+        }
+        return taken;
     }
 
     public boolean canUse(ServerPlayer player) {
@@ -385,6 +414,7 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
         out.putInt("ticks", duration);
         out.putInt("draw", draw);
         out.putInt("cycle", cycleTick);
+        out.putInt("piped_nitrogen", pipedNitrogen);
         out.putBoolean("paused", paused);
     }
     @Override protected void loadAdditional(ValueInput in) {
@@ -398,6 +428,7 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
         draw = Math.clamp(in.getIntOr("draw", 0), 0, 64);
         progress = Math.clamp(in.getIntOr("progress", 0), 0, Math.max(0, duration - 1));
         cycleTick = Math.floorMod(in.getIntOr("cycle", 0), 2400);
+        pipedNitrogen = Math.clamp(in.getIntOr("piped_nitrogen", 0), 0, 1000);
         paused = in.getBooleanOr("paused", false);
         reason = Reason.values()[Math.clamp(in.getIntOr("display_state", 0), 0, Reason.values().length - 1)];
         sampleTime = in.getLongOr("sampled_at", 0);

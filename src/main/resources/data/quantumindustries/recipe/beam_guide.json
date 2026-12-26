@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CIC",
+    " V ",
+    "CIC"
+  ],
+  "key": {
+    "C": "quantumindustries:constantan_wire",
+    "I": "quantumindustries:invar_frame",
+    "V": "quantumindustries:vacuum_tube"
+  },
+  "result": {
+    "id": "quantumindustries:beam_guide",
+    "count": 4
+  }
+}

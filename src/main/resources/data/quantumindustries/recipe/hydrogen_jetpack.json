@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "S S",
+    "CGC",
+    "T T"
+  ],
+  "key": {
+    "S": "quantumindustries:invar_sheet",
+    "C": "quantumindustries:hydrogen_cylinder",
+    "G": "quantumindustries:basic_circuit_board",
+    "T": "quantumindustries:industrial_piston"
+  },
+  "result": {
+    "id": "quantumindustries:hydrogen_jetpack",
+    "count": 1
+  }
+}

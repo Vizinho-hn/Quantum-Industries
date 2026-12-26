@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BRB",
+    " G ",
+    "BRB"
+  ],
+  "key": {
+    "B": "quantumindustries:refractory_brick",
+    "R": "minecraft:redstone",
+    "G": "quantumindustries:polished_lens"
+  },
+  "result": {
+    "id": "quantumindustries:plasma_cell",
+    "count": 1
+  }
+}

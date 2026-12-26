@@ -1,0 +1,22 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "electrolytic_cell",
+  "feed": {
+    "id": "quantumindustries:raw_tungsten",
+    "count": 1
+  },
+  "additive": {
+    "id": "quantumindustries:hydrochloric_acid",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:tungsten_ingot",
+    "count": 3
+  },
+  "residue": {
+    "id": "minecraft:glass_bottle",
+    "count": 1
+  },
+  "ticks": 120,
+  "power": 18
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "QSQ",
+    "RNR",
+    "TCT"
+  ],
+  "key": {
+    "Q": "quantumindustries:quantum_control_module",
+    "S": "quantumindustries:data_socket",
+    "R": "quantumindustries:memory_rack",
+    "N": "quantumindustries:calibrated_core",
+    "T": "quantumindustries:orbital_truss",
+    "C": "quantumindustries:superconducting_coil"
+  },
+  "result": {
+    "id": "quantumindustries:processing_node",
+    "count": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PWP",
+    "EHE",
+    "PWP"
+  ],
+  "key": {
+    "P": "quantumindustries:platinum_contact",
+    "W": "quantumindustries:cooled_wafer",
+    "E": "quantumindustries:etched_processor",
+    "H": "quantumindustries:phase_chip"
+  },
+  "result": {
+    "id": "quantumindustries:quantum_control_module",
+    "count": 1
+  }
+}

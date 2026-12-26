@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FMF",
+    "ACA",
+    "HQH"
+  ],
+  "key": {
+    "F": "quantumindustries:field_coil",
+    "M": "quantumindustries:magnetic_containment_cell",
+    "A": "quantumindustries:refractory_alloy",
+    "C": "quantumindustries:control_case",
+    "H": "quantumindustries:kiln_casing",
+    "Q": "quantumindustries:quantum_control_module"
+  },
+  "result": {
+    "id": "quantumindustries:plasma_accumulator",
+    "count": 1
+  }
+}

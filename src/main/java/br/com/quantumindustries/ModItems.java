@@ -183,6 +183,29 @@ public class ModItems {
     public static final DeferredItem<Item> EMPTY_CYLINDER = ITEMS.registerSimpleItem("empty_cylinder");
     public static final DeferredItem<Item> OXYGEN_CYLINDER = ITEMS.registerSimpleItem("oxygen_cylinder");
     public static final DeferredItem<Item> NITROGEN_CYLINDER = ITEMS.registerSimpleItem("nitrogen_cylinder");
+    public static final DeferredItem<Item> HYDROGEN_CYLINDER = ITEMS.registerSimpleItem("hydrogen_cylinder");
+    public static final DeferredItem<Item> HYDROGEN_JETPACK = ITEMS.registerItem("hydrogen_jetpack",
+            br.com.quantumindustries.item.HydrogenJetpackItem::new,
+            p -> p.stacksTo(1));
+    public static final DeferredItem<Item> CERAMIC_INSULATOR = ITEMS.registerSimpleItem("ceramic_insulator");
+    public static final DeferredItem<Item> STEEL_BEARING = ITEMS.registerSimpleItem("steel_bearing");
+    public static final DeferredItem<Item> INDUSTRIAL_PISTON = ITEMS.registerSimpleItem("industrial_piston");
+    public static final DeferredItem<Item> BASIC_CIRCUIT_BOARD = ITEMS.registerSimpleItem("basic_circuit_board");
+    public static final DeferredItem<Item> MOLTEN_SALT_MIX = ITEMS.registerSimpleItem("molten_salt_mix");
+    public static final DeferredItem<Item> LEAD_STEEL_SHIELDING = ITEMS.registerSimpleItem("lead_steel_shielding");
+    public static final DeferredItem<Item> URANIUM_PELLET = ITEMS.registerSimpleItem("uranium_pellet");
+    public static final DeferredItem<Item> QUANTUM_CONTROL_MODULE = ITEMS.registerSimpleItem("quantum_control_module");
+    public static final DeferredItem<Item> VACUUM_TUBE = ITEMS.registerSimpleItem("vacuum_tube");
+    public static final DeferredItem<Item> SUPERCONDUCTING_COIL = ITEMS.registerSimpleItem("superconducting_coil");
+    public static final DeferredItem<Item> MAGNETIC_CONTAINMENT_CELL = ITEMS.registerSimpleItem("magnetic_containment_cell");
+    public static final DeferredItem<BlockItem> PRESSURIZED_GAS_TANK = ITEMS.registerSimpleBlockItem(ModBlocks.PRESSURIZED_GAS_TANK);
+    public static final DeferredItem<BlockItem> THERMAL_CONDUIT = ITEMS.registerSimpleBlockItem(ModBlocks.THERMAL_CONDUIT);
+    public static final DeferredItem<BlockItem> EMERGENCY_SCRAM = ITEMS.registerSimpleBlockItem(ModBlocks.EMERGENCY_SCRAM);
+    public static final DeferredItem<BlockItem> HYDROPONIC_CHAMBER = ITEMS.registerSimpleBlockItem(ModBlocks.HYDROPONIC_CHAMBER);
+    public static final DeferredItem<BlockItem> DEEP_CORE_MINER = ITEMS.registerSimpleBlockItem(ModBlocks.DEEP_CORE_MINER);
+    public static final DeferredItem<BlockItem> COOLING_TOWER = ITEMS.registerSimpleBlockItem(ModBlocks.COOLING_TOWER);
+    public static final DeferredItem<BlockItem> INDUSTRIAL_SENSOR = ITEMS.registerSimpleBlockItem(ModBlocks.INDUSTRIAL_SENSOR);
+    public static final DeferredItem<BlockItem> SLAG_REPROCESSOR = ITEMS.registerSimpleBlockItem(ModBlocks.SLAG_REPROCESSOR);
     public static final DeferredItem<Item> CINDER_CRYSTAL = ITEMS.registerSimpleItem("cinder_crystal");
     public static final DeferredItem<Item> ECHO_CONDENSATE = ITEMS.registerSimpleItem("echo_condensate");
     public static final DeferredItem<Item> COOLED_WAFER = ITEMS.registerSimpleItem("cooled_wafer");

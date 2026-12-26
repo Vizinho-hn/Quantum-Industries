@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,lit=false": { "model": "quantumindustries:block/deep_core_miner" },
+    "facing=east,lit=false": { "model": "quantumindustries:block/deep_core_miner", "y": 90 },
+    "facing=south,lit=false": { "model": "quantumindustries:block/deep_core_miner", "y": 180 },
+    "facing=west,lit=false": { "model": "quantumindustries:block/deep_core_miner", "y": 270 },
+    "facing=north,lit=true": { "model": "quantumindustries:block/deep_core_miner" },
+    "facing=east,lit=true": { "model": "quantumindustries:block/deep_core_miner", "y": 90 },
+    "facing=south,lit=true": { "model": "quantumindustries:block/deep_core_miner", "y": 180 },
+    "facing=west,lit=true": { "model": "quantumindustries:block/deep_core_miner", "y": 270 }
+  }
+}

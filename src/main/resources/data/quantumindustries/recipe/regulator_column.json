@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CGC",
+    "PAP",
+    "CFC"
+  ],
+  "key": {
+    "C": "quantumindustries:containment_band",
+    "G": "quantumindustries:graphite_dust",
+    "P": "quantumindustries:copper_wire",
+    "A": "quantumindustries:refractory_alloy",
+    "F": "quantumindustries:platinum_contact"
+  },
+  "result": {
+    "id": "quantumindustries:regulator_column",
+    "count": 4
+  }
+}

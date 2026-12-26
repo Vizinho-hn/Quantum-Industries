@@ -1,0 +1,22 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "electrolytic_cell",
+  "feed": {
+    "id": "quantumindustries:raw_uranium",
+    "count": 1
+  },
+  "additive": {
+    "id": "quantumindustries:sulfuric_acid",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:uranium_ingot",
+    "count": 3
+  },
+  "residue": {
+    "id": "minecraft:glass_bottle",
+    "count": 1
+  },
+  "ticks": 140,
+  "power": 20
+}

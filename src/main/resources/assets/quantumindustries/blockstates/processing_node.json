@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "quantumindustries:block/processing_node"
+    },
+    "facing=east": {
+      "model": "quantumindustries:block/processing_node",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "quantumindustries:block/processing_node",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "quantumindustries:block/processing_node",
+      "y": 270
+    }
+  }
+}

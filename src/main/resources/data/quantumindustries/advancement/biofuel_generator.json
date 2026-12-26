@@ -1,0 +1,36 @@
+{
+  "display": {
+    "icon": {
+      "id": "quantumindustries:biofuel_generator"
+    },
+    "title": {
+      "translate": "advancement.quantumindustries.biofuel_generator.title"
+    },
+    "description": {
+      "translate": "advancement.quantumindustries.biofuel_generator.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "quantumindustries:biofuel_generator"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "quantumindustries:screw_press"
+}

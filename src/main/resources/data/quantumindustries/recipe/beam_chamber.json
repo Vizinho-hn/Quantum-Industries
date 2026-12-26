@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RIR",
+    "VLV",
+    "RTR"
+  ],
+  "key": {
+    "R": "quantumindustries:refractory_brick",
+    "I": "quantumindustries:invar_frame",
+    "V": "quantumindustries:vacuum_tube",
+    "L": "quantumindustries:polished_lens",
+    "T": "quantumindustries:refractory_alloy"
+  },
+  "result": {
+    "id": "quantumindustries:beam_chamber",
+    "count": 1
+  }
+}

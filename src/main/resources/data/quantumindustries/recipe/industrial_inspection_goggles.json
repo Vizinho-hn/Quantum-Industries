@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "BWB",
+    "CGC",
+    "I I"
+  ],
+  "key": {
+    "B": "quantumindustries:brass_ingot",
+    "W": "quantumindustries:insulated_copper_wire",
+    "C": "quantumindustries:copper_coil",
+    "G": "quantumindustries:energy_inspection_goggles",
+    "I": "quantumindustries:steel_ingot"
+  },
+  "result": {
+    "id": "quantumindustries:industrial_inspection_goggles",
+    "count": 1
+  }
+}

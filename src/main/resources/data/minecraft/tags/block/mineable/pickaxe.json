@@ -186,6 +186,15 @@
     "quantumindustries:uraninite_ore",
     "quantumindustries:voltaic_pile",
     "quantumindustries:wire_drawing_bench",
-    "quantumindustries:wolframite_ore"
+    "quantumindustries:wolframite_ore",
+    "quantumindustries:high_voltage_cable",
+    "quantumindustries:pressurized_gas_tank",
+    "quantumindustries:thermal_conduit",
+    "quantumindustries:emergency_scram",
+    "quantumindustries:hydroponic_chamber",
+    "quantumindustries:deep_core_miner",
+    "quantumindustries:cooling_tower",
+    "quantumindustries:industrial_sensor",
+    "quantumindustries:slag_reprocessor"
   ]
 }

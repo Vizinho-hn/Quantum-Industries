@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ISI",
+    "S S",
+    "IGI"
+  ],
+  "key": {
+    "I": "quantumindustries:invar_sheet",
+    "S": "quantumindustries:steel_sheet",
+    "G": "quantumindustries:gas_pipe"
+  },
+  "result": {
+    "id": "quantumindustries:pressurized_gas_tank",
+    "count": 1
+  }
+}
