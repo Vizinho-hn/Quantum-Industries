@@ -2,6 +2,7 @@ package br.com.quantumindustries.block;
 
 import br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.logistics.PortedMachine;
 import br.com.quantumindustries.menu.ElectricFurnaceMenu;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -29,12 +30,14 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 
-public final class ElectricFurnaceBlock extends BaseEntityBlock {
+public final class ElectricFurnaceBlock extends BaseEntityBlock implements PortedMachine {
     public ElectricFurnaceBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any()
+        var closed = stateDefinition.any()
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH)
-                .setValue(BlockStateProperties.LIT, false));
+                .setValue(BlockStateProperties.LIT, false);
+        for (var port : PORTS.values()) closed = closed.setValue(port, false);
+        registerDefaultState(closed);
     }
 
     @Override protected MapCodec<? extends BaseEntityBlock> codec() { return simpleCodec(ElectricFurnaceBlock::new); }
@@ -43,6 +46,7 @@ public final class ElectricFurnaceBlock extends BaseEntityBlock {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(BlockStateProperties.HORIZONTAL_FACING, BlockStateProperties.LIT);
+        PORTS.values().forEach(builder::add);
     }
 
     @Override
@@ -55,6 +59,7 @@ public final class ElectricFurnaceBlock extends BaseEntityBlock {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (placer instanceof Player player && level.getBlockEntity(pos) instanceof ElectricFurnaceBlockEntity furnace) {
             furnace.bind(player);
+            furnace.faces().close();
         }
     }
 
@@ -80,7 +85,8 @@ public final class ElectricFurnaceBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                           Player player, InteractionHand hand, BlockHitResult hit) {
-        return InteractionResult.TRY_WITH_EMPTY_HAND;
+        // The wrench works on the side it touches instead of opening the panel.
+        return stack.is(br.com.quantumindustries.ModItems.CONFIGURATION_WRENCH.get()) ? InteractionResult.PASS : InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override

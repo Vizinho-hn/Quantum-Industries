@@ -11,6 +11,7 @@ allprojects {
             systemProperty 'quantumindustries.furnacePreview', 'true'
             systemProperty 'quantumindustries.furnacePanelOnly', providers.gradleProperty('furnacePanelOnly').getOrElse('false')
             systemProperty 'quantumindustries.furnaceGogglesOnly', providers.gradleProperty('furnaceGogglesOnly').getOrElse('false')
+            systemProperty 'quantumindustries.furnacePortsOnly', providers.gradleProperty('furnacePortsOnly').getOrElse('false')
             systemProperty 'quantumindustries.furnaceBenchOnly', providers.gradleProperty('furnaceBenchOnly').getOrElse('false')
             systemProperty 'quantumindustries.furnaceBlockOnly', providers.gradleProperty('furnaceBlockOnly').getOrElse('false')
             programArguments.addAll '--quickPlaySingleplayer', 'FurnaceQA',

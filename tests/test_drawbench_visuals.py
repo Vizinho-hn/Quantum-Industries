@@ -25,6 +25,10 @@ class DrawbenchVisuals(unittest.TestCase):
         self.frame = read(ASSETS / f"models/block/{self.name}.json")
         self.model = read(ASSETS / f"models/item/{self.name}.json") if self.moving else self.frame
         self.source = read(ROOT / f"design/{self.folder}/{self.name}.bbmodel")
+        names = {g["uuid"]: g["name"] for g in self.source["groups"]}
+        self.group = {child: names[g["uuid"]] for g in self.source["outliner"] for child in g["children"]}
+        # The item shows a closed machine, so its ports are only in the models of the sides.
+        self.parts = [e for e in self.source["elements"] if not self.group[e["uuid"]].startswith("port_")]
 
     def test_source_matches_game(self):
         self.assertEqual(self.source["meta"]["model_format"], "java_block")
@@ -40,7 +44,7 @@ class DrawbenchVisuals(unittest.TestCase):
         self.assertCountEqual(grouped, [e["uuid"] for e in self.source["elements"]])
         names = {g["uuid"]: g["name"] for g in self.source["groups"]}
         glass = {child for g in self.source["outliner"] if names[g["uuid"]] == "glass" for child in g["children"]}
-        for src, box in zip(self.source["elements"], self.model["elements"], strict=True):
+        for src, box in zip(self.parts, self.model["elements"], strict=True):
             for key in ("name", "from", "to"):
                 self.assertEqual(src[key], box[key])
             for direction, face in box["faces"].items():
@@ -55,8 +59,8 @@ class DrawbenchVisuals(unittest.TestCase):
         names = {g["uuid"]: g["name"] for g in self.source["groups"]}
         moving = {key for g in self.source["outliner"] if names[g["uuid"]] in self.moving
                   for key in g["children"]}
-        fixed = [b for a, b in zip(self.source["elements"], self.model["elements"], strict=True)
-                 if a["uuid"] not in moving]
+        fixed = [b for a, b in zip(self.parts, self.model["elements"], strict=True)
+                 if a["uuid"] not in moving and not self.group[a["uuid"]].startswith("lid_")]
         self.assertEqual(self.frame["elements"], fixed)
         if self.moving:
             geo = read(ASSETS / f"geckolib/models/block/{self.name}.geo.json")
@@ -99,26 +103,72 @@ class DrawbenchVisuals(unittest.TestCase):
 class FurnaceVisuals(DrawbenchVisuals):
     name = "electric_furnace"
     moving = {"fan"}
+    sides = ("north", "east", "south", "west", "up", "down")
+
+    def setUp(self):
+        super().setUp()
+        self.ports = {side: read(ASSETS / f"models/block/{self.name}_port_{side}.json")["elements"] for side in self.sides}
+        self.lid = read(ASSETS / f"models/block/{self.name}_lid_up.json")["elements"]
+        # With every side open, the ports take the place of the lid.
+        self.opened = [b for b in self.model["elements"] if b not in self.lid] + sum(self.ports.values(), [])
 
     def named(self, prefix):
-        return [b for b in self.model["elements"] if b["name"].startswith(prefix)]
+        return [b for b in self.opened if b["name"].startswith(prefix)]
+
+    def test_a_closed_machine_shows_no_port(self):
+        """A side shows its port only after the player opens it."""
+        copper = ("port_", "contact_", "bezel_", "bus_", "insulator_", "spoke_")
+        self.assertFalse([b["name"] for b in self.model["elements"] if b["name"].startswith(copper)])
+        self.assertFalse([b["name"] for b in self.frame["elements"] if b["name"].startswith(copper + ("lid_",))])
+
+    def test_open_machine_geometry(self):
+        self.model = {"elements": self.opened}
+        self.test_geometry()
+
+    def test_lit_variant_uses_animated_texture(self):
+        """The block turns with its front, but an open side stays on its side of the world."""
+        cases = read(ASSETS / f"blockstates/{self.name}.json")["multipart"]
+        compass, step = self.sides[:4], {"north": (0, -1), "east": (1, 0), "south": (0, 1), "west": (-1, 0)}
+
+        def shown(facing, lit, opened):
+            state = {"facing": facing, "lit": lit} | {side: str(side in opened).lower() for side in self.sides}
+            return [c["apply"] for c in cases if all(state[k] == v for k, v in c["when"].items())]
+        for turn, facing in enumerate(compass):
+            for lit in ("false", "true"):
+                body = {"model": self.block + ("_lit" if lit == "true" else "")} | ({"y": turn * 90} if turn else {})
+                closed = shown(facing, lit, ())
+                self.assertEqual([c["model"] for c in closed], [body["model"], self.block + "_lid_up"])
+                self.assertEqual(closed[0], body)
+                for side in self.sides:
+                    extra = [c for c in shown(facing, lit, (side,)) if "_port_" in c["model"]]
+                    self.assertEqual(len(extra), 1, (facing, side))
+                    drawn = extra[0]["model"].rsplit("_", 1)[1]
+                    self.assertEqual(extra[0].get("y", 0), turn * 90)
+                    if side in compass:
+                        x, z = step[drawn]
+                        for _ in range(turn):
+                            x, z = -z, x
+                        self.assertEqual((x, z), step[side], (facing, side))
+                    else:
+                        self.assertEqual(drawn, side)
+                    self.assertEqual(side == "up", all("_lid_" not in c["model"] for c in shown(facing, lit, (side,))))
 
     def test_silhouette_is_not_a_cube(self):
         shell = [p for p in itertools.product([n + .5 for n in range(16)], repeat=3) if {0, 15} & set(map(int, p))]
-        filled = sum(any(all(b["from"][i] < p[i] < b["to"][i] for i in range(3)) for b in self.model["elements"])
+        filled = sum(any(all(b["from"][i] < p[i] < b["to"][i] for i in range(3)) for b in self.opened)
                      for p in shell)
         self.assertLess(filled / len(shell), .55)
 
     def test_cable_touches_the_closed_sides(self):
         for axis, end in ((0, 0), (0, 16), (1, 0), (1, 16), (2, 16)):
             others = [i for i in range(3) if i != axis]
-            touching = [b for b in self.model["elements"] if (b["to"] if end else b["from"])[axis] == end]
+            touching = [b for b in self.opened if (b["to"] if end else b["from"])[axis] == end]
             for edge in itertools.product((5.5, 10.5), repeat=2):
                 self.assertTrue(any(all(b["from"][i] <= n <= b["to"][i] for i, n in zip(others, edge))
                                     for b in touching), (axis, end, edge))
 
     def test_every_side_shows_its_copper_contact(self):
-        """The machine takes cables on all six sides, so no side may look closed."""
+        """Every side can be opened, and each open side must show where the cable goes."""
         fronts = {(0, 0): "port_west", (0, 16): "port_east", (1, 0): "port_floor", (1, 16): "contact_top",
                   (2, 0): "contact_front", (2, 16): "port_back"}
         for (axis, end), prefix in fronts.items():

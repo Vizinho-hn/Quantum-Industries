@@ -46,8 +46,8 @@ public final class FurnacePreview {
     private static final BlockPos RAISED = POS.above(2);
 
     private enum View {
-        FRONT, RIGHT, BACK, LEFT, LIT, CHAMBER, TOP, FAMILY, CABLES, ITEM,
-        IDLE, NO_ENERGY, HEATING, PROCESSING, OUTPUT_FULL, PORTS, TURNED, DETAILS, RECIPES, BENCH,
+        CLOSED, OPENED, SHUT, FRONT, RIGHT, BACK, LEFT, LIT, CHAMBER, TOP, FAMILY, CABLES, ITEM,
+        IDLE, SEALED, NO_ENERGY, HEATING, PROCESSING, OUTPUT_FULL, PORTS, TURNED, DETAILS, RECIPES, BENCH,
         GOGGLES, GOGGLES_SHIFT;
 
         boolean screen() { return compareTo(IDLE) >= 0 && compareTo(DETAILS) <= 0; }
@@ -56,7 +56,7 @@ public final class FurnacePreview {
         OperatingState state() {
             return switch (this) {
                 case IDLE -> OperatingState.IDLE;
-                case NO_ENERGY -> OperatingState.NO_ENERGY;
+                case SEALED, NO_ENERGY -> OperatingState.NO_ENERGY;
                 case HEATING -> OperatingState.HEATING;
                 case PROCESSING, LIT, CHAMBER, TOP, GOGGLES, GOGGLES_SHIFT -> OperatingState.PROCESSING;
                 case OUTPUT_FULL -> OperatingState.OUTPUT_FULL;
@@ -72,8 +72,9 @@ public final class FurnacePreview {
     private static final boolean BLOCK_ONLY = Boolean.getBoolean("quantumindustries.furnaceBlockOnly");
     private static final boolean GOGGLES_ONLY = Boolean.getBoolean("quantumindustries.furnaceGogglesOnly");
     private static final boolean BENCH_ONLY = Boolean.getBoolean("quantumindustries.furnaceBenchOnly");
-    private static final View FIRST = BENCH_ONLY ? View.BENCH : GOGGLES_ONLY ? View.GOGGLES : PANEL_ONLY ? View.IDLE : View.FRONT,
-            LAST = BENCH_ONLY ? View.BENCH : PANEL_ONLY ? View.RECIPES : BLOCK_ONLY ? View.ITEM : View.GOGGLES_SHIFT;
+    private static final boolean PORTS_ONLY = Boolean.getBoolean("quantumindustries.furnacePortsOnly");
+    private static final View FIRST = BENCH_ONLY ? View.BENCH : GOGGLES_ONLY ? View.GOGGLES : PANEL_ONLY ? View.IDLE : View.CLOSED,
+            LAST = PORTS_ONLY ? View.SHUT : BENCH_ONLY ? View.BENCH : PANEL_ONLY ? View.RECIPES : BLOCK_ONLY ? View.ITEM : View.GOGGLES_SHIFT;
     private static volatile View requested = FIRST, applied;
     private static int age, ticks, frames, steady;
     private static float aimed;
@@ -115,6 +116,32 @@ public final class FurnacePreview {
 
     private static void apply(View view, ServerLevel level, ServerPlayer player) {
         switch (view) {
+            case CLOSED -> {
+                clear(level);
+                player.setGameMode(GameType.CREATIVE);
+                look(player, POS, 9.9, 101.9, 6.1);
+                // Placed by hand, because a machine set by a command keeps the old habit of opening every side.
+                use(level, player, new ItemStack(ModBlocks.ELECTRIC_FURNACE.get()), POS.below(), Direction.UP);
+                level.setBlock(POS.east(), ModBlocks.COPPER_BUSBAR.get().defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(POS.above(), ModBlocks.COPPER_BUSBAR.get().defaultBlockState(), Block.UPDATE_ALL);
+                expect(level);
+            }
+            case OPENED -> {
+                for (var side : new Direction[] { Direction.EAST, Direction.UP, Direction.NORTH }) wrench(level, player, side, ConnectionMode.AUTO);
+                expect(level, Direction.EAST, Direction.UP, Direction.NORTH);
+            }
+            case SHUT -> {
+                for (var side : new Direction[] { Direction.UP, Direction.NORTH })
+                    for (var mode : new ConnectionMode[] { ConnectionMode.PULL, ConnectionMode.PUSH, ConnectionMode.NONE }) wrench(level, player, side, mode);
+                expect(level, Direction.EAST);
+                // The open side stays where it is when the machine turns.
+                player.setShiftKeyDown(true);
+                var front = level.getBlockState(POS).getValue(BlockStateProperties.HORIZONTAL_FACING);
+                use(level, player, new ItemStack(ModItems.CONFIGURATION_WRENCH.get()), POS, Direction.NORTH);
+                player.setShiftKeyDown(false);
+                if (level.getBlockState(POS).getValue(BlockStateProperties.HORIZONTAL_FACING) == front) throw new AssertionError("The wrench did not turn the machine");
+                expect(level, Direction.EAST);
+            }
             case FRONT, RIGHT, BACK, LEFT -> {
                 // The camera stays north of the block and the machine turns.
                 var facing = switch (view) {
@@ -160,7 +187,24 @@ public final class FurnacePreview {
                 player.getInventory().clearContent();
                 fresh(level);
             }
-            case NO_ENERGY -> furnace(level).menuInventory().setItem(0, new ItemStack(Items.RAW_IRON, 24));
+            case SEALED -> {
+                player.closeContainer();
+                clear(level);
+                use(level, player, new ItemStack(ModBlocks.ELECTRIC_FURNACE.get()), POS.below(), Direction.UP);
+                level.setBlock(POS.east(), ModBlocks.COPPER_BUSBAR.get().defaultBlockState(), Block.UPDATE_ALL);
+                furnace(level).menuInventory().setItem(0, new ItemStack(Items.RAW_IRON, 24));
+            }
+            case TURNED -> {
+                for (var medium : MachineFaces.Medium.values()) for (var side : Direction.values())
+                    if (!player.containerMenu.clickMenuButton(player, MachineFaces.button(medium, side, ConnectionMode.NONE, false)))
+                        throw new AssertionError("The panel did not close " + side);
+                expect(level);
+            }
+            case NO_ENERGY -> {
+                player.closeContainer();
+                fresh(level);
+                furnace(level).menuInventory().setItem(0, new ItemStack(Items.RAW_IRON, 24));
+            }
             case PROCESSING -> furnace(level).menuInventory().setItem(2, new ItemStack(ModItems.COPPER_COIL.get()));
             case OUTPUT_FULL -> furnace(level).menuInventory().setItem(1, new ItemStack(Items.IRON_INGOT, 64));
             case PORTS -> {
@@ -189,6 +233,36 @@ public final class FurnacePreview {
                 aimed = 0;
             }
             default -> {}
+        }
+    }
+
+    /** Goes through the same steps as a click, so an open panel would show up here. */
+    private static void use(ServerLevel level, ServerPlayer player, ItemStack stack, BlockPos pos, Direction side) {
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+        var hit = new BlockHitResult(pos.getCenter().add(side.getUnitVec3().scale(.5)), side, pos, false);
+        var result = player.gameMode.useItemOn(player, level, stack, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        if (!result.consumesAction() || player.containerMenu != player.inventoryMenu)
+            throw new AssertionError(stack + " on " + side + " gave " + result + " and " + player.containerMenu);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+    }
+
+    private static void wrench(ServerLevel level, ServerPlayer player, Direction side, ConnectionMode expected) {
+        use(level, player, new ItemStack(ModItems.CONFIGURATION_WRENCH.get()), POS, side);
+        var mode = MachineFaces.effective(furnace(level), MachineFaces.Medium.ITEMS, side);
+        if (mode != expected) throw new AssertionError(side + " is " + mode + " instead of " + expected);
+    }
+
+    /** The drawing, the saved modes, the power and the cables must agree about which sides are open. */
+    private static void expect(ServerLevel level, Direction... open) {
+        var sides = java.util.Set.of(open);
+        for (var side : Direction.values()) {
+            boolean shown = level.getBlockState(POS).getValue(br.com.quantumindustries.logistics.PortedMachine.PORTS.get(side));
+            boolean power = MachineFaces.effective(furnace(level), MachineFaces.Medium.ENERGY, side).allowsInput();
+            if (shown != sides.contains(side) || power != shown || MachineFaces.open(furnace(level), side) != shown)
+                throw new AssertionError(side + " drawn=" + shown + " power=" + power + " expected=" + sides);
+            var beside = level.getBlockState(POS.relative(side));
+            if (beside.is(ModBlocks.COPPER_BUSBAR.get()) && beside.getValue(net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.get(side.getOpposite())) != shown)
+                throw new AssertionError("The cable on " + side + " disagrees: " + beside);
         }
     }
 
@@ -390,12 +464,13 @@ public final class FurnacePreview {
             if (view == View.TURNED) {
                 var server = game.getSingleplayerServer();
                 for (var side : Direction.values()) {
-                    var expected = side == Direction.EAST ? faced : ConnectionMode.AUTO;
+                    var expected = side == Direction.EAST ? faced : ConnectionMode.NONE;
                     var mode = MachineFaces.effective(entity, MachineFaces.Medium.ITEMS, side);
                     if (mode != expected) throw new AssertionError(side + " is " + mode + " instead of " + expected);
                 }
                 var saved = server.submit(() -> MachineFaces.effective(server.overworld().getBlockEntity(POS), MachineFaces.Medium.ITEMS, Direction.EAST)).join();
                 if (saved != faced) throw new AssertionError("The server kept " + saved);
+                if (!game.level.getBlockState(POS).getValue(br.com.quantumindustries.logistics.PortedMachine.PORTS.get(Direction.EAST))) return;
             }
         } else if (view == View.RECIPES) {
             if (game.screen == null || game.screen instanceof PanelScreen<?>) return;

@@ -194,7 +194,7 @@ Veja [operação de máquinas, orçamento de cabos e análise instrumental](docs
 
 ![Fornalha Elétrica em repouso e em funcionamento](docs/images/blocks/electric_furnace.png)
 
-A Fornalha Elétrica é uma caixa de aço com câmara de tijolo refratário. As três resistências acendem atrás do vidro enquanto ela aquece ou processa um item. O brilho indica atividade, sem medir o calor residual. O cobre marca as ligações, e os seis lados aceitam energia e itens.
+A Fornalha Elétrica é uma caixa de aço com câmara de tijolo refratário. As três resistências acendem atrás do vidro enquanto ela aquece ou processa um item. O brilho indica atividade, sem medir o calor residual. Ela é colocada com os seis lados fechados. Abra um lado na aba de conexões ou com um clique da Chave de Configuração, e o contato de cobre aparece nele. Máquinas de mundos antigos continuam com os lados que já estavam abertos.
 
 Na Fornalha Elétrica, instale uma bobina de cobre ou constantan e alimente a máquina para comparar resistência, tensão nos terminais, corrente e potência. Na Estação de Engenharia Industrial, o arquivo científico exibe as propriedades dos materiais analisados. Veja [propriedades, unidades e montagem do circuito](docs/MATERIAL_PROPERTIES_C1_C2.md).
 O painel da Fornalha é uma planta técnica azul com entrada, bobina, saída, progresso, temperatura e reserva de energia. Quando a máquina para, ele mostra o motivo. As abas laterais abrem as conexões, as leituras da bobina e do calor e o Códice. Em conexões, a máquina aparece em 3D com os vizinhos transparentes. Arraste para girar e clique em um lado para mudar entrada ou saída. Um clique na seta abre as receitas no JEI.

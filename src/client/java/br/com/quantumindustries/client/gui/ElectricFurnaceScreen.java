@@ -2,9 +2,11 @@ package br.com.quantumindustries.client.gui;
 
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.menu.ElectricFurnaceMenu;
+import br.com.quantumindustries.logistics.MachineFaces;
 import java.util.ArrayList;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -45,12 +47,20 @@ public final class ElectricFurnaceScreen extends PanelScreen<ElectricFurnaceMenu
     /** Only what the drawing does not show. The heat swings around the melting point, so a batch in progress says nothing. */
     private Component status() {
         return switch (menu.operatingState()) {
-            case NO_ENERGY -> tr("no_power");
+            case NO_ENERGY -> tr(powered() ? "no_power" : "no_open_side");
             case OUTPUT_FULL -> tr("output_full");
             case LOCKED -> menu.operatingState().label();
             case HEATING -> menu.progress() > 0 ? null : menu.operatingState().label();
             default -> null;
         };
+    }
+
+    /** A new machine starts with every side closed, so a cable beside it does nothing yet. */
+    private boolean powered() {
+        var entity = minecraft.level.getBlockEntity(menu.position);
+        if (entity != null) for (var side : Direction.values())
+            if (MachineFaces.effective(entity, MachineFaces.Medium.ENERGY, side).allowsInput()) return true;
+        return false;
     }
 
     private void hints(GuiGraphicsExtractor g, int mx, int my) {

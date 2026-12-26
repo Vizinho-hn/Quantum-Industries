@@ -4,6 +4,7 @@ import br.com.quantumindustries.block.MechanicalConveyorBlock;
 import br.com.quantumindustries.logistics.ConfigurableConduit;
 import br.com.quantumindustries.logistics.ConnectionMode;
 import br.com.quantumindustries.logistics.ConnectionTarget;
+import br.com.quantumindustries.logistics.MachineFaces;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -61,6 +62,16 @@ public final class ConfigurationWrenchItem extends Item {
         }
 
         BlockState state = level.getBlockState(pos);
+        if (MachineFaces.hidesPorts(state) && !player.isShiftKeyDown()
+                && level.getBlockEntity(pos) instanceof MachineFaces.Owner owner) {
+            if (level instanceof ServerLevel server && player instanceof ServerPlayer operator) {
+                var side = context.getClickedFace();
+                var mode = MachineFaces.turn(server, (net.minecraft.world.level.block.entity.BlockEntity) owner, side);
+                operator.sendOverlayMessage(Component.translatable("gui.quantumindustries.connection.changed",
+                        Component.translatable("gui.quantumindustries.connection.face." + side.getName()), mode.label()));
+            }
+            return InteractionResult.SUCCESS;
+        }
         boolean upper = state.getBlock() instanceof SteamHeadBlock;
         if (upper) {
             pos = pos.below();

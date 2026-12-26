@@ -299,7 +299,8 @@ class WorkshopVisuals(unittest.TestCase):
                 name = Path(path).name
                 source, owners = project_data(path)
                 hidden = EXPORTER["ACTIVE_ONLY"].get(path, set())
-                idle = [box["name"] for box in source["elements"] if owners[box["uuid"]]["name"] not in hidden]
+                idle = [box["name"] for box in source["elements"] if owners[box["uuid"]]["name"] not in hidden
+                        and not (name in EXPORTER["PORTED"] and owners[box["uuid"]]["name"].startswith("port_"))]
                 target = json.loads((ASSETS / f"items/{name}.json").read_text())["model"]["model"]
                 self.assertTrue(target.startswith("quantumindustries:"))
                 item = json.loads((ASSETS / ("models/" + target.split(":")[1] + ".json")).read_text())
@@ -390,7 +391,10 @@ class WorkshopVisuals(unittest.TestCase):
                 data, owners = project_data(path)
                 boxes = data["elements"]
                 groups = [owners[b["uuid"]] for b in boxes]
-                pairs = list(itertools.combinations(range(len(boxes)), 2))
+                # The lid of a side and its port never appear together.
+                pairs = [(i, j) for i, j in itertools.combinations(range(len(boxes)), 2)
+                         if {groups[i]["name"].split("_")[0], groups[j]["name"].split("_")[0]} != {"lid", "port"}
+                         or groups[i]["name"].split("_")[1] != groups[j]["name"].split("_")[1]]
                 dynamic = [(i, j) for i, j in pairs if groups[i] != groups[j] and
                            any(groups[k]["name"] in moving for k in (i, j))]
                 steps = 288 if name == "electric_sawmill" else 72

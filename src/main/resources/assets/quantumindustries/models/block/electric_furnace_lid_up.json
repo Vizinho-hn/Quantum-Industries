@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"atlas":"quantumindustries:block/electric_furnace","particle":"quantumindustries:block/electric_furnace","glass":{"sprite":"quantumindustries:block/electric_furnace_glass","force_translucent":true}},
+  "display": {"gui":{"rotation":[30,225,0],"translation":[0,0,0],"scale":[0.625,0.625,0.625]},"ground":{"rotation":[0,0,0],"translation":[0,3,0],"scale":[0.25,0.25,0.25]},"fixed":{"rotation":[0,0,0],"translation":[0,0,0],"scale":[0.5,0.5,0.5]},"thirdperson_righthand":{"rotation":[75,45,0],"translation":[0,2.5,0],"scale":[0.375,0.375,0.375]},"firstperson_righthand":{"rotation":[0,45,0],"translation":[0,0,0],"scale":[0.4,0.4,0.4]}},
+  "ambientocclusion": false,
+  "elements": [
+    {"name":"lid_front","from":[4,15.5,4],"to":[12,16,8],"faces":{"north":{"uv":[0.0,0.0,4.0,0.25],"texture":"#atlas"},"south":{"uv":[0.0,0.0,4.0,0.25],"texture":"#atlas"},"east":{"uv":[0.0,0.0,2.0,0.25],"texture":"#atlas"},"west":{"uv":[0.0,0.0,2.0,0.25],"texture":"#atlas"},"up":{"uv":[0.0,10.0,4.0,12.0],"texture":"#atlas"},"down":{"uv":[0.0,0.0,4.0,2.0],"texture":"#atlas"}}},
+    {"name":"lid_back","from":[4,15.5,8],"to":[12,16,12],"faces":{"north":{"uv":[0.0,0.0,4.0,0.25],"texture":"#atlas"},"south":{"uv":[0.0,0.0,4.0,0.25],"texture":"#atlas"},"east":{"uv":[0.0,0.0,2.0,0.25],"texture":"#atlas"},"west":{"uv":[0.0,0.0,2.0,0.25],"texture":"#atlas"},"up":{"uv":[0.0,10.0,4.0,12.0],"texture":"#atlas"},"down":{"uv":[0.0,0.0,4.0,2.0],"texture":"#atlas"}}}
+  ]
+}

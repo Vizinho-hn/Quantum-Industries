@@ -158,6 +158,10 @@ ASSEMBLIES = {
 }
 # Static baked parts use Minecraft's animation clock while the machine is running.
 LIT_TEXTURES = {"electric_sawmill", "electric_furnace", "electric_alloy_smelter", "wire_drawing_bench"}
+# Blocks that draw a port only on the sides opened by the player. Each "port_<side>" group becomes
+# its own model, and "lid_<side>" fills the same place while that side is closed.
+PORTED = {"electric_furnace"}
+SIDES = ("north", "east", "south", "west")
 # An inventory item has no consumables, installed modules or running lights.
 ACTIVE_ONLY = {
     "industrial/electrolytic_cell": {"electrolyte"},
@@ -246,7 +250,7 @@ def export(project, animated):
             membership[child] = group["name"]
         if group["name"] in animated:
             bones[group["name"]] = {"name": group["name"], "pivot": local(group["origin"]), "cubes": []}
-    full, fixed, alarm = [], [], []
+    full, fixed, alarm, parts = [], [], [], {}
     bounds = ASSEMBLIES[project][1] if project in ASSEMBLIES else ((0, 16),) * 3
     for e in model["elements"]:
         if (e["type"] != "cube" or e["uuid"] not in membership
@@ -271,13 +275,16 @@ def export(project, animated):
         material = "#glass" if group_name == "glass" else "#atlas"
         box["faces"] = {side: {"uv": [n * 16 / side_px for n in face["uv"]], "texture": material}
                         for side, face in e["faces"].items()}
-        if group_name not in ACTIVE_ONLY.get(project, ()):
+        part = name in PORTED and group_name.startswith(("port_", "lid_"))
+        if part:
+            parts.setdefault(group_name, []).append(box)
+        if group_name not in ACTIVE_ONLY.get(project, ()) and not (part and group_name.startswith("port_")):
             full.append(box)
         if group_name in bones:
             bones[group_name]["cubes"].append(moving_cube(e))
         elif name == "load_relay" and group_name == "alarm":
             alarm.append(box)
-        else:
+        elif not part:
             fixed.append(box)
     if membership or any(not bones.get(n, {}).get("cubes") for n in animated):
         raise ValueError(f"{project}: check the outliner and animated groups")
@@ -301,6 +308,10 @@ def export(project, animated):
                 textures={"atlas": live, "particle": live}))
     else:
         yield f"models/{folder}/{name}.json", encode(dict(common, elements=fixed))
+    for part, boxes in sorted(parts.items()):
+        yield f"models/block/{name}_{part}.json", encode(dict(common, elements=boxes))
+    if name in PORTED:
+        yield f"blockstates/{name}.json", encode({"multipart": ported(name, parts)})
     if name == "load_relay":
         if not alarm:
             raise ValueError(f"{project}: missing redstone flag")
@@ -315,6 +326,25 @@ def export(project, animated):
             "model": {"type": "minecraft:model", "model": f"quantumindustries:item/{name}"}})
     if animated:
         yield f"geckolib/models/block/{name}.geo.json", geometry_bytes(name, side_px, bones)
+
+
+def ported(name, parts):
+    """The machine turns with its front, while each open side belongs to a direction of the world."""
+    model = f"quantumindustries:block/{name}"
+    if {part[5:] for part in parts if part.startswith("port_")} != {*SIDES, "up", "down"}:
+        raise ValueError(f"{name}: draw one port on each of the six sides")
+
+    def turned(part, turn):
+        return {"model": model + part} | ({"y": turn * 90} if turn else {})
+    cases = [{"when": {"facing": facing, "lit": lit}, "apply": turned("_lit" if lit == "true" else "", turn)}
+             for turn, facing in enumerate(SIDES) for lit in ("false", "true")]
+    for part in sorted(parts):
+        kind, side = part.split("_", 1)
+        for turn, facing in enumerate(SIDES):
+            world = SIDES[(SIDES.index(side) + turn) % 4] if side in SIDES else side
+            cases.append({"when": {"facing": facing, world: "true" if kind == "port" else "false"},
+                          "apply": turned("_" + part, turn)})
+    return cases
 
 
 def geometry_bytes(name, side_px, bones):
