@@ -19,7 +19,7 @@ public final class MachineScreenClient {
         if(MachineScreenSetup.stage==0)return;
         ticks++;
         if(ticks==40 || ticks==85){
-            if(!(game.screen instanceof MachineProcessingScreen))throw new AssertionError("Native machine screen missing");
+            if(!(ticks==40?game.screen instanceof br.com.quantumindustries.client.gui.ElectricAlloySmelterScreen:game.screen instanceof MachineProcessingScreen))throw new AssertionError("Native machine screen missing");
             Screenshot.grab(game.gameDirectory,ticks==40?"01-alloy-smelter.png":"02-jaw-crusher.png",game.getMainRenderTarget(),1,message->{});
             if(ticks==40)MachineScreenSetup.stage=2;
             else Files.writeString(game.gameDirectory.toPath().resolve("screen-client-checks.txt"),"PASS: both native machine screens displayed\n");

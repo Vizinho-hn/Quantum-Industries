@@ -31,7 +31,7 @@ public final class QuiCapture {
     private static final Class<?>[] EXPECTED={
         br.com.quantumindustries.client.gui.PressScreen.class,br.com.quantumindustries.client.gui.ThermoelectricScreen.class,
         br.com.quantumindustries.client.gui.ElectricSawmillScreen.class,br.com.quantumindustries.client.gui.ElectricFurnaceScreen.class,
-        br.com.quantumindustries.client.gui.MachineProcessingScreen.class,br.com.quantumindustries.client.gui.MachineProcessingScreen.class,
+        br.com.quantumindustries.client.gui.ElectricAlloySmelterScreen.class,br.com.quantumindustries.client.gui.MachineProcessingScreen.class,
         br.com.quantumindustries.client.gui.ElectricalNetworkAnalyzerScreen.class,br.com.quantumindustries.client.QuantumGuidebookScreen.class,br.com.quantumindustries.client.gui.ThermalGeneratorScreen.class
     };
     @SubscribeEvent public static void server(PlayerTickEvent.Post event) {

@@ -14,6 +14,23 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 public final class MachineProcessingMenu extends PortConfigurationMenu {
+    /** Places of the panel of the Electric Alloy Smelter, shared by the slots and the drawing. */
+    public static final class Layout {
+        public static final int WIDTH = 180, HEIGHT = 180, TAB_WIDTH = 22;
+        public static final int METAL_A_X = 38, METAL_A_Y = 41, METAL_B_X = 69, METAL_B_Y = 41, OUTPUT_X = 149, OUTPUT_Y = 41;
+        public static final int INVENTORY_X = 10, INVENTORY_Y = 95, HOTBAR_Y = 153;
+        public static final int TITLE_X = 9, TITLE_Y = 8, TITLE_W = 162;
+        public static final int STATUS_X = 68, STATUS_Y = 83, STATUS_W = 103;
+        public static final int PLUS_X = 59, PLUS_Y = 45, PLUS_W = 5, PLUS_H = 9;
+        public static final int PROGRESS_X = 92, PROGRESS_Y = 40, PROGRESS_W = 50, PROGRESS_H = 18;
+        public static final int ALLOY_X = 78, ALLOY_Y = 27, ALLOY_W = 78;
+        public static final int NEED_A_X = 35, NEED_A_Y = 62, NEED_A_W = 22, NEED_B_X = 66, NEED_B_Y = 62, NEED_B_W = 22;
+        public static final int ENERGY_X = 9, ENERGY_Y = 22, ENERGY_W = 11, ENERGY_H = 44;
+        public static final int RATE_X = 9, RATE_Y = 72, RATE_W = 60;
+
+        private Layout() {}
+    }
+
     private final boolean crusher;
     private final BlockEntity bound;
     private final ContainerLevelAccess access;
@@ -52,7 +69,7 @@ public final class MachineProcessingMenu extends PortConfigurationMenu {
         };
         for (int index = 0; index < inputCount(); index++) {
             final int inputSlot = index;
-            addSlot(new Slot(items, index, crusher ? 64 : 47 + index * 28, 73) {
+            addSlot(new Slot(items, index, crusher ? 64 : index == 0 ? Layout.METAL_A_X : Layout.METAL_B_X, crusher ? 73 : Layout.METAL_A_Y) {
                 @Override public boolean isActive() { return !showingFaces; }
 
                 @Override public int getMaxStackSize() { return crusher ? 64 : 16; }
@@ -65,13 +82,15 @@ public final class MachineProcessingMenu extends PortConfigurationMenu {
                 }
             });
         }
-        addSlot(new Slot(items, inputCount(), 322, 73) {
-                @Override public boolean isActive() { return !showingFaces; }
- @Override public boolean mayPlace(ItemStack stack) { return false; } });
+        addSlot(new Slot(items, inputCount(), crusher ? 322 : Layout.OUTPUT_X, crusher ? 73 : Layout.OUTPUT_Y) {
+            @Override public boolean isActive() { return !showingFaces; }
+            @Override public boolean mayPlace(ItemStack stack) { return false; }
+        });
+        int left = crusher ? 128 : Layout.INVENTORY_X, top = crusher ? 200 : Layout.INVENTORY_Y, bottom = crusher ? 258 : Layout.HOTBAR_Y;
         for (int row = 0; row < 3; row++) for (int column = 0; column < 9; column++) {
-            addSlot(new Slot(inventory, 9 + row * 9 + column, 128 + column * 18, 200 + row * 18));
+            addSlot(carried(inventory, 9 + row * 9 + column, left + column * 18, top + row * 18));
         }
-        for (int column = 0; column < 9; column++) addSlot(new Slot(inventory, column, 128 + column * 18, 258));
+        for (int column = 0; column < 9; column++) addSlot(carried(inventory, column, left + column * 18, bottom));
         addDataSlots(data);
     }
 

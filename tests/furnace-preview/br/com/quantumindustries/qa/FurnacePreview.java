@@ -267,7 +267,7 @@ public final class FurnacePreview {
     }
 
     /** Within reach of the machine, or its menu closes at once. */
-    private static void stand(ServerPlayer player) {
+    static void stand(ServerPlayer player) {
         player.setGameMode(GameType.CREATIVE);
         player.getAbilities().flying = true;
         player.onUpdateAbilities();
@@ -327,24 +327,24 @@ public final class FurnacePreview {
         return null;
     }
 
-    private static void press(Minecraft game, String key) {
+    static void press(Minecraft game, String key) {
         var button = button(game, key);
         if (button == null) throw new AssertionError("No enabled button " + key + " on " + game.screen);
         click(game, button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
     }
 
     /** One line at a glance and a short card with Shift, or the goggles cover the machine they describe. */
-    private static void readings(ElectricFurnaceBlockEntity furnace, BlockHitResult hit, boolean shift) throws ReflectiveOperationException {
+    static void readings(net.minecraft.world.level.block.entity.BlockEntity machine, BlockHitResult hit, boolean shift) throws ReflectiveOperationException {
         var type = Class.forName("br.com.quantumindustries.client.render.GogglesReadings");
         var read = type.getDeclaredMethod("read", net.minecraft.world.level.block.entity.BlockEntity.class, BlockHitResult.class,
                 br.com.quantumindustries.inspection.InspectionSnapshot.class, boolean.class);
         read.setAccessible(true);
-        var rows = (java.util.List<?>) read.invoke(null, furnace, hit, snapshot(), shift);
+        var rows = (java.util.List<?>) read.invoke(null, machine, hit, snapshot(), shift);
         if (shift ? rows.size() < 3 || rows.size() > 5 : rows.size() != 1)
             throw new AssertionError("The goggles show " + rows.size() + " lines, shift=" + shift + ": " + rows);
     }
 
-    private static br.com.quantumindustries.inspection.InspectionSnapshot snapshot() {
+    static br.com.quantumindustries.inspection.InspectionSnapshot snapshot() {
         return br.com.quantumindustries.client.inspection.ClientInspectionCache.forPos(POS);
     }
 
@@ -366,16 +366,16 @@ public final class FurnacePreview {
                         cells, java.util.Set.of(), java.util.Map.of(), java.util.Map.of(), java.util.Optional.empty())));
     }
 
-    private static ConnectionMode faced;
+    static ConnectionMode faced;
 
-    private static void point(Minecraft game, String axis, double at) throws ReflectiveOperationException {
+    static void point(Minecraft game, String axis, double at) throws ReflectiveOperationException {
         var field = net.minecraft.client.MouseHandler.class.getDeclaredField(axis);
         field.setAccessible(true);
         field.setDouble(game.mouseHandler, at * game.getWindow().getScreenWidth() / game.getWindow().getGuiScaledWidth());
     }
 
     /** Turns the machine with the mouse, then clicks on one side. Only the click may change it. */
-    private static void changeSide(Minecraft game, PanelScreen<?> panel) {
+    static void changeSide(Minecraft game, PanelScreen<?> panel) {
         var furnace = game.level.getBlockEntity(POS);
         press(game, "items");
         var before = panel.sideOnScreen(Direction.NORTH);

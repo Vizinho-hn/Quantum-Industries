@@ -41,7 +41,8 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
     protected static final int PENCIL = 0xfff3f8fc, SOFT = 0xffb3c8dc, WARM = 0xfff6b553, ALERT = 0xffff9a8c;
     private static final int TOP = 22, LINE = 11, VIEW_TOP = 39, VIEW_HEIGHT = 112;
 
-    private final Identifier sheet;
+    private static final Identifier SHEET = Identifier.fromNamespaceAndPath("quantumindustries", "textures/gui/panel/blueprint.png");
+
     private final Block machine;
     private Page page = Page.MAIN;
     private Medium medium = Medium.ENERGY;
@@ -54,8 +55,6 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
     protected PanelScreen(M menu, Inventory inventory, Component title, Block machine, int width, int height) {
         super(menu, inventory, title, width, height);
         this.machine = machine;
-        sheet = Identifier.fromNamespaceAndPath("quantumindustries",
-                "textures/gui/panel/" + BuiltInRegistries.BLOCK.getKey(machine).getPath() + ".png");
         titleLabelY = inventoryLabelY = -10000;
     }
 
@@ -165,7 +164,7 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
     protected final void sprite(GuiGraphicsExtractor g, int x, int y, int u, int v, int w, int h) { sprite(g, x, y, u, v, w, h, -1); }
 
     private void sprite(GuiGraphicsExtractor g, int x, int y, int u, int v, int w, int h, int tint) {
-        if (w > 0 && h > 0) g.blit(RenderPipelines.GUI_TEXTURED, sheet, leftPos + x, topPos + y, u, v, w, h, 256, 256, tint);
+        if (w > 0 && h > 0) g.blit(RenderPipelines.GUI_TEXTURED, SHEET, leftPos + x, topPos + y, u, v, w, h, 256, 256, tint);
     }
 
     /** Slot of the machine. The wide one marks what goes in and what comes out. */
@@ -186,6 +185,8 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
         sprite(g, x, y, 184, 98, 11, 44);
         sprite(g, x + 1, y + 43 - filled, 198, 141 - filled, 9, filled);
     }
+
+    protected final void plus(GuiGraphicsExtractor g, int x, int y) { sprite(g, x, y, 226, 42, 5, 9); }
 
     protected final void thermometer(GuiGraphicsExtractor g, int x, int y) { sprite(g, x, y, 224, 24, 9, 16); }
 
@@ -223,6 +224,26 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
 
     protected final void tooltip(GuiGraphicsExtractor g, Component... lines) {
         g.setComponentTooltipForNextFrame(font, List.of(lines), mouseX, mouseY);
+    }
+
+    /** Why there is no power. A new machine starts with every side closed, so a cable beside it does nothing yet. */
+    protected final Component noPower() {
+        var entity = minecraft.level.getBlockEntity(menu.position);
+        if (entity != null) for (var side : Direction.values())
+            if (MachineFaces.effective(entity, Medium.ENERGY, side).allowsInput()) return tr("no_power");
+        return tr("no_open_side");
+    }
+
+    protected final void energyHint(GuiGraphicsExtractor g, int energy, int capacity, String rate) {
+        tooltip(g, tr("energy"), Component.literal(energy + " / " + capacity + " FE"), Component.literal(rate + " FE/t"));
+    }
+
+    protected final void progressHint(GuiGraphicsExtractor g, int progress, int duration) {
+        var lines = new ArrayList<Component>();
+        lines.add(Component.literal((duration > 0 ? Math.clamp(progress * 100L / duration, 0, 100) : 0) + "%"));
+        if (progress > 0) lines.add(tr("remaining", decimal(Math.max(0, duration - progress) / 20d) + " s"));
+        if (hasRecipes()) lines.add(tr("process_recipes"));
+        tooltip(g, lines.toArray(Component[]::new));
     }
 
     private void tab(String key, int icon, Runnable click, Page opens) {

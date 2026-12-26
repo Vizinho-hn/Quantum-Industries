@@ -10,7 +10,8 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 MENUS = ROOT / "src/main/java/br/com/quantumindustries/menu"
 SHEETS = ROOT / "src/main/resources/assets/quantumindustries/textures/gui/panel"
-PANELS = {"ElectricFurnaceMenu": ("electric_furnace", ("INPUT", "OUTPUT", "HEATER"))}
+PANELS = {"ElectricFurnaceMenu": ("blueprint", ("INPUT", "OUTPUT", "HEATER")),
+          "MachineProcessingMenu": ("blueprint", ("METAL_A", "METAL_B", "OUTPUT"))}
 
 
 def layout(menu):
@@ -49,7 +50,7 @@ class PanelLayout(unittest.TestCase):
 
     def test_readings_do_not_cover_slots_or_each_other(self):
         for _, c, slots, areas in self.panels():
-            self.assertTrue({"TITLE", "STATUS", "TEMPERATURE", "PROGRESS", "ENERGY", "RATE"} <= areas.keys())
+            self.assertTrue({"TITLE", "STATUS", "PROGRESS", "ENERGY", "RATE"} <= areas.keys())
             for name, area in areas.items():
                 self.assertTrue(area[0] >= 4 and area[0] + area[2] <= c["WIDTH"] - 4, name)
                 for x, y in slots:

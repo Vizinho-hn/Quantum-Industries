@@ -154,6 +154,14 @@ public final class AlloyCatalog {
         return null;
     }
 
+    /** The alloy these two metals make, even while there is too little of one of them. */
+    public static Recipe findPair(ItemStack first, ItemStack second, int maxTier) {
+        for (Recipe recipe : RECIPES)
+            if (recipe.tier() <= maxTier && (recipe.isInputA(first) && recipe.isInputB(second)
+                    || recipe.isInputB(first) && recipe.isInputA(second))) return recipe;
+        return null;
+    }
+
     public static boolean isValidIngredient(ItemStack stack, int maxTier) {
         if (stack.isEmpty()) return false;
         for (Recipe recipe : RECIPES) {

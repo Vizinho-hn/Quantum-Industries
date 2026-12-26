@@ -113,6 +113,17 @@ BOTH = """
 ..#..###.
 ..#...#..
 """
+PLUS = """
+.....
+.....
+..#..
+..#..
+#####
+..#..
+..#..
+.....
+.....
+"""
 SHUT = """
 .........
 .#.....#.
@@ -223,7 +234,7 @@ def blueprint():
         s.draw(i, 18, PENCIL)
     for x, art in ((184, PLUG), (197, GEAR), (210, BOOK), (224, THERMOMETER)):
         s.art(x, 24, art)
-    for x, art in ((184, IN), (194, OUT), (204, BOTH), (214, SHUT)):
+    for x, art in ((184, IN), (194, OUT), (204, BOTH), (214, SHUT), (226, PLUS)):
         s.art(x, 42, art)
     s.slot(184, 74, 22, PENCIL)
     s.slot(208, 74, 18, PENCIL)
@@ -248,7 +259,7 @@ def blueprint():
 if __name__ == "__main__":
     OUTPUT.mkdir(parents=True, exist_ok=True)
     stale = []
-    for name, image in {"electric_furnace": blueprint()}.items():
+    for name, image in {"blueprint": blueprint()}.items():
         path = OUTPUT / f"{name}.png"
         if "--check" not in sys.argv:
             image.save(path, optimize=True)

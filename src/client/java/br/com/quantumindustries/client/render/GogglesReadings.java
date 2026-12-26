@@ -176,8 +176,11 @@ final class GogglesReadings {
                 shaftShown = shaft != null;
             }
             case ElectricFurnaceBlockEntity furnace -> {
-                // The state is enough at a glance. The bar appears once something is melting.
-                rows.add(new Row(null, furnace.statusDetail(), furnace.progress() > 0 ? furnace.statusProgress() : -1, color));
+                rows.add(work(furnace, furnace.progress(), color));
+                glance = 1;
+            }
+            case ElectricAlloySmelterBlockEntity smelter -> {
+                rows.add(work(smelter, smelter.progress(), color));
                 glance = 1;
             }
             case LoadRelayBlockEntity relay -> rows.add(Row.text(relay.inspectDetail(), TEXT));
@@ -289,6 +292,11 @@ final class GogglesReadings {
             case ThermalGeneratorBlockEntity generator -> ThermalGeneratorBlockEntity.TRANSFER_RATE;
             default -> 0;
         };
+    }
+
+    /** The state is enough at a glance. The bar appears once something is melting. */
+    private static Row work(MachineStatusInspectable machine, int progress, int color) {
+        return new Row(null, machine.statusDetail(), progress > 0 ? machine.statusProgress() : -1, color);
     }
 
     private static Row row(String label, String value) { return row(label, Component.literal(value)); }

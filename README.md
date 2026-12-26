@@ -329,12 +329,14 @@ pesquisa hidráulica existente. [Arquitetura, limites e QA](docs/HYDRAULIC_INSPE
 ## Interfaces de processamento
 
 Abra a **Fundidora de Ligas Elétrica** com botão direito para acessar as duas
-entradas, saída e inventário. A tela tem câmara de fusão, carga em FE, progresso
-e o nome da liga produzida, como **Fundindo Bronze**. O consumo mostrado segue
-a receita real. Entradas, saída e progresso pertencem à máquina e ficam
-guardados ao fechar a interface.
+entradas, saída e inventário. O painel é uma planta técnica azul, como o da
+Fornalha, e mostra a reserva de energia, o progresso e a liga que os dois metais
+formam. Quando falta metal, ele escreve quanto há e quanto a receita pede. Se a
+máquina para, o motivo aparece ao lado do inventário. As abas laterais abrem as
+conexões em 3D, os números da receita e o Códice. Entradas, saída e progresso
+pertencem à máquina e ficam guardados ao fechar a interface.
 
-O **Britador de Mandíbulas** usa a mesma organização, com uma entrada, saída,
+O **Britador de Mandíbulas** tem uma tela própria, com uma entrada, saída,
 mandíbulas ilustradas, progresso e nome do material em britagem. O botão
 **Acionar manivela** usa a manivela presente no inventário, respeitando o intervalo entre giros. O acionamento com a ferramenta na mão
 também continua disponível. Shift + clique transfere itens entre os slots e
