@@ -70,7 +70,8 @@ public final class FurnacePreview {
     private static final boolean PANEL_ONLY = Boolean.getBoolean("quantumindustries.furnacePanelOnly");
     /** Only the block, for the runs that change the model. */
     private static final boolean BLOCK_ONLY = Boolean.getBoolean("quantumindustries.furnaceBlockOnly");
-    private static final View FIRST = PANEL_ONLY ? View.IDLE : View.FRONT,
+    private static final boolean GOGGLES_ONLY = Boolean.getBoolean("quantumindustries.furnaceGogglesOnly");
+    private static final View FIRST = GOGGLES_ONLY ? View.GOGGLES : PANEL_ONLY ? View.IDLE : View.FRONT,
             LAST = PANEL_ONLY ? View.RECIPES : BLOCK_ONLY ? View.ITEM : View.GOGGLES_SHIFT;
     private static volatile View requested = FIRST, applied;
     private static int age, ticks, frames, steady;
@@ -97,8 +98,9 @@ public final class FurnacePreview {
         // Asked for again, because a stray click may open the Codex.
         if (view.screen() && age % 60 == 12 && !(player.containerMenu instanceof ElectricFurnaceMenu))
             level.getBlockState(POS).useWithoutItem(level, player, new BlockHitResult(POS.getCenter(), Direction.NORTH, POS, false));
-        // Sneaking lowers the eyes, so the aim follows the pose.
-        if (view.compareTo(View.GOGGLES) >= 0 && aimed != player.getEyeHeight()) look(player, POS, 9.1, 101.72, 5.6);
+        // Sneaking lowers the eyes, so the aim follows the pose. The keyboard of the desktop may also walk away.
+        if (view.compareTo(View.GOGGLES) >= 0 && (aimed != player.getEyeHeight()
+                || Math.hypot(player.getX() - 9.1, player.getZ() - 5.6) > .05)) look(player, POS, 9.1, 101.72, 5.6);
         if (view == View.LIT || view == View.CHAMBER || view == View.TOP || view == View.HEATING || view == View.PROCESSING || view.compareTo(View.PORTS) >= 0) {
             var furnace = furnace(level);
             furnace.receiveEnergy(24);
@@ -170,6 +172,9 @@ public final class FurnacePreview {
             }
             case GOGGLES -> {
                 player.closeContainer();
+                stand(player);
+                fresh(level);
+                furnace(level).menuInventory().setItem(2, new ItemStack(ModItems.COPPER_COIL.get()));
                 player.setItemSlot(EquipmentSlot.HEAD, ModItems.ENERGY_INSPECTION_GOGGLES.get().getDefaultInstance());
                 aimed = 0;
             }
@@ -242,6 +247,21 @@ public final class FurnacePreview {
         var button = button(game, key);
         if (button == null) throw new AssertionError("No enabled button " + key + " on " + game.screen);
         click(game, button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
+    }
+
+    /** One line at a glance and a short card with Shift, or the goggles cover the machine they describe. */
+    private static void readings(ElectricFurnaceBlockEntity furnace, BlockHitResult hit, boolean shift) throws ReflectiveOperationException {
+        var type = Class.forName("br.com.quantumindustries.client.render.GogglesReadings");
+        var read = type.getDeclaredMethod("read", net.minecraft.world.level.block.entity.BlockEntity.class, BlockHitResult.class,
+                br.com.quantumindustries.inspection.InspectionSnapshot.class, boolean.class);
+        read.setAccessible(true);
+        var rows = (java.util.List<?>) read.invoke(null, furnace, hit, snapshot(), shift);
+        if (shift ? rows.size() < 3 || rows.size() > 5 : rows.size() != 1)
+            throw new AssertionError("The goggles show " + rows.size() + " lines, shift=" + shift + ": " + rows);
+    }
+
+    private static br.com.quantumindustries.inspection.InspectionSnapshot snapshot() {
+        return br.com.quantumindustries.client.inspection.ClientInspectionCache.forPos(POS);
     }
 
     private static ConnectionMode faced;
@@ -352,7 +372,9 @@ public final class FurnacePreview {
             if (++steady < 10) return;
         } else if (view.state() != null && (entity == null || !entity.isProcessing() || entity.progress() < 30)) return;
         if (view.compareTo(View.GOGGLES) >= 0 && (!(game.player.pick(6, 0, false) instanceof BlockHitResult hit)
-                || !hit.getBlockPos().equals(POS) || game.player.isShiftKeyDown() != (view == View.GOGGLES_SHIFT))) return;
+                || !hit.getBlockPos().equals(POS) || game.player.isShiftKeyDown() != (view == View.GOGGLES_SHIFT)
+                || snapshot() == null || !snapshot().hasThermal())) return;
+        if (view.compareTo(View.GOGGLES) >= 0) readings(entity, (BlockHitResult) game.player.pick(6, 0, false), view == View.GOGGLES_SHIFT);
         saving = true;
         Screenshot.grab(game.gameDirectory, view.name().toLowerCase(Locale.ROOT) + ".png",
                 game.getMainRenderTarget(), 1, message -> captured = true);

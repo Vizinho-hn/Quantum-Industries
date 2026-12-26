@@ -146,6 +146,7 @@ final class GogglesReadings {
         var energy = target instanceof EnergyInspectable store && store.capacity() > 0 ? store : null;
         var fluid = target instanceof FluidInspectable tank && tank.fluidCapacity() > 0 ? tank : null;
         boolean shaftShown = false;
+        int glance = 2;
         switch (target) {
             case SteamBoilerBlockEntity boiler -> {
                 rows.add(boiler.storedFluid() == 0 ? Row.text(Component.translatable(KEY + "no_water"), HOT)
@@ -174,6 +175,11 @@ final class GogglesReadings {
                 if (shaft != null) rows.add(speed(shaft));
                 shaftShown = shaft != null;
             }
+            case ElectricFurnaceBlockEntity furnace -> {
+                // The state is enough at a glance. The bar appears once something is melting.
+                rows.add(new Row(null, furnace.statusDetail(), furnace.progress() > 0 ? furnace.statusProgress() : -1, color));
+                glance = 1;
+            }
             case LoadRelayBlockEntity relay -> rows.add(Row.text(relay.inspectDetail(), TEXT));
             case CreativeEnergySourceBlockEntity source -> {
                 rows.add(Row.text(source.inspectDetail(), TEXT));
@@ -191,10 +197,10 @@ final class GogglesReadings {
             if (!shaftShown) spare.add(speed(shaft));
             spare.add(load(shaft));
         }
-        while (!spare.isEmpty() && (shift || rows.size() < 2)) rows.add(spare.removeFirst());
+        while (!spare.isEmpty() && (shift || rows.size() < glance)) rows.add(spare.removeFirst());
         boolean thermal = snap != null && snap.hasThermal();
         // The thermoelectric generator lists its two sides instead.
-        if (thermal && !(target instanceof ThermoelectricGeneratorBlockEntity) && (shift || rows.size() < 2)) rows.add(temperature(target, snap));
+        if (thermal && !(target instanceof ThermoelectricGeneratorBlockEntity) && (shift || rows.size() < glance)) rows.add(temperature(target, snap));
         if (!shift) return;
 
         if (thermal && (snap.heatingRateTu() != 0 || snap.coolingRateTu() != 0)) rows.add(row("heat", "+" + snap.heatingRateTu() + " −" + snap.coolingRateTu() + " TU/t"));
