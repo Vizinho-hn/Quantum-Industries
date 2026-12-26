@@ -155,6 +155,8 @@ ASSEMBLIES = {
                                ((-16, 32), (0, 32), (0, 16))),
     # Reaches the fourth block from the mast. The renderer slides the tip out over the corners.
     "mechanical/harvester_boom": (("boom", "reel", "tip"), ((-16, 80), (13, 30), (0, 16))),
+    # Metal lying in a machine. The renderer gives it the colour of the item.
+    "mechanical/metal_stock": (("bar", "heap"), ((0, 16), (0, 16), (0, 16))),
 }
 # Static baked parts use Minecraft's animation clock while the machine is running.
 LIT_TEXTURES = {"electric_sawmill", "electric_furnace", "electric_alloy_smelter", "wire_drawing_bench"}

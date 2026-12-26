@@ -57,6 +57,7 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         final ItemStackRenderState item = new ItemStackRenderState();
         final ItemStackRenderState second = new ItemStackRenderState();
         final ItemStackRenderState ingot = new ItemStackRenderState();
+        final MetalStock left = new MetalStock(), right = new MetalStock(), ready = new MetalStock();
         Direction facing = Direction.NORTH;
         float x = 0.5f, y = 0.72f, z = 0.5f;
         float scale = 0.45f;
@@ -94,6 +95,8 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
 
     /** Share of the batch after which the metals are below the surface of the bath. */
     private static final float SUNK = .6f;
+    /** Pile on the sill of the alloy smelter: x and y of each bar. Each one stands for two ingots. */
+    private static final float[][] READY_BARS = { { 9.6f, 2.5f }, { 6.4f, 2.5f }, { 8, 4 }, { 12, 2.5f }, { 4, 2.5f }, { 11.2f, 4 } };
 
     @Override public State createRenderState() { return new State(); }
 
@@ -103,6 +106,9 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         state.item.clear();
         state.second.clear();
         state.ingot.clear();
+        state.left.clear();
+        state.right.clear();
+        state.ready.clear();
         state.working = false;
         state.linked = false;
         state.kiln = false;
@@ -205,17 +211,22 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
             state.scale = output ? .38f : .28f;
         } else if (entity instanceof ElectricAlloySmelterBlockEntity smelter) {
             state.turns = smelter.agitatorTurns(partialTick);
-            // The two metals wait over the bath and sink into it as the batch melts.
+            // The two metals lie on the bath and sink into it as the batch melts.
             state.melt = Math.clamp(state.turns / 2, 0, 1);
             if (state.melt < SUNK) {
-                resolve(state.item, smelter.inputA(), level);
-                resolve(state.second, smelter.inputB(), level);
+                stock(state.left, state.item, smelter.inputA(), Math.min(3, smelter.inputA().getCount()), level);
+                stock(state.right, state.second, smelter.inputB(), Math.min(3, smelter.inputB().getCount()), level);
             }
-            resolve(state.ingot, smelter.output(), level);
+            stock(state.ready, state.ingot, smelter.output(), Math.min(READY_BARS.length, (smelter.output().getCount() + 1) / 2), level);
             return;
         }
 
         resolve(state.item, shown, level);
+    }
+
+    private void stock(MetalStock target, ItemStackRenderState icon, ItemStack stack, int shown, Level level) {
+        resolve(icon, stack, level);
+        target.set(stack, icon, shown);
     }
 
     private void resolve(ItemStackRenderState target, ItemStack stack, Level level) {
@@ -259,11 +270,20 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
             return;
         }
         if (state.assembly == ProcessAssembly.SMELTER) {
-            float y = (9.4f - 5 * state.melt / SUNK) / 16;
-            submitItem(state.item, pose, collector, state.lightCoords, 10.4f / 16, y, 5.1f / 16, .23f);
-            submitItem(state.second, pose, collector, state.lightCoords, 5.6f / 16, y, 5.1f / 16, .23f);
-            // The finished alloy stands in front of the crucible until it is taken.
-            submitItem(state.ingot, pose, collector, state.lightCoords, .5f, 4.4f / 16, 2.9f / 16, .24f);
+            float sunk = state.melt / SUNK, y = 6.5f - 3.2f * sunk;
+            int light = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(state.lightCoords), Math.round(15 * Math.min(1, 3 * sunk))),
+                    LightCoordsUtil.sky(state.lightCoords));
+            for (int side = 0; side < 2; side++) {
+                var metal = side == 0 ? state.left : state.right;
+                float x = side == 0 ? 9.75f : 6.25f;
+                // In front of the paddle, behind it, and over the first one.
+                if (metal.count() > 0) metal.submit(pose, collector, light, x, y, 5.5f, 0, sunk);
+                if (metal.count() > 1) metal.submit(pose, collector, light, x, y, 10.5f, 0, sunk);
+                if (metal.count() > 2) metal.submit(pose, collector, light, x, y + 1.5f, 5.5f, 0, sunk);
+            }
+            // The finished alloy is stacked on the sill until it is taken.
+            for (int i = 0; i < state.ready.count(); i++)
+                state.ready.submit(pose, collector, state.lightCoords, READY_BARS[i][0], READY_BARS[i][1], 2, 0, 0);
             pose.popPose();
             return;
         }

@@ -37,7 +37,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class SmelterPreview {
     private static final BlockPos POS = FurnacePreview.POS;
 
-    private enum View { EMPTY, METALS, MELTING, MOLTEN, READY, OPENED, BACK, BELOW, CABLES, ITEM,
+    private enum View { EMPTY, METALS, MELTING, MOLTEN, READY, POWDER, OPENED, BACK, BELOW, CABLES, ITEM,
         IDLE, SEALED, SHORT, WORKING, FULL, PORTS, TURNED, DETAILS, GOGGLES, GOGGLES_SHIFT;
 
         boolean screen() { return compareTo(IDLE) >= 0 && compareTo(DETAILS) <= 0; }
@@ -52,6 +52,7 @@ public final class SmelterPreview {
     /** Only the panel and the goggles, for the runs that change the language or the window. */
     private static final boolean PANEL_ONLY = Boolean.getBoolean("quantumindustries.furnacePanelOnly");
     private static final View FIRST = PANEL_ONLY ? View.IDLE : View.EMPTY;
+    private static final View LAST = Boolean.getBoolean("quantumindustries.furnaceBlockOnly") ? View.ITEM : View.GOGGLES_SHIFT;
 
     private static volatile boolean ready, captured, settled;
     private static volatile View requested = FIRST, applied;
@@ -85,11 +86,12 @@ public final class SmelterPreview {
         if (smelter == null) { settled = age > 20; return; }
         if (!view.block()) { panel(view, level, player, smelter); return; }
         // Power stops at the point of the batch that the picture needs.
-        int until = switch (view) { case EMPTY, METALS -> 0; case MELTING -> 24; case READY -> 80; default -> 70; };
+        int until = switch (view) { case EMPTY, METALS, POWDER -> 0; case MELTING -> 24; case READY -> 80; default -> 70; };
         if (view == View.READY ? smelter.output().isEmpty() : smelter.progress() < until) smelter.receiveEnergy(4);
         settled = switch (view) {
             case EMPTY, METALS -> age > 10 && smelter.progress() == 0;
             case READY -> !smelter.output().isEmpty();
+            case POWDER -> age > 10;
             case MELTING -> smelter.progress() >= 20;
             default -> smelter.progress() >= 52;
         };
@@ -132,6 +134,11 @@ public final class SmelterPreview {
             case READY -> {
                 smelter.menuInventory().setItem(0, new ItemStack(Items.COPPER_INGOT, 3));
                 smelter.menuInventory().setItem(1, new ItemStack(ModItems.INGOTS.get("tin").get(), 1));
+            }
+            case POWDER -> {
+                smelter.menuInventory().setItem(0, new ItemStack(ModItems.METAL_DUSTS.get("copper").get(), 12));
+                smelter.menuInventory().setItem(1, new ItemStack(ModItems.METAL_DUSTS.get("tin").get(), 4));
+                smelter.menuInventory().setItem(2, new ItemStack(ModItems.ALLOY_INGOTS.get("bronze").get(), 64));
             }
             case OPENED -> {
                 smelter.menuInventory().setItem(2, ItemStack.EMPTY);
@@ -249,9 +256,9 @@ public final class SmelterPreview {
             saving = captured = false;
             frames = steady = 0;
             if (view == View.ITEM) game.setScreen(null);
-            if (view == View.GOGGLES_SHIFT) {
+            if (view == LAST) {
                 game.options.keyShift.setDown(false);
-                Files.writeString(game.gameDirectory.toPath().resolve("capture-complete.txt"), "PASS " + (View.values().length - FIRST.ordinal()) + " views");
+                Files.writeString(game.gameDirectory.toPath().resolve("capture-complete.txt"), "PASS " + (LAST.ordinal() + 1 - FIRST.ordinal()) + " views");
                 game.stop();
             } else requested = View.values()[view.ordinal() + 1];
             return;
