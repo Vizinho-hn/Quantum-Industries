@@ -66,6 +66,10 @@ public final class ConfigurationWrenchItem extends Item {
                 && level.getBlockEntity(pos) instanceof MachineFaces.Owner owner) {
             if (level instanceof ServerLevel server && player instanceof ServerPlayer operator) {
                 var side = context.getClickedFace();
+                if (MachineFaces.sealed(state, side)) {
+                    operator.sendOverlayMessage(Component.translatable("gui.quantumindustries.connection.sealed"));
+                    return InteractionResult.SUCCESS;
+                }
                 var mode = MachineFaces.turn(server, (net.minecraft.world.level.block.entity.BlockEntity) owner, side);
                 operator.sendOverlayMessage(Component.translatable("gui.quantumindustries.connection.changed",
                         Component.translatable("gui.quantumindustries.connection.face." + side.getName()), mode.label()));
@@ -108,6 +112,7 @@ public final class ConfigurationWrenchItem extends Item {
 
         if (level instanceof ServerLevel server && player instanceof ServerPlayer operator) {
             server.setBlock(pos, rotated, Block.UPDATE_ALL);
+            MachineFaces.turned(server, pos);
             if (server.getBlockEntity(pos) instanceof br.com.quantumindustries.block.entity.CompactGearboxBlockEntity)
                 br.com.quantumindustries.mechanical.MechanicalNetwork.invalidate(server);
             operator.sendOverlayMessage(Component.translatable("gui.quantumindustries.wrench.rotated",

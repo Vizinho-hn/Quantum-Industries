@@ -32,6 +32,8 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 public final class ElectromechanicalPressBlockEntity extends BlockEntity implements EnergyInspectable, MachineStatusInspectable, br.com.quantumindustries.logistics.MachineFaces.Owner {
     private final br.com.quantumindustries.logistics.MachineFaces faces=new br.com.quantumindustries.logistics.MachineFaces();
     public br.com.quantumindustries.logistics.MachineFaces faces(){return faces;}
+    /** Worlds saved before the ports could be hidden only learn which sides to draw here. */
+    private boolean portsShown;
     private String automationOperator = "";
     public boolean automationAuthorized() {
         return ProcessingAuthorization.permitted(level, automationOperator, "electromechanical_forming");
@@ -194,6 +196,10 @@ public final class ElectromechanicalPressBlockEntity extends BlockEntity impleme
 
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;
+        if (!portsShown) {
+            br.com.quantumindustries.logistics.MachineFaces.show(server, this);
+            portsShown = true;
+        }
         if (!automationAuthorized() || isRemoved()) return;
         ItemStack result = FormingMaterials.pressResult(input());
         if (!canProcess(result)) {
@@ -231,7 +237,7 @@ public final class ElectromechanicalPressBlockEntity extends BlockEntity impleme
             progress = 0;
             server.playSound(null, worldPosition, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.3f, 1.15f);
             server.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, input().getItem()),
-                    worldPosition.getX() + 0.5, worldPosition.getY() + 0.55, worldPosition.getZ() + 0.5,
+                    worldPosition.getX() + 0.5, worldPosition.getY() + 0.3, worldPosition.getZ() + 0.5,
                     6, 0.08, 0.04, 0.08, 0.02);
             input().shrink(1);
             if (output().isEmpty()) inventory.setItem(1, result);
@@ -254,7 +260,7 @@ public final class ElectromechanicalPressBlockEntity extends BlockEntity impleme
     }
 
     @Override protected void loadAdditional(ValueInput in) {
-        super.loadAdditional(in); faces.load(in); automationOperator = in.getStringOr("automation_operator", "");
+        super.loadAdditional(in); faces.load(in); portsShown = false; automationOperator = in.getStringOr("automation_operator", "");
         battery.set(Math.clamp(in.getIntOr("stored_fe", 0), 0, CAPACITY));
         progress = 0;
         inventory.setItem(0, in.read("input", ItemStack.CODEC).orElse(ItemStack.EMPTY));

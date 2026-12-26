@@ -9,7 +9,9 @@ allprojects {
         neoForge.runs.client {
             gameDirectory = root
             def smelter = providers.gradleProperty('smelterPreview').getOrElse('false')
-            systemProperty 'quantumindustries.furnacePreview', smelter == 'true' ? 'false' : 'true'
+            def press = providers.gradleProperty('pressPreview').getOrElse('false')
+            systemProperty 'quantumindustries.furnacePreview', 'true' in [smelter, press] ? 'false' : 'true'
+            systemProperty 'quantumindustries.pressPreview', press
             systemProperty 'quantumindustries.smelterPreview', smelter
             systemProperty 'quantumindustries.furnacePanelOnly', providers.gradleProperty('furnacePanelOnly').getOrElse('false')
             systemProperty 'quantumindustries.furnaceGogglesOnly', providers.gradleProperty('furnaceGogglesOnly').getOrElse('false')

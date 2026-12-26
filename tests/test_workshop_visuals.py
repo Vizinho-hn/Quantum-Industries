@@ -230,7 +230,7 @@ def transform(box, owner, name, phase):
         center[1] = pivot + (center[1] - pivot) * scale
         ext[1] *= scale
     elif group == "ram":
-        center[1] -= phase * 4
+        center[1] -= phase * 2.5
     elif name == "screw_press" and group in ("spindle", "follower"):
         travel = 3 * (1 - math.cos(phase * math.tau)) / 2
         if group == "spindle":

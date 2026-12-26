@@ -498,7 +498,14 @@ public final class ConnectionVerification {
             };
             WorldResearchData.get(level).clearAll(guest);
             ItemStack item=fixture.ingredient().copy();
-            check(ItemRouting.insert(level,pos,item,Direction.NORTH)&&item.isEmpty(),"automation works before player interaction");
+            if (be instanceof ElectromechanicalPressBlockEntity) {
+                check(!ItemRouting.insert(level,pos,item,Direction.NORTH) && item.getCount() == 1, "the front of the press takes no items");
+                var front = level.getCapability(Capabilities.Item.BLOCK, pos, Direction.NORTH);
+                try (var tx = Transaction.openRoot()) {
+                    check(front == null || front.insert(net.neoforged.neoforge.transfer.item.ItemResource.of(item), 1, tx) == 0, "other mods find the front closed");
+                }
+            }
+            check(ItemRouting.insert(level,pos,item,Direction.WEST)&&item.isEmpty(),"automation works before player interaction");
             check(bind.test(guest), "legitimate operator can interact without research");
             level.setBlock(pos,Blocks.AIR.defaultBlockState(),3);
         }
@@ -545,7 +552,9 @@ public final class ConnectionVerification {
                 }
                 level.setBlock(pos.east(), ModBlocks.INSULATED_CONDUIT.get().defaultBlockState(), 3);
                 level.setBlock(pos.east(2), ModBlocks.PERISTALTIC_PUMP.get().defaultBlockState(), 3);
-                level.setBlock(pos.south(), ModBlocks.ELECTROMECHANICAL_PRESS.get().defaultBlockState(), 3);
+                // The press shows its back to the relay, since its front takes no power.
+                level.setBlock(pos.south(), ModBlocks.ELECTROMECHANICAL_PRESS.get().defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH), 3);
                 relay.tick();
                 check(((EnergyInspectable) level.getBlockEntity(pos.east(2))).energy() == 32
                         && ((EnergyInspectable) level.getBlockEntity(pos.south())).energy() == 4 && relay.energy() == 0,

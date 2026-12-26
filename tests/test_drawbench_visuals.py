@@ -2,6 +2,7 @@
 import base64
 import itertools
 import json
+import re
 import struct
 import unittest
 from pathlib import Path
@@ -104,11 +105,14 @@ class PortedVisuals:
     """A machine that shows the port of a side only while that side is open."""
     copper = ("port_",)
     glowing = False
+    lights = ("false", "true")
     sides = ("north", "east", "south", "west", "up", "down")
+    sealed = ()
 
     def setUp(self):
         super().setUp()
-        self.ports = {side: read(ASSETS / f"models/block/{self.name}_port_{side}.json")["elements"] for side in self.sides}
+        self.ports = {side: read(ASSETS / f"models/block/{self.name}_port_{side}.json")["elements"]
+                      for side in self.sides if side not in self.sealed}
         lid = ASSETS / f"models/block/{self.name}_lid_up.json"
         self.lid = read(lid)["elements"] if lid.exists() else []
         # With every side open, the ports take the place of the lid.
@@ -135,13 +139,16 @@ class PortedVisuals:
             state = {"facing": facing, "lit": lit} | {side: str(side in opened).lower() for side in self.sides}
             return [c["apply"] for c in cases if all(state[k] == v for k, v in c["when"].items())]
         for turn, facing in enumerate(compass):
-            for lit in ("false", "true"):
+            for lit in self.lights:
                 body = {"model": self.block + ("_lit" if lit == "true" else "")} | ({"y": turn * 90} if turn else {})
                 closed = shown(facing, lit, ())
                 self.assertEqual([c["model"] for c in closed], [body["model"]] + [self.block + "_lid_up"] * bool(self.lid))
                 self.assertEqual(closed[0], body)
                 for side in self.sides:
                     extra = [c for c in shown(facing, lit, (side,)) if "_port_" in c["model"]]
+                    if side in compass and compass[(compass.index(side) - turn) % 4] in self.sealed:
+                        self.assertFalse(extra, (facing, side))
+                        continue
                     self.assertEqual(len(extra), 1, (facing, side))
                     port = extra[0]["model"]
                     self.assertEqual(port.endswith("_lit"), self.glowing and lit == "true")
@@ -235,6 +242,30 @@ class SmelterVisuals(PortedVisuals, DrawbenchVisuals):
         reach = max(abs(paddle[k][0] - 8) for k in ("from", "to"))
         self.assertLess(reach + 1, bath["to"][0] - 8)
 
+
+class PressVisuals(PortedVisuals, DrawbenchVisuals):
+    name = "electromechanical_press"
+    moving = {"ram"}
+    lights = ("false",)
+    sealed = ("north",)
+    copper = ("port_", "core_", "sleeve_")
+    contacts = {(0, 0): "port_west", (0, 16): "port_east", (1, 0): "port_down", (1, 16): "port_up", (2, 16): "port_south"}
+
+    def test_the_die_stops_one_sheet_above_the_anvil(self):
+        """The heights in the renderer follow the model, and a bar fits under the raised die."""
+        client = ROOT / "src/client/java/br/com/quantumindustries/client/render"
+        renderer = (client / "ElectromechanicalPressRenderer.java").read_text(encoding="utf-8")
+        stroke = float(re.search(r"PRESS_STROKE = ([\d.]+)", (client / "ProcessAssembly.java").read_text(encoding="utf-8"))[1])
+        anvil, die, bar = (float(re.search(name + r" = ([\d.]+)", renderer)[1]) for name in ("ANVIL", "DIE", "BAR"))
+        self.assertEqual(self.named("anvil")[0]["to"][1], anvil)
+        self.assertEqual(self.named("die")[0]["from"][1], die)
+        self.assertEqual(die - stroke, anvil + .5)
+        self.assertGreater(die - anvil, bar)
+
+    def test_the_winding_is_seen_from_the_front(self):
+        for coil in self.named("winding"):
+            self.assertFalse([b["name"] for b in self.frame["elements"] if b["to"][2] <= coil["from"][2]
+                              and all(b["from"][i] < coil["to"][i] and b["to"][i] > coil["from"][i] for i in (0, 1))], coil["name"])
 
 
 class SawmillVisuals(DrawbenchVisuals):

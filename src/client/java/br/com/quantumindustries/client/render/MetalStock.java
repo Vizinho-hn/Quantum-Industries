@@ -63,13 +63,28 @@ final class MetalStock {
 
     private static int brightness(int pixel) { return ARGB.red(pixel) + ARGB.green(pixel) + ARGB.blue(pixel); }
 
+    /** A sheet lying flat, or a bar on its way to become one. Sizes are in sixteenths of a block. */
+    void submitPressed(PoseStack pose, SubmitNodeCollector collector, int light, float x, float y, float z, float turn, float width, float depth, float height) {
+        submit(pose, collector, light, x, y, z, turn, "sheet", width / 5, height * 2, depth / 5, color);
+    }
+
+    /** One cold piece, longer and wider than the bars of the smelter. */
+    void submitBar(PoseStack pose, SubmitNodeCollector collector, int light, float x, float y, float z, float size) {
+        submit(pose, collector, light, x, y, z, 0, bar ? "bar" : "heap", size, 1, size, color);
+    }
+
     /** Centre of the underside, in sixteenths of a block. Heat goes from 0 to 1. */
     void submit(PoseStack pose, SubmitNodeCollector collector, int light, float x, float y, float z, float turn, float heat) {
-        var bone = QksModelCache.get("metal_stock").bone(bar ? "bar" : "heap");
-        int tint = ARGB.srgbLerp(.7f * heat, color, EMBER);
+        submit(pose, collector, light, x, y, z, turn, bar ? "bar" : "heap", 1, 1, 1, ARGB.srgbLerp(.7f * heat, color, EMBER));
+    }
+
+    private static void submit(PoseStack pose, SubmitNodeCollector collector, int light, float x, float y, float z, float turn,
+            String shape, float width, float height, float depth, int tint) {
+        var bone = QksModelCache.get("metal_stock").bone(shape);
         pose.pushPose();
         pose.translate(x / 16, y / 16, z / 16);
         pose.mulPose(Axis.YP.rotationDegrees(turn));
+        pose.scale(width, height, depth);
         pose.translate(-.5f, 0, -.5f);
         collector.submitCustomGeometry(pose, RenderTypes.entityCutout(TEXTURE),
                 (pass, out) -> QksCompiledModel.submitBone(bone, pass, out, light, tint));

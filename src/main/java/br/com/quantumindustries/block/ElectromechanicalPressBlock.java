@@ -2,6 +2,7 @@ package br.com.quantumindustries.block;
 
 import br.com.quantumindustries.block.entity.ElectromechanicalPressBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.logistics.PortedMachine;
 import br.com.quantumindustries.material.FormingMaterials;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -28,17 +29,21 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 
-public final class ElectromechanicalPressBlock extends BaseEntityBlock {
+public final class ElectromechanicalPressBlock extends BaseEntityBlock implements PortedMachine {
     public ElectromechanicalPressBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        var closed = stateDefinition.any().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+        for (var port : PORTS.values()) closed = closed.setValue(port, false);
+        registerDefaultState(closed);
     }
 
     @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state,
             net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (placer instanceof Player player && level.getBlockEntity(pos) instanceof ElectromechanicalPressBlockEntity machine)
+        if (placer instanceof Player player && level.getBlockEntity(pos) instanceof ElectromechanicalPressBlockEntity machine) {
             machine.bindAutomation(player);
+            machine.faces().close();
+        }
     }
 
     @Override protected MapCodec<? extends BaseEntityBlock> codec() { return simpleCodec(ElectromechanicalPressBlock::new); }
@@ -52,8 +57,14 @@ public final class ElectromechanicalPressBlock extends BaseEntityBlock {
         return level.isClientSide() ? null : createTickerHelper(type, ModBlocks.ELECTROMECHANICAL_PRESS_ENTITY.get(), (l, p, s, b) -> b.tick());
     }
 
+    /** The die works behind the front, so nothing connects there. */
+    @Override public boolean sealed(BlockState state, Direction side) {
+        return side == state.getValue(BlockStateProperties.HORIZONTAL_FACING);
+    }
+
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(BlockStateProperties.HORIZONTAL_FACING);
+        PORTS.values().forEach(builder::add);
     }
 
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
@@ -62,6 +73,8 @@ public final class ElectromechanicalPressBlock extends BaseEntityBlock {
 
     @Override protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
+        // The wrench works on the side it touches instead of opening the panel.
+        if (stack.is(br.com.quantumindustries.ModItems.CONFIGURATION_WRENCH.get())) return InteractionResult.PASS;
         if (FormingMaterials.pressResult(stack).isEmpty()) return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer operator)
                 || !(server.getBlockEntity(pos) instanceof ElectromechanicalPressBlockEntity press)) {

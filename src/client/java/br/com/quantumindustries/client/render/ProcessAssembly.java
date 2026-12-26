@@ -282,7 +282,7 @@ public enum ProcessAssembly {
                 pose.popPose();
                 stretchZ(pose, parts.bone("ramrod"), 1 + travel / 1.5f, submit);
             }
-            case PRESS -> slide(pose, parts.bone("ram"), -4 * stroke(turns), submit);
+            case PRESS -> slide(pose, parts.bone("ram"), -PRESS_STROKE * stroke(turns), submit);
             case RELAY -> slide(pose, parts.bone("bridge"), 2 * turns, submit);
             case PIEZO -> slide(pose, parts.bone("tread"), -.5f * turns, submit);
             case DRAWBENCH -> {
@@ -320,6 +320,9 @@ public enum ProcessAssembly {
     }
 
     /** A short dwell at bottom dead centre puts the impact at half the real cycle. */
+    /** Way of the ram, in sixteenths of a block. It stops one sheet above the anvil. */
+    static final float PRESS_STROKE = 2.5f;
+
     static float stroke(float phase) {
         float t = Math.clamp((.5f - Math.abs(phase - .5f)) / .45f, 0, 1);
         return t * t * (3 - 2 * t);

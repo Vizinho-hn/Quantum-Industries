@@ -156,16 +156,18 @@ ASSEMBLIES = {
     # Reaches the fourth block from the mast. The renderer slides the tip out over the corners.
     "mechanical/harvester_boom": (("boom", "reel", "tip"), ((-16, 80), (13, 30), (0, 16))),
     # Metal lying in a machine. The renderer gives it the colour of the item.
-    "mechanical/metal_stock": (("bar", "heap"), ((0, 16), (0, 16), (0, 16))),
+    "mechanical/metal_stock": (("bar", "heap", "sheet"), ((0, 16), (0, 16), (0, 16))),
 }
 # Static baked parts use Minecraft's animation clock while the machine is running.
 LIT_TEXTURES = {"electric_sawmill", "electric_furnace", "electric_alloy_smelter", "wire_drawing_bench"}
 # Blocks that draw a port only on the sides opened by the player. Each "port_<side>" group becomes
 # its own model, and "lid_<side>" fills the same place while that side is closed.
-PORTED = {"electric_furnace", "electric_alloy_smelter"}
+PORTED = {"electric_furnace", "electric_alloy_smelter", "electromechanical_press"}
 # Ports that show the bath have a second model with the running texture.
 GLOWING_PORTS = {"electric_alloy_smelter"}
 SIDES = ("north", "east", "south", "west")
+# Sides of the model that the machine works through. The block never opens them, so they have no port.
+SEALED = {"electromechanical_press": {"north"}}
 # An inventory item has no consumables, installed modules or running lights.
 ACTIVE_ONLY = {
     "industrial/electrolytic_cell": {"electrolyte"},
@@ -338,13 +340,16 @@ def export(project, animated):
 def ported(name, parts):
     """The machine turns with its front, while each open side belongs to a direction of the world."""
     model = f"quantumindustries:block/{name}"
-    if {part[5:] for part in parts if part.startswith("port_")} != {*SIDES, "up", "down"}:
-        raise ValueError(f"{name}: draw one port on each of the six sides")
+    if {part[5:] for part in parts if part.startswith("port_")} != {*SIDES, "up", "down"} - SEALED.get(name, set()):
+        raise ValueError(f"{name}: draw one port on each side that opens")
 
     def turned(part, turn):
         return {"model": model + part} | ({"y": turn * 90} if turn else {})
-    cases = [{"when": {"facing": facing, "lit": lit}, "apply": turned("_lit" if lit == "true" else "", turn)}
-             for turn, facing in enumerate(SIDES) for lit in ("false", "true")]
+    if name in LIT_TEXTURES:
+        cases = [{"when": {"facing": facing, "lit": lit}, "apply": turned("_lit" if lit == "true" else "", turn)}
+                 for turn, facing in enumerate(SIDES) for lit in ("false", "true")]
+    else:
+        cases = [{"when": {"facing": facing}, "apply": turned("", turn)} for turn, facing in enumerate(SIDES)]
     for part in sorted(parts):
         kind, side = part.split("_", 1)
         for turn, facing in enumerate(SIDES):

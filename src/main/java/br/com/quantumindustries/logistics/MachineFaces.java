@@ -37,7 +37,12 @@ public final class MachineFaces {
         }
     }
 
+    public static boolean sealed(BlockState state,Direction side){
+        return side!=null && state.getBlock() instanceof PortedMachine machine && machine.sealed(state,side);
+    }
+
     public static ConnectionMode physical(BlockEntity machine,Medium medium,Direction face){
+        if (sealed(machine.getBlockState(), face)) return ConnectionMode.NONE;
         if (medium == Medium.ITEMS && machine instanceof ProductionPort port) return port.itemMode(face);
         if (machine instanceof BiofuelMachineBlockEntity) {
             return switch (BiofuelMachineBlock.port(machine.getBlockState(), face)) {
@@ -102,6 +107,13 @@ public final class MachineFaces {
         }
         level.updateNeighborsAt(pos,machine.getBlockState().getBlock());
         return true;
+    }
+
+    /** After the machine turns, its sealed side points another way. */
+    public static void turned(net.minecraft.server.level.ServerLevel level,BlockPos pos){
+        if(!(level.getBlockEntity(pos) instanceof Owner owner)||!hidesPorts(level.getBlockState(pos)))return;
+        changed(level,(BlockEntity)owner);
+        level.updateNeighborsAt(pos,level.getBlockState(pos).getBlock());
     }
 
     private static void changed(net.minecraft.server.level.ServerLevel level,BlockEntity machine){
