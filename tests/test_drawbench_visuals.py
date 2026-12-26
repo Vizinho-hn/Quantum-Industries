@@ -18,6 +18,7 @@ class DrawbenchVisuals(unittest.TestCase):
     folder = "mechanical"
     name = "wire_drawing_bench"
     moving = {"feed", "takeup"}
+    side = 64
 
     def setUp(self):
         self.block = "quantumindustries:block/" + self.name
@@ -28,7 +29,7 @@ class DrawbenchVisuals(unittest.TestCase):
     def test_source_matches_game(self):
         self.assertEqual(self.source["meta"]["model_format"], "java_block")
         side = self.source["resolution"]["width"]
-        self.assertEqual(side, 64)
+        self.assertEqual(side, self.side)
         self.assertEqual(self.source["resolution"]["height"], side)
         self.assertEqual(self.model["textures"]["atlas"], self.block)
         texture = self.source["textures"][0]
@@ -37,12 +38,14 @@ class DrawbenchVisuals(unittest.TestCase):
                          (ASSETS / f"textures/block/{self.name}.png").read_bytes())
         grouped = [child for group in self.source["outliner"] for child in group["children"]]
         self.assertCountEqual(grouped, [e["uuid"] for e in self.source["elements"]])
+        names = {g["uuid"]: g["name"] for g in self.source["groups"]}
+        glass = {child for g in self.source["outliner"] if names[g["uuid"]] == "glass" for child in g["children"]}
         for src, box in zip(self.source["elements"], self.model["elements"], strict=True):
             for key in ("name", "from", "to"):
                 self.assertEqual(src[key], box[key])
             for direction, face in box["faces"].items():
                 original = src["faces"][direction]
-                self.assertEqual(face["texture"], "#atlas")
+                self.assertEqual(face["texture"], "#glass" if src["uuid"] in glass else "#atlas")
                 self.assertEqual(original["texture"], 0)
                 self.assertEqual(face.get("rotation", 0), original.get("rotation", 0))
                 self.assertEqual([n * side / 16 for n in face["uv"]], original["uv"])
@@ -96,6 +99,51 @@ class DrawbenchVisuals(unittest.TestCase):
 class FurnaceVisuals(DrawbenchVisuals):
     name = "electric_furnace"
     moving = {"fan"}
+
+    def named(self, prefix):
+        return [b for b in self.model["elements"] if b["name"].startswith(prefix)]
+
+    def test_silhouette_is_not_a_cube(self):
+        shell = [p for p in itertools.product([n + .5 for n in range(16)], repeat=3) if {0, 15} & set(map(int, p))]
+        filled = sum(any(all(b["from"][i] < p[i] < b["to"][i] for i in range(3)) for b in self.model["elements"])
+                     for p in shell)
+        self.assertLess(filled / len(shell), .55)
+
+    def test_cable_touches_the_closed_sides(self):
+        for axis, end in ((0, 0), (0, 16), (1, 0), (1, 16), (2, 16)):
+            others = [i for i in range(3) if i != axis]
+            touching = [b for b in self.model["elements"] if (b["to"] if end else b["from"])[axis] == end]
+            for edge in itertools.product((5.5, 10.5), repeat=2):
+                self.assertTrue(any(all(b["from"][i] <= n <= b["to"][i] for i, n in zip(others, edge))
+                                    for b in touching), (axis, end, edge))
+
+    def test_every_side_shows_its_copper_contact(self):
+        """The machine takes cables on all six sides, so no side may look closed."""
+        fronts = {(0, 0): "port_west", (0, 16): "port_east", (1, 0): "port_floor", (1, 16): "contact_top",
+                  (2, 0): "contact_front", (2, 16): "port_back"}
+        for (axis, end), prefix in fronts.items():
+            boxes = self.named(prefix)
+            self.assertTrue(boxes, prefix)
+            for box in boxes:
+                self.assertEqual((box["to"] if end else box["from"])[axis], end, box["name"])
+            # The flange of the cable covers 5.25 to 10.75 and must rest on every corner of the contact.
+            others = [i for i in range(3) if i != axis]
+            for edge in itertools.product((5.4, 10.6), repeat=2):
+                self.assertTrue(any(all(b["from"][i] < n < b["to"][i] for i, n in zip(others, edge)) for b in boxes), (prefix, edge))
+
+    def test_firebrick_stays_inside(self):
+        lining = self.named("lining")
+        self.assertEqual(len(lining), 5)
+        for box in lining:
+            for axis, low, high in ((0, 3, 13), (1, 3, 14), (2, 2, 13)):
+                self.assertTrue(low <= box["from"][axis] and box["to"][axis] <= high, box["name"])
+
+    def test_coils_are_seen_through_the_window(self):
+        pane, = self.named("window")
+        self.assertEqual(len(self.named("coil")), 3)
+        for coil in self.named("coil"):
+            self.assertGreater(coil["from"][2], pane["to"][2])
+            self.assertTrue(pane["from"][1] < coil["from"][1] and coil["to"][1] < pane["to"][1], coil["name"])
 
 
 class SmelterVisuals(DrawbenchVisuals):

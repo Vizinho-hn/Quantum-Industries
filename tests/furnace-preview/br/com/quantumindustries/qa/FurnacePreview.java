@@ -32,6 +32,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -45,7 +46,7 @@ public final class FurnacePreview {
     private static final BlockPos RAISED = POS.above(2);
 
     private enum View {
-        FRONT, RIGHT, BACK, LEFT, LIT, FAMILY, CABLES, ITEM,
+        FRONT, RIGHT, BACK, LEFT, LIT, CHAMBER, TOP, FAMILY, CABLES, ITEM,
         IDLE, NO_ENERGY, HEATING, PROCESSING, OUTPUT_FULL, PORTS, TURNED, DETAILS, RECIPES,
         GOGGLES, GOGGLES_SHIFT;
 
@@ -57,7 +58,7 @@ public final class FurnacePreview {
                 case IDLE -> OperatingState.IDLE;
                 case NO_ENERGY -> OperatingState.NO_ENERGY;
                 case HEATING -> OperatingState.HEATING;
-                case PROCESSING, LIT, GOGGLES, GOGGLES_SHIFT -> OperatingState.PROCESSING;
+                case PROCESSING, LIT, CHAMBER, TOP, GOGGLES, GOGGLES_SHIFT -> OperatingState.PROCESSING;
                 case OUTPUT_FULL -> OperatingState.OUTPUT_FULL;
                 default -> null;
             };
@@ -67,7 +68,10 @@ public final class FurnacePreview {
     private static volatile boolean ready, captured;
     /** Only the pages of the panel, for the runs that change the language or the window. */
     private static final boolean PANEL_ONLY = Boolean.getBoolean("quantumindustries.furnacePanelOnly");
-    private static final View FIRST = PANEL_ONLY ? View.IDLE : View.FRONT, LAST = PANEL_ONLY ? View.RECIPES : View.GOGGLES_SHIFT;
+    /** Only the block, for the runs that change the model. */
+    private static final boolean BLOCK_ONLY = Boolean.getBoolean("quantumindustries.furnaceBlockOnly");
+    private static final View FIRST = PANEL_ONLY ? View.IDLE : View.FRONT,
+            LAST = PANEL_ONLY ? View.RECIPES : BLOCK_ONLY ? View.ITEM : View.GOGGLES_SHIFT;
     private static volatile View requested = FIRST, applied;
     private static int age, ticks, frames, steady;
     private static float aimed;
@@ -95,7 +99,7 @@ public final class FurnacePreview {
             level.getBlockState(POS).useWithoutItem(level, player, new BlockHitResult(POS.getCenter(), Direction.NORTH, POS, false));
         // Sneaking lowers the eyes, so the aim follows the pose.
         if (view.compareTo(View.GOGGLES) >= 0 && aimed != player.getEyeHeight()) look(player, POS, 9.1, 101.72, 5.6);
-        if (view == View.LIT || view == View.HEATING || view == View.PROCESSING || view.compareTo(View.PORTS) >= 0) {
+        if (view == View.LIT || view == View.CHAMBER || view == View.TOP || view == View.HEATING || view == View.PROCESSING || view.compareTo(View.PORTS) >= 0) {
             var furnace = furnace(level);
             furnace.receiveEnergy(24);
             if (furnace.input().getCount() < 8) furnace.menuInventory().setItem(0, new ItemStack(Items.RAW_IRON, 24));
@@ -121,6 +125,8 @@ public final class FurnacePreview {
                 furnace(level).menuInventory().setItem(0, new ItemStack(Items.RAW_IRON, 24));
                 furnace(level).menuInventory().setItem(2, new ItemStack(ModItems.COPPER_COIL.get()));
             }
+            case CHAMBER -> look(player, POS, 8.35, 100.85, 6.7);
+            case TOP -> look(player, POS, 9.1, 102.2, 7.1);
             case FAMILY -> {
                 fresh(level);
                 place(level, POS.east(), ModBlocks.ELECTROMECHANICAL_PRESS.get(), Direction.NORTH);
@@ -209,6 +215,13 @@ public final class FurnacePreview {
                 (float) Math.toDegrees(-Math.atan2(dy, Math.hypot(dx, dz))));
     }
 
+    /** Holds the aim, because the mouse of the desktop also turns the head. */
+    private static void aim(net.minecraft.world.entity.player.Player player, BlockPos target) {
+        var way = target.getCenter().subtract(player.getEyePosition());
+        player.setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)));
+        player.setXRot((float) Math.toDegrees(-Math.atan2(way.y, way.horizontalDistance())));
+    }
+
     private static PanelScreen.Page page(View view) {
         return switch (view) {
             case PORTS, TURNED -> PanelScreen.Page.PORTS;
@@ -266,9 +279,9 @@ public final class FurnacePreview {
         event.setCanceled(true);
     }
 
-    @SubscribeEvent public static void pressed(ScreenEvent.MouseButtonPressed.Pre event) { refuse(event); }
-    @SubscribeEvent public static void released(ScreenEvent.MouseButtonReleased.Pre event) { refuse(event); }
-    @SubscribeEvent public static void dragged(ScreenEvent.MouseDragged.Pre event) { refuse(event); }
+    @SubscribeEvent(priority = EventPriority.HIGHEST) public static void pressed(ScreenEvent.MouseButtonPressed.Pre event) { refuse(event); }
+    @SubscribeEvent(priority = EventPriority.HIGHEST) public static void released(ScreenEvent.MouseButtonReleased.Pre event) { refuse(event); }
+    @SubscribeEvent(priority = EventPriority.HIGHEST) public static void dragged(ScreenEvent.MouseDragged.Pre event) { refuse(event); }
 
     @SubscribeEvent public static void client(ClientTickEvent.Post event) throws Exception {
         if (!Boolean.getBoolean("quantumindustries.furnacePreview")) return;
@@ -277,6 +290,7 @@ public final class FurnacePreview {
         if (!ready && game.screen == null && game.getOverlay() == null) ready = true;
         if (requested != applied) return;
         View view = requested;
+        if (view.compareTo(View.ITEM) < 0 || view.compareTo(View.GOGGLES) >= 0) aim(game.player, view == View.CABLES ? RAISED : POS);
         if (captured) {
             saving = captured = false;
             frames = steady = 0;

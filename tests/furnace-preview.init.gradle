@@ -10,6 +10,7 @@ allprojects {
             gameDirectory = root
             systemProperty 'quantumindustries.furnacePreview', 'true'
             systemProperty 'quantumindustries.furnacePanelOnly', providers.gradleProperty('furnacePanelOnly').getOrElse('false')
+            systemProperty 'quantumindustries.furnaceBlockOnly', providers.gradleProperty('furnaceBlockOnly').getOrElse('false')
             programArguments.addAll '--quickPlaySingleplayer', 'FurnaceQA',
                     '--width', providers.gradleProperty('furnaceWidth').getOrElse('1280'),
                     '--height', providers.gradleProperty('furnaceHeight').getOrElse('800')
