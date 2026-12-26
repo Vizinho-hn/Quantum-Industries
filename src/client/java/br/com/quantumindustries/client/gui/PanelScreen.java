@@ -2,7 +2,6 @@ package br.com.quantumindustries.client.gui;
 
 import br.com.quantumindustries.client.codex.CodexJeiBridge;
 import br.com.quantumindustries.client.codex.CodexTheme;
-import br.com.quantumindustries.client.engineering.EngineeringScene;
 import br.com.quantumindustries.item.QuantumGuidebookItem;
 import br.com.quantumindustries.logistics.ConfigurableConduit;
 import br.com.quantumindustries.logistics.ConnectionMode;
@@ -26,6 +25,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -334,18 +334,22 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
                 ? name.append(" · ").append(conduit.connectionMode(side.getOpposite()).label()) : name;
     }
 
-    /** The machine as it stands in the world, with its neighbors see-through. Each side in sight shows what it does. */
+    /** Icon of a neighbor that may exchange something with the machine. Floor and walls stay out. */
+    private void note(GuiGraphicsExtractor g, Direction side) {
+        var beside = menu.position.relative(side);
+        if (!view.clear(side) || !minecraft.level.hasChunkAt(beside) || minecraft.level.getBlockEntity(beside) == null) return;
+        var icon = new ItemStack(minecraft.level.getBlockState(beside).getBlock());
+        if (icon.isEmpty()) return;
+        var middle = view.note(g, side, SOFT);
+        g.fakeItem(icon, (int) Math.round(middle.x) - 8, (int) Math.round(middle.y) - 8);
+    }
+
+    /** The machine as it stands in the world, with the icons of its neighbors around it. Each side in sight shows what it does. */
     private void drawPorts(GuiGraphicsExtractor g, int mx, int my) {
         // Blank paper over the inventory. The grid repeats every nine pixels, so the lines meet.
         sprite(g, 4, 94, 4, 4, imageWidth - 8, 82);
-        var cells = new ArrayList<EngineeringScene.Cell>();
-        cells.add(new EngineeringScene.Cell(BlockPos.ZERO, state()));
-        for (var side : Direction.values()) {
-            var beside = menu.position.relative(side);
-            var state = minecraft.level.hasChunkAt(beside) ? minecraft.level.getBlockState(beside) : null;
-            if (state != null && !state.isAir()) cells.add(new EngineeringScene.Cell(BlockPos.ZERO.relative(side), state, true));
-        }
-        view.draw(g, cells);
+        for (var side : Direction.values()) note(g, side);
+        view.draw(g, state());
         var under = holding && dragged >= 3 ? null : view.pick(mx, my);
         if (under != null) view.outline(g, under, mode(under) == null ? SOFT : WARM);
         for (var side : Direction.values()) {

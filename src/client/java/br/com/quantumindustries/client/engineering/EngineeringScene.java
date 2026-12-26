@@ -18,8 +18,5 @@ public record EngineeringScene(List<Cell> cells, Map<BlockPos, Float> angles, Ve
                 new ScreenRectangle(x, y, w, h));
     }
 
-    /** A ghost is drawn see-through, after everything else. */
-    public record Cell(BlockPos position, BlockState block, boolean ghost) {
-        public Cell(BlockPos position, BlockState block) { this(position, block, false); }
-    }
+    public record Cell(BlockPos position, BlockState block) {}
 }

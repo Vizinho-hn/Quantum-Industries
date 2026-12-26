@@ -6,6 +6,7 @@ import java.util.Map;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector2d;
@@ -15,6 +16,8 @@ import org.joml.Vector3d;
 final class MachineView {
     private static final Vec3 MIDDLE = new Vec3(.5, .5, .5);
     private static final float SIZE = 44;
+    /** Past the corners of the machine, with room for an icon inside the page. */
+    private static final double NOTE = 47;
     private float yaw, pitch;
     private int x, y, width, height;
 
@@ -38,12 +41,27 @@ final class MachineView {
 
     boolean contains(double mx, double my) { return mx >= x && mx < x + width && my >= y && my < y + height; }
 
-    /** Positions are relative to the machine. */
-    void draw(GuiGraphicsExtractor g, List<EngineeringScene.Cell> cells) {
-        var sorted = cells.stream().sorted(java.util.Comparator.comparingDouble(
-                (EngineeringScene.Cell cell) -> -rotate(Vec3.atLowerCornerOf(cell.position())).z)).toList();
-        g.submitPictureInPictureRenderState(new EngineeringScene(sorted, Map.of(), MIDDLE, yaw, pitch, x, y, width, height, SIZE));
+    /** Over what was drawn before, and under what comes next. */
+    void draw(GuiGraphicsExtractor g, BlockState machine) {
         g.nextStratum();
+        g.submitPictureInPictureRenderState(new EngineeringScene(List.of(new EngineeringScene.Cell(BlockPos.ZERO, machine)),
+                Map.of(), MIDDLE, yaw, pitch, x, y, width, height, SIZE));
+        g.nextStratum();
+    }
+
+    /** Whether a block on this side stands beside the machine on the screen, neither before nor behind it. */
+    boolean clear(Direction side) {
+        var turned = rotate(side.getUnitVec3());
+        return Math.hypot(turned.x, turned.y) > .75;
+    }
+
+    /** Pencil line from this side to a note beside the machine. Returns the middle of the note. */
+    Vector2d note(GuiGraphicsExtractor g, Direction side, int color) {
+        var turned = rotate(side.getUnitVec3());
+        double scale = NOTE / Math.hypot(turned.x, turned.y);
+        var note = new Vector2d(x + width / 2.0 + turned.x * scale, y + height / 2.0 + turned.y * scale);
+        line(g, middle(side), note, color);
+        return note;
     }
 
     boolean shows(Direction side) { return rotate(side.getUnitVec3()).z < -.12; }
