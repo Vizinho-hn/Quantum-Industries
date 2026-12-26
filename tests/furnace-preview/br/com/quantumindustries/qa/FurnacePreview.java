@@ -5,6 +5,8 @@ import br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity.OperatingState;
 import br.com.quantumindustries.client.gui.PanelScreen;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.logistics.ConnectionMode;
+import br.com.quantumindustries.logistics.MachineFaces;
 import br.com.quantumindustries.menu.ElectricFurnaceMenu;
 import java.nio.file.Files;
 import java.util.Locale;
@@ -33,6 +35,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /** The Electric Furnace in the world, in its screen and through the goggles. A disposable flat world, one shot per view. */
@@ -43,7 +46,7 @@ public final class FurnacePreview {
 
     private enum View {
         FRONT, RIGHT, BACK, LEFT, LIT, FAMILY, CABLES, ITEM,
-        IDLE, NO_ENERGY, HEATING, PROCESSING, OUTPUT_FULL, PORTS, DETAILS, RECIPES,
+        IDLE, NO_ENERGY, HEATING, PROCESSING, OUTPUT_FULL, PORTS, TURNED, DETAILS, RECIPES,
         GOGGLES, GOGGLES_SHIFT;
 
         boolean screen() { return compareTo(IDLE) >= 0 && compareTo(DETAILS) <= 0; }
@@ -87,7 +90,8 @@ public final class FurnacePreview {
             apply(view, level, player);
             applied = view;
         }
-        if (view.screen() && age == 12 && !(player.containerMenu instanceof ElectricFurnaceMenu))
+        // Asked for again, because a stray click may open the Codex.
+        if (view.screen() && age % 60 == 12 && !(player.containerMenu instanceof ElectricFurnaceMenu))
             level.getBlockState(POS).useWithoutItem(level, player, new BlockHitResult(POS.getCenter(), Direction.NORTH, POS, false));
         // Sneaking lowers the eyes, so the aim follows the pose.
         if (view.compareTo(View.GOGGLES) >= 0 && aimed != player.getEyeHeight()) look(player, POS, 9.1, 101.72, 5.6);
@@ -147,7 +151,17 @@ public final class FurnacePreview {
             case NO_ENERGY -> furnace(level).menuInventory().setItem(0, new ItemStack(Items.RAW_IRON, 24));
             case PROCESSING -> furnace(level).menuInventory().setItem(2, new ItemStack(ModItems.COPPER_COIL.get()));
             case OUTPUT_FULL -> furnace(level).menuInventory().setItem(1, new ItemStack(Items.IRON_INGOT, 64));
-            case PORTS -> furnace(level).menuInventory().setItem(1, new ItemStack(Items.IRON_INGOT, 5));
+            case PORTS -> {
+                furnace(level).menuInventory().setItem(1, new ItemStack(Items.IRON_INGOT, 5));
+                level.setBlock(POS.east(), ModBlocks.COPPER_BUSBAR.get().defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(POS.west(), Blocks.BARREL.defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(POS.above(), Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(POS.below(), Blocks.HOPPER.defaultBlockState(), Block.UPDATE_ALL);
+            }
+            case RECIPES -> {
+                for (var side : new Direction[] { Direction.EAST, Direction.WEST, Direction.UP }) level.removeBlock(POS.relative(side), false);
+                level.setBlock(POS.below(), Blocks.POLISHED_ANDESITE.defaultBlockState(), Block.UPDATE_ALL);
+            }
             case GOGGLES -> {
                 player.closeContainer();
                 player.setItemSlot(EquipmentSlot.HEAD, ModItems.ENERGY_INSPECTION_GOGGLES.get().getDefaultInstance());
@@ -197,7 +211,7 @@ public final class FurnacePreview {
 
     private static PanelScreen.Page page(View view) {
         return switch (view) {
-            case PORTS -> PanelScreen.Page.PORTS;
+            case PORTS, TURNED -> PanelScreen.Page.PORTS;
             case DETAILS -> PanelScreen.Page.DETAILS;
             default -> PanelScreen.Page.MAIN;
         };
@@ -217,11 +231,44 @@ public final class FurnacePreview {
         click(game, button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
     }
 
+    private static ConnectionMode faced;
+
+    private static void point(Minecraft game, String axis, double at) throws ReflectiveOperationException {
+        var field = net.minecraft.client.MouseHandler.class.getDeclaredField(axis);
+        field.setAccessible(true);
+        field.setDouble(game.mouseHandler, at * game.getWindow().getScreenWidth() / game.getWindow().getGuiScaledWidth());
+    }
+
+    /** Turns the machine with the mouse, then clicks on one side. Only the click may change it. */
+    private static void changeSide(Minecraft game, PanelScreen<?> panel) {
+        var furnace = game.level.getBlockEntity(POS);
+        press(game, "items");
+        var before = panel.sideOnScreen(Direction.NORTH);
+        faced = MachineFaces.next(furnace, MachineFaces.Medium.ITEMS, Direction.EAST);
+        var start = new MouseButtonEvent(before.x, before.y, new MouseButtonInfo(0, 0));
+        var end = new MouseButtonEvent(before.x + 40, before.y, new MouseButtonInfo(0, 0));
+        if (!panel.mouseClicked(start, false) || !panel.mouseDragged(end, 40, 0) || !panel.mouseReleased(end))
+            throw new AssertionError("The machine did not turn");
+        var side = panel.sideOnScreen(Direction.EAST);
+        if (side == null || panel.sideOnScreen(Direction.WEST) != null) throw new AssertionError("The east side is not in sight");
+        click(game, (int) side.x, (int) side.y);
+    }
+
     private static void click(Minecraft game, int x, int y) {
         var event = new MouseButtonEvent(x, y, new MouseButtonInfo(0, 0));
         if (!game.screen.mouseClicked(event, false)) throw new AssertionError("Nothing took the click at " + x + ", " + y);
         if (game.screen != null) game.screen.mouseReleased(event);
     }
+
+    /** These events come only from the desktop. The clicks of the preview go straight to the screen. */
+    private static void refuse(net.neoforged.bus.api.ICancellableEvent event) {
+        System.out.println("DESKTOP MOUSE " + requested + " " + event.getClass().getSimpleName());
+        event.setCanceled(true);
+    }
+
+    @SubscribeEvent public static void pressed(ScreenEvent.MouseButtonPressed.Pre event) { refuse(event); }
+    @SubscribeEvent public static void released(ScreenEvent.MouseButtonReleased.Pre event) { refuse(event); }
+    @SubscribeEvent public static void dragged(ScreenEvent.MouseDragged.Pre event) { refuse(event); }
 
     @SubscribeEvent public static void client(ClientTickEvent.Post event) throws Exception {
         if (!Boolean.getBoolean("quantumindustries.furnacePreview")) return;
@@ -251,6 +298,13 @@ public final class FurnacePreview {
         if ((view.screen() || view == View.RECIPES) && frames % 20 == 0 && game.screen instanceof PanelScreen<?> panel && panel.page() != page(view))
             press(game, page(view) == PanelScreen.Page.MAIN ? panel.page() == PanelScreen.Page.PORTS ? "connections" : "information"
                     : page(view) == PanelScreen.Page.PORTS ? "connections" : "information");
+        if (view == View.TURNED && frames == 10 && game.screen instanceof PanelScreen<?> panel) changeSide(game, panel);
+        // The mouse of the game, not the one of the desktop, rests on the side that changed.
+        if (view == View.TURNED && frames > 10 && game.screen instanceof PanelScreen<?> panel && panel.sideOnScreen(Direction.EAST) != null) {
+            var side = panel.sideOnScreen(Direction.EAST);
+            point(game, "xpos", side.x + 11);
+            point(game, "ypos", side.y);
+        } else if (view == View.DETAILS) point(game, "xpos", 0);
         if (view == View.RECIPES && frames % 20 == 10 && game.screen instanceof PanelScreen<?> panel && panel.page() == PanelScreen.Page.MAIN)
             click(game, (game.screen.width - ElectricFurnaceMenu.Layout.WIDTH) / 2 + ElectricFurnaceMenu.Layout.PROGRESS_X + 25,
                     (game.screen.height - ElectricFurnaceMenu.Layout.HEIGHT) / 2 + ElectricFurnaceMenu.Layout.PROGRESS_Y + 9);
@@ -269,6 +323,16 @@ public final class FurnacePreview {
             steady = game.screen instanceof PanelScreen<?> panel && panel.page() == page(view)
                     && menu.showingFaces == (page(view) != PanelScreen.Page.MAIN) ? steady + 1 : 0;
             if (steady < 5) return;
+            if (view == View.TURNED) {
+                var server = game.getSingleplayerServer();
+                for (var side : Direction.values()) {
+                    var expected = side == Direction.EAST ? faced : ConnectionMode.AUTO;
+                    var mode = MachineFaces.effective(entity, MachineFaces.Medium.ITEMS, side);
+                    if (mode != expected) throw new AssertionError(side + " is " + mode + " instead of " + expected);
+                }
+                var saved = server.submit(() -> MachineFaces.effective(server.overworld().getBlockEntity(POS), MachineFaces.Medium.ITEMS, Direction.EAST)).join();
+                if (saved != faced) throw new AssertionError("The server kept " + saved);
+            }
         } else if (view == View.RECIPES) {
             if (game.screen == null || game.screen instanceof PanelScreen<?>) return;
             if (++steady < 10) return;

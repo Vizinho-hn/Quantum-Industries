@@ -18,6 +18,8 @@ public abstract class PortConfigurationMenu extends AbstractContainerMenu {
     public static final int HIDE_MACHINE_SLOTS = 125, SHOW_MACHINE_SLOTS = 126;
     public final BlockPos position;
     public boolean showingFaces;
+    /** Client only: the picture of the machine covers the inventory of the player. */
+    public boolean coveringInventory;
 
     protected PortConfigurationMenu(MenuType<?> type, int id, BlockPos position) {
         super(type, id);
@@ -34,6 +36,13 @@ public abstract class PortConfigurationMenu extends AbstractContainerMenu {
     }
 
     protected Block machineBlock(Player player) { return player.level().getBlockState(position).getBlock(); }
+
+    /** Slot of the player, out of reach while something covers it. */
+    protected final Slot carried(net.minecraft.world.Container inventory, int index, int x, int y) {
+        return new Slot(inventory, index, x, y) {
+            @Override public boolean isActive() { return !coveringInventory; }
+        };
+    }
 
     /** A hidden input must not become the target of a shift-click, drag or double-click. */
     @Override public void clicked(int index, int button, ContainerInput action, Player player) {

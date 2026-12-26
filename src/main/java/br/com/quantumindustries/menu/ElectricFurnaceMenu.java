@@ -115,11 +115,11 @@ public final class ElectricFurnaceMenu extends PortConfigurationMenu {
         });
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
-                addSlot(new Slot(inventory, 9 + row * 9 + column, Layout.INVENTORY_X + column * 18, Layout.INVENTORY_Y + row * 18));
+                addSlot(carried(inventory, 9 + row * 9 + column, Layout.INVENTORY_X + column * 18, Layout.INVENTORY_Y + row * 18));
             }
         }
         for (int column = 0; column < 9; column++) {
-            addSlot(new Slot(inventory, column, Layout.INVENTORY_X + column * 18, Layout.HOTBAR_Y));
+            addSlot(carried(inventory, column, Layout.INVENTORY_X + column * 18, Layout.HOTBAR_Y));
         }
         addDataSlots(data);
     }

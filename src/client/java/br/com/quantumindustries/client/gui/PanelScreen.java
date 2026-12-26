@@ -2,6 +2,7 @@ package br.com.quantumindustries.client.gui;
 
 import br.com.quantumindustries.client.codex.CodexJeiBridge;
 import br.com.quantumindustries.client.codex.CodexTheme;
+import br.com.quantumindustries.client.engineering.EngineeringScene;
 import br.com.quantumindustries.item.QuantumGuidebookItem;
 import br.com.quantumindustries.logistics.ConfigurableConduit;
 import br.com.quantumindustries.logistics.ConnectionMode;
@@ -17,14 +18,18 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import org.joml.Vector2d;
 
 /**
  * Hand drawn panel of a machine: the sheet comes from tools/draw-panels.py and only the live values are written over it.
@@ -34,16 +39,15 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
     public enum Page { MAIN, PORTS, DETAILS }
 
     protected static final int PENCIL = 0xfff3f8fc, SOFT = 0xffb3c8dc, WARM = 0xfff6b553, ALERT = 0xffff9a8c;
-    private static final int TOP = 22, CELL = 19, COLUMN = 91, LINE = 11;
-    private static final String[] SIDES = { "front", "back", "left", "right", "top", "bottom" };
-    /** Column and row of each side on the unfolded machine. */
-    private static final int[][] NET = { { 1, 1 }, { 3, 1 }, { 0, 1 }, { 2, 1 }, { 1, 0 }, { 1, 2 } };
+    private static final int TOP = 22, LINE = 11, VIEW_TOP = 39, VIEW_HEIGHT = 112;
 
     private final Identifier sheet;
     private final Block machine;
     private Page page = Page.MAIN;
     private Medium medium = Medium.ENERGY;
-    private boolean sync;
+    private boolean sync, holding;
+    private double dragged;
+    private final MachineView view = new MachineView();
     private int tabs, mouseX, mouseY;
     private Runnable recipes;
 
@@ -68,19 +72,19 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
         tab("information", 197, () -> open(Page.DETAILS), Page.DETAILS);
         if (QuantumGuidebookItem.chapterFor(machine) != null) tab("codex", 210, () -> press(PortConfigurationMenu.OPEN_CODEX), null);
         if (page != Page.PORTS) return;
-        key("energy", COLUMN, TOP, 40, 0, 42, 206, 206, () -> medium == Medium.ENERGY, () -> medium = Medium.ENERGY);
-        key("items", COLUMN + 40, TOP, 40, 0, 42, 206, 206, () -> medium == Medium.ITEMS, () -> medium = Medium.ITEMS);
-        key("panel.sync", COLUMN, TOP + 17, 80, 84, 84, 206, 222, () -> sync, () -> sync = !sync);
-        for (int i = 0; i < SIDES.length; i++) {
-            int side = i;
-            widget(SIDES[i], cellX(i), cellY(i), 18, 18, () -> turn(side), (g, button) -> drawFace(g, button, side));
-        }
+        key("energy", 9, TOP, 44, 0, 46, 206, 206, () -> medium == Medium.ENERGY, () -> medium = Medium.ENERGY);
+        key("items", 53, TOP, 32, 0, 46, 222, 222, () -> medium == Medium.ITEMS, () -> medium = Medium.ITEMS);
+        key("panel.sync", imageWidth - 93, TOP, 84, 94, 94, 206, 222, () -> sync, () -> sync = !sync);
+        view.place(leftPos + 5, topPos + VIEW_TOP, imageWidth - 10, VIEW_HEIGHT);
     }
 
     /** Opens a page, or goes back to the machine when it is already open. */
     private void open(Page next) {
         page = page == next ? Page.MAIN : next;
         boolean hidden = page != Page.MAIN;
+        holding = false;
+        menu.coveringInventory = page == Page.PORTS;
+        if (page == Page.PORTS) view.aim(front());
         if (menu.showingFaces != hidden) {
             menu.showingFaces = hidden;
             press(hidden ? PortConfigurationMenu.HIDE_MACHINE_SLOTS : PortConfigurationMenu.SHOW_MACHINE_SLOTS);
@@ -99,7 +103,7 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
         label(g, title, 9, 8, imageWidth - 18, PENCIL);
         switch (page) {
             case MAIN -> drawMain(g, mx, my, partial);
-            case PORTS -> drawPorts(g);
+            case PORTS -> drawPorts(g, mx, my);
             case DETAILS -> drawDetails(g, mx, my);
         }
         super.extractContents(g, mx, my, partial);
@@ -128,7 +132,28 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
             recipes.run();
             return true;
         }
+        if (page == Page.PORTS && event.button() <= 1 && view.contains(event.x(), event.y())) {
+            holding = true;
+            dragged = 0;
+            return true;
+        }
         return super.mouseClicked(event, twice);
+    }
+
+    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (!holding) return super.mouseDragged(event, dx, dy);
+        dragged += Math.abs(dx) + Math.abs(dy);
+        if (dragged >= 3) view.turn(dx, dy);
+        return true;
+    }
+
+    /** A press that did not move the machine is a click on one of its sides. */
+    @Override public boolean mouseReleased(MouseButtonEvent event) {
+        if (!holding) return super.mouseReleased(event);
+        holding = false;
+        var side = dragged < 3 && event.button() == 0 ? view.pick(event.x(), event.y()) : null;
+        if (side != null) turn(side);
+        return true;
     }
 
     protected static Component tr(String key, Object... arguments) { return Component.translatable("gui.quantumindustries.qui." + key, arguments); }
@@ -216,7 +241,7 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
             boolean lit = selected.getAsBoolean();
             sprite(g, x, y, lit ? on : off, lit ? onV : offV, w, 14);
             var name = tr(key.equals("energy") ? "panel.energy" : key);
-            int length = Math.min(w - 6, font.width(name));
+            int length = Math.min(w - 4, font.width(name));
             label(g, name, x + (w - length) / 2, y + 3, length, lit ? PENCIL : button.isHoveredOrFocused() ? WARM : SOFT);
             if (button.isHovered() && key.equals("panel.sync")) tooltip(g, tr("sync"));
         });
@@ -231,76 +256,99 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
         });
     }
 
-    private static int cellX(int side) { return 9 + NET[side][0] * CELL; }
-    private static int cellY(int side) { return TOP + NET[side][1] * CELL; }
-
-    private Direction direction(int side) {
-        var front = minecraft.level.getBlockState(menu.position).getValueOrElse(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
-        return switch (side) {
-            case 0 -> front;
-            case 1 -> front.getOpposite();
-            case 2 -> front.getClockWise();
-            case 3 -> front.getCounterClockWise();
-            case 4 -> Direction.UP;
-            default -> Direction.DOWN;
-        };
+    private BlockState state() {
+        var state = minecraft.level.getBlockState(menu.position);
+        return state.is(machine) ? state : machine.defaultBlockState();
     }
 
-    private void turn(int side) {
+    private Direction front() { return state().getValueOrElse(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH); }
+
+    private void turn(Direction side) {
         var entity = minecraft.level.getBlockEntity(menu.position);
-        var face = direction(side);
-        if (entity instanceof MachineFaces.Owner && MachineFaces.physical(entity, medium, face) != ConnectionMode.NONE)
-            press(MachineFaces.button(medium, face, MachineFaces.next(entity, medium, face), sync));
+        if (!(entity instanceof MachineFaces.Owner) || MachineFaces.physical(entity, medium, side) == ConnectionMode.NONE) return;
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));
+        press(MachineFaces.button(medium, side, MachineFaces.next(entity, medium, side), sync));
     }
 
-    private Component mode(int side) {
+    /** What a side does, or null when nothing can be connected to it. */
+    private ConnectionMode mode(Direction side) {
         var entity = minecraft.level.getBlockEntity(menu.position);
-        var face = direction(side);
-        if (entity == null || MachineFaces.physical(entity, medium, face) == ConnectionMode.NONE) return tr("fixed");
-        var mode = MachineFaces.effective(entity, medium, face);
+        return entity == null || MachineFaces.physical(entity, medium, side) == ConnectionMode.NONE ? null
+                : MachineFaces.effective(entity, medium, side);
+    }
+
+    private static Component name(ConnectionMode mode) {
         return switch (mode) {
+            case null -> tr("fixed");
             case PULL -> tr("input");
             case PUSH -> tr("output");
             default -> mode.label();
         };
     }
 
-    private void drawFace(GuiGraphicsExtractor g, Button button, int side) {
-        int x = cellX(side), y = cellY(side);
-        sprite(g, x, y, button.isHoveredOrFocused() ? 204 : 184, 54, 18, 18);
-        var entity = minecraft.level.getBlockEntity(menu.position);
-        var face = direction(side);
-        if (entity != null && MachineFaces.physical(entity, medium, face) != ConnectionMode.NONE) {
-            var mode = MachineFaces.effective(entity, medium, face);
-            int icon = switch (mode) { case PULL -> 184; case PUSH -> 194; case AUTO -> 204; case NONE -> 214; };
-            sprite(g, x + 4, y + 4, icon, 42, 9, 9, mode == ConnectionMode.NONE ? 0xff8fb0cf : -1);
+    private static int color(ConnectionMode mode) {
+        return switch (mode) {
+            case PUSH -> WARM;
+            case PULL -> 0xff8fd8ff;
+            case AUTO -> PENCIL;
+            case NONE -> 0xff8fb0cf;
+        };
+    }
+
+    private Component sideName(Direction side) {
+        var front = front();
+        var name = tr(side == Direction.UP ? "top" : side == Direction.DOWN ? "bottom" : side == front ? "front"
+                : side == front.getOpposite() ? "back" : side == front.getClockWise() ? "left" : "right");
+        return side.getAxis().isVertical() ? name : name.copy().append(" · ")
+                .append(Component.translatable("gui.quantumindustries.connection.face." + side.getName()));
+    }
+
+    private Component neighbor(Direction side) {
+        BlockPos beside = menu.position.relative(side);
+        var state = minecraft.level.hasChunkAt(beside) ? minecraft.level.getBlockState(beside) : null;
+        if (state == null || state.isAir()) return tr("visor.nothing");
+        var entity = minecraft.level.getBlockEntity(beside);
+        var name = state.getBlock().getName();
+        return MachineFaces.compatible(entity, medium) && entity instanceof ConfigurableConduit conduit
+                ? name.append(" · ").append(conduit.connectionMode(side.getOpposite()).label()) : name;
+    }
+
+    /** The machine as it stands in the world, with its neighbors see-through. Each side in sight shows what it does. */
+    private void drawPorts(GuiGraphicsExtractor g, int mx, int my) {
+        // Blank paper over the inventory. The grid repeats every nine pixels, so the lines meet.
+        sprite(g, 4, 94, 4, 4, imageWidth - 8, 82);
+        var cells = new ArrayList<EngineeringScene.Cell>();
+        cells.add(new EngineeringScene.Cell(BlockPos.ZERO, state()));
+        for (var side : Direction.values()) {
+            var beside = menu.position.relative(side);
+            var state = minecraft.level.hasChunkAt(beside) ? minecraft.level.getBlockState(beside) : null;
+            if (state != null && !state.isAir()) cells.add(new EngineeringScene.Cell(BlockPos.ZERO.relative(side), state, true));
         }
-        if (button.isHovered()) faceTooltip(g, side);
+        view.draw(g, cells);
+        var under = holding && dragged >= 3 ? null : view.pick(mx, my);
+        if (under != null) view.outline(g, under, mode(under) == null ? SOFT : WARM);
+        for (var side : Direction.values()) {
+            var mode = mode(side);
+            if (mode == null || !view.shows(side)) continue;
+            var middle = view.middle(side);
+            int x = (int) Math.round(middle.x) - 7, y = (int) Math.round(middle.y) - 7, color = color(mode);
+            g.fill(x, y, x + 15, y + 15, 0xff183f67);
+            g.outline(x, y, 15, 15, color);
+            int icon = switch (mode) { case PULL -> 184; case PUSH -> 194; case AUTO -> 204; case NONE -> 214; };
+            sprite(g, x + 3 - leftPos, y + 3 - topPos, icon, 42, 9, 9, color);
+        }
+        int line = VIEW_TOP + VIEW_HEIGHT + 2;
+        if (under == null) {
+            label(g, tr("panel.turn"), 9, line, imageWidth - 18, SOFT);
+            label(g, tr("panel.click"), 9, line + LINE, imageWidth - 18, SOFT);
+            return;
+        }
+        var mode = mode(under);
+        label(g, sideName(under), 9, line, 92, PENCIL);
+        labelRight(g, name(mode), imageWidth - 9, line, 66, mode == null ? SOFT : color(mode));
+        label(g, neighbor(under), 9, line + LINE, imageWidth - 18, SOFT);
     }
 
-    private void faceTooltip(GuiGraphicsExtractor g, int side) {
-        var face = direction(side);
-        var lines = new ArrayList<Component>();
-        var name = tr(SIDES[side]).copy();
-        if (face.getAxis().isHorizontal()) name.append(" · ").append(Component.translatable("gui.quantumindustries.connection.face." + face.getName()));
-        lines.add(name);
-        lines.add(mode(side));
-        BlockPos beside = menu.position.relative(face);
-        var neighbor = minecraft.level.hasChunkAt(beside) ? minecraft.level.getBlockState(beside) : null;
-        var next = neighbor == null || neighbor.isAir() ? tr("visor.nothing") : neighbor.getBlock().getName();
-        var entity = neighbor == null ? null : minecraft.level.getBlockEntity(beside);
-        if (MachineFaces.compatible(entity, medium) && entity instanceof ConfigurableConduit conduit)
-            next = next.copy().append(" · ").append(conduit.connectionMode(face.getOpposite()).label());
-        lines.add(next.copy().withStyle(net.minecraft.ChatFormatting.GRAY));
-        tooltip(g, lines.toArray(Component[]::new));
-    }
-
-    /** The machine unfolded: the front in the middle, what each side does and the side under the mouse in words. */
-    private void drawPorts(GuiGraphicsExtractor g) {
-        int side = 0;
-        for (int i = 0; i < SIDES.length; i++) if (over(cellX(i), cellY(i), 18, 18, mouseX, mouseY)) side = i;
-        label(g, tr(SIDES[side]), COLUMN, TOP + 36, 80, SOFT);
-        label(g, mode(side), COLUMN, TOP + 47, 80, PENCIL);
-        label(g, playerInventoryTitle, 9, 83, 80, PENCIL);
-    }
+    /** Where a side is on the screen, or null when it is turned away. */
+    public final Vector2d sideOnScreen(Direction side) { return page == Page.PORTS && view.shows(side) ? view.middle(side) : null; }
 }

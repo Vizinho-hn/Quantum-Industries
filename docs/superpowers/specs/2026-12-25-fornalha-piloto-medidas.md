@@ -18,6 +18,8 @@ Referência: `design/concept-art/telas/desenho-2-planta.png`, aprovada em 26/12/
 | `INVENTORY` | 10 | 95 | 9 × 18 | 3 × 18 |
 | `HOTBAR_Y` | 10 | 153 | 9 × 18 | 18 |
 
+Na aba de conexões, a vista 3D ocupa x 5, y 39, 170 × 112, e o inventário fica escondido.
+
 Entrada e saída têm moldura de 22 × 22. Bobina e inventário têm moldura de 18 × 18.
 
 ## Cores

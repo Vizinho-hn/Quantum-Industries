@@ -2739,6 +2739,8 @@
   "gui.quantumindustries.qui.panel.energy": "Energia",
   "gui.quantumindustries.qui.panel.sync": "Ajustar vizinho",
   "gui.quantumindustries.qui.panel.back": "Voltar à máquina",
+  "gui.quantumindustries.qui.panel.turn": "Arraste para girar",
+  "gui.quantumindustries.qui.panel.click": "Clique em um lado para mudar",
   "gui.quantumindustries.qui.panel.heat": "Calor guardado",
   "gui.quantumindustries.qui.panel.circuit": "Circuito",
   "gui.quantumindustries.qui.ledger": "Registros",

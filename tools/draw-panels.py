@@ -225,8 +225,6 @@ def blueprint():
         s.art(x, 24, art)
     for x, art in ((184, IN), (194, OUT), (204, BOTH), (214, SHUT)):
         s.art(x, 42, art)
-    s.slot(184, 54, 18, PENCIL)
-    s.slot(204, 54, 18, ORANGE)
     s.slot(184, 74, 22, PENCIL)
     s.slot(208, 74, 18, PENCIL)
     s.fill(184, 98, 11, 44, WELL)
@@ -240,8 +238,8 @@ def blueprint():
             elif part == 2:
                 s.dot(i, 184 + j, WELL)
     s.hatch(52, 184, 50, 18, ORANGE, lambda i, j: arrow(i, j) == 2)
-    for x, y, w in ((0, 206, 40), (42, 206, 40), (84, 206, 80), (84, 222, 80)):
-        lit = x == 42 or y == 222
+    for x, y, w in ((0, 206, 44), (46, 206, 44), (0, 222, 32), (46, 222, 32), (94, 206, 84), (94, 222, 84)):
+        lit = x == 46 or x == 94 and y == 222
         s.fill(x, y, w, 14, "2f6699" if lit else WELL)
         s.frame(x, y, w, 14, PENCIL if lit else FAINT)
     return s.image

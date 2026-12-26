@@ -2739,6 +2739,8 @@
   "gui.quantumindustries.qui.panel.energy": "Energy",
   "gui.quantumindustries.qui.panel.sync": "Match neighbor",
   "gui.quantumindustries.qui.panel.back": "Back to the machine",
+  "gui.quantumindustries.qui.panel.turn": "Drag to turn",
+  "gui.quantumindustries.qui.panel.click": "Click a side to change it",
   "gui.quantumindustries.qui.panel.heat": "Stored heat",
   "gui.quantumindustries.qui.panel.circuit": "Circuit",
   "gui.quantumindustries.qui.ledger": "Readings",
