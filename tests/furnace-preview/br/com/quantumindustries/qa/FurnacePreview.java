@@ -1,0 +1,251 @@
+package br.com.quantumindustries.qa;
+
+import br.com.quantumindustries.ModItems;
+import br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity;
+import br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity.OperatingState;
+import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.menu.ElectricFurnaceMenu;
+import java.nio.file.Files;
+import java.util.Locale;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+/** The Electric Furnace in the world, in its screen and through the goggles. A disposable flat world, one shot per view. */
+@EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
+public final class FurnacePreview {
+    private static final BlockPos POS = new BlockPos(8, 100, 8);
+    private static final BlockPos RAISED = POS.above(2);
+
+    private enum View {
+        FRONT, RIGHT, BACK, LEFT, LIT, FAMILY, CABLES, ITEM,
+        IDLE, NO_ENERGY, HEATING, PROCESSING, OUTPUT_FULL, PORTS, DETAILS,
+        GOGGLES, GOGGLES_SHIFT;
+
+        boolean screen() { return compareTo(IDLE) >= 0 && compareTo(DETAILS) <= 0; }
+
+        /** The state the machine has to be in when the picture is taken. */
+        OperatingState state() {
+            return switch (this) {
+                case IDLE -> OperatingState.IDLE;
+                case NO_ENERGY -> OperatingState.NO_ENERGY;
+                case HEATING -> OperatingState.HEATING;
+                case PROCESSING, LIT, GOGGLES, GOGGLES_SHIFT -> OperatingState.PROCESSING;
+                case OUTPUT_FULL -> OperatingState.OUTPUT_FULL;
+                default -> null;
+            };
+        }
+    }
+
+    private static volatile boolean ready, captured;
+    private static volatile View requested = View.FRONT, applied;
+    private static int age, ticks, frames, steady;
+    private static float aimed;
+    private static boolean saving;
+
+    @SubscribeEvent public static void server(PlayerTickEvent.Post event) {
+        if (!ready || !(event.getEntity() instanceof ServerPlayer player)) return;
+        ServerLevel level = player.level();
+        if (++ticks == 1) {
+            var server = level.getServer();
+            for (var line : new String[] { "time set noon", "weather clear" })
+                server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), line);
+            player.setGameMode(GameType.SPECTATOR);
+            clear(level);
+        }
+        if (ticks < 30) return;
+        View view = requested;
+        if (applied != view) {
+            age = 0;
+            apply(view, level, player);
+            applied = view;
+        }
+        if (view.screen() && age == 12 && !(player.containerMenu instanceof ElectricFurnaceMenu))
+            level.getBlockState(POS).useWithoutItem(level, player, new BlockHitResult(POS.getCenter(), Direction.NORTH, POS, false));
+        // Sneaking lowers the eyes, so the aim follows the pose.
+        if (view.compareTo(View.GOGGLES) >= 0 && aimed != player.getEyeHeight()) look(player, POS, 9.1, 101.72, 5.6);
+        if (view == View.LIT || view == View.HEATING || view == View.PROCESSING || view.compareTo(View.PORTS) >= 0) {
+            var furnace = furnace(level);
+            furnace.receiveEnergy(24);
+            if (furnace.input().getCount() < 8) furnace.menuInventory().setItem(0, new ItemStack(Items.RAW_IRON, 24));
+        }
+        age++;
+    }
+
+    private static void apply(View view, ServerLevel level, ServerPlayer player) {
+        switch (view) {
+            case FRONT, RIGHT, BACK, LEFT -> {
+                // The camera stays north of the block and the machine turns.
+                var facing = switch (view) {
+                    case RIGHT -> Direction.EAST;
+                    case BACK -> Direction.SOUTH;
+                    case LEFT -> Direction.WEST;
+                    default -> Direction.NORTH;
+                };
+                place(level, POS, ModBlocks.ELECTRIC_FURNACE.get(), facing);
+                look(player, POS, 9.7, 101.45, 6.3);
+            }
+            case LIT -> {
+                fresh(level);
+                furnace(level).menuInventory().setItem(0, new ItemStack(Items.RAW_IRON, 24));
+                furnace(level).menuInventory().setItem(2, new ItemStack(ModItems.COPPER_COIL.get()));
+            }
+            case FAMILY -> {
+                fresh(level);
+                place(level, POS.east(), ModBlocks.ELECTROMECHANICAL_PRESS.get(), Direction.NORTH);
+                place(level, POS.west(), ModBlocks.ELECTRIC_ALLOY_SMELTER.get(), Direction.NORTH);
+                look(player, POS, 10.1, 101.9, 5.0);
+            }
+            case CABLES -> {
+                clear(level);
+                place(level, RAISED, ModBlocks.ELECTRIC_FURNACE.get(), Direction.NORTH);
+                for (var side : Direction.values())
+                    level.setBlock(RAISED.relative(side), ModBlocks.COPPER_BUSBAR.get().defaultBlockState(), Block.UPDATE_ALL);
+                look(player, RAISED, 10.4, 103.7, 5.8);
+            }
+            case ITEM -> {
+                clear(level);
+                player.setGameMode(GameType.CREATIVE);
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+                look(player, POS, 9.7, 101.72, 5.8);
+                var hotbar = new ItemStack[] {
+                        new ItemStack(ModBlocks.ELECTRIC_FURNACE.get()), new ItemStack(ModBlocks.ELECTROMECHANICAL_PRESS.get()),
+                        new ItemStack(ModBlocks.ELECTRIC_ALLOY_SMELTER.get()), new ItemStack(Items.FURNACE), new ItemStack(Items.BLAST_FURNACE) };
+                player.getInventory().setSelectedSlot(0);
+                for (int i = 0; i < hotbar.length; i++) player.getInventory().setItem(i, hotbar[i]);
+            }
+            case IDLE -> {
+                player.getInventory().clearContent();
+                fresh(level);
+            }
+            case NO_ENERGY -> furnace(level).menuInventory().setItem(0, new ItemStack(Items.RAW_IRON, 24));
+            case PROCESSING -> furnace(level).menuInventory().setItem(2, new ItemStack(ModItems.COPPER_COIL.get()));
+            case OUTPUT_FULL -> furnace(level).menuInventory().setItem(1, new ItemStack(Items.IRON_INGOT, 64));
+            case PORTS -> furnace(level).menuInventory().setItem(1, new ItemStack(Items.IRON_INGOT, 5));
+            case GOGGLES -> {
+                player.closeContainer();
+                player.setItemSlot(EquipmentSlot.HEAD, ModItems.ENERGY_INSPECTION_GOGGLES.get().getDefaultInstance());
+                aimed = 0;
+            }
+            default -> {}
+        }
+    }
+
+    private static void fresh(ServerLevel level) {
+        clear(level);
+        place(level, POS, ModBlocks.ELECTRIC_FURNACE.get(), Direction.NORTH);
+    }
+
+    private static void place(ServerLevel level, BlockPos pos, Block block, Direction facing) {
+        level.setBlock(pos, block.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, facing), Block.UPDATE_ALL);
+    }
+
+    private static void clear(ServerLevel level) {
+        for (int x = 0; x <= 16; x++) for (int z = 0; z <= 16; z++) {
+            var tile = ((x + z) & 1) == 0 ? Blocks.POLISHED_ANDESITE : Blocks.SMOOTH_STONE;
+            level.setBlock(new BlockPos(x, 99, z), tile.defaultBlockState(), Block.UPDATE_ALL);
+            for (int y = 100; y <= 104; y++) level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        level.getEntitiesOfClass(ItemEntity.class, new AABB(POS).inflate(12)).forEach(ItemEntity::discard);
+    }
+
+    private static ElectricFurnaceBlockEntity furnace(ServerLevel level) {
+        return (ElectricFurnaceBlockEntity) level.getBlockEntity(POS);
+    }
+
+    /** Puts the eyes at the given point, turned to the middle of the block. */
+    private static void look(ServerPlayer player, BlockPos target, double x, double eyes, double z) {
+        aimed = player.getEyeHeight();
+        double dx = target.getX() + .5 - x, dy = target.getY() + .5 - eyes, dz = target.getZ() + .5 - z;
+        player.connection.teleport(x, eyes - aimed, z, (float) Math.toDegrees(Math.atan2(-dx, dz)),
+                (float) Math.toDegrees(-Math.atan2(dy, Math.hypot(dx, dz))));
+    }
+
+    /** Finds a button by its name, whatever the screen looks like. */
+    private static Button button(Minecraft game, String key) {
+        Component label = Component.translatable("gui.quantumindustries.qui." + key);
+        if (game.screen != null) for (var child : game.screen.children())
+            if (child instanceof Button button && button.active && button.visible && button.getMessage().equals(label)) return button;
+        return null;
+    }
+
+    private static void press(Minecraft game, String key) {
+        var button = button(game, key);
+        if (button == null) throw new AssertionError("No enabled button " + key + " on " + game.screen);
+        button.onPress(new KeyEvent(32, 0, 0));
+    }
+
+    @SubscribeEvent public static void client(ClientTickEvent.Post event) throws Exception {
+        if (!Boolean.getBoolean("quantumindustries.furnacePreview")) return;
+        var game = Minecraft.getInstance();
+        if (game.level == null || game.player == null) return;
+        if (!ready && game.screen == null && game.getOverlay() == null) ready = true;
+        if (requested != applied) return;
+        View view = requested;
+        if (captured) {
+            saving = captured = false;
+            frames = steady = 0;
+            if (view == View.ITEM) game.setScreen(null);
+            if (view == View.values()[View.values().length - 1]) {
+                game.options.keyShift.setDown(false);
+                Files.writeString(game.gameDirectory.toPath().resolve("capture-complete.txt"),
+                        "PASS " + View.values().length + " views");
+                game.stop();
+            } else requested = View.values()[view.ordinal() + 1];
+            return;
+        }
+        if (frames == 0) switch (view) {
+            case ITEM -> game.setScreen(new CreativeModeInventoryScreen(game.player, game.player.connection.enabledFeatures(), false));
+            case GOGGLES_SHIFT -> game.options.keyShift.setDown(true);
+            default -> {}
+        }
+        // A stray click on the window may leave the page, so it is asked for again until it stays.
+        if ((view == View.PORTS || view == View.DETAILS) && frames % 20 == 0 && button(game, "information") == null == (view == View.DETAILS))
+            press(game, "connections");
+        if (view == View.DETAILS && frames % 20 == 1) press(game, "information");
+        game.options.hideGui = view.compareTo(View.CABLES) <= 0;
+        var menu = game.player.containerMenu instanceof ElectricFurnaceMenu open ? open : null;
+        var entity = game.level.getBlockEntity(POS) instanceof ElectricFurnaceBlockEntity furnace ? furnace : null;
+        if (++frames > 900) throw new AssertionError("Timed out at " + view + " with " + game.screen
+                + (menu == null ? "" : " state=" + menu.operatingState() + " temperature=" + menu.temperatureC()
+                + " progress=" + menu.progress() + " energy=" + menu.energy()));
+        if (saving || frames < (view == View.FRONT ? 100 : 40)) return;
+        if (view.screen()) {
+            if (menu == null) return;
+            if (view.state() != null && menu.operatingState() != view.state()) return;
+            if (view == View.HEATING && menu.temperatureC() < 60) return;
+            if (view == View.PROCESSING && (menu.progress() < 40 || menu.progress() > 50)) return;
+            steady = menu.showingFaces == (view == View.PORTS || view == View.DETAILS)
+                    && button(game, "information") == null == (view == View.PORTS) ? steady + 1 : 0;
+            if (steady < 5) return;
+        } else if (view.state() != null && (entity == null || !entity.isProcessing() || entity.progress() < 30)) return;
+        if (view.compareTo(View.GOGGLES) >= 0 && (!(game.player.pick(6, 0, false) instanceof BlockHitResult hit)
+                || !hit.getBlockPos().equals(POS) || game.player.isShiftKeyDown() != (view == View.GOGGLES_SHIFT))) return;
+        saving = true;
+        Screenshot.grab(game.gameDirectory, view.name().toLowerCase(Locale.ROOT) + ".png",
+                game.getMainRenderTarget(), 1, message -> captured = true);
+    }
+}
