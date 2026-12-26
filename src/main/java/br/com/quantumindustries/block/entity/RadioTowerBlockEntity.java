@@ -104,7 +104,8 @@ public final class RadioTowerBlockEntity extends BlockEntity {
             if (!server.hasChunkAt(pos)) continue;
             var entity = server.getBlockEntity(pos);
             if (entity instanceof EnergyInspectable battery
-                    && (entity instanceof LeadAcidAccumulatorBlockEntity || entity instanceof VoltaicPileBlockEntity)) {
+                    && (entity instanceof LeadAcidAccumulatorBlockEntity || entity instanceof VoltaicPileBlockEntity
+                    || entity instanceof GridBatteryBlockEntity)) {
                 remoteEnergy = battery.energy();
                 remoteCapacity = battery.capacity();
                 return;

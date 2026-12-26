@@ -46,7 +46,8 @@ public final class CentralPreview extends FactoryScene<CentralPreview.View> {
     private static final CentralPreview RUN = "central".equals(System.getProperty("quantumindustries.productionPreview"))
             ? new CentralPreview() : null;
     private static final BlockPos BASE = ORIGIN.above(16), BANK = BASE.west(3), LAB = BASE.west(7),
-            READER = BASE.east(3), BREAK = READER.west().below();
+            READER = BASE.east(3), BREAK = READER.west().below(), CORE = BASE.south(3).above();
+    private ChamberRig rig;
     private QuantumComputer desk;
     private AtomicBank bank;
     private PlantBlockEntity lathe;
@@ -79,7 +80,9 @@ public final class CentralPreview extends FactoryScene<CentralPreview.View> {
         check(survey.port(CRYOGENIC_INLET).supply(new ItemStack(ModItems.NITROGEN_CYLINDER.get(), 12))
                 && survey.port(MATERIAL_INLET).supply(new ItemStack(ModItems.RAW_CORE.get(), 6)), "charge");
         check(lab.command(player, Facility.Action.START), "pulses");
-        place(level, BASE, ModBlocks.QUANTUM_COMPUTER.get());
+        rig = ChamberRig.at(player, level, CORE);
+        rig.fill();
+        place(level, BASE, ModBlocks.DATA_BUS.get());
         place(level, BASE.east(), Station.PRECISION_LATHE.block());
         place(level, BANK, ModBlocks.ATOMIC_BANK.get());
         bank = (AtomicBank) level.getBlockEntity(BANK);
@@ -90,9 +93,9 @@ public final class CentralPreview extends FactoryScene<CentralPreview.View> {
                 bank.inventory().setItem(AtomicBank.CARDS + material.ordinal(), material.card());
         }
         check(bank.supply(BankSample.inventory(2731, 860, 1480, 396, 1548, 182)), "sealed stock");
-        desk = (QuantumComputer) level.getBlockEntity(BASE);
+        desk = rig.desk();
         lathe = (PlantBlockEntity) level.getBlockEntity(BASE.east());
-        CabinetPreview.stand(player, BASE);
+        CabinetPreview.stand(player, rig.rack().getBlockPos());
         check(desk.bind(player), "owner");
         for (int i = -7; i <= 5; i++) place(level, BASE.east(i).below(), ModBlocks.DATA_BUS.get());
         for (int i = 0; i < 3; i++) {
@@ -111,8 +114,6 @@ public final class CentralPreview extends FactoryScene<CentralPreview.View> {
         check(desk.supply(new ItemStack(Items.COPPER_INGOT, 50))
                 && desk.supply(new ItemStack(RequestPart.BRONZE_INGOT.item(), 44))
                 && desk.supply(new ItemStack(ModItems.PLANT_GREASE.get(), 26)), "stock");
-        check(desk.request(RequestPart.BRONZE_GEAR, 16) && desk.request(RequestPart.TRANSMISSION_DRIVE, 1)
-                && desk.request(RequestPart.STELLAR_COMPASS, 1), "jobs");
         close(player);
     }
     @Override protected void enter(View v, ServerPlayer player, ServerLevel level) {
@@ -120,10 +121,14 @@ public final class CentralPreview extends FactoryScene<CentralPreview.View> {
         switch (v) {
             case LINE -> {
                 build(player, level);
-                camera(player, BASE.west(), 10.3, 195, 19, 1.1);
+                camera(player, BASE.west(), 10.3, 15, 24, 1.1);
             }
-            case READER -> camera(player, READER.east(), 4.2, 154, 27, .9);
-            case COMPUTER -> CabinetPreview.stand(player, BASE);
+            case READER -> {
+                check(desk.request(RequestPart.BRONZE_GEAR, 16) && desk.request(RequestPart.TRANSMISSION_DRIVE, 1)
+                        && desk.request(RequestPart.STELLAR_COMPASS, 1), "jobs");
+                camera(player, READER.east(), 4.2, 154, 27, .9);
+            }
+            case COMPUTER -> CabinetPreview.stand(player, rig.rack().getBlockPos());
             case CUT -> place(level, BREAK, Blocks.AIR);
             case RESTORED -> place(level, BREAK, ModBlocks.DATA_BUS.get());
             default -> {}
@@ -131,11 +136,12 @@ public final class CentralPreview extends FactoryScene<CentralPreview.View> {
     }
     @Override protected void tick(View v, ServerPlayer player, ServerLevel level) {
         battery.receiveEnergy(512);
+        rig.battery().receiveEnergy(512);
         desk.receiveEnergy(96);
         bank.receiveEnergy(96);
         lathe.receiveEnergy(64);
-        if (v == View.COMPUTER && age == 5) click(player, BASE);
-        shot = age > (v == View.LINE ? 70 : v == View.READER ? 52 : 26);
+        if (v == View.COMPUTER && age == 5) rig.open(player);
+        shot = age > (v == View.LINE ? 70 : v == View.READER ? 52 : 26) && desk.workAllowed();
         check(age < 310, "view timeout");
     }
     @Override protected boolean interact(View v, Minecraft game) {
@@ -146,6 +152,7 @@ public final class CentralPreview extends FactoryScene<CentralPreview.View> {
             return clicked && game.screen instanceof ComputerScreen;
         }
         if (v == View.OVERVIEW && game.screen instanceof ComputerScreen && !clicked) {
+            press(game, "cpu.network");
             press(game, "central.open");
             clicked = true;
             return false;

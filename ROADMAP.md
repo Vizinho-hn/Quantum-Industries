@@ -71,6 +71,27 @@ Consulte o [Sistema de pesquisa científica](docs/RESEARCH_SYSTEM.md), a [arquit
 - [x] Testes automatizados da cadeia em survival com suprimentos preparados, reinício real, carga compartilhada, inventários e chunks.
 - [x] [Registro 01 e Estação de Retorno](docs/DO_GRAO_AS_ESTRELAS.md#a-segunda-transmissão), transmissão em duas pontas e Planta Orbital registrada no mundo.
 - [x] [Farol de Origem](docs/DO_GRAO_AS_ESTRELAS.md#o-eco-da-cratera) com quatro pedestais, observação noturna, música e conversão da bússola em estrela.
+- [x] [Processamento entre dimensões](docs/DO_GRAO_AS_ESTRELAS.md#processamento-entre-dimensões) com Planta Orbital, até quatro despachos extras por pulso da Matriosca e operação local na perda de sinal.
+- [x] [Terminal do Computador Quântico](docs/QUANTUM_UI_DESIGN_SYSTEM.md#terminal-do-computador-quântico) com estoque manipulável, fabricação pelo botão do meio, cascata ao vivo, criação por átomos, controle da rede, análise medida e integração opcional com o AE2 via Interface ME.
+- [x] Câmara obrigatória com vácuo, banho fechado de nitrogênio, estabilização e circuito opcional de diluição com hélio-3 e hélio-4.
+- [x] Wi-Fi industrial para estações do operador e consulta de painéis, com partida e parada dos reatores.
+- [x] Protótipo de reposição automática via ME, canais ilimitados na rede ou em um cabo e até 64 CPUs virtuais de 4 KiB com consumo de FE e carga térmica.
+- [x] Modo Quantum ×16 na fabricação, com até 16 lotes iguais por estação, 16 estações por envio, taxa por lote e refrigeração.
+- Direção: o Quantum ×16 é forte por escolha de design. O custo está em construir e manter a câmara. A Matriosca amplia esse poder.
+- [x] Usar os nós da Matriosca para montagens paralelas de bancada com o Quantum ×16.
+- [x] Ajustar a velocidade de máquinas compatíveis do Oritech, Mekanism e Occultism pelo terminal e acelerar pedidos do Quantum no Energized Power e Thaumaturge.
+- [x] Abrir painéis de máquinas compatíveis e instalar upgrades físicos no Mekanism e Energized Power pelo terminal.
+- [x] Reunir barris QI e racks com SSDs removíveis no estoque e na fabricação sem depender de uma rede ME.
+- [x] Usar itens do [Refined Storage](docs/QUANTUM_UI_DESIGN_SYSTEM.md#refined-storage) no estoque e na fabricação, com ou sem o AE2.
+- [x] Detectar máquinas externas e barris **QI** próximos, com receptor instalado diretamente para ampliar o alcance do Wi-Fi.
+- [x] [Fabricar em cadeia sem rede ME](docs/DO_GRAO_AS_ESTRELAS.md#linha-de-fabricação-sem-rede-me) com estoque físico, fornalhas, Iron Furnaces, Extended Crafting, Energized Power (incluindo ligas, compressão e energização) e Thaumaturge.
+- [x] Agrupar no Quantum ×16 as etapas intermediárias feitas em estações, com divisão entre máquinas iguais livres.
+- [x] Agrupar e acelerar no Quantum ×16 os trabalhos do Banco Atômico, com o mesmo FE por átomo.
+- [x] Manter a área do Computador Quântico e da Matriosca carregada enquanto estiverem ligados.
+- [x] Conectar a armadura ao Computador Quântico para retirar itens e pedir fabricação à distância.
+- [x] Controlar a velocidade de rotação das máquinas pelo Computador Quântico com o [Regulador de Rotação](docs/DO_GRAO_AS_ESTRELAS.md#regulador-de-rotação).
+- [x] Converter FE em torque para acionar máquinas, com 8× pelo poder da Matriosca.
+- [ ] Avaliar balanceamento, interrupções durante pedidos longos e múltiplos operadores em redes ME grandes.
 - [x] [Computador Quântico e primeira encomenda](docs/DO_GRAO_AS_ESTRELAS.md#a-primeira-encomenda), cabo, cadinho, gravadora, biblioteca do banco, fila persistente, prioridade e reposição de peças na oficina.
 - [x] [Banco Atômico de três blocos](docs/DO_GRAO_AS_ESTRELAS.md#arquivo-de-matéria), Analisador de Materiais, cápsulas, seis blueprints e recuperação de matérias-primas.
 - [x] Torno de Precisão, Célula Eletrolítica e [linha de ar em três dimensões](docs/DO_GRAO_AS_ESTRELAS.md#a-linha-de-ar) com 21 lotes iniciais, seis painéis, coluna de dois blocos e categorias no JEI.
@@ -193,7 +214,11 @@ Uma fase não deve avançar apenas porque os blocos existem. Os sistemas centrai
 - [x] Implementar a cadeia de **Biocombustível** com sobras da lavoura e da Serraria Elétrica, visores de nível, duto de vidro e geração por cabo de cobre.
 - [x] Integrar painéis, controle de pausa, receitas do JEI e inspeção das portas da cuba e do gerador. Validar o saldo de água, combustível e FE desde a bomba até o acumulador.
 - [x] Mostrar o fluxo nos roletes da bomba, a reserva no ponteiro do acumulador, a abertura do relé e os pulsos do transdutor em [modelos editáveis de 64 × 64](docs/OFICINA_BIOCOMBUSTIVEL.md).
-- [x] Implementar **Gerador a Combustão (`combustion_generator`)**: queima combustíveis sólidos (6 FE/t), aceita lava em tanque interno de 4.000 mB via balde ou duto refratário (8 FE/t, 1 mB/2t), co-combustão dupla (10 FE/t), buffer de 2.400 FE / 32 FE/t, pausa automática quando cheio, modelo 3D da industrial (`.bbmodel` + JSON apagado/aceso), HUD QUI completa, receita, Códice, `TechnologyCatalog` e QA in-game em cliente isolado.
+- [x] Fechar o ciclo da lavoura com a **Colheitadeira Mecânica** no eixo da Turbina Eólica, incluindo a volta do resíduo como adubo.
+- [x] Implementar a **usina hidrelétrica** com [represa medida, queda, comporta e bombeamento](docs/HIDRELETRICA.md).
+- [x] Implementar o **Cabo de Alta Tensão**, a **Bateria de Alta Tensão**, a **Bomba de Enchimento** e a [escala de energia das grandes usinas](docs/HIDRELETRICA.md#escala-de-energia).
+- [x] Implementar a [Usina Geotérmica do Nether](docs/DO_GRAO_AS_ESTRELAS.md#usina-geotérmica-do-nether) e o envio de energia entre dimensões para uma bateria da base.
+- [x] Implementar **Gerador a Combustão (`combustion_generator`)**: queima combustíveis sólidos (12 FE/t), aceita lava em tanque interno de 4.000 mB via balde ou duto refratário (16 FE/t, 1 mB/2t), co-combustão dupla (24 FE/t), buffer de 2.400 FE / 32 FE/t, pausa automática quando cheio, modelo 3D da industrial (`.bbmodel` + JSON apagado/aceso), HUD QUI completa, receita, Códice, `TechnologyCatalog` e QA in-game em cliente isolado.
 
 - [x] Correção local dos registros ausentes das máquinas industriais, esteira, caixa de engrenagens e chave de circuito; build novamente funcional.
 

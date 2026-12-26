@@ -1,6 +1,7 @@
 package br.com.quantumindustries.menu;
 
 import br.com.quantumindustries.core.ModMenuTypes;
+import br.com.quantumindustries.orders.RemotePanel;
 import br.com.quantumindustries.production.PlantBlockEntity;
 import br.com.quantumindustries.production.Station;
 import net.minecraft.core.BlockPos;
@@ -16,14 +17,19 @@ import net.minecraft.world.item.ItemStack;
 
 public final class PlantMenu extends PortConfigurationMenu {
     public static final int PAUSE = 123, RESUME = 124;
-    private static final int DATA = 6;
+    private static final int DATA = 7;
     private final Player viewer;
+    private final RemotePanel remote;
     private final PlantBlockEntity machine;
     private final ContainerData data;
     public final Station station;
 
     public PlantMenu(int id, Inventory inventory, BlockPos position, Station station) {
+        this(id, inventory, position, station, null);
+    }
+    public PlantMenu(int id, Inventory inventory, BlockPos position, Station station, RemotePanel remote) {
         super(ModMenuTypes.PLANT_MENU.get(), id, position);
+        this.remote = remote;
         this.station = station;
         viewer = inventory.player;
         machine = viewer.level() instanceof ServerLevel server && server.hasChunkAt(position)
@@ -49,6 +55,7 @@ public final class PlantMenu extends PortConfigurationMenu {
                     case 3 -> machine.draw();
                     case 4 -> machine.reason().ordinal();
                     case 5 -> machine.paused() ? 1 : 0;
+                    case 6 -> machine.linkedBank() != null ? 1 : 0;
                     default -> 0;
                 };
             }
@@ -65,7 +72,11 @@ public final class PlantMenu extends PortConfigurationMenu {
     public PlantBlockEntity.Reason reason() { return PlantBlockEntity.Reason.values()[data.get(4)]; }
     public boolean paused() { return data.get(5) != 0; }
 
+    public boolean linkedBank() { return data.get(6) != 0; }
+
     @Override public boolean stillValid(Player player) {
+        if (remote != null) return player == viewer && player instanceof ServerPlayer user
+                && machine == remote.target() && remote.valid(user);
         return viewer == player && canUseMachine(player, machine)
                 && (player.level().isClientSide() || player instanceof ServerPlayer operator && machine.canUse(operator));
     }

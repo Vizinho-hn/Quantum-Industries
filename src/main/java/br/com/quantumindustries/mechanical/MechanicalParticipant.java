@@ -25,7 +25,11 @@ public interface MechanicalParticipant {
     default double availableDriveWork() { return Double.POSITIVE_INFINITY; }
     default void spendDriveWork(double work) {}
     default double kineticLoadTorque() { return requestedLoad() * 0.75; }
-    default double maxAngularSpeed() { return 12.0; }
+    /** Rated speed of ordinary parts. Only a paid overdrive may raise it, for the whole connected shaft. */
+    double RATED_SPEED = 12.0;
+    default double maxAngularSpeed() { return RATED_SPEED; }
+    /** Multiplier offered by a powered governor. Parts with their own limit still hold the shaft back. */
+    default double overdrive() { return 1.0; }
     /** Signed local port speed relative to this participant's generalized rotor. */
     default double kineticPortRatio(Direction face) { return 1.0; }
     /** Symmetric port loss; opposite traversal sees the same efficiency. */

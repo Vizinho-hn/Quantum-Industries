@@ -70,6 +70,14 @@ public final class QuantumJeiPlugin implements IModPlugin {
                         return List.of(new Rect2i(0, 0, screen.width, screen.height));
                     }
                 });
+        registration.addGenericGuiContainerHandler(br.com.quantumindustries.client.gui.VisorScreen.class,
+                new IGuiContainerHandler<br.com.quantumindustries.client.gui.VisorScreen<?>>() {
+                    @Override public List<Rect2i> getGuiExtraAreas(br.com.quantumindustries.client.gui.VisorScreen<?> screen) { return screen.tabArea(); }
+                });
+        registration.addGuiContainerHandler(br.com.quantumindustries.client.gui.ComputerScreen.class,
+                new IGuiContainerHandler<>() {
+                    @Override public List<Rect2i> getGuiExtraAreas(br.com.quantumindustries.client.gui.ComputerScreen screen) { return List.of(screen.occupied()); }
+                });
         // Hide JEI overlays (ingredient list, bookmarks, and corner buttons) specifically on Quantum Codex.
         registration.addGuiScreenHandler(QuantumGuidebookScreen.class, screen -> null);
         registration.addGuiContainerHandler(QuantumGuidebookScreen.class, new IGuiContainerHandler<>() {

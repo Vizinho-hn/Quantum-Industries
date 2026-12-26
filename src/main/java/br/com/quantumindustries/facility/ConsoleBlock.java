@@ -3,6 +3,7 @@ package br.com.quantumindustries.facility;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.menu.FacilityMenu;
 import com.mojang.serialization.MapCodec;
+import br.com.quantumindustries.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,7 +28,7 @@ import static net.minecraft.world.level.block.state.properties.BlockStatePropert
 
 public final class ConsoleBlock extends BaseEntityBlock {
     public enum Type {
-        CALIBRATION_CHAMBER, CABINET_CONSOLE, DISPATCH_YARD, CORE_REACTOR, CRYSTAL_REACTOR, SORPTION_COLUMN, FUSION_PLANT, ISOTOPE_CASCADE, PRECISION_LINE, RECONSTRUCTION_CHAMBER, MATRIOSHKA_BRAIN, FISSION_PLANT, POSITRON_TRAP, SYNCHROTRON
+        CALIBRATION_CHAMBER, CABINET_CONSOLE, DISPATCH_YARD, CORE_REACTOR, CRYSTAL_REACTOR, SORPTION_COLUMN, FUSION_PLANT, ISOTOPE_CASCADE, PRECISION_LINE, RECONSTRUCTION_CHAMBER, MATRIOSHKA_BRAIN, FISSION_PLANT, POSITRON_TRAP, SYNCHROTRON, GEOTHERMAL_PLANT
     }
     private final Type type;
     public Type type() { return type; }
@@ -66,6 +67,19 @@ public final class ConsoleBlock extends BaseEntityBlock {
     }
     @Override protected InteractionResult useItemOn(net.minecraft.world.item.ItemStack held, BlockState state,
             Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (held.is(ModItems.WIRELESS_MODULE.get()) && level.getBlockEntity(pos) instanceof Cabinet rack) {
+            if (player instanceof ServerPlayer user) rack.installRadio(user, held);
+            return InteractionResult.SUCCESS;
+        }
+        if ((held.is(ModItems.HELIUM3_CYLINDER.get()) || held.is(ModItems.HELIUM4_CYLINDER.get()))
+                && level.getBlockEntity(pos) instanceof Cabinet rack) {
+            if (player instanceof ServerPlayer user) rack.fillHelium(user, held);
+            return InteractionResult.SUCCESS;
+        }
+        if (held.is(ModItems.ORBITAL_PLAN.get()) && level.getBlockEntity(pos) instanceof Cabinet rack) {
+            if (player instanceof ServerPlayer operator) rack.connectOrbit(operator, held);
+            return InteractionResult.SUCCESS;
+        }
         if (held.getItem() instanceof br.com.quantumindustries.relay.OrbitalPlanItem
                 && level.getBlockEntity(pos) instanceof MatrioshkaBrain brain) {
             if (player instanceof ServerPlayer operator) brain.importPlan(operator, held);
@@ -77,6 +91,8 @@ public final class ConsoleBlock extends BaseEntityBlock {
     }
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer user && level.getBlockEntity(pos) instanceof Facility core) {
+            if (core instanceof Cabinet rack && user.isShiftKeyDown() && user.getMainHandItem().isEmpty()
+                    && rack.removeRadio(user)) return InteractionResult.SUCCESS;
             if (core.bind(user)) user.openMenu(new SimpleMenuProvider((id, inv, viewer) -> new FacilityMenu(id, inv, pos),
                     core.statusTitle()), pos);
             else user.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("gui.quantumindustries.cpu.private"));

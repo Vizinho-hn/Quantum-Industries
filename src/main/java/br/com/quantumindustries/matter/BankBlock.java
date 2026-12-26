@@ -53,6 +53,13 @@ public final class BankBlock extends BaseEntityBlock {
                 (world, pos, current, machine) -> machine.tick());
     }
 
+    @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state,
+            net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (placer instanceof ServerPlayer user && level.getBlockEntity(pos) instanceof AtomicBank bank)
+            bank.assignOperator(user);
+    }
+
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level,
             BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer user) {

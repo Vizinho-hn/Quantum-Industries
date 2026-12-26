@@ -12,8 +12,56 @@ allprojects {
         if ([stations, panels, line, !production.isEmpty()].count { it } > 1) throw new GradleException('Choose one client scenario.')
         if (noJei) configurations.localRuntime.exclude group: 'mezz.jei'
         sourceSets.main.java.srcDir('tests/biofuel-preview')
+        sourceSets.main.java.srcDir('tests/expansion-runtime/br/com/quantumindustries/relay')
+        if (production in ['terminal', 'me_routes', 'oritech', 'oritech_split', 'oritech_turbo']) {
+            if (!providers.gradleProperty('withAE2').isPresent()) throw new GradleException('Use -PwithAE2 for the ME test.')
+            sourceSets.main.java.srcDir('tests/terminal-preview')
+        }
+        if (production == 'refined') {
+            if (!providers.gradleProperty('withRefinedStorage').isPresent())
+                throw new GradleException('Use -PwithRefinedStorage for this preview. Add -PwithAE2 to test both networks.')
+            sourceSets.main.java.srcDir('tests/refined-preview')
+        }
+        if (production in ['oritech', 'oritech_split', 'oritech_turbo']) {
+            if (!providers.gradleProperty('withOritech').isPresent()) throw new GradleException('Use -PwithOritech for this preview.')
+            dependencies.add('compileOnly', 'maven.modrinth:oritech:2.0.0-exp17')
+            sourceSets.main.java.srcDir('tests/oritech-preview')
+        }
+        if (production == 'production_line') {
+            def raw = providers.gradleProperty('lineRaw').getOrElse('false')
+            if (!raw.toBoolean() && !new File(root, 'line-inputs.json').isFile())
+                throw new GradleException('Generate line-inputs.json with tests/line-preview/supplies.py first.')
+            sourceSets.main.java.srcDir('tests/line-preview')
+            neoForge.runs.client {
+                jvmArgument '-Xlog:gc,safepoint:file=lab-gc.log:time,uptime,level,tags'
+                jvmArgument '-XX:-OmitStackTraceInFastThrow'
+                systemProperty 'quantumindustries.lineRaw', raw
+                def luna = providers.gradleProperty('lineLuna').getOrElse('false').toBoolean()
+                systemProperty 'quantumindustries.lineLuna', luna
+                systemProperty 'quantumindustries.rawFile', file(luna ? 'tests/line-preview/line-luna.json' : 'tests/line-preview/line-raw.json').absolutePath
+                systemProperty 'quantumindustries.lineBatch', providers.gradleProperty('lineBatch').getOrElse('false')
+                systemProperty 'quantumindustries.lineWireless', providers.gradleProperty('lineWireless').getOrElse('false')
+                systemProperty 'quantumindustries.lineBoost', providers.gradleProperty('lineBoost').getOrElse('false')
+            }
+            ['mezz.jei', 'maven.modrinth', 'curse.maven', 'com.geckolib'].each { groupName ->
+                configurations.runtimeClasspath.exclude group: groupName
+            }
+        }
+        if (production in ['upgrades', 'hardware']) {
+            def devices = fileTree(new File(root, 'mods')) {
+                include 'Mekanism-26.1.2-*.jar', 'occultism-26.1.2-*.jar'
+            }
+            if (devices.files.size() != 2) throw new GradleException('Use a preview directory with Mekanism and Occultism.')
+            // Use the pack's runtime, including its matching JEI, GuideME and GeckoLib.
+            ['mezz.jei', 'maven.modrinth', 'curse.maven', 'com.geckolib'].each { groupName ->
+                configurations.runtimeClasspath.exclude group: groupName
+            }
+            dependencies.add('compileOnly', devices)
+            sourceSets.main.java.srcDir('tests/upgrade-preview')
+        }
         neoForge.runs.client {
             gameDirectory = root
+            systemProperty 'quantumindustries.hardwareTest', (production == 'hardware').toString()
             systemProperty 'quantumindustries.productionPreview', production
             systemProperty 'quantumindustries.workshopStations', stations.toString()
             systemProperty 'quantumindustries.biofuelPreview', (!panels && !line && !stations && production.isEmpty()).toString()
@@ -38,7 +86,8 @@ allprojects {
                     }
                 }
                 java.nio.file.Files.deleteIfExists(new File(root, 'capture-complete.txt').toPath())
-                new File(root, 'options.txt').setText("onboardAccessibility:false\npauseOnLostFocus:false\nlang:${lang}\nguiScale:${scale}\nfullscreen:false\nrenderDistance:${production.startsWith('stellar') ? 8 : 4}\nmaxFps:60\ntutorialStep:none\nbobView:false\n", 'UTF-8')
+                def frameLimit = production == 'production_line' ? 'inactivityFpsLimit:"minimized"\n' : ''
+                new File(root, 'options.txt').setText("soundCategory_music:0.05\nonboardAccessibility:false\npauseOnLostFocus:false\nlang:${lang}\nguiScale:${scale}\nfullscreen:false\nrenderDistance:${production.startsWith('stellar') ? 8 : 4}\nmaxFps:60\n${frameLimit}tutorialStep:none\nbobView:false\n", 'UTF-8')
             }
             doLast {
                 if (!new File(root, 'capture-complete.txt').isFile()) throw new GradleException('Incomplete biofuel capture sequence.')

@@ -19,7 +19,7 @@ class IndustrialRegistryTest(unittest.TestCase):
                      "MECHANICAL_CONVEYOR_ENTITY", "COMPACT_GEARBOX_ENTITY"):
             self.assertEqual(len(re.findall(r"\b" + name + r"\s*=", blocks)), 1, name)
         self.assertIn("Set.of(ELECTROMAGNETIC_GENERATOR.get(), ELECTRIC_MOTOR.get(), STEAM_ENGINE.get())", blocks)
-        self.assertIn("Set.of(COPPER_BUSBAR.get(), INSULATED_CONDUIT.get(), INDUSTRIAL_CIRCUIT_SWITCH.get())", blocks)
+        self.assertIn("Set.of(COPPER_BUSBAR.get(), INSULATED_CONDUIT.get(), HIGH_VOLTAGE_CABLE.get(), INDUSTRIAL_CIRCUIT_SWITCH.get())", blocks)
         self.assertLess(blocks.index("INDUSTRIAL_CIRCUIT_SWITCH ="), blocks.index("COPPER_CABLE_ENTITY ="))
 
 if __name__ == "__main__":

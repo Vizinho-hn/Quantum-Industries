@@ -54,8 +54,8 @@ public final class StationScreen extends QuiMachineScreen<StationMenu> {
     }
     private void dial(GuiGraphicsExtractor g, ReturnStation s, float partial) {
         int x = leftPos + 16, y = topPos + 36;
-        g.fill(x, y, x + 140, y + 69, 0xff0b1616);
-        g.fill(x + 2, y + 2, x + 138, y + 67, 0xff153330);
+        g.fill(x, y, x + 140, y + 69, Stage.current().rim);
+        g.fill(x + 2, y + 2, x + 138, y + 67, 0xff0b1017);
         for (int i = 0; i < 16; i++) {
             int ink = i + 1 == s.channel() ? POWER : 0xff558576;
             g.fill(x + 10 + 8 * i, y + 50, x + 12 + 8 * i, y + (i + 1 == s.channel() ? 64 : 59), ink);

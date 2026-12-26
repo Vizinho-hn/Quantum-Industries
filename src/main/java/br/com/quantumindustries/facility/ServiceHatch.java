@@ -37,9 +37,12 @@ import static net.minecraft.world.level.block.state.properties.BlockStatePropert
 
 /** Resources live in the hatch, including any gas left after partially emptying a cylinder. */
 public final class ServiceHatch extends BlockEntity implements ProductionPort, EnergyInspectable, MachineStatusInspectable {
-    public static final int CAPACITY = 64000, RATE = 512, CYLINDER = 1000;
+    public static final int WATER_CAPACITY = WaterFeed.CAPACITY;
+    public static final int CAPACITY = 64000, RATE = 4096, CYLINDER = 1000;
+    /** Reactors deliver on another scale. Their outlets grow with them, so a pulse fills the same share as before. */
+    public static final int REACTOR_SCALE = 256, OUTLET_CAPACITY = CAPACITY * REACTOR_SCALE, OUTLET_RATE = 512 * REACTOR_SCALE;
     private final HatchBlock.Type type;
-    private final SimpleEnergyHandler store = new SimpleEnergyHandler(CAPACITY, RATE, RATE);
+    private final SimpleEnergyHandler store;
     private final MachineEnergyPort terminal;
     private final TransferBudget budget;
     private final WaterFeed water;
@@ -52,8 +55,10 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
     public ServiceHatch(BlockPos pos, BlockState state) {
         super(ModBlocks.HATCH_ENTITY.get(), pos, state);
         type = ((HatchBlock) state.getBlock()).type();
+        int rate = type == FE_OUTLET ? OUTLET_RATE : RATE;
+        store = new SimpleEnergyHandler(type == FE_OUTLET ? OUTLET_CAPACITY : CAPACITY, rate, rate);
         water = type == WATER_INLET ? new WaterFeed(this, this::dirty) : null;
-        budget = type.power() ? new TransferBudget(RATE) : null;
+        budget = type.power() ? new TransferBudget(rate) : null;
         terminal = type.power() ? new MachineEnergyPort(this, store, () -> type == FE_INLET,
                 () -> type == FE_OUTLET, budget, this::dirty) : null;
         ResourceHandler<ItemResource> input = type.input()
@@ -88,7 +93,7 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
         if (type == DRY_CASK) return Facility.tr("nuclear.cask", feed.getCount(), 64);
         if (water != null) return Facility.tr("water.level", water(), WaterFeed.CAPACITY);
         if (type == STOCK_READER) return br.com.quantumindustries.orders.FactoryReport.tr("reader");
-        if (type.power()) return Component.literal(energy() + " / " + capacity() + " FE");
+        if (type.power()) return Component.literal(Facility.grouped(energy()) + " / " + Facility.grouped(capacity()) + " FE");
         if (type == CRYOGENIC_INLET) return Facility.tr("nitrogen", coolant(), product.getCount());
         var stack = type.input() ? feed : product;
         return stack.isEmpty() ? Facility.tr("empty") : Component.literal(stack.getCount() + " × ").append(stack.getHoverName());
@@ -101,7 +106,7 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
     boolean consumeWater(int amount) { return water != null && water.consume(amount); }
 
     public EnergyHandler electric(Direction direction) { return direction == null || direction == face() ? terminal : null; }
-    @Override public int capacity() { return type.power() ? CAPACITY : 0; }
+    @Override public int capacity() { return type.power() ? (int) store.getCapacityAsLong() : 0; }
     @Override public int energy() { return (int) store.getAmountAsLong(); }
     @Override public boolean acceptsBatteryDischarge() { return type == FE_INLET; }
     @Override public int receiveEnergy(int amount) { return type == FE_INLET ? terminal.receiveNow(amount) : 0; }
@@ -232,8 +237,10 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;
         if (type == DRY_CASK && server.getGameTime() % 10 == 0) storeBundle(server);
-        if (type == FE_OUTLET && energy() > 0)
+        if (type == FE_OUTLET && energy() > 0) {
             CableNetwork.transfer(server, worldPosition, this::energy, this::extractEnergy, budget.extractRemaining(server.getGameTime()));
+            if (energy() > 0) HomeGrid.send(server, owner, this, budget.extractRemaining(server.getGameTime()));
+        }
         if (dirty && (server.getGameTime() + worldPosition.asLong()) % 5 == 0) {
             dirty = false;
             int current = comparator();

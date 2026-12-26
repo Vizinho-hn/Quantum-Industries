@@ -25,8 +25,16 @@ public final class KineticNetworkManager {
     public static final double STEP_SECONDS = .05;
     private static final double CYCLE_TOLERANCE = 1e-4, SPEED_EPSILON = 1e-6;
     public record Node(List<KineticLink> links, int capacity, int load, double inertia, double drag,
-            double drive, double resistance, double staticFriction, double maxSpeed, double angle, double omega) {
-        public Node { links = List.copyOf(links); }
+            double drive, double resistance, double staticFriction, double maxSpeed, double angle, double omega,
+            double overdrive) {
+        public Node {
+            links = List.copyOf(links);
+            if (!Double.isFinite(overdrive) || overdrive < 1) throw new IllegalArgumentException("Invalid overdrive");
+        }
+        public Node(List<KineticLink> links, int capacity, int load, double inertia, double drag,
+                double drive, double resistance, double staticFriction, double maxSpeed, double angle, double omega) {
+            this(links, capacity, load, inertia, drag, drive, resistance, staticFriction, maxSpeed, angle, omega, 1);
+        }
     }
     public record Coupling(double ratio, double efficiency) {}
     public record Topology(Map<BlockPos, Coupling> members, double inertia, double drag, double drive,
@@ -64,7 +72,7 @@ public final class KineticNetworkManager {
         var pending = new ArrayDeque<BlockPos>();
         pending.add(root); queued.put(root, new Coupling(1, 1));
         double inertia = 0, drag = 0, drive = 0, resistance = 0, friction = 0;
-        double max = Double.MAX_VALUE, momentum = 0, angle = 0, largestInertia = -1;
+        double fixed = Double.MAX_VALUE, rated = Double.MAX_VALUE, overdrive = 1, momentum = 0, angle = 0, largestInertia = -1;
         int capacity = 0, load = 0;
         boolean limited = false, jammed = false;
         while (!pending.isEmpty()) {
@@ -83,7 +91,10 @@ public final class KineticNetworkManager {
             drive += KineticDynamics.reflectDriveTorque(node.drive(), r, e);
             resistance += KineticDynamics.reflectLoadTorque(node.resistance(), r, e);
             friction += KineticDynamics.reflectLoadTorque(node.staticFriction(), r, e);
-            max = Math.min(max, node.maxSpeed() / Math.abs(r));
+            double top = node.maxSpeed() / Math.abs(r);
+            if (node.maxSpeed() == MechanicalParticipant.RATED_SPEED) rated = Math.min(rated, top);
+            else fixed = Math.min(fixed, top);
+            overdrive = Math.max(overdrive, node.overdrive());
             capacity = Math.addExact(capacity, node.capacity()); load = Math.addExact(load, node.load());
             for (var link : node.links()) {
                 double ratio = r * link.ratio(), efficiency = e * link.efficiency();
@@ -97,7 +108,9 @@ public final class KineticNetworkManager {
                 queued.put(link.target(), new Coupling(ratio, efficiency)); pending.add(link.target());
             }
         }
-        return new Topology(members, inertia, drag, drive, resistance, friction, max, capacity, load,
+        // The governor also balances the bearings, so losses grow with the speed instead of its square.
+        double max = Math.min(fixed, rated == Double.MAX_VALUE ? rated : rated * overdrive);
+        return new Topology(members, inertia, drag / overdrive, drive, resistance, friction, max, capacity, load,
                 limited, jammed, angle,
                 inertia > 0 ? KineticDynamics.mergeAngularVelocity(momentum, inertia) : 0);
     }
@@ -137,7 +150,7 @@ public final class KineticNetworkManager {
         if (!isChunkActive(level, pos) || !(level.getBlockEntity(pos) instanceof MechanicalParticipant p)) return null;
         return new Node(p.kineticLinks(level, pos), p.sourceCapacity(), p.requestedLoad(), p.kineticInertia(),
                 p.kineticDrag(), p.kineticDriveTorque(), p.kineticLoadTorque(), p.staticFrictionTorque(),
-                p.maxAngularSpeed(), p.persistedAngleRadians(), p.persistedAngularVelocity());
+                p.maxAngularSpeed(), p.persistedAngleRadians(), p.persistedAngularVelocity(), p.overdrive());
     }
     public static void track(ServerLevel level, BlockPos pos) {
         LEVELS.computeIfAbsent(level, ignored -> new LevelRuntime()).active.add(pos.immutable());
@@ -211,12 +224,15 @@ public final class KineticNetworkManager {
                 }
                 continue;
             }
-            boolean[] boundary = {false};
+            boolean[] boundary = {false}, overdriven = {false};
             var localResistance = new HashMap<BlockPos, Double>();
             var topology = evaluate(root, pos -> {
                 if (runtime.components.containsKey(pos)) { boundary[0] = true; return null; }
                 var participant = node(level, pos);
-                if (participant != null) localResistance.put(pos, participant.resistance());
+                if (participant != null) {
+                    localResistance.put(pos, participant.resistance());
+                    overdriven[0] |= participant.overdrive() > 1;
+                }
                 return participant;
             }, Math.min(MAX_NODES, budget));
             if (boundary[0]) topology = new Topology(topology.members(), topology.inertia(), topology.drag(),
@@ -249,9 +265,12 @@ public final class KineticNetworkManager {
                 for (var entry : topology.members().entrySet()) {
                     if (!(level.getBlockEntity(entry.getKey()) instanceof MechanicalParticipant p)) continue;
                     double available = p.availableDriveWork();
-                    if (!Double.isFinite(available)) continue;
                     double original = p.kineticDriveTorque();
                     if (original == 0) continue;
+                    // Water, wind and cranks keep their rated work on a faster shaft. Only the governor buys more.
+                    if (overdriven[0] && !Double.isFinite(available))
+                        available = Math.abs(original) * MechanicalParticipant.RATED_SPEED * STEP_SECONDS;
+                    if (!Double.isFinite(available)) continue;
                     var coupling = entry.getValue();
                     double travel = maximumTravel * Math.abs(coupling.ratio());
                     double limited = Math.copySign(Math.min(Math.abs(original), available / travel), original);

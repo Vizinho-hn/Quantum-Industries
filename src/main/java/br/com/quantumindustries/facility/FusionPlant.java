@@ -38,9 +38,9 @@ public final class FusionPlant extends Facility implements OperatingCurve.Instru
     public int warmSteps() { return 16 + 8 * tier; }
     public int startCost() { return 320 + tier * 160; }
     public int gasPerStep() { return 10 * (tier + 1) * (cold() ? 2 : 1); }
-    public int capacity() { return outlets() * ServiceHatch.CAPACITY; }
-    public int ratedPower() { return outlets() * (320 + tier * 80); }
-    public int power() { return ratedPower() * curve().percent() / 100; }
+    public int capacity() { return outlets() * ServiceHatch.OUTLET_CAPACITY; }
+    public int ratedPower() { return outlets() * (320 + tier * 80) * ServiceHatch.REACTOR_SCALE; }
+    public int power() { return (320 + tier * 80) * outlets() * curve().percent() / 100 * ServiceHatch.REACTOR_SCALE; }
     public int lastOutput() { return running() || condition == Condition.COMPLETE ? lastOutput : 0; }
     public int buffer() { return buffer; }
     public int pulse() { return pulse; }
@@ -183,17 +183,17 @@ public final class FusionPlant extends Facility implements OperatingCurve.Instru
             case POWER -> tr("fusion.ignition", startCost());
             case COOLANT -> tr("fusion.dry", gasPerStep());
             case RUNNING -> lastOutput == 0 ? tr("fusion.ramp", warmup, warmSteps(), startCost())
-                    : tr("fusion.firing", pulse, pulses(), lastOutput);
+                    : tr("fusion.firing", pulse, pulses(), grouped(lastOutput));
             case COMPLETE -> tr("fusion.done", cycles);
             default -> super.statusDetail();
         };
     }
     @Override public Component line(int index) {
         return switch (index) {
-            case 0 -> tr("fusion.production", lastOutput(), power());
+            case 0 -> tr("fusion.production", grouped(lastOutput()), grouped(power()));
             case 1 -> tr("fusion.stock", deuterium, helium, waste);
             case 2 -> tr("fusion.loops", fins(), finLimit(), gasPerStep());
-            case 3 -> tr("fusion.grid", outlets(), buffer);
+            case 3 -> tr("fusion.grid", outlets(), grouped(buffer));
             default -> tr("fusion.tip");
         };
     }

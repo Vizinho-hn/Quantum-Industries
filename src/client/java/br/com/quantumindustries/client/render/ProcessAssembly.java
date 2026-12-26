@@ -19,6 +19,7 @@ public enum ProcessAssembly {
     DISPATCH_YARD("dispatch_yard"),
     CORE_REACTOR("core_reactor"),
     CRYSTAL_REACTOR("crystal_reactor"),
+    GEOTHERMAL_PLANT("geothermal_plant"),
     SORPTION_COLUMN("sorption_column"),
     SYNCHROTRON("synchrotron"),
     POSITRON_TRAP("positron_trap"),
@@ -79,6 +80,7 @@ public enum ProcessAssembly {
         if (state.is(ModBlocks.DISPATCH_YARD.get())) return DISPATCH_YARD;
         if (state.is(ModBlocks.CORE_REACTOR.get())) return CORE_REACTOR;
         if (state.is(ModBlocks.CRYSTAL_REACTOR.get())) return CRYSTAL_REACTOR;
+        if (state.is(ModBlocks.GEOTHERMAL_PLANT.get())) return GEOTHERMAL_PLANT;
         if (state.is(ModBlocks.SORPTION_COLUMN.get())) return SORPTION_COLUMN;
         if (state.is(ModBlocks.SYNCHROTRON.get())) return SYNCHROTRON;
         if (state.is(ModBlocks.POSITRON_TRAP.get())) return POSITRON_TRAP;
@@ -153,6 +155,7 @@ public enum ProcessAssembly {
             case DISPATCH_YARD -> rotate(pose, parts.bone("drive"), Axis.YP, turns, submit);
             case CORE_REACTOR -> rotate(pose, parts.bone("regulator"), Axis.ZP, turns, submit);
             case CRYSTAL_REACTOR -> rotate(pose, parts.bone("prism"), Axis.YP, turns, submit);
+            case GEOTHERMAL_PLANT -> rotate(pose, parts.bone("wheel"), Axis.ZP, turns, submit);
             case SORPTION_COLUMN -> rotate(pose, parts.bone("valve"), Axis.ZP, turns, submit);
             case SYNCHROTRON -> rotate(pose, parts.bone("dial"), Axis.ZP, turns, submit);
             case POSITRON_TRAP -> rotate(pose, parts.bone("dial"), Axis.ZP, turns, submit);

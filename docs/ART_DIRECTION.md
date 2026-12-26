@@ -37,6 +37,7 @@ A direção de instrumentação, eletrônica, controle e tecnologias avançadas 
 4. Aumento de resolução só se justifica quando melhora leitura, UV ou acabamento; não usar mais pixels para introduzir ruído.
 5. Fazer o material ser reconhecível sem depender de brilho emissivo. Reservar efeitos luminosos para tecnologias e funções que realmente os exijam.
 6. Quando um atlas é compartilhado, auditar **todos os consumidores e UVs**, inclusive arquivos `.bbmodel`, modelos JSON e `.geo.json`, antes de alterar a imagem.
+7. Minérios usam a cor do mineral. Cada metal refinado tem um tom próprio no lingote, na pepita e no pó, e só a prata é branca. Lingotes aquecidos mostram a cor do metal nas pontas. Esses sprites saem de `python tools/refine-sprites.py`. Os ícones do traje saem de `java tools/NanoWeave.java`.
 
 ## 4. Geometria, animação e renderização
 

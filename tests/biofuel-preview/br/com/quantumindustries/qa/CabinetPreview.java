@@ -33,7 +33,7 @@ import static br.com.quantumindustries.qa.SupplyLinePreview.camera;
 
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class CabinetPreview extends FactoryScene<CabinetPreview.View> {
-    enum View { STARTER, BLUEPRINT, MATERIALS, PROJECTION, CALIBRATE, PULSES, SMALL, MEDIUM, LARGE, SCALE, DISPATCH, FOUR, TURN, RESULT }
+    enum View { STARTER, BLUEPRINT, MATERIALS, PROJECTION, CALIBRATE, PULSES, SMALL, FE, CRYO, TOP, CONSOLE, MEDIUM, LARGE, SCALE, DISPATCH, FOUR, TURN, RESULT }
     private static final CabinetPreview RUN = "cabinet".equals(System.getProperty("quantumindustries.productionPreview"))
             ? new CabinetPreview() : null;
     private static final BlockPos BASE = ORIGIN.above(19), LAB = BASE.east(7), HUB = BASE.east(4).north(8);
@@ -123,15 +123,19 @@ public final class CabinetPreview extends FactoryScene<CabinetPreview.View> {
             case PULSES -> stand(player, LAB);
             case SMALL, MEDIUM, LARGE -> {
                 close(player);
-                int size = view.ordinal() - View.SMALL.ordinal();
+                int size = view == View.SMALL ? 0 : view == View.MEDIUM ? 1 : 2;
                 rack = cabinet(player, level, size);
-                camera(player, rack.getBlockPos().north(1 + size), 5 + 2.5 * size, 143, 23, 1.3 + size * .32);
+                camera(player, rack.getBlockPos().north(2 + size), 8.4 + 3.3 * size, 151, 13, 2.45 + size * .5);
             }
+            case FE -> camera(player, rack.computerPos(), 7.75, 244, 12, 1.25);
+            case CRYO -> camera(player, rack.computerPos(), 7.75, 113, 12, 1.25);
+            case TOP -> camera(player, rack.computerPos(), 6.9, 140, 41, 2.05);
+            case CONSOLE -> camera(player, rack.getBlockPos(), 2.45, 171, 7, .66);
             case SCALE -> {
-                camera(player, HUB.west(6).north(2), 14.2, 195, 23, 2);
-                for (int x = 0; x <= 10; x++) place(level, HUB.offset(x, 1, -8), ModBlocks.DATA_BUS.get());
-                place(level, HUB.offset(0, 1, -7), ModBlocks.DATA_BUS.get());
-                for (int j = -1; j <= 6; j++) place(level, HUB.offset(10, 1, -7 + j), ModBlocks.DATA_BUS.get());
+                camera(player, HUB.west(6).north(2), 17.2, 184, 9, 3);
+                for (int x = 0; x <= 10; x++) place(level, HUB.offset(x, 1, -10), ModBlocks.DATA_BUS.get());
+                place(level, HUB.offset(0, 1, -9), ModBlocks.DATA_BUS.get());
+                for (int j = -3; j <= 6; j++) place(level, HUB.offset(10, 1, -7 + j), ModBlocks.DATA_BUS.get());
                 for (int i = 0; i < 4; i++) {
                     var cell = HUB.offset(9, 1, -1 - 2 * i);
                     place(level, cell.below(), ModBlocks.INVAR_FRAME.get());
@@ -144,7 +148,7 @@ public final class CabinetPreview extends FactoryScene<CabinetPreview.View> {
                 check(cpu.supply(new ItemStack(RequestPart.BRONZE_INGOT.item(), 32))
                         && cpu.supply(new ItemStack(ModItems.PLANT_GREASE.get(), 16)), "load");
                 check(cpu.request(RequestPart.BRONZE_GEAR, 16), "order");
-                camera(player, HUB.north(2), 8.1, 164, 13, 2);
+                camera(player, HUB.north(3), 14.4, 177, 9, 3.5);
             }
             case FOUR, RESULT -> stand(player, HUB);
             case TURN -> {
@@ -163,6 +167,7 @@ public final class CabinetPreview extends FactoryScene<CabinetPreview.View> {
             case STARTER -> age >= 43;
             case CALIBRATE -> bench.readings() >= 6;
             case PULSES -> age >= 29 && bench.readings() >= 8;
+            case SMALL, MEDIUM, LARGE -> rack.ready() && rack.computer().workAllowed() && age >= 145;
             case DISPATCH -> rack.busy() == 4 && age >= 63;
             case FOUR -> rack.busy() == 4 && age >= 43;
             case TURN -> rack.computer().delivered() >= 16;

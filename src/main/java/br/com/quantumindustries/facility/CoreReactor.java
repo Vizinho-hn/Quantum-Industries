@@ -17,7 +17,7 @@ public final class CoreReactor extends GeneratorFacility {
     private int charges, residue;
     CoreReactor(BlockPos pos, BlockState state) { super(pos, state); }
     @Override public int fullCooling() { return 2 << tier; }
-    @Override public int pulseFE() { return switch (tier) { case 0 -> 800; case 1 -> 1450; default -> 2400; }; }
+    @Override public int pulseFE() { return ServiceHatch.REACTOR_SCALE * switch (tier) { case 0 -> 800; case 1 -> 1450; default -> 2400; }; }
     @Override public int fluidCost() { return 25 << tier; }
     public int pulses() { return 40 - 4 * tier; }
     @Override public int duration() { return pulses() * 5; }
@@ -42,7 +42,7 @@ public final class CoreReactor extends GeneratorFacility {
             changed();
         }
     }
-    @Override protected Condition operate(ServerLevel server) {
+    @Override protected Condition pulse(ServerLevel server) {
         var supply = port(MATERIAL_INLET);
         var waste = port(MATERIAL_OUTLET);
         var residue = new ItemStack(ModItems.SPENT_MATRIX.get());
@@ -63,8 +63,8 @@ public final class CoreReactor extends GeneratorFacility {
         return switch (i) {
             case 0 -> tr("reactor.batch", cycles, condition == Condition.COMPLETE ? pulses() : progress / 5, pulses());
             case 1 -> tr("reactor.stock", charges, residue);
-            case 2 -> tr("reactor.yield", pulseFE() * pulses(), fluidCost() * pulses());
-            case 3 -> tr("reactor.paid", generated(), used);
+            case 2 -> tr("reactor.yield", grouped((long) pulseFE() * pulses()), fluidCost() * pulses());
+            case 3 -> tr("reactor.paid", grouped(generated()), used);
             default -> tr("reactor.help");
         };
     }

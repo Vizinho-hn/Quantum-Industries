@@ -17,6 +17,7 @@ import net.neoforged.fml.config.ModConfig;
 import br.com.quantumindustries.item.PersonalProductionConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 
 @Mod(QuantumIndustries.MODID)
@@ -30,11 +31,15 @@ public class QuantumIndustries {
         modEventBus.addListener(br.com.quantumindustries.item.personal.PersonalEquipmentAction::register);
         modEventBus.addListener(br.com.quantumindustries.item.personal.PhaseAction::register);
         modEventBus.addListener(br.com.quantumindustries.item.personal.SwarmAction::register);
+        modEventBus.addListener(br.com.quantumindustries.item.personal.TerminalAction::register);
+        modEventBus.addListener(br.com.quantumindustries.facility.ChunkKeeper::register);
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(br.com.quantumindustries.engineering.EngineeringProtocol::register);
         br.com.quantumindustries.world.prospecting.ReserveFeature.FEATURES.register(modEventBus);
         br.com.quantumindustries.world.prospecting.ReserveFeature.ATTACHMENTS.register(modEventBus);
         br.com.quantumindustries.facility.StellarProgress.ATTACHMENTS.register(modEventBus);
+        br.com.quantumindustries.orders.MachineReceiver.ATTACHMENTS.register(modEventBus);
+        br.com.quantumindustries.facility.OrbitalLinks.TICKETS.register(modEventBus);
         ModItems.register(modEventBus);
         br.com.quantumindustries.fluid.Biofuel.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
@@ -44,6 +49,10 @@ public class QuantumIndustries {
         modEventBus.addListener(br.com.quantumindustries.fluid.ModFluidCapabilities::register);
         modEventBus.addListener(br.com.quantumindustries.inspection.InspectionNetworking::register);
         modEventBus.addListener(br.com.quantumindustries.orders.FactoryReport::register);
+        modEventBus.addListener(br.com.quantumindustries.orders.TerminalLink::register);
+        modEventBus.addListener(br.com.quantumindustries.orders.CatalogReport::register);
+        modEventBus.addListener(br.com.quantumindustries.orders.CascadeReport::register);
+        modEventBus.addListener(br.com.quantumindustries.orders.InsightReport::register);
         NeoForge.EVENT_BUS.addListener(ResearchCommands::register);
         NeoForge.EVENT_BUS.addListener(br.com.quantumindustries.engineering.EngineeringCommands::register);
         NeoForge.EVENT_BUS.register(this);
@@ -53,6 +62,11 @@ public class QuantumIndustries {
 
     private void commonSetup(FMLCommonSetupEvent event) {
         LOGGER.info("Quantum Industries - Common setup complete");
+    }
+
+    @SubscribeEvent
+    public void onServerStarted(ServerStartedEvent event) {
+        br.com.quantumindustries.orders.CatalogReport.prepare(event.getServer().overworld());
     }
 
     @SubscribeEvent

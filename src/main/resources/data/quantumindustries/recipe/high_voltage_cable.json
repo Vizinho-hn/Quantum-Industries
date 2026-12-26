@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "WSW",
+    "AAA"
+  ],
+  "key": {
+    "A": "quantumindustries:aluminum_ingot",
+    "W": "quantumindustries:insulated_copper_wire",
+    "S": "quantumindustries:steel_ingot"
+  },
+  "result": {
+    "id": "quantumindustries:high_voltage_cable",
+    "count": 8
+  }
+}

@@ -12,13 +12,13 @@ Na origem, configure Puxar para retirar itens do baú e Empurrar na direção da
 
 ## Painel dos óculos
 
-A arte segue a referência industrial em cobre e fundo escuro. Os estados e estoques vêm do update tag da Block Entity no servidor. A duração vem da receita real. O estado **Cortando** exige receita válida, espaço na saída e acionamento QKS com trabalho disponível. Recebendo/Enviando indicam transferências automáticas reais nos últimos 20 ticks, enquanto Aguardando, Bloqueado ou Sem conexão identificam outras situações. Retirada/inserção manual não simula atividade dos tubos.
+Sem Shift, o cartão tem duas linhas: o estado do corte com a barra de progresso e o estoque de toras e tábuas. Shift acrescenta a situação dos tubos, a rotação e a carga no mesmo cartão. Os estados e estoques vêm do update tag da Block Entity no servidor. A duração vem da receita real. O estado **Cortando** exige receita válida, espaço na saída e acionamento QKS com trabalho disponível. Recebendo/Enviando indicam transferências automáticas reais nos últimos 20 ticks, enquanto Aguardando, Bloqueado ou Sem conexão identificam outras situações. Retirada/inserção manual não simula atividade dos tubos.
 
-Shift preserva o painel QKS abaixo da ficha da serraria. Óculos removidos ou mudança de alvo ocultam o painel pelo mesmo teste de alvo/equipamento da inspeção existente.
+Torque, inércia e potência aparecem com Shift nos eixos e engrenagens da mesma rede. Óculos removidos ou mudança de alvo ocultam o painel pelo mesmo teste de alvo/equipamento da inspeção existente.
 
 ## Cabos: fluxo versus reserva
 
-Os cabos existentes não são baterias. O painel agora exibe explicitamente 0 FE armazenado no próprio cabo, fluxo/limite em FE/t, perdas recentes e reserva real dos equipamentos conectados. Para snapshots ENERGY de cabos, `load`/`capacity` carregam a reserva/capacidade agregada e `localCapacity`/`localLoad` continuam fluxo/limite. O codec e os snapshots dos demais equipamentos mantêm o formato anterior.
+Os cabos existentes não são baterias. Os óculos exibem o fluxo sobre o limite em FE/t e o modo da ponta sob a mira. Shift acrescenta a perda recente e a reserva real dos equipamentos conectados. Para snapshots ENERGY de cabos, `load`/`capacity` carregam a reserva/capacidade agregada e `localCapacity`/`localLoad` continuam fluxo/limite. O codec e os snapshots dos demais equipamentos mantêm o formato anterior.
 
 A coleta não carrega chunks, respeita as portas e os modos e visita no máximo 128 nós. Cada equipamento é somado uma vez; condutores são excluídos para não transformar tráfego em FE. O total se refere ao trecho inspecionado, podendo ser parcial em fábricas maiores. Perdas não são reservas e a alteração não cria energia.
 

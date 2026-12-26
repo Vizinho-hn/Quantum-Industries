@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SCS",
+    "AGA",
+    "SCS"
+  ],
+  "key": {
+    "S": "quantumindustries:steel_sheet",
+    "C": "quantumindustries:high_voltage_cable",
+    "A": "quantumindustries:lead_acid_accumulator",
+    "G": "quantumindustries:graphene_foil"
+  },
+  "result": {
+    "id": "quantumindustries:grid_battery",
+    "count": 1
+  }
+}

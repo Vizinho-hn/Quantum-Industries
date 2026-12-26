@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "WPW",
+    "SSS"
+  ],
+  "key": {
+    "W": "quantumindustries:copper_wire",
+    "S": "quantumindustries:silicon_wafer",
+    "P": "quantumindustries:etched_processor"
+  },
+  "result": {
+    "id": "quantumindustries:storage_ssd",
+    "count": 1
+  }
+}

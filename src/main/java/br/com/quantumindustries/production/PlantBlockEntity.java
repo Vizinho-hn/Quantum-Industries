@@ -3,6 +3,7 @@ package br.com.quantumindustries.production;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.logistics.ConnectionMode;
 import br.com.quantumindustries.logistics.MachineItemSlot;
+import br.com.quantumindustries.matter.AtomicBank;
 import br.com.quantumindustries.recipe.ModRecipes;
 import br.com.quantumindustries.orders.Commission;
 import br.com.quantumindustries.orders.WorkCell;
@@ -82,6 +83,24 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
     public int draw() { return draw; }
     public Reason reason() { return reason; }
     public boolean paused() { return paused; }
+    private java.util.UUID operator;
+    public boolean ownedBy(java.util.UUID id) { return id != null && id.equals(operator); }
+    public boolean sameOperator(java.util.UUID id) { return java.util.Objects.equals(operator, id); }
+
+    public AtomicBank linkedBank() {
+        if (station != Station.MATERIAL_ANALYZER || level == null || isRemoved()) return null;
+        var base = worldPosition.below();
+        return level.hasChunkAt(base) && level.getBlockEntity(base) instanceof AtomicBank bank
+                && bank.analyzer() == this ? bank : null;
+    }
+
+    public void assignOperator(ServerPlayer player) {
+        if (operator == null && canUse(player)) {
+            operator = player.getUUID();
+            setChanged();
+        }
+    }
+
     public boolean canUse(ServerPlayer player) {
         return !reservedForDesk() && player.level() == level && !isRemoved() && player.isAlive() && !player.isSpectator()
                 && player.mayBuild() && player.level().mayInteract(player, worldPosition)
@@ -187,11 +206,11 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
         return level instanceof ServerLevel && !isRemoved() && !paused && !reservedForDesk()
                 && progress == 0 && inventory.isEmpty();
     }
-    /** Caller transfers exactly one physical batch. No job can occupy an already loaded workstation. */
+    /** The entire group shares one reservation. Items never leave the two physical input slots until completion. */
     public boolean begin(Commission ticket, RecipeHolder<PlantRecipe> order, ItemStack first, ItemStack second) {
         if (!canDispatch() || ticket == null || order.value().station() != station || !order.value().available(level)
-                || !order.value().ready(first, second) || first.getCount() != order.value().feed().count()
-                || second.getCount() != order.value().stack(1).getCount()) return false;
+                || !order.value().exactInputs(first, second, ticket.batches())
+                || order.value().batchLimit(ticket.batches()) != ticket.batches()) return false;
         commission = ticket;
         program = order.id().identifier().toString();
         inventory.getItems().set(0, first);
@@ -229,19 +248,25 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
                 ? server.recipeAccess().getRecipeFor(ModRecipes.PLANT_TYPE.get(), batch, server).orElse(null)
                 : PlantRecipe.all(server).stream().filter(h -> h.id().identifier().toString().equals(program)
                         && h.value().station() == station && h.value().available(server)
-                        && h.value().ready(stack(0), stack(1))).findFirst().orElse(null);
+                        && h.value().exactInputs(stack(0), stack(1), commission.batches())
+                        && h.value().batchLimit(commission.batches()) == commission.batches()).findFirst().orElse(null);
         if (selected == null) {
             clearJob();
             firstProduct = secondProduct = ItemStack.EMPTY;
             duration = draw = 0;
         } else {
             var recipe = selected.value();
-            if (!reserved.equals(selected.id().identifier().toString()) || duration != recipe.ticks() || draw != recipe.power())
+            int ticks = commission == null ? recipe.ticks() : commission.ticks(recipe.ticks());
+            if (!reserved.equals(selected.id().identifier().toString()) || duration != ticks || draw != recipe.power())
                 clearJob();
-            duration = recipe.ticks();
+            duration = ticks;
             draw = recipe.power();
             firstProduct = recipe.stack(2);
             secondProduct = recipe.stack(3);
+            if (commission != null) {
+                firstProduct.setCount(firstProduct.getCount() * commission.batches());
+                if (!secondProduct.isEmpty()) secondProduct.setCount(secondProduct.getCount() * commission.batches());
+            }
         }
     }
 
@@ -277,15 +302,23 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
         resolve(server);
         Reason previous = reason;
         reason = operatingState(server);
+        var bank = commission == null && selected != null ? linkedBank() : null;
+        if (bank != null && reason == Reason.POWER) {
+            bank.powerScan(this);
+            if (energy() >= draw) reason = Reason.RUNNING;
+        }
         if (reason == Reason.RUNNING && spend(draw)) {
             if (progress == 0) reserved = selected.id().identifier().toString();
             cycleTick = (cycleTick + 1) % 2400;
             if (++progress >= duration) {
                 var recipe = selected.value();
-                stack(0).shrink(recipe.feed().count());
-                recipe.additive().ifPresent(ingredient -> stack(1).shrink(ingredient.count()));
-                add(2, firstProduct);
-                add(3, secondProduct);
+                int copies = commission == null ? 1 : commission.batches();
+                stack(0).shrink(recipe.feed().count() * copies);
+                recipe.additive().ifPresent(ingredient -> stack(1).shrink(ingredient.count() * copies));
+                if (bank == null || !bank.fileScan(this, firstProduct, secondProduct)) {
+                    add(2, firstProduct);
+                    add(3, secondProduct);
+                }
                 clearJob();
                 invalidate = true;
                 reason = Reason.READY;
@@ -341,6 +374,7 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
 
     @Override protected void saveAdditional(ValueOutput out) {
         super.saveAdditional(out);
+        if (operator != null) out.store("radio_owner", net.minecraft.core.UUIDUtil.CODEC, operator);
         for (int i = 0; i < 4; i++) if (!stack(i).isEmpty()) out.store("slot_" + i, ItemStack.CODEC, stack(i));
         if (commission != null) {
             commission.write(out);
@@ -355,6 +389,7 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
     }
     @Override protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
+        operator = in.read("radio_owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
         for (int i = 0; i < 4; i++) inventory.getItems().set(i, in.read("slot_" + i, ItemStack.CODEC).orElse(ItemStack.EMPTY));
         commission = Commission.read(in);
         program = in.getStringOr("program", "");

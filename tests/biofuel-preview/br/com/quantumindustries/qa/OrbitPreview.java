@@ -39,6 +39,8 @@ import static br.com.quantumindustries.qa.SupplyLinePreview.camera;
 public final class OrbitPreview extends FactoryScene<OrbitPreview.View> {
     enum View { ARRIVAL, INSIDE, TOWER, SHELL, WINGS, ROSTER, MAP, PARTS, BASIC, PARALLEL, COLD, DRIVE, DEAD, RED, ISOLATED, FLOW, RETURN, REPORT, BOOK, LAW, GAIN }
     private static final FactoryScene<?> RUN = switch (System.getProperty("quantumindustries.productionPreview", "")) {
+        case "orbital" -> new OrbitalLinkPreview();
+        case "suit" -> new SuitPreview();
         case "orbit" -> new OrbitPreview();
         case "stellar" -> new Flight();
         case "stellar-return" -> new ReturnVisit();
@@ -47,7 +49,7 @@ public final class OrbitPreview extends FactoryScene<OrbitPreview.View> {
     };
     private volatile boolean shot;
 
-    private OrbitPreview() { super(View.values()); }
+    OrbitPreview() { super(View.values()); }
     @SubscribeEvent public static void server(PlayerTickEvent.Post event) {
         if (RUN != null && event.getEntity() instanceof ServerPlayer player) RUN.server(player);
     }
@@ -55,8 +57,8 @@ public final class OrbitPreview extends FactoryScene<OrbitPreview.View> {
     @SubscribeEvent public static void clip(RenderFrameEvent.Post event) { if (RUN instanceof Flight flight) flight.frame(); else if (RUN != null) RUN.record(); }
     @Override protected int duration(View v) { return shot ? 15 : 2000; }
 
-    private static final BlockPos BASE = ORIGIN.east(352).above(16);
-    private MatrioshkaBrain brain;
+    static final BlockPos BASE = ORIGIN.east(352).above(16);
+    MatrioshkaBrain brain;
     private Blueprint.Survey ports;
     private int charged;
     private boolean built;
@@ -87,12 +89,12 @@ public final class OrbitPreview extends FactoryScene<OrbitPreview.View> {
             }
         }
     }
-    private void build(ServerPlayer p, int first, int last) {
+    void build(ServerPlayer p, int first, int last) {
         stand(p, BASE);
         for (int y = first; y <= last; y++) check(brain.plan().build(p, y, false, 256) > 0, "layer " + y);
         close(p);
     }
-    private void setup(ServerPlayer p, ServerLevel level) {
+    void setup(ServerPlayer p, ServerLevel level) {
         br.com.quantumindustries.engineering.TechnologyCatalog.validate();
         pad(level);
         stand(p, BASE);
@@ -112,7 +114,7 @@ public final class OrbitPreview extends FactoryScene<OrbitPreview.View> {
             check(ports.port(section(2, i), ORBITAL_RECEIVER).supply(new ItemStack(ModItems.CALIBRATED_PANEL.get(), 8)), "panels");
         }
     }
-    private void finish(ServerPlayer p, ServerLevel level) {
+    void finish(ServerPlayer p, ServerLevel level) {
         assemble(p, level);
         check(brain.command(p, START), "commission");
         close(p);

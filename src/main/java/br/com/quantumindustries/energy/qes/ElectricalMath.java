@@ -3,6 +3,8 @@ package br.com.quantumindustries.energy.qes;
 /** DC model with an implicit ideal return. One equivalent watt is one FE per tick. */
 public final class ElectricalMath {
     public static final int NOMINAL_VOLTAGE_MV = 120_000;
+    /** 1,200 kV. The same ampere carries ten thousand times the power, so the line loses almost nothing. */
+    public static final int LINE_VOLTAGE_MV = 1_200_000_000;
     static final double MILLI = 1_000.0;
     private static final double MILLI_SQUARED = MILLI * MILLI;
     private static final double MILLI_CUBED = MILLI_SQUARED * MILLI;

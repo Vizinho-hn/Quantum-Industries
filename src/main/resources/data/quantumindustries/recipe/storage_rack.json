@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FWF",
+    "RPR",
+    "FWF"
+  ],
+  "key": {
+    "F": "quantumindustries:invar_frame",
+    "W": "quantumindustries:copper_wire",
+    "P": "quantumindustries:etched_processor",
+    "R": "quantumindustries:memory_rack"
+  },
+  "result": {
+    "id": "quantumindustries:storage_rack",
+    "count": 1
+  }
+}

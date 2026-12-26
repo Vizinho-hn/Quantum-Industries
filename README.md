@@ -12,9 +12,35 @@ Transforme a graxa em rotores no torno e construa uma linha de separação do ar
 
 [![Seis máquinas industriais dentro do Minecraft](docs/qa/expansao/atmosfera.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/atmosfera.mp4)
 
-Na Era III, grave um filme de difração e alinhe o decompositor, o Banco Atômico e o montador. Recupere e reconstrua materiais usando seis saldos independentes. Consulte os [custos e a primeira reconstrução](docs/DO_GRAO_AS_ESTRELAS.md#arquivo-de-matéria).
+Na Era III, alinhe o decompositor, o Banco Atômico e o montador. Coloque o Analisador de Materiais sobre o banco para integrar os quatro blocos. A primeira análise arquiva o blueprint e envia a amostra ao decompositor quando há espaço livre. A tabela periódica mostra os 22 elementos aceitos pelo banco e, nos extras, redstone e lápis-lazúli. Selecione um dos seis blueprints para ver os ingredientes de uma peça ou clique em um símbolo para fixar o saldo. Consulte os [custos e a primeira reconstrução](docs/DO_GRAO_AS_ESTRELAS.md#arquivo-de-matéria).
 
 [![Arquivo de matéria em três blocos](docs/qa/expansao/banco.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/materia.mp4)
+
+O **Computador Quântico** precisa de uma câmara fechada. A menor ocupa 5×5×5 blocos e exibe o refrigerador pela janela de 3×3. Monte a planta pelo **Console de Computação**, forneça FE à esquerda e um cilindro de nitrogênio à direita. Clique em **Preparar** e acompanhe o vácuo, o resfriamento e a estabilização dos qubits. Use **Abrir rede** para acessar o estoque, a fabricação e as estações. O banho de 1.000 mB recircula. Para aumentar a refrigeração, pare o console e use nele um cilindro de hélio-3 e outro de hélio-4.
+
+Use o **Módulo Wi-Fi Industrial** no console para conectar suas estações e reatores em um raio de 64 blocos. Na aba **Rede**, selecione o equipamento e escolha **Painel** para acompanhar a produção e comandar o reator. O vínculo funciona em áreas carregadas da mesma dimensão.
+
+No **Estoque**, pegue e guarde itens direto na grade e aperte o botão do meio do mouse para [fabricar](docs/DO_GRAO_AS_ESTRELAS.md#fabricar-pelo-terminal). Se houver várias receitas disponíveis, selecione a rota antes de confirmar em **Fabricar**. Com a Interface ME do AE2 e o [Banco integrado](docs/DO_GRAO_AS_ESTRELAS.md#banco-integrado), a opção **Rede ME + banco** mostra quais ingredientes vêm do Applied e quantos átomos o montador usará. O Quantum aproveita o estoque local primeiro. Após o pedido, o terminal mantém a busca e a posição da grade no **Estoque**. Abra **Fabricação** para acompanhar a cadeia ao vivo, do estoque às máquinas e à CPU do Quantum. O resumo do pedido distingue as etapas concluídas das unidades entregues. Tudo que entra no computador é aprendido e pode ser [criado com átomos](docs/DO_GRAO_AS_ESTRELAS.md#criar-itens-com-átomos) do Banco Atômico.
+
+A aba **IA** mostra o que falta e o que vale manter em estoque. Selecione **Energia**, **Itens** ou **Esperas** para ver qual máquina gastou mais FE, qual item foi mais consumido ou quanto tempo o computador passou esperando. A aba **Rede** oferece até 64 CPUs virtuais de 4 KiB para o AE2. Ative **Canais ∞** para a rede ou, com controladora, escolha um cabo comum com as setas. As 64 CPUs e o reforço consomem 288 FE/t juntos, além da supervisão do gabinete.
+
+Na aba **Rede**, selecione uma máquina compatível do Oritech, Mekanism, Occultism, Energized Power ou Thaumaturge e escolha de **2× a 16×**. Os [upgrades virtuais](docs/DO_GRAO_AS_ESTRELAS.md#upgrades-virtuais-de-máquinas) usam energia e resfriamento do Quantum e preservam os slots físicos. Selecione **1×** para desligar.
+
+O [Regulador de Rotação](docs/DO_GRAO_AS_ESTRELAS.md#regulador-de-rotação) instalado em um Motor Elétrico deixa o Quantum converter FE em torque e girar o eixo em 2× ou 4×. Com a Matriosca vinculada, chega a 8×.
+
+Para abrir a tela original do **Compressor do Energized Power** ou do **Infusor Metalúrgico do Mekanism**, selecione a máquina em **Rede** no console. A instalação de Speed ou Energy consome um módulo compatível do estoque. A máquina precisa estar livre, carregada e acessível ao operador. O painel remoto fecha se a conexão ou a autorização cair.
+
+Para guardar itens sem Applied Energistics, ligue um **Rack de armazenamento** ao Cabo de Dados ou use o Wi-Fi do Quantum do mesmo dono. Use um **SSD quântico** no rack para instalar. Cada rack aceita quatro SSDs, cada um com até 64 tipos e 1.048.576 unidades no total. Com a mão vazia, clique para consultar a ocupação ou segure **Shift** e clique para retirar o último SSD com seu conteúdo. Quebrar o rack solta os discos. Só itens sem dados personalizados entram nos SSDs. Guarde variantes especiais fisicamente.
+
+A aba **Estoque** reúne prateleira, SSDs, barris **QI** e, quando conectados, o Applied e o [Refined Storage](docs/QUANTUM_UI_DESIGN_SYSTEM.md#refined-storage) em uma grade única de 120 posições por página. Clique com um item na grade ou use Shift + clique no inventário para depositar. Consulte as conexões externas em **Rede**. **Fabricados** mostra os três resultados mais recentes, incluindo componentes intermediários. As entregas continuam disponíveis na grade unificada. Depósitos priorizam SSDs e barris. As retiradas usam primeiro a prateleira, depois o armazenamento ligado e por fim as redes externas. Há até oito pontos de armazenamento próprios por rede, contando racks e barris.
+
+O Quantum aceita **32 pedidos** ou **128 com o Matriosca ativo**. A rolagem sobre a lista em **Fabricação** percorre a fila. A área à direita rola as etapas do pedido selecionado. Ao perder o vínculo orbital, os pedidos permanecem na fila e continuam sujeitos às máquinas e aos canais disponíveis. A entrada de novos pedidos só é liberada quando houver espaço.
+
+Para [fabricar em cadeia sem rede ME](docs/DO_GRAO_AS_ESTRELAS.md#linha-de-fabricação-sem-rede-me), ligue as máquinas ao Cabo de Dados e coloque os barris **QI** sobre o cabo, ou instale o **Módulo Wi-Fi Industrial** no console. Com o módulo, o Quantum detecta máquinas externas compatíveis e barris **QI** do operador até **16 blocos** do núcleo. Até **64 blocos**, use o **Receptor Wi-Fi Industrial** direto no equipamento. Ele deixa as faces livres para energia, tubos e outras conexões. A montagem e a infusão aceitam upgrades de velocidade para os pedidos enviados pelo Quantum.
+
+Para testar as CPUs com o Oritech no cliente de desenvolvimento, use `-PwithAE2 -PwithOritech`. Os dois mods são opcionais. Veja [como comparar a fila do Quantum com uma linha de máquinas do Oritech](docs/DO_GRAO_AS_ESTRELAS.md#teste-de-fabricação-com-o-oritech).
+
+Na aba **Fabricação**, ative **×16** para acelerar em 16 vezes as estações da oficina e agrupar até 16 lotes iguais em cada uma, com limite de 16 estações por envio. Os ingredientes e produtos são reais. Consulte os [custos e limites do modo](docs/DO_GRAO_AS_ESTRELAS.md#quantum-16) e [conexão, limites e testes](docs/QUANTUM_UI_DESIGN_SYSTEM.md#terminal-do-computador-quântico).
 
 Organize uma [rede de produção](docs/DO_GRAO_AS_ESTRELAS.md#a-primeira-encomenda). Peça uma Bússola Estelar no Computador Quântico e acompanhe os sete lotes entre o cadinho, o torno e a gravadora. A fila persiste ao sair do mundo.
 
@@ -60,11 +86,19 @@ Calibre os [painéis orbitais](docs/DO_GRAO_AS_ESTRELAS.md#painéis-para-o-end) 
 
 Erga o [Cérebro de Matriosca no End](docs/DO_GRAO_AS_ESTRELAS.md#cérebro-de-matriosca). Seus três anéis ocupam 31 × 31 × 19 blocos. Acompanhe a energia, o nitrogênio e os quatro nós de cálculo. Isole um setor com redstone durante o serviço e observe a redistribuição.
 
+Para [emprestar processamento ao Computador Quântico](docs/DO_GRAO_AS_ESTRELAS.md#processamento-entre-dimensões), use a Planta Orbital confirmada na Matriosca e depois no Console de Computação da sua oficina, em qualquer dimensão. A aba **Fabricação** mostra quantos trabalhos usam o End. Cada setor disponível permite despachar mais uma tarefa para uma máquina livre ou executar outra montagem de bancada, inclusive com **×16**.
+
+Se uma [linha de fabricação](docs/DO_GRAO_AS_ESTRELAS.md#linha-de-fabricação-sem-rede-me) ficar sem rota completa, procure **Matriosca por etapas** no terminal. O Quantum prepara as peças possíveis com os recursos da oficina. Abasteça o estoque do computador ou os barris QI para continuar o mesmo pedido. A taxa indicada vale por operação.
+
+Para assar, conecte uma fornalha comum, uma fornalha sem melhorias do Iron Furnaces ou a **Powered Furnace** básica do Energized Power. O Quantum busca carvão mineral ou vegetal no estoque. Para endurecer o concreto, abasteça o **Fluid Transposer** do Energized Power com água e FE e selecione **Filling**. O Quantum também abastece a **Alloy Furnace**, o **Compressor** e o **Energizer** do Energized Power. Veja a [configuração das máquinas](docs/DO_GRAO_AS_ESTRELAS.md#fornalhas-e-concreto).
+
 **Protótipo visual no End.** Ao concluir a estrutura, procure o portal acima da plataforma superior. Nos primeiros 420 ticks de processamento, sete drones entram no portal. Cada um passa seis ticks em trânsito antes de surgir junto à estrela, onde a frota monta três camadas. A estrela mantém a mesma direção no céu quando o observador se desloca. O efeito usa o tempo de operação salvo do controlador e só fica visível perto da instalação. Os drones são visuais e não transportam itens.
 
 [![Anéis e setores do Cérebro de Matriosca](docs/qa/expansao/matriosca.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/matriosca.mp4)
 
 Use **V** para saltar e **Shift + V** para voltar. O [Bracelete de Fase e o Traje Quântico](docs/DO_GRAO_AS_ESTRELAS.md#do-bracelete-ao-traje-quântico) guardam 32 e 128 cargas. A armadura aprende com a exploração, a mineração e o combate. Prepare até três resgates na Câmara de Recriação e treine o traje nos quatro setores da Matriosca.
+
+Com o traje completo, mire no Console de Computação e use **Shift + B** para vincular. Depois, **B** abre o [Computador Quântico à distância](docs/DO_GRAO_AS_ESTRELAS.md#computador-quântico-no-traje) para retirar itens e pedir fabricação. Outra dimensão exige a Matriosca ligada à câmara. A câmara e a Matriosca mantêm os próprios chunks carregados enquanto estiverem ligadas.
 
 Com as quatro peças equipadas, a malha grafite do Traje Quântico acompanha o corpo do jogador, tanto em braços clássicos quanto finos. O visor e os pulsos têm faixas turquesa. Ao retirar uma peça, a skin original volta a aparecer sob os equipamentos restantes. As nanitas saem das faixas dos pulsos e retornam a elas quando o programa muda ou entra em espera.
 
@@ -78,7 +112,7 @@ Separe deutério da água e capte hélio-3 no céu do End em [duas linhas de is�
 
 [![Cascata de Isótopos na Superfície e no End](docs/qa/expansao/isotopos.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/isotopos.mp4)
 
-Alimente o [Tokamak de Fusão](docs/DO_GRAO_AS_ESTRELAS.md#tokamak-de-fusão) com os dois gases. Projete um anel de 11, 15 ou 19 blocos, mantenha o plasma entre ciclos e distribua até 3.840 FE/t por oito saídas.
+Alimente o [Tokamak de Fusão](docs/DO_GRAO_AS_ESTRELAS.md#tokamak-de-fusão) com os dois gases. Projete um anel de 11, 15 ou 19 blocos, mantenha o plasma entre ciclos e distribua até 983.040 FE/t por oito saídas.
 
 [![Plasma no anel de fusão e balanço de energia](docs/qa/expansao/fusao.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/fusao.mp4)
 
@@ -94,7 +128,7 @@ A **Bússola de Prospecção** ajuda a encontrar reservas naturais em chunks car
 
 ## Estações de engenharia e análise de materiais
 
-O **Analisador de Materiais** (*Material Analyzer* no jogo em inglês, também chamado *Material Analyser*) permanece na versão atual como o bloco legado da **Bancada de Ensaio Empírico**, com o ID `empirical_assay_bench`. O plano é remodelar e reposicionar o analisador para a **Era 3**. O bloco legado fica fora da jornada inicial.
+Na Era III, o **Analisador de Materiais** (`material_analyzer`) usa filme de difração e pode trabalhar junto ao Banco Atômico. A antiga Bancada de Ensaio Empírico (`empirical_assay_bench`) conserva os dados dos mundos antigos e fica fora do multibloco.
 
 A **Bancada de Engenharia Mecânica** (`scientific_analyzer_tier_1`) e a **Estação de Engenharia Industrial** (`scientific_analyzer`) mantêm os IDs dos antigos Analisadores Científicos. Ambas abrem em **Projetos**. No **Mapa Tecnológico**, explore relações entre máquinas e consulte receitas de bancada ou forno. Em **Materiais**, leia as observações. Em **Documentos**, abra o arquivo científico com estudos, base de conhecimento, receitas e processos e relatórios. A bancada usa o visual do caderno artesanal, com tampo inclinado, diagramas, livros e uma esfera armilar. A estação usa o visual do tablet do Códice e permite testar circuitos compatíveis, inclusive com água e lava na vista 3D. [Guia das estações de engenharia](docs/ENGINEERING_B1.md) · [Modelo editável da bancada](design/research_table_drafting_desk.bbmodel).
 
@@ -118,11 +152,13 @@ Os motores físicos compartilhados governam a simulação no servidor.
 
 A Cuba de Biomassa recebe sementes ou polpa da Serraria Elétrica pelo topo e água pelo lado esquerdo. Ajuste o duto de vidro na saída direita para **Puxar** e leve o líquido ao Gerador a Biocombustível. A saída elétrica do gerador fica à direita e pode alimentar um Acumulador de Chumbo-Ácido por cabo de cobre.
 
-Cada lote usa **1 semente ou polpa e 250 mB de água**. Em 100 ticks de trabalho, a cuba entrega **250 mB de biocombustível e 1 resíduo orgânico**. São aceitas sementes de trigo, beterraba, abóbora e melancia. O gerador queima 1 mB por tick para produzir 6 FE. Um lote rende 1.500 FE antes das perdas de transporte. A reserva interna de 2.400 FE permite parar de queimar combustível quando não há espaço para outro pulso.
+Cada lote usa **1 semente ou polpa e 250 mB de água**. Em 100 ticks de trabalho, a cuba entrega **250 mB de biocombustível e 1 resíduo orgânico**. São aceitas sementes de trigo, beterraba, abóbora e melancia, além de trigo, beterraba, cenoura e batata. O gerador queima 1 mB por tick para produzir 24 FE. Um lote rende 6.000 FE antes das perdas de transporte. A reserva interna de 2.400 FE permite parar de queimar combustível quando não há espaço para outro pulso.
 
 - Clique com a mão vazia para abrir o painel. Em **Monitoramento**, use os espaços de entrada e saída da cuba ou Shift + clique para transferir uma pilha. As demais abas explicam o abastecimento, o diagnóstico e as faces físicas.
 - Para retirar itens no mundo, agache-se com a mão vazia e clique no topo para recuperar o ingrediente ou na frente para recolher o resíduo. A entrada de água aceita um balde pela esquerda, olhando a máquina de frente.
 - **Pausar** conserva o progresso do lote. A reserva elétrica pode continuar alimentando a rede. **Operar** retoma o trabalho. O agitador e o rotor acompanham a produção, inclusive na prévia do painel.
+
+A **Colheitadeira Mecânica** fecha o ciclo com a Turbina Eólica. O vento gira o braço, a colheita alimenta a cuba e o resíduo volta como adubo. O gerador paga a bomba e o restante vai para o acumulador.
 
 Veja a [montagem e os projetos editáveis da linha](docs/OFICINA_BIOCOMBUSTIVEL.md).
 
@@ -272,11 +308,12 @@ A cuba tem 8.000 mB de capacidade. Com **1.000 mB de água + 1 pó de enxofre (o
 
 A Serraria Mecânica recebe toras e entrega tábuas pelos tubos de itens. Um tubo com a ponta voltada à máquina em **Empurrar** alimenta a entrada. Outro em **Puxar** recolhe apenas os produtos. A inserção aceita toras compatíveis enquanto há espaço no estoque.
 
-Os óculos mostram entrada, corte, saída, toras armazenadas, tábuas prontas e
-progresso em painel industrial. **Shift** mantém o diagnóstico QKS abaixo.
-Nos cabos, o painel distingue **fluxo/limite de transmissão**, perdas e a
-**reserva dos equipamentos conectados** no trecho inspecionado. Cabos não
-armazenam FE; fluxo não é exibido como carga de bateria.
+Os óculos mostram no máximo duas linhas por máquina. Na serraria, elas trazem o
+corte com o progresso e o estoque de toras e tábuas. **Shift** acrescenta ao mesmo
+cartão a situação dos tubos, a rotação e a carga.
+Nos cabos, a leitura rápida traz o **fluxo sobre o limite** e o modo da ponta sob a
+mira. Shift acrescenta a perda e a **reserva dos equipamentos conectados** no trecho
+inspecionado. Cabos não armazenam FE; fluxo não é exibido como carga de bateria.
 [Funcionamento e testes](docs/SAWMILL_LOGISTICS.md).
 
 ## Visualização hidráulica dos óculos
@@ -284,8 +321,8 @@ armazenam FE; fluxo não é exibido como carga de bateria.
 Mire a roda-d'água com os Óculos de Inspeção e segure **Shift**: setas azuis
 mostram o fluxo real; setas duplas verdes/vermelhas indicam torque favorável ou
 contrário à rotação. Em repouso, âmbar identifica a referência positiva do eixo.
-O HUD mostra parcelas positivas, negativas e soma hidráulica local, RPM e
-aceleração em unidades QKS, preservando a inspeção de rede. Funciona nas rodas
+O cartão mostra as parcelas positivas e negativas da água no eixo, com a rotação,
+a carga e o torque da rede em unidades QKS. Funciona nas rodas
 1×1, 3×3 e 5×5. O capítulo opcional **Como a Água Movimenta as Rodas** usa a
 pesquisa hidráulica existente. [Arquitetura, limites e QA](docs/HYDRAULIC_INSPECTION.md).
 
@@ -421,7 +458,8 @@ cd Quantum-Industries
 O QKS reúne núcleo de dinâmica angular, solver por componente, sincronização de chunks,
 transmissões por engrenagens 8:16/16:8, volante de ferro, polias/correias e rodas-d'água
 1×1/3×3/5×5. O renderer nativo preserva a geometria existente. Os Óculos de Inspeção
-recebem RPM, aceleração, torques, inércia, potência, razão e motivo de parada do servidor;
+mostram rotação, carga e motivo de parada. Com Shift, eixos e engrenagens mostram também
+torque, inércia, potência e razão. Os valores vêm do servidor;
 os capítulos de física do Códice são opcionais e não bloqueiam pesquisas.
 
 A suíte `bash tools/verify-qks.sh` usa duas inicializações de servidor dedicado para
@@ -501,7 +539,7 @@ O `industrial_circuit_switch` utiliza a rede de cabos existente, sem buffer de F
 
 - **Alternador Eletromagnético** recebe movimento pelo eixo à direita e entrega FE pelo terminal à esquerda da face frontal. A reserva armazena 1.200 FE.
 - **Motor Elétrico:** recebe FE pelo terminal esquerdo e produz até 18 UM no eixo direito, pagando 24 FE/t antecipadamente. Shift + clique com mão vazia desativa ou reativa.
-- **Caldeira a Vapor:** água (4.000 mB) por balde ou tubulação e carvão/carvão vegetal; converte 10 mB/t em 10 unidades de vapor, com buffer de 2.000 unidades e 160 ticks úteis por combustível. A saída frontal entrega vapor a um Transportador de Gases de Cobre ou diretamente a um motor adjacente.
+- **Caldeira a Vapor:** água (4.000 mB) por balde ou tubulação e carvão/carvão vegetal; converte 10 mB/t em 10 unidades de vapor, com buffer de 2.000 unidades e 3.200 ticks úteis por combustível. A saída frontal entrega vapor a um Transportador de Gases de Cobre ou diretamente a um motor adjacente.
 - **Motor a Vapor:** entrada traseira conectada a um transportador de gases ou à saída da caldeira; consome 10 unidades de vapor/t antes de fornecer até 24 UM no eixo direito.
 - **Gerador Térmico:** carvão/carvão vegetal, lava ou co-combustão no modo automático. A câmara QTS converte calor útil em FE a 1 TU/FE, com ramp-up por temperatura, dissipação ambiental, 8.000 FE de armazenamento e exportação de até 32 FE/t. Carvão fornece 12 TU/t por 1.600 ticks (19.200 TU); lava fornece 24 TU/mB a cada 2 ticks (24.000 TU por balde). O tanque guarda 4.000 mB; baldes vazios são recuperáveis. O consumo pausa quando a reserva elétrica enche. Veja [Interface do Gerador Térmico](docs/QUANTUM_UI_DESIGN_SYSTEM.md) · [Parâmetros e testes](docs/qa/thermal-generator.md).
 - **Gerador Termoelétrico:** fontes quente e fria em faces opostas nos três eixos; até 6 FE/t conforme gradiente, reserva de 480 FE e saída frontal. Lava direta excede o limite térmico de 250 °C; magma e fogo são alternativas. Refrigerantes finitos aquecem e podem ser consumidos; apenas o melhor par é utilizado. Taxas são valores de balanceamento, não medidas termodinâmicas reais. Clique direito abre o painel térmico; Shift + clique mantém a inspeção. Quatro slots aceitam dissipadores de cobre/alumínio e ventiladores (1 FE/t ativo), renderizados no chassi. A temperatura ambiente depende do bioma; a troca térmica tem sinal e pode aquecer o refrigerante em ambientes quentes. Água parada também pode congelar. O painel registra 60 amostras de temperatura, eficiência bruta e produção líquida, em segundos de simulação; o histórico reinicia ao descarregar a entidade. A conversão entre unidade térmica e FE é uma convenção de gameplay.
@@ -521,7 +559,7 @@ O Códice inclui capítulos próprios para Caixa de Transmissão Compacta, Estei
 
 ### Dínamo e alternador industrial
 
-O dínamo usa ímã permanente: 12 FE por acionamento manual válido, ou produção por eixo de até 1,5 FE/t a 12 RPM. O antigo `electromagnetic_generator` é agora o Alternador Eletromagnético, sem alteração de ID: requer 24 FE de excitação no terminal elétrico, usa 1 FE/t de geração bruta para autoexcitação e fornece até 8 FE/t líquidos entre 50–60 RPM. Carga QKS de 2–12 UM conforme produção; proteção térmica em sobrevelocidade. Rede FE preservada (retificação interna). Os estudos associados incluem Excitação Eletromagnética, Corrente Alternada e Retificação, Geração Eletromagnética Industrial e Armazenamento de Energia Mecânica. Os sete componentes magnéticos e o alternador possuem receitas e capítulos no Códice. O guincho e o tambor de mola também têm receitas.
+O dínamo usa ímã permanente: 12 FE por acionamento manual válido, ou produção por eixo de até 1,5 FE/t a 12 RPM. O antigo `electromagnetic_generator` é agora o Alternador Eletromagnético, sem alteração de ID: requer 24 FE de excitação no terminal elétrico, usa 1 FE/t de geração bruta para autoexcitação e fornece até 8 FE/t líquidos entre 50–60 RPM. O regulador freia o rotor conforme a rotação, de 2 a 40 UM, e segura o eixo perto da faixa ideal: 18 UM bastam para a potência máxima, sem redução por engrenagens. A proteção térmica continua para fontes mais fortes. Rede FE preservada (retificação interna). Os estudos associados incluem Excitação Eletromagnética, Corrente Alternada e Retificação, Geração Eletromagnética Industrial e Armazenamento de Energia Mecânica. Os sete componentes magnéticos e o alternador possuem receitas e capítulos no Códice. O guincho e o tambor de mola também têm receitas.
 
 Correção local de integração: restaurados os registros de máquinas de conversão industrial, esteira, caixa de engrenagens e chave de circuito que estavam ausentes, impedindo a compilação da main.
 
@@ -563,6 +601,14 @@ Fabrique o painel com vidro, ferro, um sensor de luz solar e fio de cobre. Insta
 ### Turbina eólica
 
 Monte a turbina com chapas de aço, ferro, cobre e uma caixa de transmissão compacta. Deixe céu aberto e espaço livre ao redor das três pás. A saída por eixo fica à direita de quem olha na direção para a qual a turbina aponta, na altura padrão de 8 unidades do QKS. Alinhe a porta mecânica do alternador com essa saída, forneça os 24 FE de excitação inicial e ligue o acumulador ao terminal elétrico. A turbina move o alternador de dia e de noite. O vento varia ao longo do tempo e do terreno, com rajadas e influência do clima. A cauda orienta o conjunto superior para o vento e a saída mecânica segue fixa na base. Reserve uma área livre de 5×5 blocos entre o terceiro e o sétimo bloco acima da base para a rotação das pás. Um obstáculo nessa área aciona o freio. Clique na base da turbina para consultar a velocidade do vento, a direção de origem, a rajada e a força motriz.
+
+### Usina hidrelétrica
+
+Represe um lago, encoste a **Tomada d'Água** na água e desça o **Conduto Forçado** até a **Turbina Hidrelétrica**, com o **Gerador Hidrelétrico** em cima. A potência depende da vazão e da altura da queda, até 2.048 FE/t por turbina. O **Cabo de Alta Tensão** leva até 1.000.000 FE/t, a **Bateria de Alta Tensão** guarda 2 bilhões de FE por bloco, e a **Bomba de Enchimento** enche um vale fechado com água do rio. O lago enche com o tempo e mais depressa na chuva. O modo automático gasta só o que entra. No manual, a comporta aberta usa a reserva para dar mais força. A turbina também bombeia água de volta para guardar a sobra de outras fontes. Veja [medidas, fórmulas e testes](docs/HIDRELETRICA.md).
+
+### Usina geotérmica do Nether
+
+Monte a **Usina Geotérmica** sobre um mar de lava do Nether. Quanto mais lava houver embaixo, maior a potência, até 71.680 FE/t. A lava não é gasta, e a água entra uma vez só. Para usar a energia em casa, agache e clique de mãos vazias em uma **Bateria de Alta Tensão** da sua base. Ela recebe o que sobrar nas suas usinas de outras dimensões. Veja [plantas e regras](docs/DO_GRAO_AS_ESTRELAS.md#usina-geotérmica-do-nether).
 
 ### Gerador a Combustão
 

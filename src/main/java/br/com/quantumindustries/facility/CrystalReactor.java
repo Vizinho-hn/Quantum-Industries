@@ -20,7 +20,7 @@ public final class CrystalReactor extends GeneratorFacility {
     public BlockPos pedestal() { return worldPosition.relative(front().getOpposite(), 2 + tier); }
     @Override public boolean wet() { return false; }
     @Override public int fullCooling() { return 2 << tier; }
-    @Override public int pulseFE() { return switch (tier) { case 0 -> 400; case 1 -> 800; default -> 1500; }; }
+    @Override public int pulseFE() { return ServiceHatch.REACTOR_SCALE * switch (tier) { case 0 -> 400; case 1 -> 800; default -> 1500; }; }
     @Override public int fluidCost() { return 8 + 4 * tier; }
     @Override public boolean locked() { return enabled; }
     @Override public int duration() { return 100; }
@@ -81,7 +81,7 @@ public final class CrystalReactor extends GeneratorFacility {
         return present.size() == 1 ? null : Condition.AMBIGUOUS;
     }
 
-    @Override protected Condition operate(ServerLevel server) {
+    @Override protected Condition pulse(ServerLevel server) {
         var fault = checkCrystal(server);
         if (fault != null) return fault;
         var block = checkSupply(server);
@@ -101,7 +101,7 @@ public final class CrystalReactor extends GeneratorFacility {
             case 0 -> tr("crystal.site", pedestal().toShortString());
             case 1 -> tr("crystal.flow", cycles, progress / 5);
             case 2 -> tr("crystal.returns", returns());
-            case 3 -> tr("reactor.paid", generated(), used);
+            case 3 -> tr("reactor.paid", grouped(generated()), used);
             default -> tr("crystal.help");
         };
     }

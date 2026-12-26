@@ -33,7 +33,7 @@ public final class IndustrialCircuitSwitchBlock extends CopperCableBlock {
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 14, 16);
 
     public IndustrialCircuitSwitchBlock(Properties properties) {
-        super(properties, true);
+        super(properties, Grade.INSULATED);
         registerDefaultState(defaultBlockState()
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH)
                 .setValue(CLOSED, false).setValue(REDSTONE_CONTROLLED, false));

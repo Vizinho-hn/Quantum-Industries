@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " W ",
+    "WPW",
+    " I "
+  ],
+  "key": {
+    "W": "quantumindustries:copper_wire",
+    "P": "quantumindustries:etched_processor",
+    "I": "quantumindustries:invar_sheet"
+  },
+  "result": {
+    "id": "quantumindustries:wireless_receiver",
+    "count": 2
+  }
+}

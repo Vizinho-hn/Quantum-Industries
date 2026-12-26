@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "HSH",
+    "IGI",
+    "PCP"
+  ],
+  "key": {
+    "H": "minecraft:iron_hoe",
+    "S": "quantumindustries:mechanical_shaft",
+    "I": "minecraft:iron_ingot",
+    "G": "quantumindustries:iron_gear",
+    "P": "#minecraft:planks",
+    "C": "minecraft:chest"
+  },
+  "result": {
+    "id": "quantumindustries:mechanical_harvester",
+    "count": 1
+  }
+}

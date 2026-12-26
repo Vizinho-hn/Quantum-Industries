@@ -234,14 +234,14 @@ public final class EngineeringSimulation {
         if (generator.energy == ManualDynamoBlockEntity.CAPACITY) dirty = true;
     }
 
-    private record Route(BlockPos target, List<BlockPos> cable, int resistance) {}
-    private record Path(BlockPos end, List<BlockPos> cable, int resistance) {}
+    private record Route(BlockPos target, List<BlockPos> cable, CableNetwork.Line line) {}
+    private record Path(BlockPos end, List<BlockPos> cable, CableNetwork.Line line) {}
 
     private List<Route> routesFrom(BlockPos source, boolean dynamo) {
         var found = new LinkedHashMap<BlockPos, Route>();
         var seen = new java.util.HashSet<BlockPos>();
         var queue = new java.util.ArrayDeque<Path>();
-        queue.add(new Path(source, List.of(), 0));
+        queue.add(new Path(source, List.of(), CableNetwork.Line.EMPTY));
         while (!queue.isEmpty() && seen.size() < 128) {
             var path = queue.removeFirst();
             for (var side : Direction.values()) {
@@ -254,7 +254,7 @@ public final class EngineeringSimulation {
                 var target = electric.get(pos);
                 if (target != null && !pos.equals(source) && (dynamo || !target.battery)
                         && EnergyPorts.connects(blocks.get(pos), side.getOpposite())) {
-                    found.putIfAbsent(pos, new Route(pos, path.cable(), path.resistance()));
+                    found.putIfAbsent(pos, new Route(pos, path.cable(), path.line()));
                     continue;
                 }
                 var cable = blocks.get(pos);
@@ -262,8 +262,7 @@ public final class EngineeringSimulation {
                 var wire = (br.com.quantumindustries.block.CopperCableBlock)cable.getBlock();
                 var segments = new ArrayList<>(path.cable());
                 segments.add(pos);
-                queue.addLast(new Path(pos, List.copyOf(segments), path.resistance()
-                        + (wire.insulated() ? CableNetwork.INSULATED_RESISTANCE_MOHM : CableNetwork.BARE_RESISTANCE_MOHM)));
+                queue.addLast(new Path(pos, List.copyOf(segments), path.line().then(wire.grade())));
             }
         }
         return List.copyOf(found.values());
@@ -285,7 +284,7 @@ public final class EngineeringSimulation {
                         - cableUsage.getOrDefault(segment, 0));
             }
             if (demand <= 0 || residual <= 0) continue;
-            var quote = ElectricalSolver.quoteFeTransfer(residual, demand, route.resistance());
+            var quote = route.line().quote(residual, demand);
             var transfer = quote.accepted(quote.offered());
             int accepted = transfer.delivered();
             if (accepted <= 0) continue;

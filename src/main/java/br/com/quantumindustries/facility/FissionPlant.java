@@ -38,7 +38,7 @@ public final class FissionPlant extends GeneratorFacility implements OperatingCu
     @Override public int duration() { return pulses() * pulseTicks(); }
     public int efficiency() { return performance(hot(), cold()); }
     public int maximumPower() { return 160 * (tier + 1); }
-    @Override public int pulseFE() { return 5 * (maximumPower() * efficiency() / 100); }
+    @Override public int pulseFE() { return 5 * (maximumPower() * efficiency() / 100) * ServiceHatch.REACTOR_SCALE; }
     public int trips() { return trips; }
     public int bundles() { return bundles; }
     public int stored() { return stored; }
@@ -95,7 +95,7 @@ public final class FissionPlant extends GeneratorFacility implements OperatingCu
         if (buffer.capacity() - buffer.energy() < pulseFE()) return Condition.SATURATED;
         return port(WATER_INLET).water() < fluidCost() ? Condition.WATER : null;
     }
-    @Override protected Condition operate(ServerLevel server) {
+    @Override protected Condition pulse(ServerLevel server) {
         var input = port(MATERIAL_INLET);
         var output = port(MATERIAL_OUTLET);
         if (progress == 0 && !input.stock().is(ModItems.FUEL_BUNDLE.get()))
@@ -128,10 +128,10 @@ public final class FissionPlant extends GeneratorFacility implements OperatingCu
     }
     @Override public Component line(int line) {
         return switch (line) {
-            case 0 -> tr("nuclear.rate", lastOutput(), ratedPower());
+            case 0 -> tr("nuclear.rate", grouped(lastOutput()), grouped(ratedPower()));
             case 1 -> tr("nuclear.stock", bundles, stored, cycles);
             case 2 -> tr("nuclear.sink", extra(), fullCooling() - baseline(), fluidCost());
-            case 3 -> tr("nuclear.product", generated(), used);
+            case 3 -> tr("nuclear.product", grouped(generated()), used);
             default -> tr("nuclear.tip");
         };
     }

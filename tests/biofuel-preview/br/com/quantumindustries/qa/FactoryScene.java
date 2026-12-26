@@ -24,6 +24,7 @@ abstract class FactoryScene<V extends Enum<V>> {
     private volatile boolean ready, captured;
     private volatile int sceneAge;
     private int ticks, frames, movieFrame;
+    private int nextView = 1;
     private boolean saving, acted;
     protected int age;
 
@@ -98,11 +99,11 @@ abstract class FactoryScene<V extends Enum<V>> {
         if (captured) {
             saving = captured = acted = false;
             frames = 0;
-            if (view.ordinal() == sequence.length - 1) {
+            if (nextView == sequence.length) {
                 Files.writeString(game.gameDirectory.toPath().resolve("capture-complete.txt"),
                         "PASS " + sequence.length + " views. " + result());
                 game.stop();
-            } else requested = sequence[view.ordinal() + 1];
+            } else requested = sequence[nextView++];
             return;
         }
         game.options.hideGui = !screen(view);

@@ -25,6 +25,10 @@ public enum RequestPart {
     public String id() { return key.toString(); }
     public Item item() { return BuiltInRegistries.ITEM.getValue(key); }
     public ItemStack icon() { return new ItemStack(item()); }
+    public static RequestPart of(Item item) {
+        if (item != net.minecraft.world.item.Items.AIR) for (var part : ALL) if (part.item() == item) return part;
+        return null;
+    }
     public static RequestPart read(String key) {
         for (var part : ALL) if (part.id().equals(key)) return part;
         return null;

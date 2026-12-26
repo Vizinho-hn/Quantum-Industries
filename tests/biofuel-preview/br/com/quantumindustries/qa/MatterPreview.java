@@ -6,6 +6,7 @@ import br.com.quantumindustries.client.gui.PlantScreen;
 import br.com.quantumindustries.client.matter.MatterRecipes;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.matter.AtomicBank;
+import br.com.quantumindustries.matter.BankSample;
 import br.com.quantumindustries.matter.MatterMaterial;
 import br.com.quantumindustries.menu.BankMenu;
 import br.com.quantumindustries.production.PlantBlockEntity;
@@ -31,7 +32,7 @@ import static br.com.quantumindustries.qa.SupplyLinePreview.camera;
 public final class MatterPreview extends FactoryScene<MatterPreview.View> {
     enum View {
         ANALYZER(40), SCAN(53), FILM(21), REPORT(28), BANK(27), MISSING(22), SPLIT(39), STORE(53),
-        ORDER(27), DETACH(17), HOLD(21), FORM(48), INGOT(25), CRATE(18), RESTORE(26), FINAL(32);
+        ORDER(27), DETACH(17), HOLD(21), FORM(48), INGOT(25), ELEMENTS(14), QUARTZ(14), CRATE(18), RESTORE(26), FINAL(32), TABLE(25);
         final int delay;
         View(int delay) { this.delay = delay; }
     }
@@ -49,7 +50,7 @@ public final class MatterPreview extends FactoryScene<MatterPreview.View> {
     @SubscribeEvent public static void clip(RenderFrameEvent.Post event) { if (RUN != null) RUN.record(); }
     @Override protected int duration(View view) { return view.delay; }
     @Override protected boolean screen(View view) {
-        return view == View.FILM || view == View.REPORT || view == View.ORDER || view == View.INGOT || view == View.CRATE;
+        return view == View.FILM || view == View.REPORT || view == View.ORDER || view == View.INGOT || view == View.ELEMENTS || view == View.QUARTZ || view == View.CRATE || view == View.TABLE;
     }
     @Override protected boolean clip(View view) { return view == View.SCAN || view == View.SPLIT || view == View.FORM; }
     @Override protected String result() {
@@ -128,6 +129,14 @@ public final class MatterPreview extends FactoryScene<MatterPreview.View> {
                 check(cell.is(ModItems.ELEMENT_CELL.get()) && bank.supply(cell) && cell.isEmpty(), "cell transfer");
                 camera(player, ORIGIN, 1.77, 161, 23);
             }
+            case TABLE -> {
+                for (var material : MatterMaterial.ARCHIVE)
+                    bank.inventory().setItem(AtomicBank.CARDS + material.ordinal(), material.card());
+                check(bank.supply(BankSample.inventory(248, 88, 4096, 502, 1600, 325,
+                        304, 75, 37, 105, 64, 382, 18, 32, 25, 19, 76, 3, 1300, 708, 62, 346, 881, 672)),
+                        "table sample");
+                menu(player);
+            }
             case FINAL -> {
                 check(bank.balance(0) == 1 && bank.stack(AtomicBank.FEED).isEmpty(), "lost capsule");
                 var item = bank.takeProduct(64);
@@ -138,7 +147,7 @@ public final class MatterPreview extends FactoryScene<MatterPreview.View> {
         }
     }
     @Override protected void tick(View view, ServerPlayer player, ServerLevel level) {
-        if (age == 6 && (view == View.FILM || view == View.ORDER || view == View.INGOT)) click(player, ORIGIN);
+        if (age == 6 && (view == View.FILM || view == View.ORDER || view == View.INGOT || view == View.TABLE)) click(player, ORIGIN);
         accepted += analyzer == null ? bank.receiveEnergy(96) : analyzer.receiveEnergy(64);
     }
     @Override protected boolean interact(View view, Minecraft game) {
@@ -146,11 +155,28 @@ public final class MatterPreview extends FactoryScene<MatterPreview.View> {
         if (view == View.FILM || view == View.REPORT) return game.screen instanceof PlantScreen;
         if (!(game.screen instanceof BankScreen) || !(game.player.containerMenu instanceof BankMenu menu)) return false;
         if (MatterRecipes.rates().synthesis().size() != 6) return false;
+        if (view == View.TABLE) {
+            TerminalHand.park(game);
+            if (menu.balance(0) != 249 || menu.balance(2) != 4096 || menu.balance(23) != 672) return false;
+            if (BiofuelPanelPreview.find(game, "bank.one") == null) return false;
+            press(game, "bank.choose.quartz");
+        }
         if (view == View.ORDER) {
             if (menu.balance(0) != 2 || menu.layout() != 3) return false;
             press(game, "bank.one");
         }
-        if (view == View.CRATE) press(game, "bank.pack");
+        if (view == View.ELEMENTS) {
+            TerminalHand.park(game);
+            TerminalHand.click(game, 118, 175, TerminalHand.LEFT, 0);
+        }
+        if (view == View.QUARTZ) {
+            TerminalHand.click(game, 118, 175, TerminalHand.LEFT, 0);
+            press(game, "bank.choose.quartz");
+        }
+        if (view == View.CRATE) {
+            press(game, "bank.choose.copper");
+            press(game, "bank.pack");
+        }
         return true;
     }
 }

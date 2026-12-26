@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "PIM",
+    "SSS"
+  ],
+  "key": {
+    "S": "quantumindustries:steel_sheet",
+    "P": "quantumindustries:penstock",
+    "I": "quantumindustries:copper_impeller",
+    "M": "quantumindustries:electric_motor"
+  },
+  "result": {
+    "id": "quantumindustries:filling_pump",
+    "count": 1
+  }
+}
