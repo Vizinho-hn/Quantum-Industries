@@ -100,15 +100,17 @@ class DrawbenchVisuals(unittest.TestCase):
         self.assertFalse((ASSETS / f"textures/block/{self.name}.png.mcmeta").exists())
 
 
-class FurnaceVisuals(DrawbenchVisuals):
-    name = "electric_furnace"
-    moving = {"fan"}
+class PortedVisuals:
+    """A machine that shows the port of a side only while that side is open."""
+    copper = ("port_",)
+    glowing = False
     sides = ("north", "east", "south", "west", "up", "down")
 
     def setUp(self):
         super().setUp()
         self.ports = {side: read(ASSETS / f"models/block/{self.name}_port_{side}.json")["elements"] for side in self.sides}
-        self.lid = read(ASSETS / f"models/block/{self.name}_lid_up.json")["elements"]
+        lid = ASSETS / f"models/block/{self.name}_lid_up.json"
+        self.lid = read(lid)["elements"] if lid.exists() else []
         # With every side open, the ports take the place of the lid.
         self.opened = [b for b in self.model["elements"] if b not in self.lid] + sum(self.ports.values(), [])
 
@@ -117,9 +119,8 @@ class FurnaceVisuals(DrawbenchVisuals):
 
     def test_a_closed_machine_shows_no_port(self):
         """A side shows its port only after the player opens it."""
-        copper = ("port_", "contact_", "bezel_", "bus_", "insulator_", "spoke_")
-        self.assertFalse([b["name"] for b in self.model["elements"] if b["name"].startswith(copper)])
-        self.assertFalse([b["name"] for b in self.frame["elements"] if b["name"].startswith(copper + ("lid_",))])
+        self.assertFalse([b["name"] for b in self.model["elements"] if b["name"].startswith(self.copper)])
+        self.assertFalse([b["name"] for b in self.frame["elements"] if b["name"].startswith(self.copper + ("lid_",))])
 
     def test_open_machine_geometry(self):
         self.model = {"elements": self.opened}
@@ -137,12 +138,18 @@ class FurnaceVisuals(DrawbenchVisuals):
             for lit in ("false", "true"):
                 body = {"model": self.block + ("_lit" if lit == "true" else "")} | ({"y": turn * 90} if turn else {})
                 closed = shown(facing, lit, ())
-                self.assertEqual([c["model"] for c in closed], [body["model"], self.block + "_lid_up"])
+                self.assertEqual([c["model"] for c in closed], [body["model"]] + [self.block + "_lid_up"] * bool(self.lid))
                 self.assertEqual(closed[0], body)
                 for side in self.sides:
                     extra = [c for c in shown(facing, lit, (side,)) if "_port_" in c["model"]]
                     self.assertEqual(len(extra), 1, (facing, side))
-                    drawn = extra[0]["model"].rsplit("_", 1)[1]
+                    port = extra[0]["model"]
+                    self.assertEqual(port.endswith("_lit"), self.glowing and lit == "true")
+                    drawn = port.removesuffix("_lit").rsplit("_", 1)[1]
+                    if port.endswith("_lit"):
+                        glow = read(ASSETS / f"models/block/{port.split('/')[1]}.json")
+                        self.assertEqual((glow["parent"], glow["textures"]["atlas"]),
+                                         (port.removesuffix("_lit"), self.block + "_running"))
                     self.assertEqual(extra[0].get("y", 0), turn * 90)
                     if side in compass:
                         x, z = step[drawn]
@@ -151,7 +158,28 @@ class FurnaceVisuals(DrawbenchVisuals):
                         self.assertEqual((x, z), step[side], (facing, side))
                     else:
                         self.assertEqual(drawn, side)
-                    self.assertEqual(side == "up", all("_lid_" not in c["model"] for c in shown(facing, lit, (side,))))
+                    self.assertEqual(bool(self.lid) and side != "up",
+                                     any("_lid_" in c["model"] for c in shown(facing, lit, (side,))))
+
+    def test_every_side_shows_its_copper_contact(self):
+        """Every side can be opened, and each open side must show where the cable goes."""
+        for (axis, end), prefix in self.contacts.items():
+            boxes = self.named(prefix)
+            self.assertTrue(boxes, prefix)
+            for box in boxes:
+                self.assertEqual((box["to"] if end else box["from"])[axis], end, box["name"])
+            # The flange of the cable covers 5.25 to 10.75 and must rest on every corner of the contact.
+            others = [i for i in range(3) if i != axis]
+            for edge in itertools.product((5.4, 10.6), repeat=2):
+                self.assertTrue(any(all(b["from"][i] < n < b["to"][i] for i, n in zip(others, edge)) for b in boxes), (prefix, edge))
+
+
+class FurnaceVisuals(PortedVisuals, DrawbenchVisuals):
+    name = "electric_furnace"
+    moving = {"fan"}
+    copper = ("port_", "contact_", "bezel_", "bus_", "insulator_", "spoke_")
+    contacts = {(0, 0): "port_west", (0, 16): "port_east", (1, 0): "port_floor", (1, 16): "contact_top",
+                (2, 0): "contact_front", (2, 16): "port_back"}
 
     def test_silhouette_is_not_a_cube(self):
         shell = [p for p in itertools.product([n + .5 for n in range(16)], repeat=3) if {0, 15} & set(map(int, p))]
@@ -166,20 +194,6 @@ class FurnaceVisuals(DrawbenchVisuals):
             for edge in itertools.product((5.5, 10.5), repeat=2):
                 self.assertTrue(any(all(b["from"][i] <= n <= b["to"][i] for i, n in zip(others, edge))
                                     for b in touching), (axis, end, edge))
-
-    def test_every_side_shows_its_copper_contact(self):
-        """Every side can be opened, and each open side must show where the cable goes."""
-        fronts = {(0, 0): "port_west", (0, 16): "port_east", (1, 0): "port_floor", (1, 16): "contact_top",
-                  (2, 0): "contact_front", (2, 16): "port_back"}
-        for (axis, end), prefix in fronts.items():
-            boxes = self.named(prefix)
-            self.assertTrue(boxes, prefix)
-            for box in boxes:
-                self.assertEqual((box["to"] if end else box["from"])[axis], end, box["name"])
-            # The flange of the cable covers 5.25 to 10.75 and must rest on every corner of the contact.
-            others = [i for i in range(3) if i != axis]
-            for edge in itertools.product((5.4, 10.6), repeat=2):
-                self.assertTrue(any(all(b["from"][i] < n < b["to"][i] for i, n in zip(others, edge)) for b in boxes), (prefix, edge))
 
     def test_firebrick_stays_inside(self):
         lining = self.named("lining")
@@ -196,9 +210,31 @@ class FurnaceVisuals(DrawbenchVisuals):
             self.assertTrue(pane["from"][1] < coil["from"][1] and coil["to"][1] < pane["to"][1], coil["name"])
 
 
-class SmelterVisuals(DrawbenchVisuals):
+class SmelterVisuals(PortedVisuals, DrawbenchVisuals):
     name = "electric_alloy_smelter"
     moving = {"agitator"}
+    glowing = True
+    copper = ("port_", "core_", "arm_")
+    contacts = {(0, 0): "port_west", (0, 16): "port_east", (1, 0): "port_down", (1, 16): "port_up",
+                (2, 0): "port_north", (2, 16): "port_south"}
+
+    def test_the_bath_is_seen_from_the_front(self):
+        """The melt stays inside the machine, below the rim, and nothing closes the front."""
+        bath, = self.named("bath")
+        rim = min(b["to"][1] for b in self.named("crucible_") if b["name"] != "crucible_floor")
+        self.assertLess(bath["to"][1], rim)
+        for x, y in itertools.product((3, 8, 13), (rim + .25, 10.5, 13)):
+            blocked = [b["name"] for b in self.frame["elements"] if b["from"][2] < bath["from"][2]
+                       and b["from"][0] < x < b["to"][0] and b["from"][1] < y < b["to"][1] and not b["name"].startswith("coil")]
+            self.assertFalse(blocked, (x, y))
+
+    def test_the_paddle_reaches_the_bath_and_clears_the_crucible(self):
+        bath, = self.named("bath")
+        paddle, = self.named("paddle")
+        self.assertEqual(paddle["from"][1], bath["to"][1])
+        reach = max(abs(paddle[k][0] - 8) for k in ("from", "to"))
+        self.assertLess(reach + 1, bath["to"][0] - 8)
+
 
 
 class SawmillVisuals(DrawbenchVisuals):

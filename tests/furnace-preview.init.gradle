@@ -8,7 +8,9 @@ allprojects {
         sourceSets.main.java.srcDir('tests/furnace-preview')
         neoForge.runs.client {
             gameDirectory = root
-            systemProperty 'quantumindustries.furnacePreview', 'true'
+            def smelter = providers.gradleProperty('smelterPreview').getOrElse('false')
+            systemProperty 'quantumindustries.furnacePreview', smelter == 'true' ? 'false' : 'true'
+            systemProperty 'quantumindustries.smelterPreview', smelter
             systemProperty 'quantumindustries.furnacePanelOnly', providers.gradleProperty('furnacePanelOnly').getOrElse('false')
             systemProperty 'quantumindustries.furnaceGogglesOnly', providers.gradleProperty('furnaceGogglesOnly').getOrElse('false')
             systemProperty 'quantumindustries.furnacePortsOnly', providers.gradleProperty('furnacePortsOnly').getOrElse('false')

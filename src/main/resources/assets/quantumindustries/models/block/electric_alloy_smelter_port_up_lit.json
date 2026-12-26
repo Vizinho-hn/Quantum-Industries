@@ -1,0 +1,7 @@
+{
+  "parent": "quantumindustries:block/electric_alloy_smelter_port_up",
+  "textures": {
+    "atlas": "quantumindustries:block/electric_alloy_smelter_running",
+    "particle": "quantumindustries:block/electric_alloy_smelter"
+  }
+}

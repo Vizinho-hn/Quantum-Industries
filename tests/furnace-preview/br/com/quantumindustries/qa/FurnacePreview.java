@@ -42,7 +42,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /** The Electric Furnace in the world, in its screen and through the goggles. A disposable flat world, one shot per view. */
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class FurnacePreview {
-    private static final BlockPos POS = new BlockPos(8, 100, 8);
+    static final BlockPos POS = new BlockPos(8, 100, 8);
     private static final BlockPos RAISED = POS.above(2);
 
     private enum View {
@@ -237,7 +237,7 @@ public final class FurnacePreview {
     }
 
     /** Goes through the same steps as a click, so an open panel would show up here. */
-    private static void use(ServerLevel level, ServerPlayer player, ItemStack stack, BlockPos pos, Direction side) {
+    static void use(ServerLevel level, ServerPlayer player, ItemStack stack, BlockPos pos, Direction side) {
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
         var hit = new BlockHitResult(pos.getCenter().add(side.getUnitVec3().scale(.5)), side, pos, false);
         var result = player.gameMode.useItemOn(player, level, stack, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
@@ -246,19 +246,19 @@ public final class FurnacePreview {
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
-    private static void wrench(ServerLevel level, ServerPlayer player, Direction side, ConnectionMode expected) {
+    static void wrench(ServerLevel level, ServerPlayer player, Direction side, ConnectionMode expected) {
         use(level, player, new ItemStack(ModItems.CONFIGURATION_WRENCH.get()), POS, side);
-        var mode = MachineFaces.effective(furnace(level), MachineFaces.Medium.ITEMS, side);
+        var mode = MachineFaces.effective(level.getBlockEntity(POS), MachineFaces.Medium.ITEMS, side);
         if (mode != expected) throw new AssertionError(side + " is " + mode + " instead of " + expected);
     }
 
     /** The drawing, the saved modes, the power and the cables must agree about which sides are open. */
-    private static void expect(ServerLevel level, Direction... open) {
+    static void expect(ServerLevel level, Direction... open) {
         var sides = java.util.Set.of(open);
         for (var side : Direction.values()) {
             boolean shown = level.getBlockState(POS).getValue(br.com.quantumindustries.logistics.PortedMachine.PORTS.get(side));
-            boolean power = MachineFaces.effective(furnace(level), MachineFaces.Medium.ENERGY, side).allowsInput();
-            if (shown != sides.contains(side) || power != shown || MachineFaces.open(furnace(level), side) != shown)
+            boolean power = MachineFaces.effective(level.getBlockEntity(POS), MachineFaces.Medium.ENERGY, side).allowsInput();
+            if (shown != sides.contains(side) || power != shown || MachineFaces.open(level.getBlockEntity(POS), side) != shown)
                 throw new AssertionError(side + " drawn=" + shown + " power=" + power + " expected=" + sides);
             var beside = level.getBlockState(POS.relative(side));
             if (beside.is(ModBlocks.COPPER_BUSBAR.get()) && beside.getValue(net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.get(side.getOpposite())) != shown)
@@ -283,7 +283,7 @@ public final class FurnacePreview {
         level.setBlock(pos, block.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, facing), Block.UPDATE_ALL);
     }
 
-    private static void clear(ServerLevel level) {
+    static void clear(ServerLevel level) {
         for (int x = 0; x <= 16; x++) for (int z = 0; z <= 16; z++) {
             var tile = ((x + z) & 1) == 0 ? Blocks.POLISHED_ANDESITE : Blocks.SMOOTH_STONE;
             level.setBlock(new BlockPos(x, 99, z), tile.defaultBlockState(), Block.UPDATE_ALL);
@@ -297,7 +297,7 @@ public final class FurnacePreview {
     }
 
     /** Puts the eyes at the given point, turned to the middle of the block. */
-    private static void look(ServerPlayer player, BlockPos target, double x, double eyes, double z) {
+    static void look(ServerPlayer player, BlockPos target, double x, double eyes, double z) {
         aimed = player.getEyeHeight();
         double dx = target.getX() + .5 - x, dy = target.getY() + .5 - eyes, dz = target.getZ() + .5 - z;
         player.connection.teleport(x, eyes - aimed, z, (float) Math.toDegrees(Math.atan2(-dx, dz)),
@@ -305,7 +305,7 @@ public final class FurnacePreview {
     }
 
     /** Holds the aim, because the mouse of the desktop also turns the head. */
-    private static void aim(net.minecraft.world.entity.player.Player player, BlockPos target) {
+    static void aim(net.minecraft.world.entity.player.Player player, BlockPos target) {
         var way = target.getCenter().subtract(player.getEyePosition());
         player.setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)));
         player.setXRot((float) Math.toDegrees(-Math.atan2(way.y, way.horizontalDistance())));

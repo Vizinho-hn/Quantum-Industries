@@ -269,6 +269,10 @@ public final class ElectricAlloySmelterBlockEntity extends BlockEntity implement
 
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;
+        if (!portsShown) {
+            br.com.quantumindustries.logistics.MachineFaces.show(server, this);
+            portsShown = true;
+        }
         lastHeatingFe = 0;
         if (!automationAuthorized()) { setLit(server, false); return; }
         var recipe = AlloyCatalog.findMatch(inputA, inputB, 2);
@@ -329,6 +333,9 @@ public final class ElectricAlloySmelterBlockEntity extends BlockEntity implement
     @Override public br.com.quantumindustries.logistics.MachineFaces faces() { return faces; }
     private final br.com.quantumindustries.logistics.MachineFaces faces = new br.com.quantumindustries.logistics.MachineFaces();
 
+    /** Worlds saved before the ports could be hidden only learn which sides to draw here. */
+    private boolean portsShown;
+
     @Override protected void saveAdditional(ValueOutput out) {
         super.saveAdditional(out);
         faces.save(out);
@@ -343,6 +350,7 @@ public final class ElectricAlloySmelterBlockEntity extends BlockEntity implement
     @Override protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
         faces.load(in);
+        portsShown = false;
         automationOperator = in.getStringOr("automation_operator", "");
         battery.set(Math.clamp(in.getIntOr("stored_fe", 0), 0, CAPACITY));
         progressSyncTime = level == null ? 0 : level.getGameTime();

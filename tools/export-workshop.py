@@ -160,7 +160,9 @@ ASSEMBLIES = {
 LIT_TEXTURES = {"electric_sawmill", "electric_furnace", "electric_alloy_smelter", "wire_drawing_bench"}
 # Blocks that draw a port only on the sides opened by the player. Each "port_<side>" group becomes
 # its own model, and "lid_<side>" fills the same place while that side is closed.
-PORTED = {"electric_furnace"}
+PORTED = {"electric_furnace", "electric_alloy_smelter"}
+# Ports that show the bath have a second model with the running texture.
+GLOWING_PORTS = {"electric_alloy_smelter"}
 SIDES = ("north", "east", "south", "west")
 # An inventory item has no consumables, installed modules or running lights.
 ACTIVE_ONLY = {
@@ -310,6 +312,9 @@ def export(project, animated):
         yield f"models/{folder}/{name}.json", encode(dict(common, elements=fixed))
     for part, boxes in sorted(parts.items()):
         yield f"models/block/{name}_{part}.json", encode(dict(common, elements=boxes))
+        if name in GLOWING_PORTS:
+            yield f"models/block/{name}_{part}_lit.json", encode({
+                "parent": f"quantumindustries:block/{name}_{part}", "textures": {"atlas": atlas + "_running", "particle": atlas}})
     if name in PORTED:
         yield f"blockstates/{name}.json", encode({"multipart": ported(name, parts)})
     if name == "load_relay":
@@ -342,8 +347,12 @@ def ported(name, parts):
         kind, side = part.split("_", 1)
         for turn, facing in enumerate(SIDES):
             world = SIDES[(SIDES.index(side) + turn) % 4] if side in SIDES else side
-            cases.append({"when": {"facing": facing, world: "true" if kind == "port" else "false"},
-                          "apply": turned("_" + part, turn)})
+            when = {"facing": facing, world: "true" if kind == "port" else "false"}
+            if name in GLOWING_PORTS:
+                cases += [{"when": when | {"lit": lit}, "apply": turned("_" + part + ("_lit" if lit == "true" else ""), turn)}
+                          for lit in ("false", "true")]
+            else:
+                cases.append({"when": when, "apply": turned("_" + part, turn)})
     return cases
 
 

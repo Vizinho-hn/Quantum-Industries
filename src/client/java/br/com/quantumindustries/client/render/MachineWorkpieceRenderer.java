@@ -92,6 +92,9 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         event.registerBlockEntityRenderer(ModBlocks.ELECTRIC_ALLOY_SMELTER_ENTITY.get(), MachineWorkpieceRenderer::new);
     }
 
+    /** Share of the batch after which the metals are below the surface of the bath. */
+    private static final float SUNK = .6f;
+
     @Override public State createRenderState() { return new State(); }
 
     @Override public void extractRenderState(T entity, State state, float partialTick,
@@ -202,9 +205,14 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
             state.scale = output ? .38f : .28f;
         } else if (entity instanceof ElectricAlloySmelterBlockEntity smelter) {
             state.turns = smelter.agitatorTurns(partialTick);
-            // Ingredients stay inside the crucible. Only cast metal reaches the mould.
-            shown = smelter.output();
-            state.x = .5f; state.y = 3.4f / 16f; state.z = 2.5f / 16f; state.scale = .34f;
+            // The two metals wait over the bath and sink into it as the batch melts.
+            state.melt = Math.clamp(state.turns / 2, 0, 1);
+            if (state.melt < SUNK) {
+                resolve(state.item, smelter.inputA(), level);
+                resolve(state.second, smelter.inputB(), level);
+            }
+            resolve(state.ingot, smelter.output(), level);
+            return;
         }
 
         resolve(state.item, shown, level);
@@ -247,6 +255,15 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         }
         if (state.mill) {
             submitMill(state, pose, collector);
+            pose.popPose();
+            return;
+        }
+        if (state.assembly == ProcessAssembly.SMELTER) {
+            float y = (9.4f - 5 * state.melt / SUNK) / 16;
+            submitItem(state.item, pose, collector, state.lightCoords, 10.4f / 16, y, 5.1f / 16, .23f);
+            submitItem(state.second, pose, collector, state.lightCoords, 5.6f / 16, y, 5.1f / 16, .23f);
+            // The finished alloy stands in front of the crucible until it is taken.
+            submitItem(state.ingot, pose, collector, state.lightCoords, .5f, 4.4f / 16, 2.9f / 16, .24f);
             pose.popPose();
             return;
         }
