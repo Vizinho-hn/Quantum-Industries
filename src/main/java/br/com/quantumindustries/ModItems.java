@@ -158,6 +158,12 @@ public class ModItems {
     public static final DeferredItem<Item> PRIMITIVE_RECTIFIER = ITEMS.registerSimpleItem("primitive_rectifier");
     public static final DeferredItem<Item> VOLTAGE_REGULATOR = ITEMS.registerSimpleItem("voltage_regulator");
     public static final DeferredItem<BlockItem> STONE_MILL = ITEMS.registerSimpleBlockItem(ModBlocks.STONE_MILL);
+    public static final DeferredItem<BlockItem> MECHANICAL_HARVESTER = ITEMS.registerSimpleBlockItem(ModBlocks.MECHANICAL_HARVESTER);
+    public static final DeferredItem<BlockItem> WATER_INTAKE = ITEMS.registerSimpleBlockItem(ModBlocks.WATER_INTAKE);
+    public static final DeferredItem<BlockItem> PENSTOCK = ITEMS.registerSimpleBlockItem(ModBlocks.PENSTOCK);
+    public static final DeferredItem<BlockItem> HYDRO_TURBINE = ITEMS.registerSimpleBlockItem(ModBlocks.HYDRO_TURBINE);
+    public static final DeferredItem<BlockItem> HYDRO_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.HYDRO_GENERATOR);
+    public static final DeferredItem<BlockItem> FILLING_PUMP = ITEMS.registerSimpleBlockItem(ModBlocks.FILLING_PUMP);
     public static final DeferredItem<BlockItem> SCREW_PRESS = ITEMS.registerSimpleBlockItem(ModBlocks.SCREW_PRESS);
     public static final DeferredItem<Item> PLANT_GREASE = ITEMS.registerSimpleItem("plant_grease");
     public static final DeferredItem<Item> OILSEED_MEAL = ITEMS.registerSimpleItem("oilseed_meal");
@@ -199,7 +205,12 @@ public class ModItems {
     public static final DeferredItem<BlockItem> INDUCTION_CRUCIBLE = ITEMS.registerSimpleBlockItem(ModBlocks.INDUCTION_CRUCIBLE);
     public static final DeferredItem<BlockItem> CIRCUIT_ENGRAVER = ITEMS.registerSimpleBlockItem(ModBlocks.CIRCUIT_ENGRAVER);
     public static final DeferredItem<BlockItem> QUANTUM_COMPUTER = ITEMS.registerSimpleBlockItem(ModBlocks.QUANTUM_COMPUTER);
-    public static final DeferredItem<Item> WIRELESS_MODULE = ITEMS.registerSimpleItem("wireless_module");
+    public static final DeferredItem<br.com.quantumindustries.orders.MachineReceiver> WIRELESS_RECEIVER =
+            ITEMS.registerItem("wireless_receiver", br.com.quantumindustries.orders.MachineReceiver::new);
+    public static final DeferredItem<br.com.quantumindustries.orders.RotationGovernor> ROTATION_GOVERNOR =
+            ITEMS.registerItem("rotation_governor", br.com.quantumindustries.orders.RotationGovernor::new);
+    public static final DeferredItem<Item> WIRELESS_MODULE =
+            ITEMS.registerItem("wireless_module", br.com.quantumindustries.orders.MachineReceiver.Module::new);
     public static final DeferredItem<BlockItem> DATA_BUS = ITEMS.registerSimpleBlockItem(ModBlocks.DATA_BUS);
     public static final DeferredItem<Item> ETCHED_PROCESSOR = ITEMS.registerSimpleItem("etched_processor");
     public static final DeferredItem<Item> PHASE_CHIP = ITEMS.registerSimpleItem("phase_chip");
@@ -217,6 +228,8 @@ public class ModItems {
     public static final DeferredItem<Item> ORBITAL_PLAN = ITEMS.registerItem("orbital_plan",
             br.com.quantumindustries.relay.OrbitalPlanItem::new);
     public static final DeferredItem<BlockItem> INVAR_FRAME = ITEMS.registerSimpleBlockItem(ModBlocks.INVAR_FRAME);
+    public static final DeferredItem<BlockItem> STORAGE_RACK = ITEMS.registerSimpleBlockItem(ModBlocks.STORAGE_RACK);
+    public static final DeferredItem<Item> STORAGE_SSD = ITEMS.registerItem("storage_ssd", p -> new Item(p.stacksTo(1)));
     public static final DeferredItem<BlockItem> MEMORY_RACK = ITEMS.registerSimpleBlockItem(ModBlocks.MEMORY_RACK);
     public static final DeferredItem<BlockItem> COOLING_FIN = ITEMS.registerSimpleBlockItem(ModBlocks.COOLING_FIN);
     public static final DeferredItem<BlockItem> DATA_SOCKET = ITEMS.registerSimpleBlockItem(ModBlocks.DATA_SOCKET);
@@ -248,6 +261,7 @@ public class ModItems {
     public static final DeferredItem<BlockItem> RESONANT_STRUT = ITEMS.registerSimpleBlockItem(ModBlocks.RESONANT_STRUT);
     public static final DeferredItem<BlockItem> PRISM_HEAD = ITEMS.registerSimpleBlockItem(ModBlocks.PRISM_HEAD);
     public static final DeferredItem<BlockItem> CRYSTAL_REACTOR = ITEMS.registerSimpleBlockItem(ModBlocks.CRYSTAL_REACTOR);
+    public static final DeferredItem<BlockItem> GEOTHERMAL_PLANT = ITEMS.registerSimpleBlockItem(ModBlocks.GEOTHERMAL_PLANT);
     public static final DeferredItem<BlockItem> SORPTION_BED = ITEMS.registerSimpleBlockItem(ModBlocks.SORPTION_BED);
     public static final DeferredItem<BlockItem> FRACTION_HEAD = ITEMS.registerSimpleBlockItem(ModBlocks.FRACTION_HEAD);
     public static final DeferredItem<BlockItem> SORPTION_COLUMN = ITEMS.registerSimpleBlockItem(ModBlocks.SORPTION_COLUMN);
@@ -350,12 +364,14 @@ public class ModItems {
     public static final DeferredItem<BlockItem> MANUAL_DYNAMO = ITEMS.registerSimpleBlockItem(ModBlocks.MANUAL_DYNAMO);
     public static final DeferredItem<BlockItem> COPPER_BUSBAR = ITEMS.registerSimpleBlockItem(ModBlocks.COPPER_BUSBAR);
     public static final DeferredItem<BlockItem> INSULATED_CONDUIT = ITEMS.registerSimpleBlockItem(ModBlocks.INSULATED_CONDUIT);
+    public static final DeferredItem<BlockItem> HIGH_VOLTAGE_CABLE = ITEMS.registerSimpleBlockItem(ModBlocks.HIGH_VOLTAGE_CABLE);
     public static final DeferredItem<br.com.quantumindustries.item.VoltaicPileItem> VOLTAIC_PILE = ITEMS.registerItem("voltaic_pile",
             properties -> new br.com.quantumindustries.item.VoltaicPileItem(ModBlocks.VOLTAIC_PILE.get(),
                     properties.useBlockDescriptionPrefix()));
     public static final DeferredItem<Item> DEPLETED_VOLTAIC_PILE = ITEMS.registerSimpleItem("depleted_voltaic_pile");
     public static final DeferredItem<BlockItem> CREATIVE_ENERGY_SOURCE = ITEMS.registerSimpleBlockItem(ModBlocks.CREATIVE_ENERGY_SOURCE);
     public static final DeferredItem<BlockItem> LEAD_ACID_ACCUMULATOR = ITEMS.registerSimpleBlockItem(ModBlocks.LEAD_ACID_ACCUMULATOR);
+    public static final DeferredItem<BlockItem> GRID_BATTERY = ITEMS.registerSimpleBlockItem(ModBlocks.GRID_BATTERY);
     public static final DeferredItem<BlockItem> ELECTROMECHANICAL_PRESS = ITEMS.registerSimpleBlockItem(ModBlocks.ELECTROMECHANICAL_PRESS);
 
     public static final DeferredItem<Item> MAGNIFYING_GLASS = ITEMS.registerItem("magnifying_glass",

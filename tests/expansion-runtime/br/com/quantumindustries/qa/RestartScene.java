@@ -59,6 +59,7 @@ public abstract class RestartScene {
             case "yard" -> new YardRestart(level);
             case "reactor" -> new ReactorRestart(level);
             case "crystal" -> new CrystalRestart(level);
+            case "geothermal" -> new GeothermalRestart(level);
             case "sorption" -> new SorptionRestart(level);
             case "ring" -> new RingRestart(level);
             case "trap" -> new TrapRestart(level);

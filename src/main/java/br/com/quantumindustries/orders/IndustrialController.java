@@ -152,8 +152,7 @@ public final class IndustrialController {
 
     /** ME access always acts for an owner who could reach the computer right now. */
     boolean present(QuantumComputer desk, ServerLevel level, ServerPlayer player) {
-        return (player.level() == level || br.com.quantumindustries.facility.SuitTerminal.allows(player, desk)) && player.isAlive()
-                && player.mayBuild() && !player.isSpectator() && level.mayInteract(player, desk.getBlockPos());
+        return player.isAlive() && player.mayBuild() && !player.isSpectator() && level.mayInteract(player, desk.getBlockPos());
     }
     void tick(QuantumComputer desk, ServerLevel level, UUID owner) {
         // An order from the terminal fetches its own ingredients. Standing orders still need the automatic mode.
@@ -167,18 +166,17 @@ public final class IndustrialController {
             status = desk.paused() ? Status.PAUSED : Status.NO_OWNER;
             return;
         }
-        if (!ModList.get().isLoaded("ae2")) {
-            if (requested == 0) return;
-            disconnect();
-            status = Status.NO_LINK;
-            return;
-        }
         if (fetch && level.getGameTime() >= nextSupply
-                && desk.hasCurrentDeficit() && desk.workAllowed()) {
+                && desk.workAllowed() && desk.beginImport()) {
             nextSupply = level.getGameTime() + 20;
             supplyMissing(desk, player);
         }
         if ((requested & (CHANNELS | CPU)) == 0) { status = Status.OFF; return; }
+        if (!ModList.get().isLoaded("ae2")) {
+            disconnect();
+            status = Status.NO_LINK;
+            return;
+        }
         // Avoid repeatedly rebooting the entire grid on an intermittent power supply.
         if (level.getGameTime() < retryAfter) {
             status = Status.POWER;
@@ -240,12 +238,14 @@ public final class IndustrialController {
         }
         int amount = Math.min(room, Math.min(stack.getMaxStackSize(), desk.deficit()));
         if (amount <= 0) return;
-        int received = TerminalLink.extract(player, desk, desk.hint(), amount);
+        int received = LineStock.fetch(player, desk, desk.hint(), amount);
+        boolean fromMe = received == 0;
+        if (fromMe) received = TerminalLink.extract(player, desk, desk.hint(), amount);
         if (received <= 0) return;
         stack.setCount(received);
         while (!stack.isEmpty() && desk.supply(stack)) {}
         if (!stack.isEmpty()) net.minecraft.world.level.block.Block.popResource(desk.getLevel(), desk.getBlockPos(), stack);
-        supplied = Math.clamp((long) supplied + received - stack.getCount(), 0, Integer.MAX_VALUE);
+        if (fromMe) supplied = Math.clamp((long) supplied + received - stack.getCount(), 0, Integer.MAX_VALUE);
         desk.setChanged();
     }
 }

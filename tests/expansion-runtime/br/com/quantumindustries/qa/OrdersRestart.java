@@ -92,7 +92,11 @@ final class OrdersRestart extends RestartScene {
             feed(Items.GLASS_PANE, 1);
             check(!desk.request(BRONZE_GEAR, 0) && !desk.request(BRONZE_GEAR, 65), "bad quantities");
             check(desk.request(STELLAR_COMPASS, 1) && desk.request(BRONZE_GEAR, 1), "two jobs");
-            check(desk.request(PHASE_ROTOR, 1) && desk.request(IRON_GEAR, 1) && !desk.request(QUARTZ, 1), "queue limit");
+            check(desk.request(PHASE_ROTOR, 1) && desk.request(IRON_GEAR, 1), "four jobs");
+            int limit = desk.queueLimit();
+            while (desk.queued() < limit) check(desk.request(IRON_GEAR, 1), "room at " + desk.queued());
+            check(limit == QuantumComputer.LOCAL_QUEUE && !desk.request(QUARTZ, 1), "queue limit " + limit);
+            for (int i = limit - 1; i >= 4; i--) check(desk.cancel(i), "trim " + i);
             int stale = ComputerMenu.rowAction(desk.order(2), true);
             check(menu.clickMenuButton(owner, stale) && !menu.clickMenuButton(owner, stale), "stale cancel");
             check(desk.cancel(2) && desk.prioritize(1) && desk.order(0).part() == BRONZE_GEAR, "priority");

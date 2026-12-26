@@ -34,12 +34,18 @@ final class JobTrace {
         line.active.put(ticket, amount);
         for (var stack : consumed) if (!stack.isEmpty()) used.merge(stack.getItem(), stack.getCount(), Integer::sum);
     }
-    void finish(UUID ticket, List<ItemStack> cargo, boolean success) {
-        for (var line : lines.values()) {
+    Item finish(UUID ticket, List<ItemStack> cargo, boolean success) {
+        Item product = null;
+        for (var entry : lines.entrySet()) {
+            var line = entry.getValue();
             var amount = line.active.remove(ticket);
-            if (amount != null && success) line.made += amount;
+            if (amount != null && success) {
+                line.made += amount;
+                product = entry.getKey().output();
+            }
         }
         for (var stack : cargo) made.merge(stack.getItem(), stack.getCount(), Integer::sum);
+        return product;
     }
     /** Taken from the shelf and not made by this order. */
     Map<Item, Integer> drawn() {

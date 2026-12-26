@@ -2,6 +2,7 @@ package br.com.quantumindustries.orders;
 
 import br.com.quantumindustries.QuantumIndustries;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.matter.AtomicBank;
 import br.com.quantumindustries.matter.AtomicTable;
 import br.com.quantumindustries.matter.ElementStock;
 import br.com.quantumindustries.matter.MatterMaterial;
@@ -28,8 +29,8 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /** The order list and one cascade, from the shelf to the product. Serial zero is a quote that was not ordered yet. */
 public record CascadeReport(int menuId, Job target, List<Part> parts, List<Stage> stages, List<Atom> atoms, List<Atom> gain,
-                            int energy, int reagent, int flags, List<Job> jobs) implements CustomPacketPayload {
-    public static final int CRAFT = 1, LEARNED = 2, FORMULA = 4, SEPARABLE = 8, BUILD_ARM = 16, SPLIT_ARM = 32;
+                            int energy, int reagent, int flags, List<Job> jobs, List<Option> options, int revision) implements CustomPacketPayload {
+    public static final int CRAFT = 1, LEARNED = 2, FORMULA = 4, SEPARABLE = 8, BUILD_ARM = 16, SPLIT_ARM = 32, ARCHIVED = 64;
     private static final int LIMIT = 256;
     public enum Kind { PLANT, CPU, BANK, DISMANTLE }
     public enum Phase { WAITING, RUNNING, DONE, ABSENT }
@@ -41,6 +42,23 @@ public record CascadeReport(int menuId, Job target, List<Part> parts, List<Stage
     /** used: already spent. need: still to be spent. have: on the shelf now. */
     public record Part(Item item, int used, int need, int have) { public boolean lacking() { return need > have; } }
     public record Atom(int symbol, int need, int have) {}
+    /** Concrete items taken from each inventory. Bank counts are reconstructed pieces, not atoms. */
+    public record Supply(Item item, int local, int me, int bank, int refined) {
+        public Supply(Item item, int local, int me, int bank) { this(item, local, me, bank, 0); }
+    }
+    public record Option(String key, Item machine, int output, int energy, List<Part> inputs, List<Supply> sources) {
+        public Option {
+            inputs = List.copyOf(inputs);
+            sources = List.copyOf(sources);
+        }
+        public boolean usesRefined() { return sources.stream().anyMatch(source -> source.refined > 0); }
+        public boolean external() { return usesRefined() || usesMe(); }
+        public boolean usesMe() { return sources.stream().anyMatch(source -> source.me > 0); }
+        public boolean partial() { return key.startsWith(OrbitalBatch.PREFIX); }
+        public boolean atomic() { return key.equals("atoms"); }
+        public boolean archived() { return key.equals("bank"); }
+        public boolean mixed() { return key.startsWith("mixed/"); }
+    }
     public record Stage(Kind kind, Phase phase, Item machine, BlockPos pos, Item output, int made, int running, int total,
                         int progress, List<Part> inputs) {}
     public CascadeReport {
@@ -49,6 +67,12 @@ public record CascadeReport(int menuId, Job target, List<Part> parts, List<Stage
         atoms = List.copyOf(atoms);
         gain = List.copyOf(gain);
         jobs = List.copyOf(jobs);
+        options = List.copyOf(options);
+    }
+
+    /** Identifies the exact choices sent by this menu, independent of running jobs and progress updates. */
+    public CascadeReport withRevision(int value) {
+        return new CascadeReport(menuId, target, parts, stages, atoms, gain, energy, reagent, flags, jobs, options, value);
     }
 
     private static final class Draft {
@@ -90,23 +114,44 @@ public record CascadeReport(int menuId, Job target, List<Part> parts, List<Stage
         if (desk.knows(item)) flags |= LEARNED;
         if (table.known(item)) flags |= FORMULA;
         if (!table.split(item, new ItemStack(item).getMaxStackSize()).isEmpty()) flags |= SEPARABLE;
-        for (var bank : network.banks()) flags |= (bank.attached(true) ? BUILD_ARM : 0) | (bank.attached(false) ? SPLIT_ARM : 0);
+        for (var bank : network.banks()) {
+            flags |= (bank.attached(true) ? BUILD_ARM : 0) | (bank.attached(false) ? SPLIT_ARM : 0);
+            for (var material : MatterMaterial.ARCHIVE)
+                if (material.item() == item && bank.installed(material)) flags |= ARCHIVED;
+        }
         return flags;
     }
-    /** The best-stocked bank answers for each element, because one job never mixes two banks. */
-    private static List<Atom> lines(WorkshopNetwork network, Map<String, Integer> atoms) {
+    /** Show one real inventory, even when no single bank can afford the order. */
+    private static AtomicBank candidate(QuantumComputer desk, WorkshopNetwork network, Item item,
+                                        AtomicTable.Bill bill, Map<Item, Long> remote) {
+        AtomicBank best = null;
+        int missing = Integer.MAX_VALUE;
+        for (var bank : network.banks()) {
+            if (!bank.attached(true)) continue;
+            if (desk.canPay(bank, bill, item, remote)) return bank;
+            int gap = 0;
+            var stock = bank.balances();
+            for (var e : bill.atoms().entrySet()) gap += Math.max(0, e.getValue() - stock.getOrDefault(e.getKey(), 0));
+            if (gap < missing) {
+                missing = gap;
+                best = bank;
+            }
+        }
+        return best;
+    }
+    private static List<Atom> lines(AtomicBank bank, Map<String, Integer> atoms) {
         var list = new ArrayList<Atom>();
         for (int i = 0; i < ElementStock.SYMBOLS.size(); i++) {
             int need = atoms.getOrDefault(ElementStock.SYMBOLS.get(i), 0), have = 0;
             if (need == 0) continue;
-            for (var bank : network.banks()) have = Math.max(have, bank.balance(i));
+            if (bank != null) have = bank.balance(i);
             list.add(new Atom(i, need, have));
         }
         return list;
     }
 
     static CascadeReport empty(int menu, QuantumComputer desk) {
-        return new CascadeReport(menu, null, List.of(), List.of(), List.of(), List.of(), 0, 0, 0, jobs(desk));
+        return new CascadeReport(menu, null, List.of(), List.of(), List.of(), List.of(), 0, 0, 0, jobs(desk), List.of(), 0);
     }
     /** Zero follows the order that is being worked on, or the latest one when the queue is empty. */
     public static CascadeReport order(int menu, QuantumComputer desk, int serial) {
@@ -147,38 +192,79 @@ public record CascadeReport(int menuId, Job target, List<Part> parts, List<Stage
         Map<Item, Integer> planned = Map.of(), fetched = Map.of(), lacking = Map.of();
         int energy = 0;
         var table = AtomicTable.of(level);
-        var bill = table.cost(item, order == null ? shown.delivered() : Math.max(1, shown.remaining() - active));
+        boolean quote = shown.serial() == 0;
+        var options = new ArrayList<Option>();
+        int count = order == null ? shown.delivered() : Math.max(1, shown.remaining() - active);
+        var remote = order != null ? desk.remoteStock(shown) : Map.<Item, Long>of();
+        var bill = table.orderCost(item, count);
+        var bank = bill != null && (quote || shown.mode() == Mode.ATOMS)
+                ? candidate(desk, network, item, bill, remote) : null;
+        int atomicEnergy = 0;
+        if (bill != null && (quote || shown.mode() == Mode.ATOMS)) {
+            int limit = new ItemStack(item).getMaxStackSize();
+            for (int remaining = count; remaining > 0; remaining -= limit)
+                atomicEnergy += desk.dispatchCost() + AtomicBank.cycleEnergy(table.cost(item, Math.min(remaining, limit)).energy());
+        }
         if (order != null && (shown.mode() == Mode.CRAFT || shown.mode() == Mode.STOCK)) {
             int left = shown.remaining() - active - (shown.mode() == Mode.STOCK ? shelf.getOrDefault(item, 0) : 0);
-            if (left > 0 && desk.planner().makes(level, item)) {
-                var forecast = desk.planner().survey(level, network, goods, desk.remoteStock(shown), item, left,
-                        desk.accelerated());
-                for (var step : forecast.steps()) {
-                    var key = new JobTrace.Key(step.kind(), step.machine(), step.output().getItem());
-                    var draft = draft(lines, key);
-                    if (draft.pos == null) draft.pos = step.pos();
-                    draft.inputs = step.inputs();
-                    draft.planned += step.output().getCount() * step.batches();
+            boolean wired = shown.route().startsWith(LineRecipe.PREFIX);
+            // Keep the downstream stages visible while the physical machine holds their inputs.
+            var line = wired ? desk.waitingSteps(level, shown) : null;
+            if (line == null && left > 0 && (quote || wired && !desk.occupied()) && !network.workstations().isEmpty())
+                line = desk.linePlan(level, network, item, left, shown.route());
+            if (line != null) {
+                if (quote) options.add(line.option(desk.dispatchCost()));
+                energy = line.tasks().size() * desk.dispatchCost();
+                for (var task : line.tasks()) {
+                    var path = task.path();
+                    var kind = path.kind() == LineRecipe.Kind.GRID ? OrderPlanner.Kind.CPU : OrderPlanner.Kind.PLANT;
+                    var draft = draft(lines, new JobTrace.Key(kind, path.kind().icon(), path.product().getItem()));
+                    draft.pos = kind == OrderPlanner.Kind.CPU ? desk.getBlockPos() : network.workstations().entrySet().stream()
+                            .filter(e -> e.getValue() == path.kind()).map(Map.Entry::getKey).findFirst().orElse(null);
+                    draft.inputs = task.feed();
+                    draft.planned += task.output().getCount();
                 }
-                // What this order made itself is an intermediate, even while it waits on the shelf.
-                planned = new LinkedHashMap<>(forecast.drawn());
-                if (trace != null) for (var key : trace.lines.keySet()) planned.remove(key.output());
-                fetched = forecast.fetched();
-                lacking = forecast.lacking();
-                energy = forecast.energy();
+            }
+            if (!wired && left > 0 && desk.planner().makes(level, item)) {
+                var forecast = desk.planner().survey(level, network, goods, remote, shown, left,
+                        desk.accelerated(), quote ? options : null);
+                if (line == null) {
+                    for (var step : forecast.steps()) {
+                        var key = new JobTrace.Key(step.kind(), step.machine(), step.output().getItem());
+                        var draft = draft(lines, key);
+                        if (draft.pos == null) draft.pos = step.pos();
+                        draft.inputs = step.inputs();
+                        draft.planned += step.output().getCount() * step.batches();
+                    }
+                    // What this order made itself is an intermediate, even while it waits on the shelf.
+                    planned = new LinkedHashMap<>(forecast.drawn());
+                    if (trace != null) for (var key : trace.lines.keySet()) planned.remove(key.output());
+                    fetched = forecast.fetched();
+                    lacking = forecast.lacking();
+                    energy = forecast.energy();
+                }
             }
         } else if (order != null) {
             boolean build = shown.mode() == Mode.ATOMS;
             var arm = (build ? ModBlocks.MATTER_ASSEMBLER : ModBlocks.MATTER_DECOMPOSER).get().asItem();
             var draft = draft(lines, new JobTrace.Key(build ? OrderPlanner.Kind.BANK : OrderPlanner.Kind.DISMANTLE, arm, item));
             draft.planned = shown.remaining() - active;
-            if (draft.pos == null) for (var bank : network.banks()) if (bank.attached(build)) draft.pos = bank.getBlockPos();
+            if (draft.pos == null && build && bank != null) draft.pos = bank.getBlockPos();
+            if (draft.pos == null) for (var b : network.banks()) if (b.attached(build)) draft.pos = b.getBlockPos();
             if (!build) {
                 draft.inputs = List.of(new ItemStack(item));
                 planned = Map.of(item, draft.planned);
-            } else if (bill != null && bill.reagent() > 0) planned = Map.of(MatterMaterial.DIAMOND.reagent().getItem(), bill.reagent());
-            energy = build ? bill == null ? 0 : bill.energy()
-                    : table.split(item, Math.max(1, draft.planned)).values().stream().mapToInt(Integer::intValue).sum() * AtomicTable.SPLIT_FE;
+            } else if (bill != null && bill.reagent() > 0 && (bank == null || !bank.requiredItem(bill).isEmpty())) {
+                planned = Map.of(MatterMaterial.DIAMOND.reagent().getItem(), bill.reagent());
+            }
+            if (build) energy = atomicEnergy;
+            else {
+                int limit = new ItemStack(item).getMaxStackSize();
+                for (int left = draft.planned; left > 0; left -= limit) {
+                    int atoms = table.split(item, Math.min(left, limit)).values().stream().mapToInt(Integer::intValue).sum();
+                    if (atoms > 0) energy += desk.dispatchCost() + AtomicBank.cycleEnergy(atoms * AtomicTable.SPLIT_FE);
+                }
+            }
         }
         var parts = new LinkedHashMap<Item, int[]>();
         used.forEach((key, n) -> parts.computeIfAbsent(key, ignored -> new int[2])[0] += n);
@@ -189,19 +275,56 @@ public record CascadeReport(int menuId, Job target, List<Part> parts, List<Stage
         var list = new ArrayList<Part>();
         parts.forEach((key, n) -> list.add(new Part(key, n[0], n[1], shelf.getOrDefault(key, 0))));
         var stages = arrange(lines.values().stream().limit(LIMIT).map(draft -> draft.freeze(shelf)).toList());
-        boolean quote = shown.serial() == 0;
+        if (quote && bank != null && desk.canPay(bank, bill, item, remote)) {
+            var catalyst = bank.requiredItem(bill);
+            var sources = new ArrayList<Supply>();
+            if (!catalyst.isEmpty()) {
+                int local = Math.min(catalyst.getCount(), desk.stocked(catalyst.getItem()));
+                sources.add(desk.sources(catalyst.getItem(), local, catalyst.getCount() - local, 0));
+            }
+            options.add(new Option("atoms", ModBlocks.MATTER_ASSEMBLER.get().asItem(), count, atomicEnergy, List.of(), sources));
+        }
+        if (quote && options.isEmpty() && !network.workstations().isEmpty() && desk.orbitalLanes() > 0
+                && desk.operator(level) != null && !network.conflict() && !network.oversized()) {
+            for (var root : LineRecipe.Book.of(level, network).roots(network, item)) {
+                if (options.size() == 32) break;
+                options.add(new Option(OrbitalBatch.route(root), root.kind().icon(), root.product().getCount(),
+                        desk.dispatchCost(), List.of(), List.of()));
+            }
+        }
+        if (network.conflict() || network.oversized()) options.clear();
         return new CascadeReport(menu, Job.of(shown, order == null, trace != null && trace.cancelled),
                 list.stream().limit(LIMIT).toList(), stages,
-                bill != null && (quote || shown.mode() == Mode.ATOMS) ? lines(network, bill.atoms()) : List.of(),
-                quote || shown.mode() == Mode.DISMANTLE ? lines(network, table.split(item, shown.total())) : List.of(),
-                energy, bill != null && quote ? bill.reagent() : 0, flags(level, desk, network, item), jobs(desk));
+                bill != null && (quote || shown.mode() == Mode.ATOMS) ? lines(bank, bill.atoms()) : List.of(),
+                quote || shown.mode() == Mode.DISMANTLE ? lines(null, table.split(item, shown.total())) : List.of(),
+                energy, bill != null && quote ? bill.reagent() : 0, flags(level, desk, network, item), jobs(desk), options, 0);
     }
     /** Suppliers come before what uses them. Ties have a fixed order, so rows never swap places while work advances. */
     private static List<Stage> arrange(List<Stage> stages) {
-        var depth = new HashMap<Stage, Integer>();
-        for (int pass = 0; pass < stages.size(); pass++) for (var stage : stages) for (var source : stages)
-            if (source != stage && stage.inputs.stream().anyMatch(part -> part.item() == source.output))
-                depth.merge(stage, Math.min(stages.size(), depth.getOrDefault(source, 0) + 1), Math::max);
+        var makers = new HashMap<Item, List<Stage>>();
+        for (var stage : stages) makers.computeIfAbsent(stage.output, key -> new ArrayList<>()).add(stage);
+        var users = new java.util.IdentityHashMap<Stage, List<Stage>>();
+        var remaining = new java.util.IdentityHashMap<Stage, Integer>();
+        var depth = new java.util.IdentityHashMap<Stage, Integer>();
+        var ready = new java.util.ArrayDeque<Stage>();
+        for (var stage : stages) {
+            for (var part : stage.inputs) for (var source : makers.getOrDefault(part.item(), List.of())) {
+                if (source == stage) continue;
+                users.computeIfAbsent(source, key -> new ArrayList<>()).add(stage);
+                remaining.merge(stage, 1, Integer::sum);
+            }
+            if (!remaining.containsKey(stage)) ready.add(stage);
+        }
+        while (!ready.isEmpty()) {
+            var source = ready.removeFirst();
+            int next = depth.getOrDefault(source, 0) + 1;
+            for (var user : users.getOrDefault(source, List.of())) {
+                depth.merge(user, next, Math::max);
+                if (remaining.merge(user, -1, Integer::sum) == 0) ready.add(user);
+            }
+        }
+        // Cycles (e.g. packing and unpacking) follow the acyclic chain in stable order.
+        for (var stage : stages) if (remaining.getOrDefault(stage, 0) > 0) depth.put(stage, stages.size());
         return stages.stream().sorted(Comparator.comparingInt((Stage stage) -> depth.getOrDefault(stage, 0))
                 .thenComparing(stage -> stage.kind).thenComparingInt(stage -> Item.getId(stage.output))).toList();
     }
@@ -246,6 +369,16 @@ public record CascadeReport(int menuId, Job target, List<Part> parts, List<Stage
         b.writeVarInt(part.need);
         b.writeVarInt(part.have);
     }
+    private static void writeSupply(RegistryFriendlyByteBuf b, Supply source) {
+        b.writeVarInt(Item.getId(source.item));
+        b.writeVarInt(source.local);
+        b.writeVarInt(source.me);
+        b.writeVarInt(source.bank);
+        b.writeVarInt(source.refined);
+    }
+    private static Supply readSupply(RegistryFriendlyByteBuf b) {
+        return new Supply(Item.byId(b.readVarInt()), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt());
+    }
     private static Part readPart(RegistryFriendlyByteBuf b) {
         return new Part(Item.byId(b.readVarInt()), b.readVarInt(), b.readVarInt(), b.readVarInt());
     }
@@ -285,11 +418,22 @@ public record CascadeReport(int menuId, Job target, List<Part> parts, List<Stage
         b.writeVarInt(p.reagent);
         b.writeVarInt(p.flags);
         list(b, p.jobs, CascadeReport::writeJob);
+        list(b, p.options, (buf, opt) -> {
+            buf.writeUtf(opt.key, 256);
+            buf.writeVarInt(Item.getId(opt.machine));
+            buf.writeVarInt(opt.output);
+            buf.writeVarInt(opt.energy);
+            list(buf, opt.inputs, CascadeReport::writePart);
+            list(buf, opt.sources, CascadeReport::writeSupply);
+        });
+        b.writeVarInt(p.revision);
     }, b -> new CascadeReport(b.readVarInt(), b.readBoolean() ? readJob(b) : null, list(b, CascadeReport::readPart),
             list(b, CascadeReport::readStage), list(b, CascadeReport::readAtom), list(b, CascadeReport::readAtom),
-            b.readVarInt(), b.readVarInt(), b.readVarInt(), list(b, CascadeReport::readJob)));
+            b.readVarInt(), b.readVarInt(), b.readVarInt(), list(b, CascadeReport::readJob),
+            list(b, buf -> new Option(buf.readUtf(256), Item.byId(buf.readVarInt()), buf.readVarInt(),
+                    buf.readVarInt(), list(buf, CascadeReport::readPart), list(buf, CascadeReport::readSupply))), b.readVarInt()));
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(TYPE, CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+        event.registrar("3").playToClient(TYPE, CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player().containerMenu instanceof ComputerMenu menu && menu.containerId == p.menuId) menu.accept(p);
         }));
     }

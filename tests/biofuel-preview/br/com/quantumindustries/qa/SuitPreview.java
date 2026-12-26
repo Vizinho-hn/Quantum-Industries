@@ -150,6 +150,14 @@ final class SuitPreview extends FactoryScene<SuitPreview.View> {
         if (port != null) port.receiveEnergy(96);
         if (over(p).getBlockEntity(LATHE) instanceof PlantBlockEntity lathe) lathe.receiveEnergy(64);
     }
+    /** The wired line asks for its owner here. Terminal access stays a separate and stricter rule. */
+    private boolean working(ServerPlayer p) {
+        try {
+            var method = QuantumComputer.class.getDeclaredMethod("operator", ServerLevel.class);
+            method.setAccessible(true);
+            return method.invoke(desk(p), over(p)) == p;
+        } catch (ReflectiveOperationException problem) { throw new AssertionError(problem); }
+    }
     @Override protected void tick(View v, ServerPlayer p, ServerLevel level) {
         if (v == View.END) {
             if (level.dimension() != Level.END || age < 50) return;
@@ -241,6 +249,7 @@ final class SuitPreview extends FactoryScene<SuitPreview.View> {
             case REFUSED -> {
                 if (level.dimension() != Level.NETHER || age < 40) return;
                 go = true;
+                if (age == 100) check(working(p), "the workshop stopped because its owner is in the Nether");
                 check(p.containerMenu == p.inventoryMenu, "opened without Matrioshka");
                 if (age > 40 && desk(p) != null && desk(p).workAllowed()) step++;
                 if (!shot && age > 160) { check(step > 60, "chamber was awake " + step); log(p, "refused without Matrioshka"); shot = true; }

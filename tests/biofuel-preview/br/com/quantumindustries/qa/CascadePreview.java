@@ -10,7 +10,9 @@ import br.com.quantumindustries.orders.QuantumComputer;
 import br.com.quantumindustries.production.PlantBlockEntity;
 import br.com.quantumindustries.production.Station;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -31,7 +33,7 @@ import static br.com.quantumindustries.qa.TerminalHand.RIGHT;
 /** Silicon chain ordered with the mouse wheel, watched step by step, then taken apart and rebuilt from atoms. */
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class CascadePreview extends FactoryScene<CascadePreview.View> {
-    enum View { BUILD, STORAGE, HANDS, CRAFTABLE, DIALOG, CASCADE, STATION, DEVICE, CPU, DONE, BANK, SPLIT, FORMULA, ASSEMBLE, REBUILT,
+    enum View { BUILD, STORAGE, HANDS, CRAFTABLE, DIALOG, QUEUED, CASCADE, STATION, DEVICE, CPU, DONE, BANK, SPLIT, FORMULA, ASSEMBLE, REBUILT,
         ENERGY, ITEMS, WAITS, MAP }
     private static final CascadePreview RUN = "cascade".equals(System.getProperty("quantumindustries.productionPreview"))
             ? new CascadePreview() : null;
@@ -53,7 +55,7 @@ public final class CascadePreview extends FactoryScene<CascadePreview.View> {
     @Override protected int timeoutTicks() { return 1400; }
     @Override protected boolean screen(View v) { return v != View.BUILD; }
     @Override protected String result() {
-        return "Direct take and store, wheel order, four live steps, station detail, split, formula, rebuild, measured advice.";
+        return "Direct take and store, wheel order, stock search preserved, manual tracking, four live steps, station detail, split, formula, rebuild, measured advice.";
     }
     private static ItemLike rack() { return ModItems.MEMORY_RACK.get(); }
     private void feed(ItemLike item, int n) {
@@ -95,7 +97,7 @@ public final class CascadePreview extends FactoryScene<CascadePreview.View> {
                 SupplyLinePreview.camera(player, ChamberRig.ORIGIN, 11.6, 156, 12, 1.5);
             }
             case STORAGE -> menu(player);
-            case CASCADE -> check(stock(ModItems.QUARTZ_GRIT.get()) == 8 && player.getInventory().isEmpty(), "hands kept something");
+            case QUEUED -> check(stock(ModItems.QUARTZ_GRIT.get()) == 8 && player.getInventory().isEmpty(), "hands kept something");
             case SPLIT -> check(atoms() == 0, "atoms from nowhere");
             default -> {}
         }
@@ -139,9 +141,30 @@ public final class CascadePreview extends FactoryScene<CascadePreview.View> {
         for (var stage : m.cascade().stages()) if (stage.kind() == kind && stage.phase() == CascadeReport.Phase.RUNNING) return stage;
         return null;
     }
+    private void stillInStock(Minecraft game, ItemLike item) {
+        String id = BuiltInRegistries.ITEM.getKey(item.asItem()).toString();
+        check(BiofuelPanelPreview.find(game, "terminal.view.0") != null
+                && game.screen.children().stream().anyMatch(widget -> widget instanceof EditBox field && id.equals(field.getValue())),
+                "order did not preserve the stock grid and search for " + id);
+    }
     private static boolean quoted(ComputerMenu m, ItemLike item) {
         return m.cascade() != null && m.cascade().target() != null && m.cascade().target().serial() == 0
                 && m.cascade().target().item() == item.asItem();
+    }
+    /** Drop, swap and hotbar keys belong to the search while it is focused, and to the slot otherwise. */
+    private void typing(Minecraft game, ItemLike item) {
+        var slot = game.player.containerMenu.slots.stream().filter(s -> s.getItem().is(item.asItem())).findFirst().orElseThrow();
+        TerminalHand.search(game, "");
+        for (int key : new int[]{GLFW.GLFW_KEY_Q, GLFW.GLFW_KEY_F, GLFW.GLFW_KEY_3}) {
+            TerminalHand.over(game, slot, key);
+            check(slot.getItem().getCount() == 8, "typing in the search moved the item: key " + key);
+        }
+        TerminalHand.over(game, slot, GLFW.GLFW_KEY_ENTER);
+        TerminalHand.over(game, slot, GLFW.GLFW_KEY_F);
+        check(game.player.getOffhandItem().getCount() == 8 && !slot.hasItem(), "the swap key stopped working outside the search");
+        TerminalHand.over(game, slot, GLFW.GLFW_KEY_F);
+        check(slot.getItem().getCount() == 8, "swap back");
+        System.out.println("QI_TEST search keys leave the slot alone");
     }
     /** Every move waits for what the server answered to the one before. */
     private boolean hands(Minecraft game, ComputerMenu m) {
@@ -156,7 +179,8 @@ public final class CascadePreview extends FactoryScene<CascadePreview.View> {
             case 5 -> { if (held != 0) return false; TerminalHand.cell(game, 0, LEFT, GLFW.GLFW_MOD_SHIFT); }
             case 6 -> {
                 if (game.player.getInventory().countItem(grit) != 8) return false;
-                TerminalHand.click(game, 193, 263, LEFT, GLFW.GLFW_MOD_SHIFT);
+                typing(game, grit);
+                TerminalHand.click(game, 80, 242, LEFT, GLFW.GLFW_MOD_SHIFT);
             }
             case 7 -> {
                 if (game.player.getInventory().countItem(grit) != 0) return false;
@@ -182,8 +206,13 @@ public final class CascadePreview extends FactoryScene<CascadePreview.View> {
                 check(m.cascade().stages().size() >= 5 && m.cascade().parts().stream().noneMatch(CascadeReport.Part::lacking),
                         "quote " + m.cascade());
             }
-            case CASCADE -> {
+            case QUEUED -> {
                 if (step++ == 0) press(game, "terminal.make");
+                stillInStock(game, rack());
+                return m.queued() > 0;
+            }
+            case CASCADE -> {
+                if (step++ == 0) press(game, "terminal.craft");
                 return running(m, CascadeReport.Kind.PLANT) != null && running(m, CascadeReport.Kind.PLANT).progress() > 20;
             }
             case STATION -> {
@@ -204,10 +233,7 @@ public final class CascadePreview extends FactoryScene<CascadePreview.View> {
             case DONE -> { return racks == 2 && m.queued() == 0 && ++step > 12; }
             case BANK -> {
                 press(game, "cpu.network");
-                var nodes = m.report().nodes();
-                int row = 0;
-                while (nodes.get(row).icon() != ModBlocks.ATOMIC_BANK.get().asItem()) row++;
-                TerminalHand.device(game, row + 1);
+                TerminalHand.machine(game, m, ModBlocks.ATOMIC_BANK.get());
             }
             case SPLIT, FORMULA, ASSEMBLE -> {
                 if (v == View.FORMULA && chests != 0) return false;
@@ -219,8 +245,16 @@ public final class CascadePreview extends FactoryScene<CascadePreview.View> {
                     if (!quoted(m, Items.CHEST)) return false;
                     if (v == View.FORMULA) return m.cascade().atoms().stream().allMatch(a -> a.have() >= a.need());
                     // The button wakes up on the frame after the quote.
-                    if (BiofuelPanelPreview.find(game, v == View.SPLIT ? "terminal.split" : "terminal.atoms") == null) return false;
-                    press(game, v == View.SPLIT ? "terminal.split" : "terminal.atoms");
+                    if (v == View.ASSEMBLE && BiofuelPanelPreview.find(game, "terminal.make") == null) {
+                        var routes = m.cascade().options();
+                        for (int i = 0; i < routes.size(); i++) if (routes.get(i).atomic())
+                            TerminalHand.click(game, 265, 81 + i*28, LEFT, 0);
+                        return false;
+                    }
+                    if (BiofuelPanelPreview.find(game, v == View.SPLIT ? "terminal.split" : "terminal.make") == null) return false;
+                    press(game, v == View.SPLIT ? "terminal.split" : "terminal.make");
+                    stillInStock(game, Items.CHEST);
+                    press(game, "terminal.craft");
                     step = 2;
                 }
                 return m.cascade() != null && m.cascade().target() != null && m.cascade().target().serial() != 0;

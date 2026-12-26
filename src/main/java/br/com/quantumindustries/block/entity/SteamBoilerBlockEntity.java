@@ -31,7 +31,7 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 /** Water capability plus an internal steam buffer, not an alias for water or a FE source. */
 public final class SteamBoilerBlockEntity extends BlockEntity implements FluidInspectable, MachineStatusInspectable, ThermalInspectable {
-    public static final int WATER_CAPACITY=4000, STEAM_CAPACITY=2000, WATER_PER_TICK=10, BURN_TICKS=160;
+    public static final int WATER_CAPACITY=4000, STEAM_CAPACITY=2000, WATER_PER_TICK=10, BURN_TICKS=3200;
     private final FluidStacksResourceHandler tank=new FluidStacksResourceHandler(1,WATER_CAPACITY){
         @Override public boolean isValid(int slot, FluidResource resource){return resource.is(Fluids.WATER)&&super.isValid(slot,resource);}
         @Override protected void onContentsChanged(int slot, net.neoforged.neoforge.fluids.FluidStack stack) {

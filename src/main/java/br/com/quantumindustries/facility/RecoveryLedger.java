@@ -30,6 +30,9 @@ final class RecoveryLedger extends SavedData {
     private static final SavedDataType<RecoveryLedger> TERMINALS = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(QuantumIndustries.MODID, "suit_terminals"), RecoveryLedger::new,
             Link.CODEC.listOf().xmap(RecoveryLedger::new, db -> List.copyOf(db.links.values())));
+    private static final SavedDataType<RecoveryLedger> HOMES = new SavedDataType<>(
+            Identifier.fromNamespaceAndPath(QuantumIndustries.MODID, "home_batteries"), RecoveryLedger::new,
+            Link.CODEC.listOf().xmap(RecoveryLedger::new, db -> List.copyOf(db.links.values())));
     private final Map<UUID, Link> links = new HashMap<>();
     private RecoveryLedger() {}
     private RecoveryLedger(List<Link> entries) {
@@ -41,7 +44,14 @@ final class RecoveryLedger extends SavedData {
     static RecoveryLedger terminals(ServerLevel world) {
         return world.getServer().getDataStorage().computeIfAbsent(TERMINALS);
     }
+    static RecoveryLedger homes(ServerLevel world) {
+        return world.getServer().getDataStorage().computeIfAbsent(HOMES);
+    }
     Link current(UUID owner) { return links.get(owner); }
+    boolean serves(GlobalPos site) { return links.values().stream().anyMatch(link -> link.site.equals(site)); }
+    void clear(GlobalPos site) {
+        if (links.values().removeIf(link -> link.site.equals(site))) setDirty();
+    }
     UUID issue(UUID owner, GlobalPos site) {
         var link = new Link(owner, site, UUID.randomUUID());
         links.put(owner, link);

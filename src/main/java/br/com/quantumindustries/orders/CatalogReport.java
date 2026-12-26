@@ -17,18 +17,36 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /** What the terminal may offer for each item, plus the stock rules. Sent once and again only when it changes. */
 public record CatalogReport(int menuId, Map<Item, Integer> flags, Map<Item, Integer> reserves) implements CustomPacketPayload {
-    public static final int CRAFT = 1, LEARNED = 2, ATOMS = 4, SEPARABLE = 8, LIMIT = 16384;
+    public static final int CRAFT = 1, LEARNED = 2, ATOMS = 4, SEPARABLE = 8, LIMIT = 32_768;
     public CatalogReport {
         flags = Map.copyOf(flags);
         reserves = Map.copyOf(reserves);
     }
     public boolean has(Item item, int flag) { return (flags.getOrDefault(item, 0) & flag) != 0; }
 
+    /** Prepare the shared indexes while the world is loading. No machine scans or player data here. */
+    public static void prepare(ServerLevel level) {
+        long start = System.nanoTime();
+        AtomicTable.of(level);
+        var book = CraftBook.of(level);
+        QuantumIndustries.LOGGER.debug("Indexed {} crafting products in {} ms", book.products().size(),
+                (System.nanoTime() - start) / 1_000_000);
+    }
+
     public static CatalogReport read(int menu, QuantumComputer desk) {
+        return read(menu, desk, WorkshopNetwork.scan((ServerLevel) desk.getLevel(), desk.getBlockPos()));
+    }
+    public static CatalogReport read(int menu, QuantumComputer desk, WorkshopNetwork network) {
         var level = (ServerLevel) desk.getLevel();
         var table = AtomicTable.of(level);
         var made = desk.planner().products(level);
         var all = new LinkedHashSet<>(desk.learned());
+        if (!network.workstations().isEmpty() && !network.conflict() && !network.oversized()) {
+            LineRecipe.Book.of(level, network).catalog(network, product -> {
+                made.add(product);
+                all.add(product);
+            });
+        }
         all.addAll(made);
         var flags = new LinkedHashMap<Item, Integer>();
         for (var item : all) {
@@ -42,27 +60,42 @@ public record CatalogReport(int menuId, Map<Item, Integer> flags, Map<Item, Inte
 
     private static final Type<CatalogReport> TYPE = new Type<>(Identifier.fromNamespaceAndPath(QuantumIndustries.MODID, "terminal_catalog"));
     @Override public Type<CatalogReport> type() { return TYPE; }
-    private static void write(RegistryFriendlyByteBuf b, Map<Item, Integer> map) {
-        b.writeVarInt(map.size());
-        map.forEach((item, n) -> {
+    // Four low bits describe an item. Packing them with its id keeps a large catalog in one bounded packet.
+    private static final int FLAG_BITS = 4, FLAG_MASK = (1 << FLAG_BITS) - 1;
+    private static void write(RegistryFriendlyByteBuf b, CatalogReport report) {
+        b.writeVarInt(report.menuId);
+        b.writeVarInt(report.flags.size());
+        report.flags.forEach((item, flags) -> {
+            int id = Item.getId(item);
+            if (id < 0 || id > (Integer.MAX_VALUE >>> FLAG_BITS) || (flags & ~FLAG_MASK) != 0)
+                throw new IllegalArgumentException("Invalid terminal catalog entry");
+            b.writeVarInt((id << FLAG_BITS) | flags);
+        });
+        b.writeVarInt(report.reserves.size());
+        report.reserves.forEach((item, amount) -> {
             b.writeVarInt(Item.getId(item));
-            b.writeVarInt(n);
+            b.writeVarInt(amount);
         });
     }
-    private static Map<Item, Integer> read(RegistryFriendlyByteBuf b) {
-        int size = b.readVarInt();
+    private static CatalogReport decode(RegistryFriendlyByteBuf b) {
+        int menu = b.readVarInt(), size = b.readVarInt();
         if (size < 0 || size > LIMIT) throw new IllegalArgumentException("Terminal catalog size");
-        var map = new LinkedHashMap<Item, Integer>();
-        for (int i = 0; i < size; i++) map.put(Item.byId(b.readVarInt()), b.readVarInt());
-        return map;
+        var flags = new LinkedHashMap<Item, Integer>();
+        for (int i = 0; i < size; i++) {
+            int entry = b.readVarInt();
+            if (entry < 0) throw new IllegalArgumentException("Invalid terminal catalog id");
+            flags.put(Item.byId(entry >>> FLAG_BITS), entry & FLAG_MASK);
+        }
+        int count = b.readVarInt();
+        if (count < 0 || count > QuantumComputer.RESERVES) throw new IllegalArgumentException("Terminal reserve count");
+        var reserves = new LinkedHashMap<Item, Integer>();
+        for (int i = 0; i < count; i++) reserves.put(Item.byId(b.readVarInt()), b.readVarInt());
+        return new CatalogReport(menu, flags, reserves);
     }
-    private static final StreamCodec<RegistryFriendlyByteBuf, CatalogReport> CODEC = StreamCodec.of((b, p) -> {
-        b.writeVarInt(p.menuId);
-        write(b, p.flags);
-        write(b, p.reserves);
-    }, b -> new CatalogReport(b.readVarInt(), read(b), read(b)));
+    static final StreamCodec<RegistryFriendlyByteBuf, CatalogReport> CODEC =
+            StreamCodec.of(CatalogReport::write, CatalogReport::decode);
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(TYPE, CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+        event.registrar("2").playToClient(TYPE, CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player().containerMenu instanceof ComputerMenu menu && menu.containerId == p.menuId) menu.accept(p);
         }));
     }

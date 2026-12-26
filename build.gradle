@@ -44,9 +44,15 @@ repositories {
         }
     }
     maven {
-        name = 'CurseMavenBetterSearch'
+        name = 'CurseMaven'
         url = 'https://www.cursemaven.com'
-        content { includeModule('curse.maven', 'bettersearch-1640741') }
+        content {
+            includeModule('curse.maven', 'bettersearch-1640741')
+            includeModule('curse.maven', 'thaumaturge-1628024')
+            includeModule('curse.maven', 'energized-power-782147')
+            includeModule('curse.maven', 'extended-crafting-268387')
+            includeModule('curse.maven', 'cucumber-272335')
+        }
     }
     maven {
         name = 'GeckoLib'
@@ -143,11 +149,27 @@ configurations {
 }
 
 dependencies {
+    // Optional workstation integrations. The pack supplies the actual machines and recipes.
+    compileOnly 'curse.maven:thaumaturge-1628024:9428045'
+    compileOnly 'curse.maven:energized-power-782147:10118801'
+    compileOnly 'curse.maven:extended-crafting-268387:9042099'
+    compileOnly 'curse.maven:cucumber-272335:9459215'
     // Optional ME terminal. Keep both jars off the published runtime classpath.
+    // Refined Storage 3.2.1, NeoForge 26.1.2. Pin the loader-specific Modrinth version.
+    compileOnly 'maven.modrinth:refined-storage:P12kjgPK'
+    if (providers.gradleProperty('withRefinedStorage').isPresent()) {
+        localRuntime 'maven.modrinth:refined-storage:P12kjgPK'
+    }
     compileOnly 'maven.modrinth:ae2:26.1.16-beta'
     if (providers.gradleProperty('withAE2').isPresent()) {
         localRuntime 'maven.modrinth:ae2:26.1.16-beta'
         localRuntime 'maven.modrinth:guideme:26.1.17-beta'
+    }
+
+    // Optional industrial test line. Only the preview harness compiles against Oritech.
+    if (providers.gradleProperty('withOritech').isPresent()) {
+        localRuntime 'maven.modrinth:oritech:2.0.0-exp17'
+        localRuntime 'maven.modrinth:athena-ctm:4.7.3'
     }
 
     // JEI (Just Enough Items) - Recipe viewer & creative lookup

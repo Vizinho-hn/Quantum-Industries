@@ -36,19 +36,37 @@ import java.util.function.Predicate;
 public final class CableNetwork {
     private static final int MAX_NODES = 128;
     private static final int MAX_CACHED_SOURCES_PER_LEVEL = 256;
-    public static final int BARE_RESISTANCE_MOHM = 3_500;
-    public static final int INSULATED_RESISTANCE_MOHM = 200;
 
     private static volatile boolean discoveryCacheEnabled = Boolean.parseBoolean(
             System.getProperty("quantumindustries.cableDiscoveryCache", "true"));
     private static final Object CACHE_LOCK = new Object();
     private static final Map<ServerLevel, LevelCache> LEVEL_CACHES = new IdentityHashMap<>();
 
-    private record Segment(CopperCableBlockEntity cable, int resistanceMOhm, List<BlockPos> outgoing) {}
+    private record Segment(CopperCableBlockEntity cable, CopperCableBlock.Grade grade, List<BlockPos> outgoing) {
+        int resistanceMOhm() { return grade.resistanceMOhm(); }
+    }
+
+    /**
+     * Resistances in series. A route made only of high voltage cable keeps the line voltage from end to end. One
+     * copper segment steps the whole route down, and seen from that side the high voltage part has no measurable drop.
+     */
+    public record Line(int copperMOhm, int highVoltageMOhm, boolean copper) {
+        public static final Line EMPTY = new Line(0, 0, false);
+        public Line then(CopperCableBlock.Grade grade) {
+            return grade.highVoltage() ? new Line(copperMOhm, highVoltageMOhm + grade.resistanceMOhm(), copper)
+                    : new Line(copperMOhm + grade.resistanceMOhm(), highVoltageMOhm, true);
+        }
+        public boolean highVoltage() { return !copper && highVoltageMOhm > 0; }
+        public int resistanceMOhm() { return highVoltage() ? highVoltageMOhm : copperMOhm; }
+        public int voltageMv() { return highVoltage() ? ElectricalMath.LINE_VOLTAGE_MV : ElectricalMath.NOMINAL_VOLTAGE_MV; }
+        public ElectricalSolver.FeQuote quote(int budget, int demand) {
+            return ElectricalSolver.quoteFeTransfer(budget, demand, resistanceMOhm(), voltageMv());
+        }
+    }
     private record Topology(List<BlockPos> inputs, Map<BlockPos, Segment> segments,
                             Map<BlockPos, List<BlockPos>> destinations) {}
     private record ChunkCheck(BlockPos samplePos, boolean expectedLoaded) {}
-    private record CableCheck(BlockPos pos, CopperCableBlockEntity cable, boolean insulated,
+    private record CableCheck(BlockPos pos, CopperCableBlockEntity cable, CopperCableBlock.Grade grade,
                               boolean isSwitch, boolean switchClosed, Direction.Axis switchAxis,
                               int outMask, int inMask) {}
     private record TerminalFace(BlockPos cablePos, Direction side, BlockPos neighborPos) {}
@@ -133,8 +151,10 @@ public final class CableNetwork {
         for (int i = 0; i < destinations.size() && remaining > 0; i++) {
             BlockPos destination = destinations.get((index + i) % destinations.size());
             if (!level.hasChunkAt(destination)
-                    || !(level.getBlockEntity(destination) instanceof EnergyInspectable target)) continue;
+) continue;
             List<BlockPos> terminals = topology.destinations().get(destination);
+            EnergyInspectable target = receiver(level, destination, terminals.getFirst());
+            if (target == null) continue;
             // A full route can make an alternative parallel path usable for the same receiver.
             for (int attempt = 0; attempt < MAX_NODES && remaining > 0; attempt++) {
                 int demand = target.capacity() - target.energy();
@@ -142,12 +162,12 @@ public final class CableNetwork {
                 List<Segment> route = routeTo(topology, terminals, time);
                 if (route.isEmpty()) break;
                 int budget = remaining;
-                int resistance = 0;
+                var line = Line.EMPTY;
                 for (Segment segment : route) {
                     budget = Math.min(budget, segment.cable().availableThisTick(time));
-                    resistance += segment.resistanceMOhm();
+                    line = line.then(segment.grade());
                 }
-                var quote = ElectricalSolver.quoteFeTransfer(budget, demand, resistance);
+                var quote = line.quote(budget, demand);
                 int offer = quote.offered();
                 if (offer <= 0) break;
 
@@ -162,7 +182,7 @@ public final class CableNetwork {
                 }
                 remaining -= taken;
                 delivered += transfer.delivered();
-                recordRoute(route, transfer, time);
+                recordRoute(route, line, transfer, time);
                 if (accepted < offer || taken < budget) break;
             }
         }
@@ -201,14 +221,13 @@ public final class CableNetwork {
                         if (visited.size() > MAX_NODES) return null;
                         queue.addLast(next);
                     }
-                } else if (level.getBlockEntity(next) instanceof EnergyInspectable target
+                } else if (receiver(level, next, pos) instanceof EnergyInspectable target
                         && EnergyPorts.connects(level.getBlockState(next), side.getOpposite())
                         && acceptsTarget.test(target) && target.capacity() > target.energy()) {
                     destinations.computeIfAbsent(next, key -> new ArrayList<>()).add(pos);
                 }
             }
-            int resistance = cable.insulated() ? INSULATED_RESISTANCE_MOHM : BARE_RESISTANCE_MOHM;
-            segments.put(pos, new Segment(cableEntity, resistance, List.copyOf(outgoing)));
+            segments.put(pos, new Segment(cableEntity, cable.grade(), List.copyOf(outgoing)));
         }
         return new Topology(List.copyOf(inputs), segments, destinations);
     }
@@ -303,7 +322,7 @@ public final class CableNetwork {
                     }
                 } else {
                     terminalFaces.add(new TerminalFace(pos, side, next));
-                    if (nextEntity instanceof EnergyInspectable target
+                    if (receiver(level, next, pos) instanceof EnergyInspectable target
                             && ConfigurableConduit.modeAt(level, next, side.getOpposite(), MachineFaces.Medium.ENERGY).allowsInput()
                             && EnergyPorts.connects(level.getBlockState(next), side.getOpposite())
                             && acceptsTarget.test(target) && target.capacity() > target.energy()) {
@@ -316,10 +335,9 @@ public final class CableNetwork {
             Direction.Axis switchAxis = isSwitch
                     ? cableState.getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis()
                     : Direction.Axis.Y;
-            cableChecks.add(new CableCheck(pos, cableEntity, cable.insulated(), isSwitch, switchClosed,
+            cableChecks.add(new CableCheck(pos, cableEntity, cable.grade(), isSwitch, switchClosed,
                     switchAxis, outMask, inMask));
-            int resistance = cable.insulated() ? INSULATED_RESISTANCE_MOHM : BARE_RESISTANCE_MOHM;
-            segments.put(pos, new Segment(cableEntity, resistance, List.copyOf(outgoing)));
+            segments.put(pos, new Segment(cableEntity, cable.grade(), List.copyOf(outgoing)));
         }
         List<BlockPos> immutableInputs = List.copyOf(inputs);
         return new BuildResult(
@@ -349,7 +367,7 @@ public final class CableNetwork {
             CopperCableBlockEntity cable = check.cable();
             if (cable.isRemoved() || level.getBlockEntity(check.pos()) != cable) return null;
             BlockState state = level.getBlockState(check.pos());
-            if (!(state.getBlock() instanceof CopperCableBlock block) || block.insulated() != check.insulated()) {
+            if (!(state.getBlock() instanceof CopperCableBlock block) || block.grade() != check.grade()) {
                 return null;
             }
             boolean isSwitch = block instanceof IndustrialCircuitSwitchBlock;
@@ -389,7 +407,7 @@ public final class CableNetwork {
             BlockEntity entity = level.getBlockEntity(next);
             if (entity == null) continue;
             if (entity instanceof CopperCableBlockEntity) return null;
-            if (entity instanceof EnergyInspectable target
+            if (receiver(level, next, face.cablePos()) instanceof EnergyInspectable target
                     && ConfigurableConduit.modeAt(level, next, face.side().getOpposite(), MachineFaces.Medium.ENERGY).allowsInput()
                     && EnergyPorts.connects(level.getBlockState(next), face.side().getOpposite())
                     && acceptsTarget.test(target) && target.capacity() > target.energy()) {
@@ -440,9 +458,16 @@ public final class CableNetwork {
         return segment != null && !segment.cable().isRemoved() && segment.cable().availableThisTick(time) > 0;
     }
 
-    private static void recordRoute(List<Segment> route, ElectricalSolver.FeTransfer transfer, long time) {
+    /** Machines of this mod answer directly. Any other block answers through its energy capability. */
+    private static EnergyInspectable receiver(ServerLevel level, BlockPos pos, BlockPos cable) {
+        var entity = level.getBlockEntity(pos);
+        if (entity == null) return null;
+        return entity instanceof EnergyInspectable machine ? machine : ForeignEnergy.at(level, pos, cable);
+    }
+
+    private static void recordRoute(List<Segment> route, Line line, ElectricalSolver.FeTransfer transfer, long time) {
         double current = transfer.currentMa();
-        double potential = ElectricalSolver.feSourceTerminalVoltageMv(current);
+        double potential = ElectricalSolver.feSourceTerminalVoltageMv(current, line.voltageMv());
         int cumulativeResistance = 0;
         int cumulativeLoss = 0;
         for (int i = 0; i < route.size(); i++) {
@@ -452,14 +477,17 @@ public final class CableNetwork {
             boolean last = i == route.size() - 1;
             NetworkStatus status = transfer.extracted() == cable.availableThisTick(time)
                     ? NetworkStatus.CURRENT_LIMITED : transfer.status();
-            cable.recordQesTelemetry((int) Math.round(potential), (int) Math.round(current),
+            // On a mixed route the high voltage part still works at its own voltage, with a tiny current.
+            boolean raised = segment.grade().highVoltage() && !line.highVoltage();
+            cable.recordQesTelemetry(raised ? ElectricalMath.LINE_VOLTAGE_MV : (int) Math.round(potential),
+                    (int) Math.round(raised ? current * ElectricalMath.NOMINAL_VOLTAGE_MV / ElectricalMath.LINE_VOLTAGE_MV : current),
                     segment.resistanceMOhm(), status);
-            cumulativeResistance += segment.resistanceMOhm();
+            if (!raised) cumulativeResistance += segment.resistanceMOhm();
             int lossThroughSegment = transfer.lossThrough(cumulativeResistance);
             cable.recordTransfer(transfer.extracted(), lossThroughSegment - cumulativeLoss, time,
                     first ? transfer.extracted() : 0, last ? transfer.delivered() : 0);
             cumulativeLoss = lossThroughSegment;
-            potential -= ElectricalMath.voltageDropMv(current, segment.resistanceMOhm());
+            if (!raised) potential -= ElectricalMath.voltageDropMv(current, segment.resistanceMOhm());
         }
     }
 }

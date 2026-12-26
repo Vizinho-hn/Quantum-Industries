@@ -1,6 +1,8 @@
 package br.com.quantumindustries.qa;
 
 import br.com.quantumindustries.ModItems;
+import br.com.quantumindustries.block.entity.RotaryConversionBlockEntity;
+import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.client.gui.ComputerScreen;
 import br.com.quantumindustries.facility.MatrioshkaBrain;
 import br.com.quantumindustries.menu.ComputerMenu;
@@ -46,6 +48,10 @@ final class OrbitalLinkPreview extends FactoryScene<OrbitalLinkPreview.View> {
                 + " with three remote jobs. Paid 360 FE and 18 mB. Disconnect and fallback OK. Nether used three more nodes. Revocation OK.";
     }
 
+    private static final BlockPos MOTOR = ChamberRig.ORIGIN.offset(-7,-1,3);
+    private static RotaryConversionBlockEntity rotor(ServerLevel level) {
+        return (RotaryConversionBlockEntity)level.getBlockEntity(MOTOR);
+    }
     private void use(ServerPlayer user, BlockPos pos, ItemStack stack) {
         var level = user.level();
         user.setItemInHand(InteractionHand.MAIN_HAND, stack);
@@ -108,18 +114,46 @@ final class OrbitalLinkPreview extends FactoryScene<OrbitalLinkPreview.View> {
                 click(p,console);
                 System.out.println("AE_TEST End kept loaded, no players, invalid plan rejected, linked");
             }
-            case PARALLEL -> order(p,5);
+            case PARALLEL -> {
+                CabinetPreview.stand(p,MOTOR);
+                p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                place(level,MOTOR,ModBlocks.ELECTRIC_MOTOR.get());
+                var kit = new ItemStack(ModItems.ROTATION_GOVERNOR.get());
+                ReceiverChecks.use(p,MOTOR,kit);
+                check(kit.isEmpty() && rotor(level).governed(),"governor");
+                CabinetPreview.stand(p,rig.rack().getBlockPos());
+                p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                ReceiverChecks.module(rig,p);
+                menu(p);
+                check(rig.desk().boosts().configure(p,MOTOR,ModItems.ELECTRIC_MOTOR.get(),3),"8x with the Matrioshka");
+                order(p,5);
+            }
             case UNPLUG -> {
                 check(rig.desk().remoteFlights()==3,"late disconnect");
+                var cpu = rig.desk();
+                check(cpu.queueLimit() == 128 && cpu.queued() == 1, "orbital limit");
+                for (int i = 1; i < 128; i++) check(cpu.request(RequestPart.BRONZE_GEAR, 1), "orbital order " + i);
+                check(!cpu.request(RequestPart.BRONZE_GEAR, 1), "accepted 129");
+                var saved = cpu.saveWithoutMetadata(level.registryAccess());
+                var copy = (QuantumComputer)cpu.getType().create(cpu.getBlockPos(),cpu.getBlockState());
+                copy.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
+                        net.minecraft.util.ProblemReporter.DISCARDING,level.registryAccess(),saved));
+                check(copy.queued() == 128 && copy.order(127).serial() == cpu.order(127).serial(), "save 128");
                 p.closeContainer();
                 p.setShiftKeyDown(true);
                 use(p,rig.rack().getBlockPos(),plan);
                 p.setShiftKeyDown(false);
+                check(rotor(level).gear()==8 && Math.abs(rotor(level).rpm())>800,"8x shaft "+rotor(level).rpm());
                 check(rig.rack().orbitalLanes()==-1,"unplug");
+                check(cpu.queueLimit() == 32 && cpu.queued() == 128 && !cpu.request(RequestPart.BRONZE_GEAR, 1), "shrink");
+                for (int i = 127; i > 0; i--) check(cpu.cancel(i), "cleanup " + i);
+                System.out.println("QI_ORBIT PASS 128 accepted, 129 rejected, 128 restored, 128 retained on disconnect");
                 rig.open(p);
             }
             case FALLBACK -> order(p,3);
             case RESULT -> {
+                System.out.println("QI_ORBIT shaft without the star gear="+rotor(level).gear()+" rpm="+rotor(level).rpm());
+                check(rotor(level).gear()==4 && Math.abs(rotor(level).rpm())<=459,"shaft kept 8x");
                 check(accelerated < baseline && rig.desk().delivered()==13
                         && rig.desk().inventory().countItem(RequestPart.BRONZE_GEAR.item())==13, "stock");
                 System.out.println("AE_TEST Overworld finished");
@@ -192,6 +226,8 @@ final class OrbitalLinkPreview extends FactoryScene<OrbitalLinkPreview.View> {
         }
         rig.battery().receiveEnergy(96);
         for (var lathe : lathes) lathe.receiveEnergy(64);
+        if (level.dimension()==Level.OVERWORLD && level.getBlockEntity(MOTOR) instanceof RotaryConversionBlockEntity motor)
+            motor.receiveEnergy(32);
         var cpu=rig.desk();
         if (v==View.CHAMBER || v==View.NETHER) { shot=age>185 && cpu.workAllowed(); return; }
         if (v==View.LINK || v==View.RESULT) { shot=age>18; return; }

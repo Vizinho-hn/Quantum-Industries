@@ -1,7 +1,7 @@
 package br.com.quantumindustries.qa;
 
 import br.com.quantumindustries.ModItems;
-import br.com.quantumindustries.client.gui.FacilityScreen;
+import br.com.quantumindustries.client.gui.ReactorScreen;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.facility.Facility;
 import br.com.quantumindustries.facility.ServiceHatch;
@@ -119,7 +119,7 @@ public final class FissionPreview extends FactoryScene<FissionPreview.View> {
         }
     }
     @Override protected void tick(View v, ServerPlayer p, ServerLevel level) {
-        delivered += outlet.extractEnergy(512);
+        delivered += outlet.extractEnergy(ServiceHatch.OUTLET_RATE);
         if (age == 9 && (v == View.PLAN || v == View.TRIP || v == View.DONE)) click(p, BASE);
         if (v == View.VESSEL) camera(p, FOCUS, 14.1, 140f + age * .36f, 18, 3.7);
         if (v == View.ROTOR) camera(p, BASE, 1.6, 174f + age * .17f, 3, 4.52);
@@ -148,7 +148,7 @@ public final class FissionPreview extends FactoryScene<FissionPreview.View> {
             return LabScene.tap(game, 417, 221);
         }
         if (!screen(v)) return game.screen == null;
-        if (!(game.screen instanceof FacilityScreen)) return false;
+        if (!(game.screen instanceof ReactorScreen)) return false;
         switch (v) {
             case PLAN -> {
                 var screen = game.screen;
@@ -166,7 +166,6 @@ public final class FissionPreview extends FactoryScene<FissionPreview.View> {
             case PARTS -> press(game, "facility.bill");
             case BASIC -> press(game, "facility.work");
             case HEAT -> { for (int i = 0; i < 6; i++) press(game, "curve.raise"); }
-            case CYCLE -> press(game, "fission.cycle");
             case RESUME -> press(game, "facility.start");
             default -> {}
         }

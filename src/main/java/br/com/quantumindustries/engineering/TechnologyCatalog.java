@@ -53,11 +53,11 @@ public final class TechnologyCatalog {
         group(nodes, Family.MECHANICS, 1, "primitive_water_wheel:hydraulic_power", "medium_water_wheel", "large_water_wheel",
                 "mechanical_shaft_block:mechanical_transmission", "compact_gearbox", "small_cogwheel", "large_cogwheel",
                 "mechanical_pulley", "drive_belt", "mechanical_sawmill:rotational_science", "manual_grain_mill",
-                "stone_mill", "screw_press");
+                "stone_mill", "screw_press", "mechanical_harvester", "wind_turbine");
         group(nodes, Family.STORAGE, 1, "gravity_winch", "mainspring_drum", "iron_flywheel");
-        group(nodes, Family.STORAGE, 2, "lead_acid_accumulator:electrical_power");
+        group(nodes, Family.STORAGE, 2, "lead_acid_accumulator:electrical_power", "grid_battery:electrical_power");
         group(nodes, Family.ELECTRICITY, 1, "manual_dynamo:manual_dynamo_design");
-        group(nodes, Family.ELECTRICITY, 2, "copper_busbar:energy_transport", "insulated_conduit:energy_transport",
+        group(nodes, Family.ELECTRICITY, 2, "copper_busbar:energy_transport", "insulated_conduit:energy_transport", "high_voltage_cable:energy_transport",
                 "electromagnetic_generator", "electric_motor", "electric_sawmill", "industrial_circuit_switch", "load_relay:load_protection",
                 "voltaic_pile", "piezo_switch");
         group(nodes, Family.HEAT, 2, "thermal_generator", "thermoelectric_generator", "combustion_generator", "biomass_vat", "biofuel_generator", "steam_boiler", "steam_engine", "electric_furnace", "bellows_brazier:thermal_annealing", "refractory_pipe:-", "closed_refractory_pipe:-");
@@ -68,7 +68,8 @@ public final class TechnologyCatalog {
         group(nodes, Family.MINERALS, 2, "settling_vat:chemical_leaching");
         group(nodes, Family.LOGISTICS, 1, "mechanical_conveyor");
         group(nodes, Family.LOGISTICS, 2, "pneumatic_tube:pneumatic_transport", "bellows_ejector", "gravitational_sorter", "gas_pipe:gas_transport");
-        group(nodes, Family.HYDRAULICS, 2, "peristaltic_pump", "fluid_pipe", "glass_pipe");
+        group(nodes, Family.HYDRAULICS, 2, "peristaltic_pump", "fluid_pipe", "glass_pipe",
+                "water_intake:hydro_turbine", "penstock:hydro_turbine", "hydro_turbine", "hydro_generator:hydro_turbine", "filling_pump:hydro_turbine");
         group(nodes, Family.SCIENCE, 1, "empirical_assay_bench:material_observation", "energy_inspection_goggles", "scientific_analyzer_tier_1:engineering_bench");
         group(nodes, Family.SCIENCE, 2, "scientific_analyzer:scientific_analyzer_tier_2", "electrical_network_analyzer");
         group(nodes, Family.PERSONAL, 1, "mining_hammer", "mechanical_excavator", "mechanical_scythe", "portable_saw", "mining_helmet", "modular_backpack", "portable_workbench");
@@ -115,6 +116,7 @@ public final class TechnologyCatalog {
                 "water_inlet:core_reactor", "core_charge:core_reactor",
                 "spent_matrix:core_reactor");
         group(nodes, Family.ELECTRICITY, 4, "crystal_reactor", "resonant_strut:crystal_reactor", "prism_head:crystal_reactor");
+        group(nodes, Family.ELECTRICITY, 4, "geothermal_plant");
         group(nodes, Family.SCIENCE, 4, "sorption_column", "sorption_bed:sorption_column", "fraction_head:sorption_column",
                 "chorus_sample:sorption_column", "enderin_vial:sorption_column");
         group(nodes, Family.SCIENCE, 4, "synchrotron", "beam_monitor:synchrotron", "pulse_guide:synchrotron",
@@ -253,6 +255,11 @@ public final class TechnologyCatalog {
         link(edges, Relation.PROCESS, "echo_condensate>chorus_sample", "chorus_sample>sorption_column",
                 "sorption_column>enderin_vial", "sorption_bed>sorption_column",
                 "fraction_head>sorption_column");
+        link(edges, Relation.POWER, "geothermal_plant>fe_outlet");
+        link(edges, Relation.FLUID, "water_inlet>geothermal_plant");
+        link(edges, Relation.HEAT, "cooling_fin>geothermal_plant");
+        link(edges, Relation.ENVIRONMENT, "steam_drum>geothermal_plant", "turbine_stage>geothermal_plant",
+                "steam_return>geothermal_plant");
         link(edges, Relation.POWER, "crystal_reactor>fe_outlet");
         link(edges, Relation.GAS, "cryogenic_inlet>crystal_reactor");
         link(edges, Relation.PROCESS, "polished_lens>prism_head", "echo_condensate>crystal_reactor");
@@ -378,13 +385,15 @@ public final class TechnologyCatalog {
                 "electrolytic_cell>minecraft/copper_ingot");
         link(edges, Relation.CRAFT, "copper_impeller>atmospheric_collector", "copper_impeller>air_compressor",
                 "copper_impeller>heat_exchanger", "copper_impeller>cryogenic_column");
-        link(edges, Relation.MOTION, "mechanical_shaft_block>stone_mill", "mechanical_shaft_block>screw_press");
+        link(edges, Relation.MOTION, "mechanical_shaft_block>stone_mill", "mechanical_shaft_block>screw_press",
+                "wind_turbine>mechanical_shaft_block", "mechanical_shaft_block>mechanical_harvester");
         link(edges, Relation.PROCESS, "minecraft/sunflower>stone_mill", "stone_mill>oilseed_meal",
                 "oilseed_meal>screw_press", "screw_press>plant_grease", "minecraft/quartz>stone_mill",
                 "stone_mill>quartz_grit", "minecraft/paper>screw_press", "screw_press>fiber_filter",
                 "minecraft/wheat>stone_mill", "stone_mill>flour");
         link(edges, Relation.ITEM, "pneumatic_tube>stone_mill", "stone_mill>pneumatic_tube",
-                "pneumatic_tube>screw_press", "screw_press>pneumatic_tube");
+                "pneumatic_tube>screw_press", "screw_press>pneumatic_tube",
+                "mechanical_harvester>pneumatic_tube", "biomass_vat>pneumatic_tube", "pneumatic_tube>mechanical_harvester");
         link(edges, Relation.MOTION, "primitive_water_wheel>mechanical_shaft_block", "medium_water_wheel>mechanical_shaft_block",
                 "large_water_wheel>mechanical_shaft_block", "steam_engine>mechanical_shaft_block",
                 "electric_motor>mechanical_shaft_block", "mechanical_shaft_block>small_cogwheel",
@@ -393,15 +402,16 @@ public final class TechnologyCatalog {
                 "mechanical_shaft_block>compact_gearbox", "mechanical_shaft_block>mechanical_pulley");
         link(edges, Relation.CONVERSION, "mechanical_shaft_block>manual_dynamo", "mechanical_shaft_block>electromagnetic_generator");
         link(edges, Relation.POWER, "manual_dynamo>copper_busbar", "electromagnetic_generator>copper_busbar",
-                "thermal_generator>copper_busbar", "thermoelectric_generator>copper_busbar", "combustion_generator>copper_busbar", "biofuel_generator>copper_busbar", "voltaic_pile>copper_busbar", "piezo_switch>copper_busbar",
+                "thermal_generator>copper_busbar", "thermoelectric_generator>copper_busbar", "combustion_generator>copper_busbar", "biofuel_generator>copper_busbar", "hydro_generator>copper_busbar", "hydro_generator>high_voltage_cable", "high_voltage_cable>insulated_conduit", "high_voltage_cable>filling_pump", "voltaic_pile>copper_busbar", "piezo_switch>copper_busbar",
                 "copper_busbar>electric_sawmill", "copper_busbar>electric_motor", "copper_busbar>electric_furnace",
                 "copper_busbar>electromechanical_press", "copper_busbar>electric_alloy_smelter",
                 "copper_busbar>industrial_circuit_switch", "insulated_conduit>electric_sawmill", "copper_busbar>peristaltic_pump");
         link(edges, Relation.CHARGE, "mechanical_shaft_block>iron_flywheel", "mechanical_shaft_block>gravity_winch",
-                "mechanical_shaft_block>mainspring_drum", "copper_busbar>lead_acid_accumulator");
+                "mechanical_shaft_block>mainspring_drum", "copper_busbar>lead_acid_accumulator", "high_voltage_cable>grid_battery");
         link(edges, Relation.DISCHARGE, "iron_flywheel>mechanical_shaft_block", "gravity_winch>mechanical_shaft_block",
-                "mainspring_drum>mechanical_shaft_block", "lead_acid_accumulator>insulated_conduit");
-        link(edges, Relation.FLUID, "peristaltic_pump>fluid_pipe", "peristaltic_pump>glass_pipe", "fluid_pipe>steam_boiler", "refractory_pipe>combustion_generator", "refractory_pipe>thermal_generator");
+                "mainspring_drum>mechanical_shaft_block", "lead_acid_accumulator>insulated_conduit", "grid_battery>high_voltage_cable");
+        link(edges, Relation.MOTION, "hydro_turbine>hydro_generator");
+        link(edges, Relation.FLUID, "water_intake>penstock", "penstock>hydro_turbine", "penstock>filling_pump", "peristaltic_pump>fluid_pipe", "peristaltic_pump>glass_pipe", "fluid_pipe>steam_boiler", "refractory_pipe>combustion_generator", "refractory_pipe>thermal_generator");
         link(edges, Relation.FLUID, "glass_pipe>biomass_vat", "biomass_vat>glass_pipe", "glass_pipe>biofuel_generator");
         link(edges, Relation.GAS, "steam_boiler>gas_pipe", "gas_pipe>steam_engine");
         link(edges, Relation.ENVIRONMENT, "minecraft/magma_block>thermoelectric_generator", "minecraft/ice>thermoelectric_generator");
@@ -418,7 +428,7 @@ public final class TechnologyCatalog {
                 "minecraft/copper_ingot>electromechanical_press", "electromechanical_press>copper_sheet",
                 "copper_sheet>wire_drawing_bench", "wire_drawing_bench>copper_wire");
         link(edges, Relation.ALTERNATIVE, "mechanical_sawmill>electric_sawmill", "bellows_alloy_kiln>electric_alloy_smelter",
-                "copper_busbar>insulated_conduit", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
+                "copper_busbar>insulated_conduit", "insulated_conduit>high_voltage_cable", "lead_acid_accumulator>grid_battery", "peristaltic_pump>filling_pump", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
         EDGES = List.copyOf(edges);
         CHAINS = List.of(
                 chain("fusion", ChainKind.FLOW, "isotope_cascade", "helium3_cylinder", "fusion_plant", "helium4_cylinder"),
@@ -435,6 +445,7 @@ public final class TechnologyCatalog {
                 chain("synchrotron", ChainKind.FLOW, "mineral_cartridge", "synchrotron", "pulse_witness"),
                 chain("sorption_column", ChainKind.FLOW, "echo_condensate", "chorus_sample", "sorption_column", "enderin_vial"),
                 chain("crystal_reactor", ChainKind.FLOW, "polished_lens", "prism_head", "crystal_reactor", "fe_outlet"),
+                chain("geothermal_plant", ChainKind.FLOW, "water_inlet", "geothermal_plant", "fe_outlet"),
                 chain("core_reactor", ChainKind.FLOW, "core_charge", "core_reactor", "fe_outlet", "copper_busbar"),
                 chain("dispatch", ChainKind.PRODUCTION, "bronze_gear", "gantry_trolley", "dispatch_yard", "material_outlet"),
                 chain("survey", ChainKind.PRODUCTION, "data_bus", "stock_reader", "quantum_computer"),

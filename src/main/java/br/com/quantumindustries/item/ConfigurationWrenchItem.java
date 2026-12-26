@@ -78,6 +78,11 @@ public final class ConfigurationWrenchItem extends Item {
             }
             return InteractionResult.SUCCESS;
         }
+        if (player.isShiftKeyDown() && IndustrialConversionBlock.governed(state)) {
+            if (level instanceof ServerLevel && player instanceof ServerPlayer operator)
+                br.com.quantumindustries.orders.RotationGovernor.remove(operator, pos);
+            return InteractionResult.SUCCESS;
+        }
         if (state.getBlock() instanceof MechanicalConveyorBlock) {
             if (level instanceof ServerLevel server && player instanceof ServerPlayer operator) {
                 return handleConveyorClick(server, operator, context.getItemInHand(), pos, state);

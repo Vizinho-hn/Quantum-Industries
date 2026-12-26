@@ -1,7 +1,7 @@
 package br.com.quantumindustries.qa;
 
 import br.com.quantumindustries.ModItems;
-import br.com.quantumindustries.client.gui.FacilityScreen;
+import br.com.quantumindustries.client.gui.ReactorScreen;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.facility.Facility;
 import br.com.quantumindustries.facility.ServiceHatch;
@@ -60,7 +60,7 @@ public final class CrystalPreview extends FactoryScene<CrystalPreview.View> {
         return switch (v) { case MISSING, ONLINE, PARTIAL, FULL, COLD, AGAIN -> true; default -> false; };
     }
     @Override protected boolean clip(View v) { return v == View.PRISM || v == View.LENS || v == View.STREAM; }
-    @Override protected String result() { return "End Crystal. Monitored 150 and 300 FE/t, paused and recovered with the same crystal."; }
+    @Override protected String result() { return "End Crystal. Monitored 38400 and 76800 FE/t, paused and recovered with the same crystal."; }
     private EndCrystal placeCrystal(ServerLevel level, ServerPlayer player, CrystalReactor site) {
         var p = site.pedestal();
         var stack = new ItemStack(Items.END_CRYSTAL);
@@ -115,7 +115,7 @@ public final class CrystalPreview extends FactoryScene<CrystalPreview.View> {
                 camera(player, HUB.north(4), 8.5, 220, 10, 2.9);
             }
             case AGAIN -> {
-                check(unit.generated() == 93000 && unit.used() == 992 && source.isAlive(), "balance");
+                check(unit.generated() == 93000L * ServiceHatch.REACTOR_SCALE && unit.used() == 992 && source.isAlive(), "balance");
                 check(gas.supply(new ItemStack(ModItems.NITROGEN_CYLINDER.get())), "replenish");
             }
         }
@@ -133,21 +133,21 @@ public final class CrystalPreview extends FactoryScene<CrystalPreview.View> {
         if (!built) return;
         if (v != View.FLIGHT) check(level.dimension().equals(Level.END), "End");
         if (age == 8 && (v == View.MISSING || v == View.PARTIAL || v == View.COLD)) click(player, HUB);
-        output.extractEnergy(390);
+        output.extractEnergy(390 * ServiceHatch.REACTOR_SCALE);
         shot = switch (v) {
             case FLIGHT -> age > 55;
             case MISSING -> age > 31 && unit.condition() == Facility.Condition.CRYSTAL;
-            case PARTIAL -> age > 30 && unit.ratedPower() == 150;
-            case FULL -> age > 21 && unit.ratedPower() == 300;
+            case PARTIAL -> age > 30 && unit.ratedPower() == 150 * ServiceHatch.REACTOR_SCALE;
+            case FULL -> age > 21 && unit.ratedPower() == 300 * ServiceHatch.REACTOR_SCALE;
             case COLD -> age > 25 && unit.condition() == Facility.Condition.COOLANT;
             case AGAIN -> age > 32 && unit.running() && gas.product().getCount() == 2;
             case LENS, PRISM -> age > 54;
-            case STREAM -> age > 57 && unit.generated() > 81000;
+            case STREAM -> age > 57 && unit.generated() > 81000L * ServiceHatch.REACTOR_SCALE;
             default -> age > 29;
         };
         check(age < 950, "stalled " + unit.condition() + " " + unit.generated());
     }
     @Override protected boolean interact(View v, Minecraft game) {
-        return game.level.dimension().equals(Level.END) && (!screen(v) || game.screen instanceof FacilityScreen);
+        return game.level.dimension().equals(Level.END) && (!screen(v) || game.screen instanceof ReactorScreen);
     }
 }

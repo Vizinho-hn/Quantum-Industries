@@ -5,6 +5,9 @@ import br.com.quantumindustries.client.gui.ComputerScreen;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.facility.Facility;
 import br.com.quantumindustries.menu.ComputerMenu;
+import br.com.quantumindustries.matter.AtomicBank;
+import br.com.quantumindustries.matter.BankSample;
+import br.com.quantumindustries.matter.MatterMaterial;
 import br.com.quantumindustries.orders.QuantumComputer;
 import br.com.quantumindustries.orders.QuantumComputer.StateCode;
 import br.com.quantumindustries.orders.RequestPart;
@@ -40,10 +43,10 @@ import static br.com.quantumindustries.qa.ChamberRig.REAR;
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class QuantumPreview extends FactoryScene<QuantumPreview.View> {
     enum View { WORKSHOP, NORMAL, ENABLE, FAST, SHORT, REFILL, RELOAD, CANCEL, PAUSE, STARVED, BREAK, FULL, BYPRODUCT,
-        PRIORITY, HALL, ARRAY, PEAK, HEAT, NORMAL_AGAIN }
+        PRIORITY, CHAIN, CHAIN_SHORT, ATOMS, HALL, ARRAY, PEAK, HEAT, NORMAL_AGAIN }
     private static final QuantumPreview RUN = "quantum".equals(System.getProperty("quantumindustries.productionPreview"))
             ? new QuantumPreview() : null;
-    private static final BlockPos LATHE = REAR.west(2), SIDE = REAR.east(2), FORGE = REAR.west(3);
+    private static final BlockPos LATHE = REAR.west(2), BANK = REAR.north().below(), SIDE = REAR.east(2), FORGE = REAR.west(3);
     private Item ingot, gear, iron, grease;
     private final List<PlantBlockEntity> plants = new ArrayList<>();
     private final StringBuilder results = new StringBuilder();
@@ -52,6 +55,9 @@ public final class QuantumPreview extends FactoryScene<QuantumPreview.View> {
     private boolean feeding = true, dispatched, finished;
     private long started, received, reserve, fees;
     private volatile int step;
+    private AtomicBank bank;
+    private java.util.Map<String, Integer> atoms;
+    private long bankPaid;
     private int mark, peak, peakMachines, normalWork, normalTotal, hottest;
     private volatile boolean shot;
 
@@ -180,8 +186,38 @@ public final class QuantumPreview extends FactoryScene<QuantumPreview.View> {
                 order(player, RequestPart.BRONZE_GEAR, 2);
                 check(desk.request(RequestPart.IRON_GEAR, 2), "second order");
             }
+            case CHAIN -> {
+                clear();
+                // The second crucible takes the place of the cell, so two machines share the casting.
+                plants.remove(1);
+                station(level, SIDE, Station.INDUCTION_CRUCIBLE);
+                feed(Items.COPPER_INGOT, 96);
+                feed(RequestPart.TIN_INGOT.item(), 32);
+                feed(grease, 64);
+                order(player, RequestPart.BRONZE_GEAR, 64);
+            }
+            case CHAIN_SHORT -> {
+                clear();
+                feed(Items.COPPER_INGOT, 30);
+                feed(RequestPart.TIN_INGOT.item(), 10);
+                feed(grease, 64);
+                order(player, RequestPart.BRONZE_GEAR, 64);
+            }
+            case ATOMS -> {
+                clear();
+                place(level, BANK, ModBlocks.ATOMIC_BANK.get());
+                bank = (AtomicBank) level.getBlockEntity(BANK);
+                place(level, bank.armPos(false), ModBlocks.MATTER_DECOMPOSER.get());
+                place(level, bank.armPos(true), ModBlocks.MATTER_ASSEMBLER.get());
+                for (var metal : List.of(MatterMaterial.COPPER, MatterMaterial.TIN))
+                    bank.inventory().setItem(AtomicBank.CARDS + metal.ordinal(), metal.card());
+                check(bank.supply(BankSample.inventory(2731, 860, 1480, 396, 1548, 182)), "atoms");
+                feed(grease, 16);
+            }
             case HALL -> {
                 clear();
+                for (var pos : List.of(bank.armPos(false), bank.armPos(true), BANK)) place(level, pos, Blocks.AIR);
+                bank = null;
                 player.closeContainer();
                 for (var pos : List.of(SIDE, FORGE)) place(level, pos, Blocks.AIR);
                 plants.clear();
@@ -227,12 +263,18 @@ public final class QuantumPreview extends FactoryScene<QuantumPreview.View> {
         }
         return dispatched && !desk.occupied() && desk.queued() == 0;
     }
+    /** The console adds 1 FE of monitoring every five ticks of work. */
+    private boolean charged(ServerLevel level, long dispatch) {
+        long rest = desk.fees() - fees - dispatch;
+        return rest >= 0 && rest <= 1 + elapsed(level) / 5;
+    }
     private int elapsed(ServerLevel level) { return (int) (level.getGameTime() - started); }
 
     @Override protected void tick(View view, ServerPlayer player, ServerLevel level) {
         rig.battery().receiveEnergy(512);
         if (feeding) for (var plant : plants) received += plant.receiveEnergy(64);
         if (screen(view) && !(player.containerMenu instanceof ComputerMenu) && desk.workAllowed() && age % 20 == 5) rig.open(player);
+        if (bank != null) bankPaid += bank.receiveEnergy(96);
         if (shot) return;
         boolean done = watch(level);
         check(age < (view == View.NORMAL ? 2500 : 900), "stalled " + desk.state() + " " + desk.hint() + " step " + step + " " + rig.rack().condition());
@@ -388,6 +430,81 @@ public final class QuantumPreview extends FactoryScene<QuantumPreview.View> {
                         "second order " + stock(iron) + " " + stock(Items.IRON_INGOT) + " " + stock(Items.IRON_NUGGET));
                 log("Multi-step order kept its grease, second order used the processor grid");
                 shot = true;
+            }
+            case CHAIN -> {
+                if (step == 0 && desk.occupied()) {
+                    check(desk.inFlight() == 2 && desk.batches() == 32 && lathe().inventory().isEmpty(),
+                            "casting on " + desk.inFlight() + " with " + desk.batches());
+                    check(desk.lastCharge() == 32 * (rig.rack().fee() + 10), "casting charge " + desk.lastCharge());
+                    check(stock(Items.COPPER_INGOT) == 0 && stock(RequestPart.TIN_INGOT.item()) == 0, "casting ingredients");
+                    step++;
+                }
+                if (!done) return;
+                check(stock(gear) == 64 && stock(ingot) == 0 && stock(grease) == 0, "chain yield " + stock(gear));
+                check(charged(level, 32L * (rig.rack().fee() + 10) + 64L * (rig.rack().fee() + 5)) && spent() == 200,
+                        "chain cost " + (desk.fees() - fees) + " and " + spent());
+                log("64 gears from copper and tin: 32 casts on 2 crucibles, delivery " + elapsed(level) + " t");
+                empty();
+                shot = true;
+            }
+            case CHAIN_SHORT -> {
+                // Forty ingots are twenty gears. Nothing may be left halfway when the metal runs out.
+                if (stock(gear) < 20 || desk.occupied() || desk.state() != StateCode.MISSING) return;
+                check(stock(gear) == 20 && stock(ingot) == 0 && stock(Items.COPPER_INGOT) == 0
+                        && stock(RequestPart.TIN_INGOT.item()) == 0 && stock(grease) == 44 && desk.queued() == 1, "short chain");
+                check(desk.cancel(0), "cancel chain");
+                log("30 copper and 10 tin made 20 gears, then the order waited for metal");
+                shot = true;
+            }
+            case ATOMS -> {
+                boolean charged = bank.energy() == AtomicBank.CAPACITY && desk.energy() > 4000;
+                switch (step) {
+                    case 0 -> {
+                        if (!charged || bank.balances().values().stream().allMatch(n -> n == 0)) return;
+                        atoms = bank.balances();
+                        order(player, RequestPart.BRONZE_GEAR, 16);
+                        step++;
+                    }
+                    case 1 -> {
+                        if (bank.progress() != 2) return;
+                        check(bank.pending() == 16 && bank.duration() == 4 && bank.draw() == 2880 && desk.batches() == 16,
+                                "group in the bank " + bank.pending() + " " + bank.duration() + " " + bank.draw());
+                        check(desk.cancel(0), "cancel bank group");
+                        check(bank.balances().equals(atoms) && bank.pending() == 0 && bank.product().isEmpty()
+                                && stock(Items.COPPER_INGOT) == 0 && stock(grease) == 16, "cancelled atoms");
+                        empty();
+                        step++;
+                    }
+                    case 2 -> {
+                        if (!charged) return;
+                        order(player, RequestPart.BRONZE_GEAR, 16);
+                        bankPaid = bank.energy();
+                        step++;
+                    }
+                    case 3 -> {
+                        if (bank.progress() != 2) return;
+                        apply(bank, save(bank));
+                        check(bank.progress() == 2 && bank.pending() == 16 && bank.draw() == 2880
+                                && desk.owns(bank.commission(), BANK), "bank reload");
+                        step++;
+                    }
+                    default -> {
+                        if (!done) return;
+                        long used = bankPaid - bank.energy();
+                        int fee = rig.rack().fee();
+                        check(stock(gear) == 16 && stock(ingot) == 0 && stock(Items.COPPER_INGOT) == 0
+                                && stock(RequestPart.TIN_INGOT.item()) == 0 && stock(grease) == 0, "gears from atoms");
+                        var left = new java.util.HashMap<>(atoms);
+                        MatterMaterial.COPPER.units().forEach((s, n) -> left.merge(s, -24 * n, Integer::sum));
+                        MatterMaterial.TIN.units().forEach((s, n) -> left.merge(s, -8 * n, Integer::sum));
+                        check(left.equals(bank.balances()), "atoms spent " + bank.balances());
+                        check(used == 32 * 720 && charged(level, 32L * fee + 8L * (fee + 10) + 16L * (fee + 5)),
+                                "bank cost " + used + " and " + (desk.fees() - fees));
+                        log("16 gears from 24 Cu and 8 Sn formed in 3 bank groups, " + used + " FE, delivery " + elapsed(level) + " t");
+                        empty();
+                        shot = true;
+                    }
+                }
             }
             case HALL -> shot = age > 60 && desk.energy() == QuantumComputer.CAPACITY
                     && plants.stream().allMatch(p -> p.energy() > 1000);

@@ -38,7 +38,7 @@ final class ReactorRestart extends RestartScene {
         for (int i = 0; i <= tier; i++) {
             if (i > 0) check(site.command(user, LARGER), "select tier");
             check(site.plan().width() == 7 + i * 2 && site.plan().height() == 5 + i * 2, "scale");
-            check(site.pulseFE() * site.pulses() == new int[]{32000, 52200, 76800}[i], "yield");
+            check(site.pulseFE() * site.pulses() == ServiceHatch.REACTOR_SCALE * new int[]{32000, 52200, 76800}[i], "yield");
         }
         for (var line : site.plan().materials().entrySet()) {
             int left = line.getValue();
@@ -79,7 +79,7 @@ final class ReactorRestart extends RestartScene {
             check(ports.port(MATERIAL_INLET).supply(new ItemStack(ModItems.CORE_CHARGE.get())), "small charge");
             fill(ports.port(WATER_INLET), 1000);
             unit = build(BASE, 2);
-            check(unit.fins() == 4 && unit.pulseTicks() == 10 && unit.ratedPower() == 240, "throttling");
+            check(unit.fins() == 4 && unit.pulseTicks() == 10 && unit.ratedPower() == 240 * ServiceHatch.REACTOR_SCALE, "throttling");
             check(unit.command(user, MODE), "demand full");
         }
         var ports = unit.plan().scan(level, user.getUUID());
@@ -92,7 +92,7 @@ final class ReactorRestart extends RestartScene {
             fill(tank, 451);
         } else {
             check(unit.needsReset() && !unit.enabled() && unit.progress() == 20 && unit.used() == 400, "preserved stop");
-            check(tank.water() == 51 && outlet.energy() == 9600 && unit.generated() == 9600, "persisted supplies");
+            check(tank.water() == 51 && outlet.energy() == 9600 * ServiceHatch.REACTOR_SCALE && unit.generated() == 9600L * ServiceHatch.REACTOR_SCALE, "persisted supplies");
             check(inlet.stock().getCount() == 1 && residue.product().isEmpty(), "no duplicate");
             check(!unit.command(user, SMALLER), "in-flight size locked");
             var other = player("Intruder");
@@ -111,14 +111,14 @@ final class ReactorRestart extends RestartScene {
             phase++;
         }
         if (phase == 1 && unit.needsReset()) {
-            check(unit.progress() == 20 && unit.used() == 400 && unit.generated() == 9600 && tank.water() == 51, "four pulses");
-            check(!unit.enabled() && unit.fins() == 8 && unit.ratedPower() == 480 && unit.heat() > 0, "full cooling");
+            check(unit.progress() == 20 && unit.used() == 400 && unit.generated() == 9600L * ServiceHatch.REACTOR_SCALE && tank.water() == 51, "four pulses");
+            check(!unit.enabled() && unit.fins() == 8 && unit.ratedPower() == 480 * ServiceHatch.REACTOR_SCALE && unit.heat() > 0, "full cooling");
             phase++;
         }
         if (phase < 2 || small.cycles() == 0) return false;
         check(unit.progress() == 20 && unit.used() == 400 && unit.generated() == outlet.energy(), "frozen");
         var p = small.plan().scan(level, user.getUUID());
-        check(small.used() == 1000 && small.generated() == 32000 && p.port(FE_OUTLET).energy() == 32000, "small batch measured");
+        check(small.used() == 1000 && small.generated() == 32000L * ServiceHatch.REACTOR_SCALE && p.port(FE_OUTLET).energy() == 32000 * ServiceHatch.REACTOR_SCALE, "small batch measured");
         check(p.port(MATERIAL_OUTLET).takeProduct(1).is(ModItems.SPENT_MATRIX.get()), "single residue");
         check(p.port(MATERIAL_INLET).stock().isEmpty() && p.port(MATERIAL_OUTLET).product().isEmpty(), "small batch accounted");
         return true;
@@ -141,12 +141,12 @@ final class ReactorRestart extends RestartScene {
             check(unit.command(user, START), "clear obstruction");
             phase++;
         } else if (phase == 3 && unit.needsReset()) {
-            check(outlet.energy() == 62400 && unit.used() == 2600 && tank.water() == 651 && unit.progress() == 130, "saturation before debit");
+            check(outlet.energy() == 62400 * ServiceHatch.REACTOR_SCALE && unit.used() == 2600 && tank.water() == 651 && unit.progress() == 130, "saturation before debit");
             var output = outlet.getBlockPos();
             check(outlet.electric(WEST) == null && outlet.electric(EAST) != null, "oriented outlet");
             try (var tx = Transaction.openRoot()) {
                 check(outlet.electric(EAST).insert(128, tx) == 0, "no reverse flow");
-                check(outlet.electric(EAST).extract(1000, tx) == 512, "simulate budget");
+                check(outlet.electric(EAST).extract(Integer.MAX_VALUE, tx) == ServiceHatch.OUTLET_RATE, "simulate budget");
             }
             taken = outlet.extractEnergy(430);
             check(taken == 430, "budget restored");
@@ -154,22 +154,22 @@ final class ReactorRestart extends RestartScene {
             sink = (ServiceHatch) level.getBlockEntity(output.east(2));
             place(output.east(), ModBlocks.INSULATED_CONDUIT.get());
             outlet.tick();
-            int rest = outlet.extractEnergy(200);
+            int rest = outlet.extractEnergy(ServiceHatch.OUTLET_RATE);
             taken += rest;
-            check(62400 - outlet.energy() == 512 && outlet.extractEnergy(1) == 0, "cable and capability share one tick");
+            check(62400 * ServiceHatch.REACTOR_SCALE - outlet.energy() == ServiceHatch.OUTLET_RATE && outlet.extractEnergy(1) == 0, "cable and capability share one tick");
             check(sink.energy() <= 82, "no double spend");
             timer = ticks;
             phase++;
         } else if (phase == 4) {
             if (sink.energy() > previous) fedByCable = true;
             previous = sink.energy();
-            taken += outlet.extractEnergy(512);
+            taken += outlet.extractEnergy(ServiceHatch.OUTLET_RATE);
             if (ticks - timer < 60) return false;
-            check(fedByCable && previous > 0 && outlet.energy() == 62400 - 61 * 512, "cabled transfer " + previous + " " + outlet.energy());
+            check(fedByCable && previous > 0 && outlet.energy() == 62400 * ServiceHatch.REACTOR_SCALE - 61 * ServiceHatch.OUTLET_RATE, "cabled transfer " + previous + " " + outlet.energy());
             check(unit.command(user, START), "restart after export");
             phase++;
         } else if (phase == 5 && unit.cycles() == 1) {
-            check(unit.generated() == 76800 && unit.used() == 3200 && tank.water() == 51, "final balance");
+            check(unit.generated() == 76800L * ServiceHatch.REACTOR_SCALE && unit.used() == 3200 && tank.water() == 51, "final balance");
             check(outlet.energy() + sink.energy() + taken <= unit.generated(), "transport cannot manufacture FE");
             check(residue.product().getCount() == 1 && residue.takeProduct(1).is(ModItems.SPENT_MATRIX.get()), "one spent matrix");
             check(inlet.stock().getCount() == 1 && unit.progress() == 0, "one feed left");

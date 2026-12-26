@@ -1,5 +1,6 @@
 package br.com.quantumindustries.orders;
 
+import appeng.api.config.Actionable;
 import appeng.api.networking.GridHelper;
 import appeng.api.networking.IGrid;
 import appeng.api.parts.PartHelper;
@@ -8,6 +9,9 @@ import java.util.ArrayList;
 import appeng.api.networking.pathing.IPathingService;
 import appeng.api.networking.pathing.ControllerState;
 import appeng.blockentity.crafting.CraftingBlockEntity;
+import appeng.blockentity.crafting.PatternProviderBlockEntity;
+import java.util.Map;
+import java.util.Set;
 import appeng.me.cluster.implementations.CraftingCPUCluster;
 import appeng.api.networking.IGridNode;
 import appeng.api.networking.security.IActionSource;
@@ -114,6 +118,44 @@ final class MeInterface {
         return virtual;
     }
 
+    static void machines(ServerPlayer user, QuantumComputer desk, ServerLevel level, Set<BlockPos> wanted,
+                         Map<BlockPos, MachineBoosts.Target> devices) {
+        var link = find(user, desk);
+        if (link.state != State.ONLINE) return;
+        var grid = link.node.getGrid();
+        if (wanted == null) {
+            // getActiveMachines materializes the entire set, even if we need only a few endpoints.
+            int remaining = 256;
+            for (var node : grid.getMachineNodes(PatternProviderBlockEntity.class)) {
+                if (--remaining < 0 || devices.size() >= MachineBoosts.VISIBLE) break;
+                if (!node.isActive() || !(node.getOwner() instanceof PatternProviderBlockEntity provider)
+                        || !accessible(user, level, provider)) continue;
+                for (var side : provider.getTargets())
+                    MachineBoosts.collect(devices, user, level, provider.getBlockPos().relative(side));
+            }
+        } else {
+            for (var pos : wanted) {
+                if (!level.hasChunkAt(pos)) continue;
+                for (var side : Direction.values()) {
+                    var adjacent = pos.relative(side);
+                    if (level.hasChunkAt(adjacent) && level.getBlockEntity(adjacent) instanceof PatternProviderBlockEntity provider
+                            && provider.getMainNode().isActive() && provider.getMainNode().getGrid() == grid
+                            && accessible(user, level, provider)
+                            && provider.getTargets().contains(side.getOpposite())) {
+                        MachineBoosts.collect(devices, user, level, pos);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean accessible(ServerPlayer user, ServerLevel level, PatternProviderBlockEntity provider) {
+        var pos = provider.getBlockPos();
+        return provider.getLevel() == level && !provider.isRemoved() && level.hasChunkAt(pos)
+                && level.getWorldBorder().isWithinBounds(pos) && level.mayInteract(user, pos);
+    }
+
     private static Connection find(ServerPlayer user, QuantumComputer desk) {
         if (!(desk.getLevel() instanceof ServerLevel level) || !desk.workAllowed())
             return new Connection(State.DISCONNECTED, null, null);
@@ -169,6 +211,20 @@ final class MeInterface {
         var grid = link.node.getGrid();
         return (int) StorageHelper.poweredInsert(grid.getEnergyService(), grid.getStorageService().getInventory(),
                 AEItemKey.of(item), count, IActionSource.ofPlayer(user));
+    }
+
+    /** Check the live cell with the same identity, energy and extraction rules as the eventual transfer. */
+    static boolean canSupply(ServerPlayer user, QuantumComputer desk, CascadeReport.Option option) {
+        var link = find(user, desk);
+        if (link.state != State.ONLINE) return false;
+        var grid = link.node.getGrid();
+        var inventory = grid.getStorageService().getInventory();
+        var action = IActionSource.ofPlayer(user);
+        for (var source : option.sources()) {
+            if (source.me() > 0 && StorageHelper.poweredExtraction(grid.getEnergyService(), inventory,
+                    AEItemKey.of(source.item()), source.me(), action, Actionable.SIMULATE) < source.me()) return false;
+        }
+        return true;
     }
 
     static int extract(ServerPlayer user, QuantumComputer desk, Item item, int count) {

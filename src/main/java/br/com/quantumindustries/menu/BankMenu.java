@@ -39,8 +39,8 @@ public final class BankMenu extends PortConfigurationMenu {
         for (int i = 0; i < SLOTS; i++) {
             int lane = i;
             boolean archive = i >= CARDS && i < PRODUCT;
-            int x = archive ? cardX(lane - CARDS) : i < CARDS ? 15 : 275;
-            int y = archive ? 142 : 49 + (i % 2) * 26;
+            int x = archive ? cardX(lane - CARDS) : 78 + 21 * (i % 2);
+            int y = archive ? cardY(lane - CARDS) : i < CARDS ? 194 : 216;
             addSlot(new Slot(storage, i, x, y) {
                 @Override public boolean mayPlace(ItemStack stack) {
                     if (lane >= PRODUCT) return false;
@@ -64,7 +64,7 @@ public final class BankMenu extends PortConfigurationMenu {
                     case 6 -> bank.pending();
                     case 7 -> bank.target().ordinal();
                     case 8 -> bank.working() == null ? -1 : bank.working().ordinal();
-                    case 9 -> bank.layout();
+                    case 9 -> bank.layout() | (bank.analyzer() != null ? 4 : 0);
                     case 10 -> bank.assembling() ? 1 : 0;
                     case 11 -> bank.formula().isEmpty() ? 0 : net.minecraft.world.item.Item.getId(bank.formula().getItem());
                     default -> bank.balance(i - STOCK);
@@ -75,7 +75,8 @@ public final class BankMenu extends PortConfigurationMenu {
         };
         addDataSlots(data);
     }
-    public static int cardX(int index) { return 18 + 27 * index; }
+    public static int cardX(int index) { return 329 + 26 * (index % 3); }
+    public static int cardY(int index) { return 46 + 40 * (index / 3); }
     public int energy() { return data.get(0); }
     public int progress() { return data.get(1); }
     public int duration() { return data.get(2); }

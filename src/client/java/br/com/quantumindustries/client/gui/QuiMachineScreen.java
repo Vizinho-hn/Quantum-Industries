@@ -21,6 +21,7 @@ import static br.com.quantumindustries.client.gui.WorkshopTheme.*;
 abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends AbstractContainerScreen<M> {
     static final int W=416,H=282;
     private final ItemStack icon;
+    private final Stage stage;
     private MachinePose preview = MachinePose.IDLE;
     boolean connections;
     private boolean sync;
@@ -65,7 +66,8 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
     final void hideMachineSlots(boolean hidden) {
         if (!(menu instanceof PortConfigurationMenu configurable) || configurable.showingFaces == hidden) return;
         configurable.showingFaces = hidden;
-        if (minecraft.gameMode != null && menu.slots.size() > 36)
+        if (minecraft.gameMode != null && (menu.slots.size() > 36
+                || menu instanceof br.com.quantumindustries.menu.ComputerMenu))
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId,
                     hidden ? PortConfigurationMenu.HIDE_MACHINE_SLOTS : PortConfigurationMenu.SHOW_MACHINE_SLOTS);
     }
@@ -100,6 +102,7 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
     QuiMachineScreen(M menu,Inventory inventory,Component title,ItemStack icon) {
         super(menu,inventory,title,W,H);
         this.icon=icon;
+        stage=Stage.of(net.minecraft.world.level.block.Block.byItem(icon.getItem()));
         titleLabelY=inventoryLabelY=-10000;
     }
     // Preserve the container's native slot coordinates on small GUI canvases.
@@ -115,16 +118,29 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
     int toolX() { return 390; }
     int bookY() { return 94; }
     int recipesY() { return 179; }
-    private float fit() {
-        return Math.min(1f, Math.min((width-4f)/W,(height-4f)/H));
+    /** Part of the panel in use, in panel coordinates. It goes to the middle of the canvas and shrinks only if it does not fit. */
+    int areaX() { return 0; }
+    int areaY() { return 0; }
+    int areaWidth() { return W; }
+    int areaHeight() { return H; }
+    private int shiftX() { return areaX()+(areaWidth()-W)/2; }
+    private int shiftY() { return areaY()+(areaHeight()-H)/2; }
+    final float fit() {
+        return Math.min(1f, Math.min((width-4f)/areaWidth(),(height-4f)/areaHeight()));
     }
-    final double logical(double coordinate, int extent) {
-        return (coordinate-extent/2f)/fit()+extent/2f;
+    final double logicalX(double x) { return (x-width/2f)/fit()+width/2f+shiftX(); }
+    final double logicalY(double y) { return (y-height/2f)/fit()+height/2f+shiftY(); }
+    /** Canvas space taken by the panel. The item list stays out of it. */
+    public final net.minecraft.client.renderer.Rect2i occupied() {
+        float scale=fit();
+        return new net.minecraft.client.renderer.Rect2i(Math.round((leftPos+areaX()-shiftX()-width/2f)*scale+width/2f),
+                Math.round((topPos+areaY()-shiftY()-height/2f)*scale+height/2f), Math.round(areaWidth()*scale), Math.round(areaHeight()*scale));
     }
     private net.minecraft.client.input.MouseButtonEvent logical(net.minecraft.client.input.MouseButtonEvent event) {
-        return new net.minecraft.client.input.MouseButtonEvent(logical(event.x(),width),logical(event.y(),height),event.buttonInfo());
+        return new net.minecraft.client.input.MouseButtonEvent(logicalX(event.x()),logicalY(event.y()),event.buttonInfo());
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float partial) {
+        Stage.enter(stage);
         preview = MachinePose.IDLE;
         if (menu instanceof br.com.quantumindustries.menu.PortConfigurationMenu ports
                 && minecraft.level != null && minecraft.level.hasChunkAt(ports.position)
@@ -133,11 +149,11 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
             preview = MachinePose.capture(minecraft.level.getBlockEntity(ports.position), partial);
         }
         float scale=fit();
-        if(scale>=1f){super.extractRenderState(g,mx,my,partial);return;}
+        if(scale>=1f && shiftX()==0 && shiftY()==0){super.extractRenderState(g,mx,my,partial);return;}
         var pose=g.pose();
         pose.pushMatrix();
-        pose.translate(width/2f,height/2f).scale(scale).translate(-width/2f,-height/2f);
-        super.extractRenderState(g,(int)Math.floor(logical(mx,width)),(int)Math.floor(logical(my,height)),partial);
+        pose.translate(width/2f,height/2f).scale(scale).translate(-width/2f-shiftX(),-height/2f-shiftY());
+        super.extractRenderState(g,(int)Math.floor(logicalX(mx)),(int)Math.floor(logicalY(my)),partial);
         pose.popMatrix();
     }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice) {
@@ -150,7 +166,7 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
         return super.mouseDragged(logical(event),dx/fit(),dy/fit());
     }
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy) {
-        return super.mouseScrolled(logical(x,width),logical(y,height),dx,dy);
+        return super.mouseScrolled(logicalX(x),logicalY(y),dx,dy);
     }
     static Component tr(String key,Object... arguments){return Component.translatable("gui.quantumindustries.qui."+key,arguments);}
     String decimal(double number){return String.format(Locale.forLanguageTag(minecraft.getLanguageManager().getSelected().replace('_','-')),"%.1f",number);}
@@ -192,20 +208,19 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
     }
     void frame(GuiGraphicsExtractor g,Component status,int stateColor) {
         console(g, leftPos, topPos);
-        CodexTheme.drawScaledText(g, font, "QUANTUM INDUSTRIES", leftPos + 30, topPos + 10, .79f, TEXT);
-        g.item(icon, leftPos + 124, topPos + 6);
-        fitted(g, title, 144, 10, 144, 1f, TEXT);
+        g.item(icon, leftPos + 9, topPos + 6);
+        fitted(g, title, 30, 10, 260, 1f, TEXT);
         lamp(g, leftPos + 311, topPos + 9, stateColor);
         fitted(g, status, 324, 10, 79, 1f, stateColor);
         fitted(g, playerInventoryTitle, 16, 200, 100, .9f, TEXT);
     }
     void labBadge(GuiGraphicsExtractor g, int era) {
         int x = leftPos + 357, y = topPos + 249;
-        g.fill(x, y, x + 33, y + 16, 0xff171719);
-        g.fill(x + 1, y + 1, x + 32, y + 15, 0xff568782);
-        g.fill(x + 2, y + 2, x + 31, y + 14, 0xff254c50);
+        g.fill(x, y, x + 33, y + 16, 0xff12151b);
+        g.fill(x + 1, y + 1, x + 32, y + 15, stage.light);
+        g.fill(x + 2, y + 2, x + 31, y + 14, stage.key);
         String label = era == 3 ? "III" : "IV";
-        g.text(font, label, x + 17 - font.width(label) / 2, y + 4, 0xffe6eee3, false);
+        g.text(font, label, x + 17 - font.width(label) / 2, y + 4, 0xffd9e1ea, false);
     }
     void slotFrame(GuiGraphicsExtractor g, int x, int y) { slot(g, leftPos+x, topPos+y); }
     void finish(GuiGraphicsExtractor g,int mx,int my,float pt) {

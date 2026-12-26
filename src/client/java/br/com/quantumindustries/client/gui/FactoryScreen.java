@@ -7,7 +7,6 @@ import br.com.quantumindustries.menu.FactoryMenu;
 import br.com.quantumindustries.orders.FactoryReport;
 import br.com.quantumindustries.orders.FactoryReport.Node;
 import br.com.quantumindustries.orders.FactoryReport.Role;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import java.util.function.IntConsumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -26,7 +25,6 @@ import static br.com.quantumindustries.orders.FactoryReport.*;
 
 /** One local, read-only picture of a factory. All filtering and pagination stay on the client. */
 public final class FactoryScreen extends QuiMachineScreen<FactoryMenu> {
-    private static final int DARK = 0xff0e1c24, BAND = 0xff162831, FOCUS = 0xff2e4b4a, MINT = 0xff93dfbe;
     private static final int ROWS = 7, PLACES = 4, UNITS = 8;
     private static final List<String> TABS = List.of("home", "stock", "matter", "sites", "orders", "map");
     private final FactoryMap map = new FactoryMap();
@@ -56,7 +54,7 @@ public final class FactoryScreen extends QuiMachineScreen<FactoryMenu> {
     }
     private void box(GuiGraphicsExtractor g, int x, int y, int w, int h) {
         panelAt(g, x, y, w, h);
-        fill(g, x + 3, y + 3, w - 6, h - 6, DARK);
+        fill(g, x + 3, y + 3, w - 6, h - 6, 0xff0b1017);
     }
     private void icon(GuiGraphicsExtractor g, Item item, int x, int y) {
         g.item(new ItemStack(item), leftPos + x, topPos + y);
@@ -185,13 +183,13 @@ public final class FactoryScreen extends QuiMachineScreen<FactoryMenu> {
     }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
         if (tab == 5 && event.button() == 0) {
-            var target = map.pick(logical(event.x(), width) - leftPos, logical(event.y(), height) - topPos);
+            var target = map.pick(logicalX(event.x()) - leftPos, logicalY(event.y()) - topPos);
             if (target != null) { jump(target); return true; }
         }
         return super.mouseClicked(event, twice);
     }
     @Override public boolean mouseScrolled(double x, double y, double dx, double dy) {
-        if (tab == 5 && dy != 0 && map.zoom(logical(x, width) - leftPos, logical(y, height) - topPos, dy)) return true;
+        if (tab == 5 && dy != 0 && map.zoom(logicalX(x) - leftPos, logicalY(y) - topPos, dy)) return true;
         if (dy != 0 && pages() > 1) { move(dy < 0 ? 1 : -1); return true; }
         return super.mouseScrolled(x, y, dx, dy);
     }
@@ -206,7 +204,7 @@ public final class FactoryScreen extends QuiMachineScreen<FactoryMenu> {
                 setFocused(null);
                 return true;
             }
-            if (minecraft.options.keyInventory.isActiveAndMatches(InputConstants.getKey(event))) {
+            if (event.key() != GLFW.GLFW_KEY_TAB) {
                 query.keyPressed(event);
                 return true;
             }
@@ -228,20 +226,20 @@ public final class FactoryScreen extends QuiMachineScreen<FactoryMenu> {
         box(g, 8, 49, 185, 80);
         box(g, 196, 49, 188, 80);
         draw(g, msg("total", index.count), 17, 57, 168, ACCENT);
-        draw(g, msg("ready", index.ready), 17, 73, 168, MINT);
+        draw(g, msg("ready", index.ready), 17, 73, 168, GOOD);
         draw(g, msg("reserved", index.reserved), 17, 89, 168, COLD);
         draw(g, msg("delivery", index.delivery), 17, 105, 168, TEXT);
         draw(g, msg("power", index.energy, index.capacity), 205, 57, 169, POWER);
         ratio(g, 205, 71, 168, index.energy, index.capacity, POWER);
         draw(g, msg("fluid", index.nitrogen, index.water), 205, 82, 169, COLD);
-        draw(g, msg("warmest", index.heat / 10), 205, 98, 169, index.heat >= 800 ? HOT : MINT);
+        draw(g, msg("warmest", index.heat / 10), 205, 98, 169, index.heat >= 800 ? HOT : GOOD);
         ratio(g, 205, 112, 168, index.heat, 1000, HOT);
         box(g, 8, 131, 376, 113);
         draw(g, msg("network", index.online, report.wires(), report.banks().size()), 17, 139, 350, TEXT);
         var problem = flag(report);
         draw(g, problem != null ? problem : msg("activity", report.orders().size(), index.issues.size()),
-                17, 155, 350, problem != null || !index.issues.isEmpty() ? HOT : MINT);
-        fill(g, 17, 170, 356, 1, FOCUS);
+                17, 155, 350, problem != null || !index.issues.isEmpty() ? HOT : GOOD);
+        fill(g, 17, 170, 356, 1, Stage.current().hover);
         if (index.issues.isEmpty()) {
             icon(g, ModItems.STOCK_READER.get(), 19, 182);
             draw(g, msg("reader"), 42, 186, 326, COLD);
@@ -252,7 +250,7 @@ public final class FactoryScreen extends QuiMachineScreen<FactoryMenu> {
             int y = 180 + 20 * i;
             var n1 = index.issues.get(n);
             warnings[i].visible = true;
-            fill(g, 15, y, 357, 19, warnings[i].isHoveredOrFocused() ? FOCUS : BAND);
+            fill(g, 15, y, 357, 19, warnings[i].isHoveredOrFocused() ? Stage.current().hover : Stage.current().slot);
             icon(g, n1.icon(), 17, y + 1);
             draw(g, name(n1), 36, y + 5, 117, TEXT);
             draw(g, n1.status(), 159, y + 5, 133, HOT);
@@ -276,15 +274,15 @@ public final class FactoryScreen extends QuiMachineScreen<FactoryMenu> {
             var item = index.rows.get(n);
             stockRows[i].visible = true;
             int y = 95 + i * 21;
-            fill(g, 14, y, 181, 20, item == row ? FOCUS : stockRows[i].isHoveredOrFocused() ? 0xff233a40 : BAND);
+            fill(g, 14, y, 181, 20, item == row ? Stage.current().hover : stockRows[i].isHoveredOrFocused() ? Stage.current().slotLight : Stage.current().slot);
             g.item(item.icon, leftPos + 16, topPos + y + 2);
-            draw(g, item.icon.getHoverName(), 36, y + 6, 116, item == row ? MINT : TEXT);
+            draw(g, item.icon.getHoverName(), 36, y + 6, 116, item == row ? GOOD : TEXT);
             draw(g, raw(item.count(mode)), 156, y + 6, 36, POWER);
             tip(g, mx, my, 14, y, 181, 20, item.icon.getHoverName());
         }
         g.item(row.icon, leftPos + 212, topPos + 86);
         draw(g, row.icon.getHoverName(), 232, 90, 141, ACCENT);
-        draw(g, msg("breakdown", row.total, row.counts[Role.READY.ordinal()]), 212, 108, 161, MINT);
+        draw(g, msg("breakdown", row.total, row.counts[Role.READY.ordinal()]), 212, 108, 161, GOOD);
         draw(g, msg("committed", row.counts[Role.RESERVED.ordinal()], row.counts[Role.DELIVERY.ordinal()]),
                 212, 122, 161, COLD);
         draw(g, row.variants ? msg("variants") : msg("track"), 212, 136, 161, row.variants ? POWER : MUTED);
@@ -299,9 +297,9 @@ public final class FactoryScreen extends QuiMachineScreen<FactoryMenu> {
             var source = r.nodes().get(lot.node());
             placeRows[i].visible = true;
             int y = 167 + 18 * i;
-            fill(g, 210, y, 163, 17, placeRows[i].isHoveredOrFocused() ? FOCUS : BAND);
+            fill(g, 210, y, 163, 17, placeRows[i].isHoveredOrFocused() ? Stage.current().hover : Stage.current().slot);
             icon(g, source.icon(), 211, y);
-            draw(g, lot.role().text(), 229, y + 4, 62, MINT);
+            draw(g, lot.role().text(), 229, y + 4, 62, GOOD);
             draw(g, raw(pos(source)), 294, y + 4, 54, COLD);
             draw(g, raw(lot.amount()), 351, y + 4, 21, TEXT);
             tip(g, mx, my, 210, y, 163, 17, msg("at", name(source), pos(source)));
@@ -318,11 +316,11 @@ public final class FactoryScreen extends QuiMachineScreen<FactoryMenu> {
         var device = r.nodes().get(bank.node());
         icon(g, device.icon(), 17, 59);
         draw(g, msg("bank", first + 1, r.banks().size(), pos(device)), 39, 57, 188, ACCENT);
-        draw(g, device.status(), 39, 71, 188, device.warning() ? HOT : MINT);
+        draw(g, device.status(), 39, 71, 188, device.warning() ? HOT : GOOD);
         draw(g, msg("split"), 242, 57, 108, TEXT);
         draw(g, msg("build"), 242, 71, 108, TEXT);
         for (int i = 0; i < 2; i++)
-            fill(g, 358, 57 + 14 * i, 10, 8, (bank.arms() & 1 << i) != 0 ? MINT : HOT);
+            fill(g, 358, 57 + 14 * i, 10, 8, (bank.arms() & 1 << i) != 0 ? GOOD : HOT);
         box(g, 8, 89, 205, 156);
         box(g, 215, 89, 169, 156);
         draw(g, msg("balances"), 17, 97, 185, COLD);
@@ -333,20 +331,20 @@ public final class FactoryScreen extends QuiMachineScreen<FactoryMenu> {
             for (var b : r.banks()) total += b.balance().get(i);
             int value = bank.balance().get(i);
             var symbol = ElementStock.SYMBOLS.get(i);
-            fill(g, x, y, 94, 10, BAND);
+            fill(g, x, y, 94, 10, Stage.current().slot);
             draw(g, raw(symbol), x + 3, y + 1, 15, POWER);
             draw(g, raw(value), x + 20, y + 1, 25, value > 0 ? TEXT : MUTED);
-            ratio(g, x + 47, y + 2, 43, value, ElementStock.LIMIT, MINT);
+            ratio(g, x + 47, y + 2, 43, value, ElementStock.LIMIT, GOOD);
             tip(g, mx, my, x, y, 94, 10, msg("element", symbol, value, ElementStock.LIMIT, total));
         }
         for (int i = 0; i < MatterMaterial.ARCHIVE.size(); i++) {
             int y = 114 + i * 21;
             var material = MatterMaterial.ARCHIVE.get(i);
             boolean ready = (bank.designs() & 1 << material.ordinal()) != 0;
-            fill(g, 222, y, 154, 19, BAND);
+            fill(g, 222, y, 154, 19, Stage.current().slot);
             g.item(material.sample(), leftPos + 223, topPos + y + 1);
             draw(g, material.sample().getHoverName(), 242, y + 5, 90, ready ? TEXT : MUTED);
-            draw(g, ready ? msg("yes") : msg("no"), 336, y + 5, 37, ready ? MINT : HOT);
+            draw(g, ready ? msg("yes") : msg("no"), 336, y + 5, 37, ready ? GOOD : HOT);
             tip(g, mx, my, 222, y, 154, 19, msg("formula", material.formula()));
         }
     }
@@ -365,7 +363,7 @@ public final class FactoryScreen extends QuiMachineScreen<FactoryMenu> {
             var node = index.devices.get(n);
             siteRows[i].visible = true;
             int y = 79 + i * 20;
-            fill(g, 14, y, 181, 19, current == node ? FOCUS : siteRows[i].isHoveredOrFocused() ? 0xff233a40 : BAND);
+            fill(g, 14, y, 181, 19, current == node ? Stage.current().hover : siteRows[i].isHoveredOrFocused() ? Stage.current().slotLight : Stage.current().slot);
             icon(g, node.icon(), 16, y + 1);
             draw(g, name(node), 35, y + 5, 97, node.warning() ? HOT : TEXT);
             draw(g, raw(pos(node)), 137, y + 5, 55, COLD);
@@ -373,17 +371,17 @@ public final class FactoryScreen extends QuiMachineScreen<FactoryMenu> {
         icon(g, current.icon(), 212, 57);
         draw(g, name(current), 232, 61, 141, ACCENT);
         draw(g, raw(pos(current)), 212, 81, 162, COLD);
-        draw(g, current.status(), 212, 96, 162, current.warning() ? HOT : MINT);
-        ratio(g, 212, 110, 160, current.progress(), 100, MINT);
+        draw(g, current.status(), 212, 96, 162, current.warning() ? HOT : GOOD);
+        ratio(g, 212, 110, 160, current.progress(), 100, GOOD);
         if (current.capacity() > 0) {
             draw(g, msg("power", current.energy(), current.capacity()), 212, 124, 162, POWER);
             ratio(g, 212, 138, 160, current.energy(), current.capacity(), POWER);
             draw(g, msg("loop", current.coolant(), current.water(), current.heat() / 10), 212, 153, 162, COLD);
         } else if (!current.warning()) {
-            draw(g, msg("readonly"), 212, 127, 162, MINT);
+            draw(g, msg("readonly"), 212, 127, 162, GOOD);
             draw(g, msg("through"), 212, 146, 162, COLD);
         }
-        fill(g, 212, 169, 161, 1, FOCUS);
+        fill(g, 212, 169, 161, 1, Stage.current().hover);
         long count = 0;
         int visible = 0;
         for (var lot : r.stock()) {
@@ -403,23 +401,23 @@ public final class FactoryScreen extends QuiMachineScreen<FactoryMenu> {
         box(g, 8, 49, 376, 128);
         var cpu = r.nodes().getFirst();
         draw(g, msg("queue", r.orders().size()), 17, 58, 145, ACCENT);
-        draw(g, cpu.status(), 173, 58, 199, cpu.warning() ? HOT : MINT);
-        for (int i = 0; i < r.orders().size(); i++) {
+        draw(g, cpu.status(), 173, 58, 199, cpu.warning() ? HOT : GOOD);
+        for (int i = 0; i < Math.min(4, r.orders().size()); i++) {
             var order = r.orders().get(i);
             int y = 74 + i * 24;
-            fill(g, 16, y, 357, 22, BAND);
+            fill(g, 16, y, 357, 22, Stage.current().slot);
             icon(g, order.item(), 19, y + 3);
             draw(g, new ItemStack(order.item()).getHoverName(), 40, y + 7, 116, TEXT);
             draw(g, msg(order.automatic() ? "auto" : "manual"), 162, y + 7, 64, COLD);
-            ratio(g, 234, y + 9, 80, order.done(), order.total(), MINT);
-            draw(g, raw(order.done() + " / " + order.total()), 320, y + 7, 48, MINT);
+            ratio(g, 234, y + 9, 80, order.done(), order.total(), GOOD);
+            draw(g, raw(order.done() + " / " + order.total()), 320, y + 7, 48, GOOD);
         }
         if (r.orders().isEmpty()) {
-            draw(g, msg("empty"), 18, 91, 354, MINT);
+            draw(g, msg("empty"), 18, 91, 354, GOOD);
             draw(g, msg("place"), 18, 111, 354, TEXT);
         }
         box(g, 8, 179, 376, 66);
-        draw(g, msg("delivery", index.delivery), 17, 189, 170, MINT);
+        draw(g, msg("delivery", index.delivery), 17, 189, 170, GOOD);
         draw(g, msg("reserved", index.reserved), 195, 189, 178, COLD);
         draw(g, msg("route"), 17, 207, 356, MUTED);
         draw(g, msg("pause"), 17, 224, 356, MUTED);
@@ -433,7 +431,7 @@ public final class FactoryScreen extends QuiMachineScreen<FactoryMenu> {
             first = Math.min(first, pages() - 1);
         }
         boolean alert = report != null && (flag(report) != null || !index.issues.isEmpty());
-        frame(g, msg(report == null ? "scan" : alert ? "warning" : "live"), alert ? HOT : MINT);
+        frame(g, msg(report == null ? "scan" : alert ? "warning" : "live"), alert ? HOT : GOOD);
         toggle();
         if (report != null && !report.nodes().isEmpty()) {
             switch (tab) {

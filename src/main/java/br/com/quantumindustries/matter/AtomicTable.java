@@ -11,6 +11,7 @@ import br.com.quantumindustries.material.HeatTreatment;
 import br.com.quantumindustries.production.Millwork;
 import br.com.quantumindustries.production.PlantRecipe;
 import br.com.quantumindustries.production.Station;
+import br.com.quantumindustries.recipe.GridSample;
 import br.com.quantumindustries.recipe.ModRecipes;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -25,13 +26,9 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.ShapedRecipe;
-import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.item.crafting.SingleItemRecipe;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 
@@ -80,6 +77,22 @@ public final class AtomicTable {
         }
         return atoms.isEmpty() ? null : new Bill(atoms, Math.toIntExact(Math.ceilDiv(formula[LATTICE] * count, ATOM)));
     }
+    /** A terminal order can require multiple assembler cycles for items with a small stack limit. */
+    public Bill orderCost(Item item, int count) {
+        if (count < 1 || count > 64) return null;
+        int limit = new ItemStack(item).getMaxStackSize();
+        if (count <= limit) return cost(item, count);
+        var atoms = new LinkedHashMap<String, Integer>();
+        int reagent = 0;
+        for (int left = count; left > 0; left -= limit) {
+            var bill = cost(item, Math.min(left, limit));
+            if (bill == null) return null;
+            bill.atoms().forEach((symbol, units) -> atoms.merge(symbol, units, Integer::sum));
+            reagent += bill.reagent();
+        }
+        return new Bill(atoms, reagent);
+    }
+
     /** What the decomposer returns. Fractions are lost, so a full batch is worth waiting for. */
     public Map<String, Integer> split(Item item, int count) {
         var formula = formulas.get(item);
@@ -233,17 +246,14 @@ public final class AtomicTable {
 
     private static List<Process> processes(ServerLevel level, RecipeMap recipes) {
         var list = new ArrayList<Process>();
-        for (var holder : recipes.byType(RecipeType.CRAFTING)) {
-            CraftingRecipe recipe = holder.value();
-            List<Ingredient> parts;
-            if (recipe instanceof ShapedRecipe shaped) parts = shaped.getIngredients().stream().flatMap(java.util.Optional::stream).toList();
-            else if (recipe instanceof ShapelessRecipe) parts = recipe.placementInfo().ingredients();
-            else continue;
-            if (recipe.isSpecial() || parts.isEmpty()) continue;
-            var inputs = parts.stream().map(part -> new Input(options(part), 1)).toList();
-            if (inputs.stream().anyMatch(input -> input.options.isEmpty())) continue;
+        for (var entry : GridSample.all(recipes)) {
+            var sample = entry.sample();
+            if (!SOURCES.contains(BuiltInRegistries.ITEM.getKey(sample.output().getItem()).getNamespace())) continue;
+            var inputs = sample.cells().stream().flatMap(java.util.Optional::stream)
+                    .map(part -> new Input(options(part), 1)).toList();
+            if (inputs.isEmpty() || inputs.stream().anyMatch(input -> input.options.isEmpty())) continue;
             var left = inputs.stream().map(input -> remainder(input.options.getFirst())).toArray(ItemStack[]::new);
-            add(list, recipe.assemble(CraftingInput.EMPTY), inputs, left);
+            add(list, sample.output(), inputs, left);
         }
         for (var type : List.of(RecipeType.SMELTING, RecipeType.BLASTING, RecipeType.SMOKING, RecipeType.CAMPFIRE_COOKING,
                 RecipeType.STONECUTTING)) single(list, recipes, type);

@@ -6,8 +6,6 @@ import br.com.quantumindustries.facility.DispatchYard;
 import br.com.quantumindustries.orders.RequestPart;
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.facility.Facility;
-import br.com.quantumindustries.facility.FissionPlant;
-import br.com.quantumindustries.facility.FusionPlant;
 import br.com.quantumindustries.facility.MatrioshkaBrain;
 import br.com.quantumindustries.facility.ReconstructionChamber;
 import br.com.quantumindustries.item.personal.PhaseDrive;
@@ -20,7 +18,6 @@ import br.com.quantumindustries.facility.Synchrotron;
 import br.com.quantumindustries.facility.PositronTrap;
 import br.com.quantumindustries.facility.PrecisionLine;
 import br.com.quantumindustries.facility.IsotopeCascade;
-import br.com.quantumindustries.facility.GeneratorFacility;
 import br.com.quantumindustries.facility.ServiceHatch;
 import br.com.quantumindustries.menu.FacilityMenu;
 import java.util.EnumMap;
@@ -28,7 +25,6 @@ import java.util.Locale;
 import java.util.Map;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
@@ -39,7 +35,6 @@ import static br.com.quantumindustries.client.gui.WorkshopTheme.*;
 import static br.com.quantumindustries.facility.Facility.Action.*;
 
 public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
-    private static final int GRID = 0xff243c40, CRT = 0xff0e1c24, MINT = 0xff8de7c0, BLUE = 0xff8ac0ee;
     private final Map<Facility.Action, Button> controls = new EnumMap<>(Facility.Action.class);
     private int page, materialPage;
     private Button earlier, later, lower, raise, coolant, deuterium, helium;
@@ -69,14 +64,11 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         }
         boolean routes = menu.machine() instanceof DispatchYard;
         boolean beam = menu.machine() instanceof Synchrotron || menu.machine() instanceof PositronTrap;
-        boolean thermal = menu.machine() instanceof FissionPlant;
         boolean orbital = menu.machine() instanceof MatrioshkaBrain;
         boolean echo = menu.machine() instanceof ReconstructionChamber;
         boolean press = menu.machine() instanceof PrecisionLine;
         boolean cascade = menu.machine() instanceof IsotopeCascade;
-        boolean fusion = menu.machine() instanceof FusionPlant;
-        if (fusion) tab("fusion.tab", null, 214, 29, 66, 16, () -> page == 3, () -> page = 3);
-        int width = routes || beam || thermal || orbital || echo || press || cascade || fusion ? 68 : 90;
+        int width = routes || beam || orbital || echo || press || cascade ? 68 : 90;
         if (cascade) {
             tab("iso.tab", null, 214, 29, 66, 16, () -> page == 3, () -> page = 3);
             deuterium = tab("iso.d", null, 14, 240, 178, 17,
@@ -109,7 +101,6 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
                 });
             }
         }
-        if (thermal) tab("fission.cycle", null, 214, 29, 66, 16, () -> page == 3, () -> page = 3);
         if (beam) tab("beam.dock", null, 214, 29, 66, 16, () -> page == 3, () -> page = 3);
         tab("facility.work", null, 10, 29, width - 2, 16, () -> page == 0, () -> page = 0);
         tab("facility.drawing", null, 10 + width, 29, width - 2, 16, () -> page == 1, () -> page = 1);
@@ -230,7 +221,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             g.item(new ItemStack(block), leftPos + x, topPos + y);
             fitted(g, block.getName(), x + 20, y + 4, 114, .94f, TEXT);
             fitted(g, Component.literal(built + "/" + entry.getValue()), x + 138, y + 4, 37, .9f,
-                    built >= entry.getValue() ? MINT : POWER);
+                    built >= entry.getValue() ? GOOD : POWER);
         }
         fitted(g, tr("facility.optional", m.plan().sockets()), 16, 243, 290, 1f, COLD);
     }
@@ -245,7 +236,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         }
         int step = Math.min(31, 124 / (1 + Math.max(maxX - minX, maxZ - minZ)));
         int x0 = 76 - step * (1 + maxX - minX) / 2, y0 = 118 - step * (1 + maxZ - minZ) / 2;
-        box(g, 12, 54, 129, 127, CRT);
+        box(g, 12, 54, 129, 127, 0xff0b1017);
         for (var cell : plan.cells()) {
             if (cell.layer() != m.layer()) continue;
             var p = cell.pos();
@@ -253,13 +244,13 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             var fault = cell.test(minecraft.level);
             var extra = cell.optional() && fault == Blueprint.Fault.OK && minecraft.level.isEmptyBlock(p);
             int ink = switch (fault) {
-                case OK -> extra ? BLUE : cell.block() == Blocks.AIR ? GRID : MINT;
+                case OK -> extra ? COLD : cell.block() == Blocks.AIR ? Stage.current().slotLight : GOOD;
                 case MISSING -> POWER;
                 case UNLOADED -> MUTED;
                 default -> HOT;
             };
             box(g, x, y, step - 1, step - 1, ink);
-            if (step > 6) box(g, x + 1, y + 1, step - 3, step - 3, GRID);
+            if (step > 6) box(g, x + 1, y + 1, step - 3, step - 3, Stage.current().slotLight);
             if (step > 17 && cell.block() != Blocks.AIR)
                 g.item(new ItemStack(cell.block()), leftPos + x + step / 2 - 8, topPos + y + step / 2 - 8);
             var label = cell.block().getName().copy().append(" • " + p.toShortString());
@@ -273,10 +264,10 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             hover(g, x, y, step, mx, my, title);
         }
         fitted(g, tr("facility.top", m.layer()), 151, 59, 217, 1f, ACCENT);
-        fitted(g, tr("facility.match", m.matched(), plan.required()), 151, 77, 216, 1f, MINT);
+        fitted(g, tr("facility.match", m.matched(), plan.required()), 151, 77, 216, 1f, GOOD);
         bar(g, 151, 90, 219, 6, m.matched(), plan.required(), GOOD);
         String[] tips = {"needed", "wrong", "upgrade", "origin"};
-        int[] inks = {POWER, HOT, BLUE, 0xffd4acff};
+        int[] inks = {POWER, HOT, COLD, 0xffd4acff};
         for (int i = 0; i < tips.length; i++) {
             box(g, 151, 106 + i * 14, 6, 6, inks[i]);
             fitted(g, tr("facility." + tips[i]), 163, 105 + i * 14, 208, .93f, TEXT);
@@ -311,8 +302,8 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
                         .bounds(leftPos + 192 + i % 10 * 18, topPos + 59 + i / 10 * 19, 18, 18)) {
                     @Override protected void extractDefaultLabel(net.minecraft.client.gui.ActiveTextCollector collector) {}
                     @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float pt) {
-                        g.fill(getX(), getY(), getX() + 18, getY() + 18, isHoveredOrFocused() ? ACCENT : part == entry ? MINT : GRID);
-                        g.fill(getX() + 1, getY() + 1, getX() + 17, getY() + 17, CRT);
+                        g.fill(getX(), getY(), getX() + 18, getY() + 18, isHoveredOrFocused() ? ACCENT : part == entry ? GOOD : Stage.current().slotLight);
+                        g.fill(getX() + 1, getY() + 1, getX() + 17, getY() + 17, 0xff0b1017);
                         g.item(item, getX() + 1, getY() + 1);
                     }
                 };
@@ -344,12 +335,12 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             erase.active = apply.active && y.target(lane) != null;
         }
         void draw(GuiGraphicsExtractor g, DispatchYard y, int mx, int my, boolean edit) {
-            box(g, 12, 54, 171, 129, CRT);
+            box(g, 12, 54, 171, 129, 0xff0b1017);
             for (int i = 0; i < y.bays(); i++) {
                 int py = 61 + i * 20;
                 var target = y.target(i);
-                int ink = y.stored(i) < 0 ? HOT : y.stored(i) >= y.goal(i) ? MINT : POWER;
-                box(g, 37, py, 142, 18, edit && lane == i ? 0xff29504e : 0xff1a3038);
+                int ink = y.stored(i) < 0 ? HOT : y.stored(i) >= y.goal(i) ? GOOD : POWER;
+                box(g, 37, py, 142, 18, edit && lane == i ? Stage.current().hover : Stage.current().slot);
                 if (!edit) fitted(g, Component.literal(Integer.toString(i + 1)), 21, py + 5, 11, .96f, i == y.lane() ? POWER : COLD);
                 if (target == null) fitted(g, tr("yard.empty"), 44, py + 5, 126, .91f, MUTED);
                 else {
@@ -370,71 +361,22 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             } else {
                 for (int i = 0; i < 4; i++) fitted(g, y.line(i), 192, 60 + i * 16, 181, .94f, i == 0 ? ACCENT : TEXT);
                 bar(g, 192, 123, 181, 5, y.charge(), ServiceHatch.CAPACITY, POWER);
-                fitted(g, tr("facility.dispatch_yard.mode." + y.mode()), 192, 137, 181, .92f, MINT);
+                fitted(g, tr("facility.dispatch_yard.mode." + y.mode()), 192, 137, 181, .92f, GOOD);
                 fitted(g, tr("yard.lift"), 192, 155, 181, .85f, MUTED);
-                bar(g, 192, 168, 181, 6, y.progress(), y.duration(), MINT);
+                bar(g, 192, 168, 181, 6, y.progress(), y.duration(), GOOD);
             }
         }
     }
 
-    private void generator(GuiGraphicsExtractor g, GeneratorFacility m) {
-        box(g, 13, 55, 153, 125, CRT);
-        fitted(g, tr("generator.delivery", m.lastOutput(), m.pulseFE() / 5), 20, 62, 138, .94f, POWER);
-        fitted(g, tr("generator.buffer", m.charge(), ServiceHatch.CAPACITY), 20, 76, 138, .9f, TEXT);
-        bar(g, 20, 89, 137, 6, m.charge(), ServiceHatch.CAPACITY, POWER);
-        fitted(g, tr(m.wet() ? "generator.water" : "facility.coolant", m.supply()), 20, 103, 138, .98f, COLD);
-        fitted(g, tr("generator.feed", m.fluidCost(), m.pulseTicks()), 20, 116, 138, .93f, TEXT);
-        fitted(g, tr("generator.temp", m.heat() / 10, m.margin()), 20, 132, 138, .93f, m.margin() < 0 ? POWER : MINT);
-        bar(g, 20, 145, 137, 6, m.heat(), 1000, m.heat() > 650 ? HOT : GOOD);
-        fitted(g, tr("generator.fins", m.fins(), m.fullCooling()), 20, 160, 138, .93f, COLD);
-        for (int i = 0; i < 4; i++) fitted(g, m.line(i), 176, 61 + i * 17, 198, .96f, i == 0 ? ACCENT : TEXT);
-        fitted(g, tr("generator.next", m.pulseFE(), m.pulseTicks()), 176, 131, 198, .93f, COLD);
-        bar(g, 176, 146, 197, 7, m.condition() == Facility.Condition.COMPLETE ? m.duration() : m.progress(), m.duration(), MINT);
-        fitted(g, tr("generator.mode." + m.mode()), 176, 161, 198, .94f, POWER);
-    }
-
-    private void fusion(GuiGraphicsExtractor g, FusionPlant m, int mx, int my, float pt) {
-        box(g, 13, 55, 365, 125, CRT);
-        var ports = new ItemStack[]{IsotopeCascade.product(false, 1), IsotopeCascade.product(true, 1),
-                new ItemStack(ModItems.HELIUM4_CYLINDER.get()), new ItemStack(ModItems.EMPTY_CYLINDER.get())};
-        int[] counts = {m.deuterium(), m.helium(), m.waste(), m.empties()};
-        fitted(g, tr("fusion.from"), 20, 62, 118, .94f, MINT);
-        fitted(g, tr("fusion.to"), 250, 62, 117, .94f, MINT);
-        for (int i = 0; i < ports.length; i++) {
-            int x = (i < 2 ? 20 : 250) + (i % 2) * 62;
-            box(g, x, 76, 55, 29, GRID);
-            g.item(ports[i], leftPos + x + 4, topPos + 82);
-            hover(g, x + 4, 82, 16, mx, my, ports[i].getHoverName());
-            fitted(g, Component.literal("× " + counts[i]), x + 24, 86, 30, .93f, TEXT);
-        }
-        int color = m.lastOutput() > 0 ? 0xffff91dc : m.warmup() > 0 ? COLD : GRID;
-        for (int j = 0; j < 40; j++) {
-            double a = Math.TAU * j / 40;
-            int x = 192 + (int) (32 * Math.cos(a)), y = 84 + (int) (15 * Math.sin(a));
-            box(g, x - 2, y - 1, 5, 3, color);
-            if (m.running() && (j + (int)(m.motion(pt) * .6)) % 10 == 0) box(g, x - 2, y - 2, 5, 5, TEXT);
-        }
-        value(g, "→", 144, 83, color);
-        value(g, "→", 233, 83, color);
-        value(g, "FE", 186, 80, color);
-        fitted(g, tr("fusion.start", m.warmup(), m.warmSteps(), m.starts()), 20, 112, 168, .95f, COLD);
-        fitted(g, tr("fusion.burn", m.pulse(), m.pulses(), m.cycles()), 202, 112, 168, .95f, ACCENT);
-        bar(g, 20, 124, 166, 4, m.warmup(), m.warmSteps(), COLD);
-        bar(g, 202, 124, 164, 4, m.pulse(), m.pulses(), 0xffff91dc);
-        fitted(g, tr("fusion.total", m.generated(), m.cost()), 20, 135, 348, .95f, TEXT);
-        fitted(g, tr("fusion.buffer", m.outlets(), m.buffer(), m.capacity()), 20, 150, 348, .92f, MUTED);
-        bar(g, 20, 165, 346, 5, m.buffer(), m.capacity(), m.buffer() * 10 > m.capacity() * 9 ? HOT : POWER);
-    }
-
     private void isotopes(GuiGraphicsExtractor g, IsotopeCascade m, int mx, int my) {
-        box(g, 13, 55, 365, 125, CRT);
+        box(g, 13, 55, 365, 125, 0xff0b1017);
         for (int i = 0; i < 2; i++) {
             boolean wind = i == 1;
             int x = 19 + 180 * i;
             boolean selected = m.stellar() == wind;
             int tint = wind ? POWER : COLD;
-            box(g, x, 61, 173, 2, selected ? tint : GRID);
-            box(g, x, 66, 173, 42, selected ? GRID : 0xff16242c);
+            box(g, x, 61, 173, 2, selected ? tint : Stage.current().slotLight);
+            box(g, x, 66, 173, 42, selected ? Stage.current().slotLight : Stage.current().slotDark);
             var icon = IsotopeCascade.product(wind, 1);
             g.item(icon, leftPos + x + 6, topPos + 78);
             hover(g, x + 5, 78, 18, mx, my, icon.getHoverName());
@@ -449,19 +391,19 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
     }
 
     private void processLine(GuiGraphicsExtractor g, PrecisionLine line, int mx, int my) {
-        box(g, 13, 54, 365, 127, CRT);
+        box(g, 13, 54, 365, 127, 0xff0b1017);
         int n = line.loading() == 0 ? line.lanes() : line.loading();
         for (var recipe : PrecisionLine.Job.values()) {
             int row = recipe.ordinal(), y = 62 + row * 42;
             boolean chosen = line.job() == recipe;
-            int color = chosen ? MINT : MUTED;
+            int color = chosen ? GOOD : MUTED;
             box(g, 19, y, 3, 33, color);
             fitted(g, tr("line.job" + row), 28, y + 3, 89, 1f, color);
             fitted(g, tr("line.origin" + row), 28, y + 19, 99, .9f, MUTED);
             int j = 0;
             for (var item : new ItemStack[]{recipe.feed(1), recipe.carrier(1), recipe.product(1)}) {
                 int x = 130 + 82 * j;
-                box(g, x, y + 1, 58, 31, GRID);
+                box(g, x, y + 1, 58, 31, Stage.current().slotLight);
                 g.item(item, leftPos + x + 5, topPos + y + 8);
                 fitted(g, Component.literal("× " + item.getCount()), x + 30, y + 12, 26, .92f, TEXT);
                 if (mx >= leftPos + x && mx < leftPos + x + 58 && my >= topPos + y && my < topPos + y + 33)
@@ -471,12 +413,12 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             }
         }
         fitted(g, tr("line.steps", n, line.workEnergy(n), line.workGas(n)), 21, 148, 345, .93f, COLD);
-        bar(g, 21, 166, 345, 4, line.progress(), line.duration(), MINT);
+        bar(g, 21, 166, 345, 4, line.progress(), line.duration(), GOOD);
     }
 
     private void mind(GuiGraphicsExtractor g) {
-        box(g, 13, 55, 365, 125, CRT);
-        fitted(g, tr(menu.trained() ? "echo.adaptive" : "echo.local"), 20, 62, 165, 1f, MINT);
+        box(g, 13, 55, 365, 125, 0xff0b1017);
+        fitted(g, tr(menu.trained() ? "echo.adaptive" : "echo.local"), 20, 62, 165, 1f, GOOD);
         var guess = menu.forecast();
         var next = guess < 0 ? tr("echo.wait") : tr("echo.forecast", SuitMind.Task.values()[guess].title());
         fitted(g, next, 194, 62, 175, .94f, guess >= 0 ? POWER : MUTED);
@@ -489,11 +431,11 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             int target = task.target(rank);
             boolean bonus = guess == i;
             int color = bonus ? POWER : COLD;
-            box(g, 18, y - 4, 354, 1, GRID);
+            box(g, 18, y - 4, 354, 1, Stage.current().slotLight);
             g.item(icons[i], leftPos + 21, topPos + y + 3);
             fitted(g, task.title(), 44, y + 1, 70, .95f, TEXT);
             fitted(g, tr("echo.xp" + i, xp, target), 44, y + 14, 128, .90f, MUTED);
-            for (int k = 0; k < 3; k++) box(g, 125 + 14 * k, y + 2, 11, 6, k < rank ? color : GRID);
+            for (int k = 0; k < 3; k++) box(g, 125 + 14 * k, y + 2, 11, 6, k < rank ? color : Stage.current().slotLight);
             bar(g, 178, y + 9, 62, 5, xp, target, color);
             var effect = switch (task) {
                 case TRAVEL -> tr("echo.range", SuitMind.range(rank), bonus ? 4 : 10);
@@ -507,7 +449,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
     private void echo(GuiGraphicsExtractor g, ReconstructionChamber chamber) {
         boolean paired = menu.linkedSuit();
         boolean ready = paired && chamber.complete() && chamber.enabled() && chamber.stored() > 0;
-        box(g, 13, 55, 154, 125, CRT);
+        box(g, 13, 55, 154, 125, 0xff0b1017);
         fitted(g, tr("echo.worn"), 20, 62, 140, 1f, MUTED);
         var pieces = new ItemStack[]{new ItemStack(ModItems.QUANTUM_HELMET.get()),
                 new ItemStack(ModItems.QUANTUM_CHESTPLATE.get()), new ItemStack(ModItems.QUANTUM_LEGGINGS.get()),
@@ -518,12 +460,12 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         for (int i = 0; i < pieces.length; i++) {
             int x = 20 + i * 36;
             boolean worn = minecraft.player.getItemBySlot(slots[i]).is(pieces[i].getItem());
-            box(g, x, 78, 30, 26, GRID);
-            box(g, x, 104, 30, 2, worn ? MINT : HOT);
+            box(g, x, 78, 30, 26, Stage.current().slotLight);
+            box(g, x, 104, 30, 2, worn ? GOOD : HOT);
             g.item(pieces[i], leftPos + x + 7, topPos + 83);
         }
         fitted(g, tr(paired ? "echo.match" : chamber.linked() ? "echo.other" : "echo.none"),
-                20, 114, 140, .97f, paired ? MINT : POWER);
+                20, 114, 140, .97f, paired ? GOOD : POWER);
         int cap = menu.capacity();
         if (cap > 0) {
             g.item(new ItemStack(cap == PhaseDrive.SUIT ? ModItems.QUANTUM_CHESTPLATE.get()
@@ -535,26 +477,26 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         for (int i = 0; i < ReconstructionChamber.LIMIT; i++) {
             int x = 176 + 67 * i;
             boolean full = i < chamber.stored();
-            box(g, x, 78, 62, 27, CRT);
+            box(g, x, 78, 62, 27, 0xff0b1017);
             if (full) g.item(new ItemStack(ModItems.ECHO_MATRIX.get()), leftPos + x + 23, topPos + 83);
             else value(g, "0" + (i + 1), x + 25, 87, MUTED);
-            bar(g, x, 105, 62, 3, full ? 1 : 0, 1, MINT);
+            bar(g, x, 105, 62, 3, full ? 1 : 0, 1, GOOD);
         }
         String hint = ready ? "armed" : !paired ? "link" : !chamber.complete() ? "fault"
                 : !chamber.enabled() ? "stop" : "empty";
-        fitted(g, tr("echo." + hint), 176, 116, 198, 1f, ready ? MINT : POWER);
+        fitted(g, tr("echo." + hint), 176, 116, 198, 1f, ready ? GOOD : POWER);
         fitted(g, tr("echo.tally", chamber.rescues()), 176, 138, 198, .95f, TEXT);
         fitted(g, tr("echo.balance", chamber.charge(), ReconstructionChamber.PRICE), 176, 156, 198, .95f, COLD);
     }
 
     private void orbits(GuiGraphicsExtractor g, MatrioshkaBrain brain, int mx, int my) {
         var grid = brain.grid();
-        box(g, 12, 54, 366, 127, CRT);
+        box(g, 12, 54, 366, 127, 0xff0b1017);
         fitted(g, tr("orbits.sector"), 19, 60, 62, .93f, MUTED);
         for (int row = 0; row < 3; row++) {
             int band = 2 - row;
             int y = 76 + row * 33;
-            box(g, 16, y - 2, 358, 1, GRID);
+            box(g, 16, y - 2, 358, 1, Stage.current().slotLight);
             fitted(g, tr("orbits.band" + band), 19, y + 4, 65, .95f, TEXT);
             fitted(g, tr("orbits.level", OrbitalStructure.level(band), Integer.bitCount(grid.ready(band))),
                     19, y + 17, 64, .88f, MUTED);
@@ -563,11 +505,11 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
                 boolean busy = (brain.activeMask() & (1 << i)) != 0;
                 if (row == 0) {
                     var face = OrbitalStructure.face(brain.front(), i);
-                    fitted(g, tr("facility." + face.getName()), x + 7, 60, 62, .96f, busy ? MINT : TEXT);
+                    fitted(g, tr("facility." + face.getName()), x + 7, 60, 62, .96f, busy ? GOOD : TEXT);
                 }
                 var state = grid.state(band, i);
                 boolean ready = state == OrbitalGrid.State.AVAILABLE;
-                int ink = ready ? busy ? MINT : COLD : state == OrbitalGrid.State.INCOMPLETE ? HOT : POWER;
+                int ink = ready ? busy ? GOOD : COLD : state == OrbitalGrid.State.INCOMPLETE ? HOT : POWER;
                 box(g, x, y + 3, 2, 23, ink);
                 var top = !ready ? state.text() : switch (band) {
                     case 2 -> tr("orbits.panels", grid.panels(i));
@@ -590,61 +532,21 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         }
     }
 
-    private void cycle(GuiGraphicsExtractor g, FissionPlant plant, int mx, int my, float pt) {
-        box(g, 12, 54, 366, 127, CRT);
-        int[] x = {46, 145, 244, 343};
-        var items = new ItemStack[]{new ItemStack(ModItems.FUEL_CHANNEL.get()), new ItemStack(ModItems.STEAM_DRUM.get()),
-                new ItemStack(ModItems.TURBINE_STAGE.get()), new ItemStack(ModItems.FE_OUTLET.get())};
-        String[] keys = {"vessel", "steam", "rotor", "output"};
-        int[] colors = {HOT, POWER, MINT, COLD};
-        int tick = (int) plant.motion(pt);
-        for (int i = 0; i < 4; i++) {
-            if (i < 3) {
-                int a = x[i] + 15;
-                box(g, a, 94, 69, 3, GRID);
-                if (plant.running()) for (int j = 0; j < 3; j++)
-                    box(g, a + j * 22 + tick % 22, 94, 4, 3, colors[i]);
-                value(g, "›", a + 61, 91, colors[i]);
-            }
-            box(g, x[i] - 13, 82, 26, 26, colors[i]);
-            box(g, x[i] - 12, 83, 24, 24, GRID);
-            g.item(items[i], leftPos + x[i] - 8, topPos + 87);
-            hover(g, x[i] - 13, 82, 26, mx, my, items[i].getHoverName());
-            var label = tr("fission." + keys[i]);
-            fitted(g, label, x[i] - Math.min(29, font.width(label) / 2), 64, 64, .96f, colors[i]);
-        }
-        box(g, 144, 109, 3, 23, GRID);
-        box(g, 243, 109, 3, 23, GRID);
-        box(g, 144, 129, 102, 3, GRID);
-        if (plant.running()) for (int j = 0; j < 5; j++)
-            box(g, 240 - j * 19 - tick % 19, 129, 4, 3, COLD);
-        var condenser = new ItemStack(ModItems.STEAM_RETURN.get());
-        g.item(condenser, leftPos + 187, topPos + 122);
-        hover(g, 187, 122, 16, mx, my, condenser.getHoverName());
-        fitted(g, tr("fission.return"), 163, 142, 84, .93f, COLD);
-        fitted(g, tr("fission.hot", plant.hot()), 21, 123, 110, .93f, HOT);
-        fitted(g, tr("fission.cold", plant.cold()), 21, 140, 110, .93f, COLD);
-        fitted(g, Component.literal(plant.lastOutput() + " FE/t"), 281, 123, 89, 1f, MINT);
-        fitted(g, tr("fission.water", plant.fluidCost()), 281, 140, 89, .94f, COLD);
-        fitted(g, tr("fission.balance", plant.generated(), plant.used(), plant.charge()), 21, 162, 341, .95f, TEXT);
-        fitted(g, tr("fission.bound", plant.idealLimit(), plant.efficiency()), 15, 243, 360, .94f, COLD);
-    }
-
     private void dock(GuiGraphicsExtractor g, Facility m) {
         boolean ring = m instanceof Synchrotron;
         boolean connected = ring ? ((Synchrotron) m).docked() : ((PositronTrap) m).paired();
         var peer = ring ? ((Synchrotron) m).trapPosition() : ((PositronTrap) m).ringPosition();
-        int color = connected ? MINT : POWER;
+        int color = connected ? GOOD : POWER;
         int w = 5 + 2 * m.tier(), d = 9 + 6 * m.tier();
-        box(g, 13, 55, 148, 126, CRT);
+        box(g, 13, 55, 148, 126, 0xff0b1017);
         // Top view from the accelerator. The two consoles face away from one another.
-        box(g, 69, 60, 36, 36, MINT);
-        box(g, 72, 63, 30, 30, GRID);
+        box(g, 69, 60, 36, 36, GOOD);
+        box(g, 72, 63, 30, 30, Stage.current().slotLight);
         box(g, 49, 96, 76, 76, COLD);
-        box(g, 53, 100, 68, 68, CRT);
-        for (int x : new int[]{48, 119}) for (int y : new int[]{95, 166}) box(g, x, y, 7, 7, GRID);
+        box(g, 53, 100, 68, 68, 0xff0b1017);
+        for (int x : new int[]{48, 119}) for (int y : new int[]{95, 166}) box(g, x, y, 7, 7, Stage.current().slotLight);
         box(g, 85, 87, 4, 25, color);
-        box(g, 80, 58, 14, 7, ring ? MINT : POWER);
+        box(g, 80, 58, 14, 7, ring ? GOOD : POWER);
         box(g, 80, 167, 14, 7, ring ? POWER : COLD);
         g.item(new ItemStack(br.com.quantumindustries.ModItems.POSITRON_TRAP.get()), leftPos + 79, topPos + 68);
         g.item(new ItemStack(br.com.quantumindustries.ModItems.SYNCHROTRON.get()), leftPos + 79, topPos + 128);
@@ -654,11 +556,11 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         fitted(g, Component.literal(peer.toShortString()), 174, 111, 197, 1f, ACCENT);
         fitted(g, tr("beam.face", tr("facility." + m.front().getOpposite().getName())), 174, 128, 197, .93f, COLD);
         fitted(g, tr("beam.user"), 174, 143, 197, .91f, TEXT);
-        fitted(g, tr("beam.pulse"), 174, 161, 197, .91f, MINT);
+        fitted(g, tr("beam.pulse"), 174, 161, 197, .91f, GOOD);
     }
 
     private void instrument(GuiGraphicsExtractor g, Facility m, OperatingCurve curve) {
-        box(g, 13, 55, 153, 125, CRT);
+        box(g, 13, 55, 153, 125, 0xff0b1017);
         fitted(g, tr(m.running() ? "curve.yield" : "curve.target"), 20, 61, 88, .96f, TEXT);
         String score = curve.percent() + "%";
         value(g, score, 157 - font.width(score), 61, POWER);
@@ -674,17 +576,14 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             fitted(g, m.line(i), 176, 61 + i * 16, 198, .95f, i == 0 ? ACCENT : TEXT);
         if (m instanceof PositronTrap trap && trap.confined() > 0)
             bar(g, 176, 72, 197, 3, trap.reserve(), PositronTrap.AUTONOMY, trap.reserve() < 55 ? HOT : COLD);
-        fitted(g, tr(m instanceof FissionPlant ? "fission.buffer" : "curve.buffer", m.charge(), m.supply()), 176, 128, 198, .92f, COLD);
-        boolean ended = m instanceof FissionPlant && m.condition() == Facility.Condition.COMPLETE;
-        bar(g, 176, 143, 197, 7, ended ? m.duration() : m.progress(), m.duration(), MINT);
-        var footer = m instanceof FissionPlant plant ? tr("fission.limit", plant.idealLimit(), plant.trips())
-                : tr("facility.paid", m.cost(), m.used());
-        fitted(g, footer, 176, 161, 198, .9f, MUTED);
+        fitted(g, tr("curve.buffer", Facility.grouped(m.charge()), m.supply()), 176, 128, 198, .92f, COLD);
+        bar(g, 176, 143, 197, 7, m.progress(), m.duration(), GOOD);
+        fitted(g, tr("facility.paid", m.cost(), m.used()), 176, 161, 198, .9f, MUTED);
     }
 
     private void work(GuiGraphicsExtractor g, Facility m) {
         if (m instanceof Cabinet chamber && chamber.preparing()) {
-            box(g,13,55,153,125,CRT);
+            box(g,13,55,153,125,0xff0b1017);
             fitted(g,tr("facility.energy"),20,63,132,.93f,POWER);
             fitted(g,Component.literal(m.charge()+" FE"),20,77,137,.95f,TEXT);
             fitted(g,m.line(3),20,98,137,.96f,COLD);
@@ -694,24 +593,24 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             int[] values = {chamber.vacuum(),chamber.refrigeration(),chamber.stability()};
             for (int i=0; i<3; i++) {
                 int y=62+i*38;
-                fitted(g,m.line(i),176,y,197,.98f,values[i]==100?MINT:TEXT);
-                bar(g,176,y+15,197,6,values[i],100,i==1?COLD:MINT);
+                fitted(g,m.line(i),176,y,197,.98f,values[i]==100?GOOD:TEXT);
+                bar(g,176,y+15,197,6,values[i],100,i==1?COLD:GOOD);
             }
             return;
         }
-        box(g, 13, 55, 153, 125, CRT);
+        box(g, 13, 55, 153, 125, 0xff0b1017);
         fitted(g, tr("facility.energy"), 20, 63, 132, .93f, POWER);
         int capacity = ServiceHatch.CAPACITY + (m instanceof Cabinet ? br.com.quantumindustries.orders.QuantumComputer.CAPACITY : 0);
-        fitted(g, Component.literal(m.charge() + " / " + capacity + " FE"), 20, 75, 138, .94f, TEXT);
+        fitted(g, Component.literal(Facility.grouped(m.charge()) + " / " + Facility.grouped(capacity) + " FE"), 20, 75, 138, .94f, TEXT);
         bar(g, 20, 87, 137, 6, m.charge(), capacity, POWER);
         fitted(g, tr(m instanceof Cabinet ? "facility.inlet_n2" : "facility.coolant", m.supply()), 20, 101, 137, .93f, COLD);
         fitted(g, tr("facility.return", m.returns()), 20, 114, 138, .94f, TEXT);
         fitted(g, tr("facility.heat", m.heat() / 10), 20, 132, 138, .93f, HOT);
         bar(g, 20, 145, 137, 6, m.heat(), 1000, m.heat() > 650 ? HOT : GOOD);
-        fitted(g, m instanceof Cabinet rack ? rack.circuit() : tr("facility.sinks", m.fins()), 20, 160, 138, .9f, MINT);
+        fitted(g, m instanceof Cabinet rack ? rack.circuit() : tr("facility.sinks", m.fins()), 20, 160, 138, .9f, GOOD);
         for (int i = 0; i < 4; i++) fitted(g, m.line(i), 176, 61 + i * 17, 198, .96f, i == 0 ? ACCENT : TEXT);
         fitted(g, tr("facility.paid", m.cost(), m.used()), 176, 131, 198, .9f, COLD);
-        bar(g, 176, 146, 197, 7, m.progress(), m.duration(), MINT);
+        bar(g, 176, 146, 197, 7, m.progress(), m.duration(), GOOD);
         var profile = m.settings() == 1 ? tr("facility.elapsed", m.progress(), m.duration())
                 : tr("facility." + m.id() + ".mode." + m.mode());
         fitted(g, profile, 176, 161, 198, .94f, POWER);
@@ -723,7 +622,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         if (yard != null) yard.keys((DispatchYard) m);
         int ink = switch (m.statusState()) {
             case IDLE -> MUTED;
-            case WORKING -> MINT;
+            case WORKING -> GOOD;
             case READY -> GOOD;
             default -> HOT;
         };
@@ -743,8 +642,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
                     : m instanceof IsotopeCascade cascade ? cascade.batch() == 0 ? "iso.pick" : "iso.locked"
                     : m instanceof PrecisionLine ? "line.how"
                     : m instanceof ReconstructionChamber ? "echo.how"
-                    : m instanceof FusionPlant ? "fusion.how"
-                    : m instanceof FissionPlant ? "fission.how" : "beam.how");
+                    : "beam.how");
             default -> m.line(4);
         }, 15, 219, 362, .95f, COLD);
         if (menu.remote() && page == 0) fitted(g,tr("facility.remote"),151,245,219,.95f,COLD);
@@ -756,11 +654,8 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         else if (page == 4 && m instanceof ReconstructionChamber) mind(g);
         else if (page == 3 && m instanceof ReconstructionChamber chamber) echo(g, chamber);
         else if (page == 3 && m instanceof MatrioshkaBrain brain) orbits(g, brain, mx, my);
-        else if (page == 3 && m instanceof FusionPlant fusion) fusion(g, fusion, mx, my, pt);
-        else if (page == 3 && m instanceof FissionPlant plant) cycle(g, plant, mx, my, pt);
         else if (page == 3 && (m instanceof Synchrotron || m instanceof PositronTrap)) dock(g, m);
         else if (m instanceof OperatingCurve.Instrument sensor) instrument(g, m, sensor.curve());
-        else if (m instanceof GeneratorFacility plant) generator(g, plant);
         else work(g, m);
         finish(g, mx, my, pt);
     }

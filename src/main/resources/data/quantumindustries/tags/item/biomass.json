@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "quantumindustries:wood_pulp",
+    "minecraft:wheat_seeds",
+    "minecraft:beetroot_seeds",
+    "minecraft:pumpkin_seeds",
+    "minecraft:melon_seeds",
+    "minecraft:wheat",
+    "minecraft:beetroot",
+    "minecraft:carrot",
+    "minecraft:potato",
+    "minecraft:poisonous_potato"
+  ]
+}

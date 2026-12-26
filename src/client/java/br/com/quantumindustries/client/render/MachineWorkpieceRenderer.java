@@ -9,6 +9,7 @@ import br.com.quantumindustries.block.entity.WireDrawingBenchBlockEntity;
 import br.com.quantumindustries.client.renderer.CombustionGeneratorTankRenderer;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.production.MillworkBlockEntity;
+import br.com.quantumindustries.matter.AtomicBank;
 import br.com.quantumindustries.production.PlantBlockEntity;
 import br.com.quantumindustries.client.kinetic.QksCompiledModel;
 import br.com.quantumindustries.client.kinetic.QksModelCache;
@@ -32,6 +33,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -59,6 +61,8 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         float x = 0.5f, y = 0.72f, z = 0.5f;
         float scale = 0.45f;
         boolean working;
+        boolean linked, leftClear, rightClear, scanning, recovering, forming;
+        float linkTime;
         long gameTime;
         boolean kiln, pouring, mill;
         ProcessAssembly assembly;
@@ -97,6 +101,7 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         state.second.clear();
         state.ingot.clear();
         state.working = false;
+        state.linked = false;
         state.kiln = false;
         state.mill = false;
         state.assembly = ProcessAssembly.of(entity.getBlockState());
@@ -108,7 +113,7 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         state.gameTime = level.getGameTime();
         state.facing = entity.getBlockState().getValueOrElse(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
 
-        if (entity instanceof PlantBlockEntity || entity instanceof br.com.quantumindustries.matter.AtomicBank
+        if (entity instanceof PlantBlockEntity || entity instanceof AtomicBank
                 || entity instanceof br.com.quantumindustries.matter.BankArm
                 || entity instanceof br.com.quantumindustries.orders.QuantumComputer) {
             var snapshot = MachinePose.capture(entity, partialTick);
@@ -121,6 +126,17 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
                 state.y = 6.2f / 16;
                 state.z = 5.9f / 16;
                 state.scale = .32f;
+            } else if (entity instanceof AtomicBank bank) {
+                var analyzer = bank.analyzer();
+                if (analyzer != null) {
+                    state.linked = true;
+                    state.leftClear = level.isEmptyBlock(bank.armPos(false).above());
+                    state.rightClear = level.isEmptyBlock(bank.armPos(true).above());
+                    state.scanning = analyzer.reason() == PlantBlockEntity.Reason.RUNNING;
+                    state.recovering = bank.reason() == AtomicBank.Reason.RECOVERING;
+                    state.forming = bank.reason() == AtomicBank.Reason.FORMING;
+                    state.linkTime = state.gameTime % 2400L + partialTick;
+                }
             }
             return;
         }
@@ -200,12 +216,19 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         }
     }
 
+    @Override public AABB getRenderBoundingBox(T entity) {
+        if (entity instanceof AtomicBank)
+            return new AABB(entity.getBlockPos()).inflate(1, 0, 1).expandTowards(0, 1, 0);
+        return BlockEntityRenderer.super.getRenderBoundingBox(entity);
+    }
+
     @Override public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         pose.pushPose();
         pose.translate(.5f, 0, .5f);
         pose.mulPose(Axis.YP.rotationDegrees(180 - state.facing.toYRot()));
         pose.translate(-.5f, 0, -.5f);
         if (state.assembly != null) state.assembly.submit(pose, state.turns, state.progress, collector, state.lightCoords);
+        if (state.linked) submitLink(state, pose, collector);
         if (state.lavaFill > 0) CombustionGeneratorTankRenderer.submit(state.lavaFill, pose, collector);
         if (state.assembly == ProcessAssembly.STONE_MILL || state.assembly == ProcessAssembly.SCREW_PRESS) {
             boolean press = state.assembly == ProcessAssembly.SCREW_PRESS;
@@ -233,6 +256,38 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         submitItem(state.second, pose, collector, state.lightCoords, 6.35f / 16, 9.55f / 16, 7.5f / 16, .14f);
         submitItem(state.ingot, pose, collector, state.lightCoords, 4 / 16f, 1.75f / 16, 1.5f / 16, .18f);
         pose.popPose();
+    }
+
+    private static void submitLink(State state, PoseStack pose, SubmitNodeCollector collector) {
+        var model = QksModelCache.get("matter_link");
+        var layer = RenderTypes.entityCutout(ProcessAssembly.ATOMIC_BANK.texture);
+        boolean active = state.scanning || state.recovering || state.forming;
+        int light = state.lightCoords;
+        int glow = active ? 0x00F000F0 : light;
+        collector.submitCustomGeometry(pose, layer, (pass, out) -> {
+            QksCompiledModel.submitBone(model.bone("chassis"), pass, out, light);
+            if (state.leftClear) QksCompiledModel.submitBone(model.bone("east"), pass, out, light);
+            if (state.rightClear) QksCompiledModel.submitBone(model.bone("west"), pass, out, light);
+            QksCompiledModel.submitBone(model.bone("field"), pass, out, glow);
+        });
+        var seed = model.bone("seed");
+        pose.pushPose();
+        pose.translate(seed.pivotX(), seed.pivotY(), seed.pivotZ());
+        if (active) pose.translate(0, .022f * Math.sin(state.linkTime * Math.PI / 10), 0);
+        pose.mulPose(Axis.ZP.rotationDegrees(45 + (active ? state.linkTime * 3 : 0)));
+        pose.translate(-seed.pivotX(), -seed.pivotY(), -seed.pivotZ());
+        collector.submitCustomGeometry(pose, layer, (pass, out) -> QksCompiledModel.submitBone(seed, pass, out, glow));
+        pose.popPose();
+        if (!active) return;
+        for (int i = 0; i < 3; i++) {
+            float phase = (state.linkTime / 24 + i / 3f) % 1;
+            float travel = state.recovering ? 1 - phase : state.forming ? -phase : phase;
+            pose.pushPose();
+            pose.translate(1.18f * travel, 0, 0);
+            collector.submitCustomGeometry(pose, layer,
+                    (pass, out) -> QksCompiledModel.submitBone(model.bone("packet"), pass, out, glow));
+            pose.popPose();
+        }
     }
 
     private static void submitMill(State state, PoseStack pose, SubmitNodeCollector collector) {

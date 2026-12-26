@@ -4,8 +4,10 @@ import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.logistics.ConnectionMode;
 import br.com.quantumindustries.logistics.MachineItemSlot;
+import br.com.quantumindustries.production.PlantBlockEntity;
 import br.com.quantumindustries.production.PoweredMachine;
 import br.com.quantumindustries.production.ProductionPort;
+import br.com.quantumindustries.production.Station;
 import br.com.quantumindustries.orders.Commission;
 import br.com.quantumindustries.orders.WorkCell;
 import java.util.List;
@@ -35,7 +37,7 @@ import net.neoforged.neoforge.transfer.item.ItemResource;
 
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 
-/** One durable ledger and one item inventory for all three blocks. No material moves until the final tick. */
+/** One durable ledger for the bank and its two arms. The optional analyzer retains its inventory. No material moves until the final tick. */
 public final class AtomicBank extends PoweredMachine implements ProductionPort, WorkCell {
     public static final int CAPACITY = 24000, RATE = 96, MAX_ORDER = 64;
     public static final int FEED = 0, CATALYST = 1, CARDS = 2, PRODUCT = 8, RETURN = 9, SLOTS = 10;
@@ -124,6 +126,43 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
                 && state.getValue(HORIZONTAL_FACING) == front();
     }
     public int layout() { return (attached(false) ? 1 : 0) | (attached(true) ? 2 : 0); }
+    /** The three-block base remains usable by itself. Never load a chunk to complete the T. */
+    public PlantBlockEntity analyzer() {
+        if (level == null || isRemoved()) return null;
+        var top = worldPosition.above();
+        if (!level.hasChunkAt(top) || !(level.getBlockEntity(top) instanceof PlantBlockEntity head)
+                || head.isRemoved() || head.station() != Station.MATERIAL_ANALYZER || head.front() != front()
+                || layout() != 3) return null;
+        return head;
+    }
+
+    private boolean linked(PlantBlockEntity head) {
+        return level instanceof ServerLevel && !paused && !reservedForDesk() && !head.paused()
+                && !head.reservedForDesk() && head.sameOperator(operator) && analyzer() == head;
+    }
+
+    /** Share just the deficit for this scan tick, through the analyzer's normal input budget. */
+    public void powerScan(PlantBlockEntity head) {
+        int missing = head.draw() - head.energy();
+        if (missing > 0 && energy() >= missing && linked(head)) spend(head.receiveEnergy(missing));
+    }
+
+    /** Accept the new pair only. Earlier scans and work commissioned by a computer stay in their own slots. */
+    public boolean fileScan(PlantBlockEntity head, ItemStack card, ItemStack sample) {
+        if (!linked(head) || card.getCount() != 1 || sample.getCount() != 1 || !stack(FEED).isEmpty()
+                || !formula.isEmpty() || (working != null && !assembling) || !accepts(FEED, sample)) return false;
+        for (var material : MatterMaterial.ARCHIVE) {
+            if (!material.permits(card) || !material.isSample(sample)) continue;
+            int slot = CARDS + material.ordinal();
+            if (!stack(slot).isEmpty()) return false;
+            inventory.getItems().set(slot, card);
+            inventory.getItems().set(FEED, sample);
+            changed();
+            return true;
+        }
+        return false;
+    }
+
     public AtomicRecipe.Library library() {
         if (!(level instanceof ServerLevel server)) return AtomicRecipe.Library.EMPTY;
         var recipes = server.recipeAccess().recipeMap();
@@ -244,7 +283,7 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
     public boolean dismantle(Commission ticket, ItemStack feed) {
         if (!canDismantle() || ticket == null || !separable(feed) && library().forSample(feed) == null
                 || feed.getCount() > feed.getMaxStackSize()) return false;
-        if (!stock.hasRoom(atoms(feed))) return false;
+        if (!stock.hasRoom(atoms(feed)) || !takesShell(feed)) return false;
         start(ticket, feed.copy(), true, splitCost(feed));
         inventory.setItem(FEED, feed);
         changed();
@@ -258,8 +297,17 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
         sample.material().units().forEach((symbol, n) -> units.put(symbol, n * feed.getCount()));
         return units;
     }
+    /** Empty cylinder left by a sample. */
+    public ItemStack shell(ItemStack feed) {
+        var sample = library().forSample(feed);
+        return sample == null ? ItemStack.EMPTY : sample.material().recovery().copyWithCount(feed.getCount());
+    }
+    public boolean takesShell(ItemStack feed) { return fits(RETURN, shell(feed)); }
     private int splitCost(ItemStack feed) {
         return atoms(feed).values().stream().mapToInt(Integer::intValue).sum() * AtomicTable.SPLIT_FE;
+    }
+    public static int cycleEnergy(int energy) {
+        return RATE * Math.max(20, Math.ceilDiv(energy, RATE));
     }
     private void start(Commission ticket, ItemStack order, boolean split, int energy) {
         commission = ticket;
@@ -267,20 +315,36 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
         dismantling = split;
         collected = false;
         progress = 0;
-        draw = RATE;
-        duration = Math.max(20, Math.ceilDiv(energy, RATE));
+        int total = cycleEnergy(energy);
+        duration = ticks(total / RATE);
+        draw = Math.ceilDiv(total, duration);
     }
-    public ItemStack requiredItem(MatterMaterial material) {
+    /** The Quantum ×16 mode shortens the cycle and draws the same FE faster, from the reserve of the bank. */
+    private int ticks(int normal) { return commission == null ? normal : commission.ticks(normal); }
+    /** Ordinary jobs form one piece per cycle. A group forms every piece in the same cycle. */
+    private int lot() { return commission != null && commission.parallel() > 0 && pending > 0 ? pending : 1; }
+    private int duration(AtomicRecipe job) { return ticks(job.ticks()); }
+    private int draw(AtomicRecipe job) { return Math.ceilDiv(job.cost() * (job.synthesize() ? lot() : 1), duration(job)); }
+
+    /** Copies one group can take now. Condensate left in the slot by hand is never mixed with a delivery. */
+    public int batchLimit(MatterMaterial material, int requested) {
+        for (var part : material.units().entrySet()) requested = Math.min(requested, stock.get(part.getKey()) / part.getValue());
+        if (!material.reagent().isEmpty() && !stack(CATALYST).isEmpty()) requested = Math.min(requested, stack(CATALYST).getCount());
+        return Math.min(requested, material.sample().getMaxStackSize());
+    }
+    private ItemStack requiredItem(MatterMaterial material, int copies) {
         var reagent = material.reagent();
         return !reagent.isEmpty() && !ItemStack.isSameItemSameComponents(stack(CATALYST), reagent)
-                ? reagent : ItemStack.EMPTY;
+                ? reagent.copyWithCount(copies) : ItemStack.EMPTY;
     }
     public boolean begin(Commission ticket, MatterMaterial material, ItemStack catalyst) {
         if (!canDispatch() || ticket == null || material.blueprint().isEmpty() || !installed(material)
-                || !ItemStack.matches(requiredItem(material), catalyst)
+                || batchLimit(material, ticket.batches()) != ticket.batches()
+                || !ItemStack.matches(requiredItem(material, ticket.batches()), catalyst)
                 || !catalyst.isEmpty() && !stack(CATALYST).isEmpty()) return false;
         var rate = library().synthesis().get(material);
-        if (rate == null || stock.quote(material.blueprint().get(), rate.cost()).isEmpty() || !request(material, 1)) return false;
+        if (rate == null || stock.quote(material.blueprint().get(), ticket.batches(), (long) rate.cost() * ticket.batches()).isEmpty()
+                || !request(material, ticket.batches())) return false;
         commission = ticket;
         suppliedReagent = !catalyst.isEmpty();
         if (suppliedReagent) inventory.setItem(CATALYST, catalyst);
@@ -369,6 +433,7 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
         if (dismantling) {
             if (stack(FEED).getCount() < count || !stack(FEED).is(item) || atoms.isEmpty()) return Reason.UNKNOWN;
             if (!stock.hasRoom(atoms)) return Reason.FULL;
+            if (!takesShell(formula)) return Reason.OUTPUT;
         } else {
             if (bill == null) return Reason.UNKNOWN;
             if (!stock.covers(bill.atoms())) return Reason.MATERIAL;
@@ -378,9 +443,7 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
         cycle = (cycle + 1) % 2400;
         if (++progress < duration) return dismantling ? Reason.RECOVERING : Reason.FORMING;
         if (dismantling) {
-            var shell = library().forSample(formula);
-            var left = shell == null ? ItemStack.EMPTY : shell.material().recovery().copyWithCount(count);
-            if (!fits(RETURN, left)) { progress = duration - 1; return Reason.OUTPUT; }
+            var left = shell(formula);
             stock.add(atoms);
             stack(FEED).shrink(count);
             add(RETURN, left);
@@ -413,10 +476,11 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
         if (!installed(target)) return Reason.ARCHIVE;
         if (!attached(true)) return Reason.RIGHT;
         for (var part : target.units().entrySet())
-            if (stock.get(part.getKey()) < part.getValue()) return Reason.MATERIAL;
+            if (stock.get(part.getKey()) < part.getValue() * lot()) return Reason.MATERIAL;
         var extra = target.reagent();
-        if (!extra.isEmpty() && !ItemStack.isSameItemSameComponents(extra, stack(CATALYST))) return Reason.REAGENT;
-        return fits(PRODUCT, target.sample()) ? Reason.FORMING : Reason.OUTPUT;
+        if (!extra.isEmpty() && (!ItemStack.isSameItemSameComponents(extra, stack(CATALYST)) || stack(CATALYST).getCount() < lot()))
+            return Reason.REAGENT;
+        return fits(PRODUCT, target.sample().copyWithCount(lot())) ? Reason.FORMING : Reason.OUTPUT;
     }
 
     private Reason work(ServerLevel server) {
@@ -441,7 +505,7 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
         // Finish an in-flight recovery first. Otherwise draw only when the entire item can be assembled.
         boolean build = working == null ? forming == Reason.FORMING || pending > 0 && reclaim == null : assembling;
         var job = build ? synthesis : reclaim;
-        if (working != null && (job == null || working != job.material() || job.ticks() != duration || job.power() != draw)) {
+        if (working != null && (job == null || working != job.material() || duration(job) != duration || draw(job) != draw)) {
             clearJob();
             changed();
             return Reason.EMPTY;
@@ -454,12 +518,12 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
         if (!build && !attached(false)) return Reason.LEFT;
         if (!build && !stock.hasRoom(job.material())) return Reason.FULL;
         if (!build && !fits(RETURN, job.material().recovery())) return Reason.OUTPUT;
-        if (energy() < job.power()) return Reason.POWER;
+        if (energy() < draw(job)) return Reason.POWER;
         if (working == null) {
             working = job.material();
             assembling = build;
-            duration = job.ticks();
-            draw = job.power();
+            duration = duration(job);
+            draw = draw(job);
         }
         if (!spend(draw)) return Reason.POWER;
         cycle = (cycle + 1) % 2400;
@@ -467,13 +531,14 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
 
         // All checks above run on this server tick, with no external callbacks between the debit and item delivery.
         if (build) {
-            if (!stock.debit(working.blueprint().orElseThrow(), job.cost())) {
+            int made = lot();
+            if (!stock.debit(working.blueprint().orElseThrow(), made, (long) job.cost() * made)) {
                 clearJob();
                 return Reason.MATERIAL;
             }
-            if (!working.reagent().isEmpty()) stack(CATALYST).shrink(1);
-            add(PRODUCT, working.sample());
-            pending--;
+            if (!working.reagent().isEmpty()) stack(CATALYST).shrink(made);
+            add(PRODUCT, working.sample().copyWithCount(made));
+            pending -= made;
         } else {
             if (!stock.recover(working)) {
                 clearJob();
@@ -572,7 +637,7 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
         assembling = in.getBooleanOr("assembling", false);
         paused = in.getBooleanOr("paused", false);
         duration = Math.clamp(in.getIntOr("duration", 0), 0, 12000);
-        draw = Math.clamp(in.getIntOr("draw", 0), 0, RATE);
+        draw = Math.clamp(in.getIntOr("draw", 0), 0, CAPACITY);
         progress = Math.clamp(in.getIntOr("progress", 0), 0, Math.max(0, duration - 1));
         cycle = Math.floorMod(in.getIntOr("cycle", 0), 2400);
         formula = in.read("formula", ItemStack.CODEC).orElse(ItemStack.EMPTY);

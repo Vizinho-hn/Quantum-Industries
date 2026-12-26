@@ -1,7 +1,7 @@
 package br.com.quantumindustries.qa;
 
 import br.com.quantumindustries.ModItems;
-import br.com.quantumindustries.client.gui.FacilityScreen;
+import br.com.quantumindustries.client.gui.ReactorScreen;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.facility.Facility;
 import br.com.quantumindustries.facility.ServiceHatch;
@@ -58,7 +58,7 @@ public final class ReactorPreview extends FactoryScene<ReactorPreview.View> {
         };
     }
     @Override protected boolean clip(View v) { return v == View.CONTOUR || v == View.RUNNING || v == View.CORE; }
-    @Override protected String result() { return "Built all sizes, resumed generation, 76800 FE and one spent matrix."; }
+    @Override protected String result() { return "Built all sizes, resumed generation, 19660800 FE and one spent matrix."; }
 
     private static void complete(ServerPlayer player, Facility site) {
         stand(player, site.getBlockPos());
@@ -138,14 +138,17 @@ public final class ReactorPreview extends FactoryScene<ReactorPreview.View> {
             case REFILL -> fill(1200);
             case CENTRAL -> {
                 close(player);
-                check(unit.generated() == 76800 && tank.water() == 800 && unit.residue() == 1, "final balance");
+                check(unit.generated() == 76800L * ServiceHatch.REACTOR_SCALE && tank.water() == 800 && unit.residue() == 1, "final balance");
                 stand(player, rig.rack().getBlockPos());
             }
             default -> {}
         }
     }
+    private int pressed, since = -1;
+    private long before;
     @Override protected void tick(View v, ServerPlayer player, ServerLevel level) {
         if (rig != null) rig.battery().receiveEnergy(512);
+        if (out != null) out.extractEnergy(ServiceHatch.OUTLET_RATE);
         if (age == 10) switch (v) {
             case DRAW, STARTUP, TRIP, OUTPUT -> {
                 click(player, HUB);
@@ -165,6 +168,14 @@ public final class ReactorPreview extends FactoryScene<ReactorPreview.View> {
             case CENTRAL -> age > 48;
             default -> age > 29;
         };
+        // Any button makes the console look again at once. It must not bring the next pulse forward.
+        if (v == View.RESUME && since < 0 && unit.running()) { since = age; pressed = 0; before = unit.generated(); }
+        if (v == View.RESUME && since >= 0 && age < since + 20 && unit.command(player, PROJECT)) pressed++;
+        if (v == View.RESUME && since >= 0 && age == since + 20) {
+            long pulses = (unit.generated() - before) / unit.pulseFE();
+            System.out.println("REACTOR " + pressed + " clicks, " + pulses + " pulses, one every " + unit.pulseTicks());
+            check(pressed == 20 && pulses <= 20 / unit.pulseTicks() + 1, "clicks made " + pulses + " pulses");
+        }
         check(age < 800, "stalled " + unit.condition() + " " + unit.progress());
     }
     @Override protected boolean interact(View v, Minecraft game) {
@@ -177,7 +188,7 @@ public final class ReactorPreview extends FactoryScene<ReactorPreview.View> {
             }
             return game.screen instanceof FactoryScreen;
         }
-        if (!(game.screen instanceof FacilityScreen)) return false;
+        if (!(game.screen instanceof ReactorScreen)) return false;
         switch (v) {
             case MATERIALS -> press(game, "facility.bill");
             case STARTUP, RESUME -> press(game, "facility.start");

@@ -5,6 +5,7 @@ import br.com.quantumindustries.orders.IndustrialController;
 import br.com.quantumindustries.core.ModMenuTypes;
 import br.com.quantumindustries.facility.SuitTerminal;
 import br.com.quantumindustries.orders.QuantumComputer;
+import br.com.quantumindustries.orders.LineStock;
 import br.com.quantumindustries.orders.RequestPart;
 import br.com.quantumindustries.matter.ElementStock;
 import br.com.quantumindustries.orders.CascadeReport;
@@ -13,13 +14,15 @@ import br.com.quantumindustries.orders.InsightReport;
 import br.com.quantumindustries.orders.FactoryReport;
 import br.com.quantumindustries.orders.FactorySurvey;
 import br.com.quantumindustries.orders.TerminalLink;
+import br.com.quantumindustries.orders.MachineBoosts;
+import br.com.quantumindustries.orders.WorkshopNetwork;
 import br.com.quantumindustries.orders.RemotePanel;
+import br.com.quantumindustries.orders.MachinePanel;
 import br.com.quantumindustries.production.PlantBlockEntity;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerData;
@@ -38,20 +41,23 @@ public final class ComputerMenu extends PortConfigurationMenu {
             OPEN = 304, CLOSE = 305, FACTORY = 306, ROW_ACTION = 16384;
     public static final int INDUSTRIAL = 400, ADD_CPU = 410, REMOVE_CPU = 411, PREV_CABLE = 412, NEXT_CABLE = 413;
     public static final int MAX_CPU = 414, ACCELERATE = 415, REMOVE_CPUS = 416;
-    private static final int METRICS = 40, ORDERS = METRICS + ElementStock.SYMBOLS.size(), DATA = (ORDERS + QUEUE * 5) * 2;
+    private static final int METRICS = 42, PRODUCTS = METRICS + ElementStock.SYMBOLS.size(),
+            DATA = (PRODUCTS + RECENT * 2) * 2;
     private final QuantumComputer desk;
     private final Player viewer;
     private final ContainerData data;
     private FactoryReport report;
     private TerminalLink link;
+    private TerminalLink.Upgrades upgrades;
     /** WATCH takes an order serial, zero for the running order, or one of these. */
-    public static final int VIEW_INSIGHT = -1, VIEW_NONE = -2;
+    public static final int VIEW_INSIGHT = -1, VIEW_NONE = -2, VIEW_NETWORK = -3;
     private static final int BURST = 8;
     private CatalogReport catalog;
     private CascadeReport cascade;
     private InsightReport insight;
     private int view = VIEW_NONE, quoted, burst, lessons = -1;
     private Item quote;
+    private int quoteRevision, lineMask;
     private Object recipes;
     private long nextSurvey, nextAction, nextView, burstTime;
     public CatalogReport catalog() { return catalog; }
@@ -62,6 +68,10 @@ public final class ComputerMenu extends PortConfigurationMenu {
     public void accept(InsightReport update) { if (viewer.level().isClientSide()) insight = update; }
     public FactoryReport report() { return report; }
     public TerminalLink link() { return link; }
+    public List<MachineBoosts.Entry> upgrades() { return upgrades == null ? List.of() : upgrades.entries(); }
+    public void accept(TerminalLink.Upgrades update) {
+        if (viewer.level().isClientSide() && update.menuId() == containerId) upgrades = update;
+    }
     public void accept(FactoryReport update) {
         if (viewer.level().isClientSide() && update.menuId() == containerId && position.equals(update.origin()))
             report = update;
@@ -73,10 +83,23 @@ public final class ComputerMenu extends PortConfigurationMenu {
         super.broadcastChanges();
         if (!(viewer instanceof ServerPlayer user) || user.containerMenu != this || !stillValid(user)) return;
         long now = user.level().getGameTime();
+        var level = (ServerLevel) desk.getLevel();
+        var map = level.recipeAccess().recipeMap();
+        boolean refresh = catalog == null || recipes != map || lessons != desk.learned().size()
+                || !catalog.reserves().equals(desk.reserves());
+        var bus = now >= nextSurvey || refresh ? WorkshopNetwork.scan(level, position) : null;
+        if (bus != null && (refresh || lineMask != bus.lineMask())) {
+            recipes = map;
+            lessons = desk.learned().size();
+            lineMask = bus.lineMask();
+            catalog = CatalogReport.read(containerId, desk, bus);
+            PacketDistributor.sendToPlayer(user, catalog);
+            nextView = now;
+        }
         if (now >= nextView) view(user, now);
         if (now < nextSurvey) return;
         nextSurvey = now + 10;
-        var fresh = FactorySurvey.read(containerId, user, desk);
+        var fresh = FactorySurvey.read(containerId, user, desk, bus);
         if (fresh != null && !fresh.equals(report)) {
             report = fresh;
             PacketDistributor.sendToPlayer(user, fresh);
@@ -91,48 +114,51 @@ public final class ComputerMenu extends PortConfigurationMenu {
     /** Heavier reports exist only while their page is open. */
     private void view(ServerPlayer user, long now) {
         nextView = now + (view == VIEW_INSIGHT ? 20 : desk.occupied() ? 5 : 10);
-        var map = ((ServerLevel) desk.getLevel()).recipeAccess().recipeMap();
-        if (catalog == null || recipes != map || lessons != desk.learned().size() || !catalog.reserves().equals(desk.reserves())) {
-            recipes = map;
-            lessons = desk.learned().size();
-            catalog = CatalogReport.read(containerId, desk);
-            PacketDistributor.sendToPlayer(user, catalog);
-        }
-        if (view == VIEW_INSIGHT) {
-            var fresh = InsightReport.read(containerId, desk, link == null ? java.util.Map.of() : link.stock());
+        if (view == VIEW_NETWORK) {
+            var fresh = new TerminalLink.Upgrades(containerId, remote() ? List.of() : desk.boosts().report(user));
+            if (!fresh.equals(upgrades)) PacketDistributor.sendToPlayer(user, upgrades = fresh);
+        } else if (view == VIEW_INSIGHT) {
+            var fresh = InsightReport.read(containerId, desk, link == null ? java.util.Map.of() : link.combined());
             if (!fresh.equals(insight)) PacketDistributor.sendToPlayer(user, insight = fresh);
         } else if (view != VIEW_NONE) {
             var fresh = quote != null ? CascadeReport.quote(containerId, desk, quote, quoted)
                     : CascadeReport.order(containerId, desk, view);
+            if (quote != null) {
+                if (cascade == null || !java.util.Objects.equals(cascade.target(), fresh.target())
+                        || !cascade.options().equals(fresh.options())) quoteRevision++;
+                fresh = fresh.withRevision(quoteRevision);
+            }
             if (!fresh.equals(cascade)) PacketDistributor.sendToPlayer(user, cascade = fresh);
         }
     }
     private boolean watch(TerminalLink.Request request) {
         boolean preview = request.action() == TerminalLink.Action.PREVIEW;
-        if (preview && (request.amount() < 1 || request.amount() > 64) || !preview && request.amount() < VIEW_NONE) return false;
+        if (preview && (request.amount() < 1 || request.amount() > 64) || !preview && request.amount() < VIEW_NETWORK) return false;
         quote = preview ? request.item() : null;
         quoted = preview ? request.amount() : 0;
         view = preview ? 0 : request.amount();
         nextView = 0;
         return true;
     }
-    private boolean online() { return link != null && link.state() == TerminalLink.State.ONLINE; }
-    /** From the shelf first, then from the ME network. The caller owns every unit returned here. */
+    private boolean online() { return link != null && link.online(); }
+    /** Shelf, linked storage, then external networks. The caller owns every unit returned here. */
     private int pull(ServerPlayer user, Item item, int wanted) {
         int moved = 0;
         var sample = new ItemStack(item);
         for (int i = SLOT_COUNT - 1; i >= 0 && moved < wanted; i--)
             if (ItemStack.isSameItemSameComponents(desk.inventory().getItem(i), sample))
                 moved += desk.inventory().removeItem(i, wanted - moved).getCount();
-        if (moved < wanted && link.stock().containsKey(item)) moved += TerminalLink.extract(user, desk, item, wanted - moved);
+        if (moved < wanted) moved += LineStock.withdraw(user, desk, item, wanted - moved);
+        if (moved < wanted && link != null && link.available(item) > 0) moved += TerminalLink.extract(user, desk, item, wanted - moved);
         return moved;
     }
-    /** Returns what was stored. The workshop shelf comes first because the machines read it directly. */
+    /** Returns what was stored. Use dedicated storage first, keeping the shelf free for jobs. */
     private int store(ServerPlayer user, ItemStack stack, int amount) {
         if (stack.isEmpty() || !desk.accepts(stack)) return 0;
         var rest = stack.copyWithCount(Math.min(amount, stack.getCount()));
         int wanted = rest.getCount();
-        rest.shrink(desk.deposit(rest, online()));
+        rest.shrink(LineStock.store(user, desk, rest));
+        if (!rest.isEmpty()) rest.shrink(desk.deposit(rest, online()));
         if (!rest.isEmpty() && online()) {
             rest.shrink(TerminalLink.insert(user, desk, rest.getItem(), rest.getCount()));
             if (!rest.isEmpty()) rest.shrink(desk.deposit(rest, false));
@@ -167,8 +193,29 @@ public final class ComputerMenu extends PortConfigurationMenu {
                 done = true;
             }
             case CRAFT, ATOMS, DISMANTLE -> {
-                if (desk.queued() >= QUEUE) return feedback(user, "queue_full");
-                done = desk.request(item, amount, Mode.valueOf(request.action().name()));
+                if (desk.queued() >= desk.queueLimit()) return feedback(user, "queue_full");
+                if (request.action() == TerminalLink.Action.DISMANTLE) {
+                    done = desk.request(item, amount, Mode.DISMANTLE);
+                } else {
+                    CascadeReport.Option preview = null;
+                    if (quote != null || request.revision() != 0) {
+                        if (quote != item || quoted != amount || cascade == null || cascade.target() == null
+                                || request.revision() != cascade.revision() || cascade.target().serial() != 0
+                                || cascade.target().item() != item || cascade.target().total() != amount)
+                            return feedback(user, "quote_changed");
+                        for (var option : cascade.options()) if (option.key().equals(request.route())) preview = option;
+                        if (preview == null) return feedback(user, "quote_changed");
+                    }
+                    done = desk.orderRoute(item, amount, Mode.valueOf(request.action().name()), request.route(), preview);
+                    if (!done && preview != null) {
+                        nextSurvey = nextView = now;
+                        return feedback(user, "quote_changed");
+                    }
+                    if (done && preview != null) {
+                        quote = null;
+                        view = VIEW_NONE;
+                    }
+                }
                 if (!done) return feedback(user, "refused");
             }
             case RESERVE -> {
@@ -193,6 +240,29 @@ public final class ComputerMenu extends PortConfigurationMenu {
         if (now < nextAction) return false;
         nextAction = now + 2;
         var item = request.item();
+        if (request.action() == TerminalLink.Action.OPEN_MACHINE || request.action() == TerminalLink.Action.INSTALL_SPEED
+                || request.action() == TerminalLink.Action.INSTALL_ENERGY) {
+            var pos = request.target();
+            if (view != VIEW_NETWORK || remote() || request.amount() != 1 || upgrades == null
+                    || upgrades.entries().stream().noneMatch(e -> e.pos().equals(pos) && e.item() == item)
+                    || !user.level().hasChunkAt(pos)) return false;
+            var be = user.level().getBlockEntity(pos);
+            if (be == null || be.getBlockState().getBlock().asItem() != item) return false;
+            var access = new MachinePanel(desk, be);
+            boolean opening = request.action() == TerminalLink.Action.OPEN_MACHINE;
+            boolean success = opening ? access.open(user) : access.install(user, request.action() == TerminalLink.Action.INSTALL_SPEED);
+            if (!success) user.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(
+                    "gui.quantumindustries.qui.terminal.hardware." + (opening ? "unavailable" : "failed")));
+            nextSurvey = nextView = now;
+            return success;
+        }
+        if (request.action() == TerminalLink.Action.UPGRADE) {
+            if (view != VIEW_NETWORK || remote() || upgrades == null
+                    || upgrades.entries().stream().noneMatch(e -> e.pos().equals(request.target()) && e.item() == item))
+                return false;
+            nextView = now + 1;
+            return desk.boosts().configure(user, request.target(), item, request.amount());
+        }
         if (request.action() == TerminalLink.Action.PAUSE || request.action() == TerminalLink.Action.RESUME
                 || request.action() == TerminalLink.Action.PANEL) {
             if (remote()) return false;
@@ -231,7 +301,7 @@ public final class ComputerMenu extends PortConfigurationMenu {
         if (room == 0) return feedback(user, "full");
         wanted = Math.min(wanted, room);
         int moved = !supply ? pull(user, item, wanted)
-                : link.stock().containsKey(item) ? TerminalLink.extract(user, desk, item, wanted) : 0;
+                : link != null && link.available(item) > 0 ? TerminalLink.extract(user, desk, item, wanted) : 0;
         if (moved == 0) return feedback(user, "changed");
         for (int pass = 0; pass < 2 && moved > 0; pass++) {
             for (int i = 0; i < size && moved > 0; i++) {
@@ -264,20 +334,9 @@ public final class ComputerMenu extends PortConfigurationMenu {
         super(ModMenuTypes.COMPUTER_MENU.get(), id, pos);
         viewer = inv.player;
         this.desk = desk;
-        var storage = desk == null ? new SimpleContainer(SLOT_COUNT) : desk.inventory();
-        for (int i = 0; i < SLOT_COUNT; i++) {
-            int lane = i;
-            int x = i < INPUT_END ? 11 + 18 * (i % 9) : 99 + 18 * (i - INPUT_END);
-            int y = i < INPUT_END ? 209 + 18 * (i / 9) : 254;
-            addSlot(new Slot(storage, i, x, y) {
-                @Override public boolean isActive() { return !showingFaces; }
-                @Override public boolean mayPlace(ItemStack stack) {
-                    return lane < INPUT_END && (desk == null || storage.canPlaceItem(lane, stack));
-                }
-            });
-        }
+        // All computer stock, including deliveries, is accessible through the terminal grid.
         for (int i = 0; i < 36; i++)
-            addSlot(new Slot(inv, (i + 9) % 36, 185 + 18 * (i % 9), i < 27 ? 197 + 18 * (i / 9) : 255) {
+            addSlot(new Slot(inv, (i + 9) % 36, 72 + 18 * (i % 9), i < 27 ? 176 + 18 * (i / 9) : 234) {
                 @Override public boolean isActive() { return !showingFaces; }
             });
         data = desk == null ? new SimpleContainerData(DATA) : new ContainerData() {
@@ -288,16 +347,10 @@ public final class ComputerMenu extends PortConfigurationMenu {
         addDataSlots(data);
     }
     private int metric(int i) {
-        if (i >= ORDERS) {
-            var order = desk.order((i - ORDERS) / 5);
-            if (order == null) return 0;
-            return switch ((i - ORDERS) % 5) {
-                case 0 -> order.serial();
-                case 1 -> Item.getId(order.item());
-                case 2 -> order.total();
-                case 3 -> order.delivered();
-                default -> (order.managed() ? 1 : 0) | order.mode().ordinal() << 1;
-            };
+        if (i >= PRODUCTS) {
+            var result = desk.completion((i - PRODUCTS) / 2);
+            if (result == null) return 0;
+            return (i - PRODUCTS) % 2 == 0 ? Item.getId(result.item()) : result.count();
         }
         if (i >= METRICS) return desk.balance(i - METRICS);
         return switch (i) {
@@ -341,6 +394,8 @@ public final class ComputerMenu extends PortConfigurationMenu {
             case 37 -> desk.lastMachines();
             case 38 -> desk.lastCharge();
             case 39 -> remote() ? 1 : 0;
+            case 40 -> desk.queueLimit();
+            case 41 -> desk.completionId();
             default -> 0;
         };
     }
@@ -389,10 +444,11 @@ public final class ComputerMenu extends PortConfigurationMenu {
     public int active() { return read(19); }
     public int banks() { return read(20); }
     public int balance(int i) { return read(METRICS + i); }
-    public Order row(int i) {
-        int at = ORDERS + i * 5;
-        return i < 0 || i >= queued() ? null : new Order(read(at), Item.byId(read(at + 1)), Mode.values()[read(at + 4) >> 1],
-                read(at + 2), read(at + 3), (read(at + 4) & 1) != 0);
+    public int queueLimit() { return read(40) == QUEUE ? QUEUE : LOCAL_QUEUE; }
+    public int completionId() { return read(41); }
+    public Completion completion(int index) {
+        int at = PRODUCTS + index * 2;
+        return new Completion(Item.byId(read(at)), read(at + 1));
     }
 
     @Override public boolean stillValid(Player player) {
@@ -404,7 +460,10 @@ public final class ComputerMenu extends PortConfigurationMenu {
     public static int command(int base, int selection, int qty) { return base + selection * AMOUNTS.size() + qty; }
     // Identify the displayed order, never just a row that can change before the click arrives.
     public static int rowAction(Order order, boolean cancel) {
-        return ROW_ACTION + ((order.serial() & 0x1fff_ffff) << 1) + (cancel ? 1 : 0);
+        return rowAction(order.serial(), cancel);
+    }
+    public static int rowAction(int serial, boolean cancel) {
+        return ROW_ACTION + ((serial & 0x1fff_ffff) << 1) + (cancel ? 1 : 0);
     }
     @Override public boolean clickMenuButton(Player player, int id) {
         if (!(player instanceof ServerPlayer) || player.containerMenu != this || !stillValid(player)) return false;
@@ -456,7 +515,7 @@ public final class ComputerMenu extends PortConfigurationMenu {
             int flag = id - INDUSTRIAL;
             int current = desk.industrial().requested();
             if (Integer.bitCount(flag) != 1 || ((current & flag) == 0
-                    && (link == null || link.state() == TerminalLink.State.ABSENT))) return false;
+                    && (link == null || !link.supports(flag)))) return false;
             desk.industrial().configure(desk, current ^ flag);
             return true;
         }
@@ -473,16 +532,11 @@ public final class ComputerMenu extends PortConfigurationMenu {
         if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;
         var stock = slot.getItem();
         var before = stock.copy();
-        if (index < SLOT_COUNT) {
-            if (!moveItemStackTo(stock, SLOT_COUNT, slots.size(), true)) return ItemStack.EMPTY;
-        } else if (player instanceof ServerPlayer user && online()) {
-            // The client only predicts the shelf. The server may also use the ME network.
-            int moved = store(user, stock, stock.getCount());
-            if (moved == 0) return moveWithinInventory(player, index);
-            stock.shrink(moved);
-        } else if (!getSlot(0).mayPlace(stock) || !moveItemStackTo(stock, 0, INPUT_END, false)) {
-            return moveWithinInventory(player, index);
-        }
+        if (!(player instanceof ServerPlayer user)) return ItemStack.EMPTY;
+        int moved = store(user, stock, stock.getCount());
+        if (moved == 0) return moveWithinInventory(player, index);
+        stock.shrink(moved);
+        nextSurvey = 0;
         if (stock.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
         else slot.setChanged();
         slot.onTake(player, stock);

@@ -38,7 +38,7 @@ Cada máquina tem **uma variável principal** real e mensurável:
 - **Mais adiante:** duas ou três variáveis que interagem entre si. É aqui que mora a profundidade.
 - A curva tem que ser **fisicamente honesta**: a forma do pico vem da ciência real, simplificada, e não de um número inventado.
 
-**Exemplo que já existe e segue o padrão:** o Alternador Eletromagnético gera em qualquer rotação, rende o máximo entre 50 e 60 RPM, aquece acima de 65 RPM e para de gerar em 90 RPM.
+**Exemplo que já existe e segue o padrão:** o Alternador Eletromagnético gera em qualquer rotação, rende o máximo entre 50 e 60 RPM, aquece acima de 65 RPM e para de gerar em 90 RPM. O regulador aumenta a carga conforme a rotação e segura o eixo perto da faixa ideal.
 
 ## 4. Mostrar a eficiência: o gráfico é o professor
 

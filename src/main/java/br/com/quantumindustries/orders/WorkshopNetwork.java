@@ -14,6 +14,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Wired routes have priority. A fitted radio adds only owned endpoints in loaded chunks. */
 public final class WorkshopNetwork {
@@ -26,11 +28,31 @@ public final class WorkshopNetwork {
     private final List<QuantumComputer> computers = new ArrayList<>();
     private boolean conflict, oversized;
     private final List<BlockPos> lines = new ArrayList<>();
+    private final List<BlockPos> external = new ArrayList<>();
+    private final Map<BlockPos, LineRecipe.Kind> workstations = new java.util.LinkedHashMap<>();
+    private final List<BlockPos> supply = new ArrayList<>();
+    Map<BlockPos, LineRecipe.Kind> workstations() { return workstations; }
+    public int lineMask() {
+        if (conflict || oversized) return 0;
+        int mask = 0;
+        for (var kind : workstations.values()) mask |= 1 << kind.ordinal();
+        return mask;
+    }
+    List<BlockPos> supply() { return supply; }
+    List<BlockPos> external() { return external; }
     private int cables;
     List<BlockPos> lines() { return lines; }
     BlockPos parentOf(BlockPos pos) { return parent.get(pos); }
 
     public static WorkshopNetwork scan(ServerLevel level, BlockPos base) {
+        var network = wired(level, base);
+        if (!network.conflict && !network.oversized && level.hasChunkAt(base)
+                && level.getBlockEntity(base) instanceof QuantumComputer desk && desk.wireless())
+            desk.radio().connect(level, desk, network);
+        return network;
+    }
+
+    static WorkshopNetwork wired(ServerLevel level, BlockPos base) {
         var network = new WorkshopNetwork();
         var queue = new ArrayDeque<BlockPos>();
         network.parent.put(base, base);
@@ -59,27 +81,43 @@ public final class WorkshopNetwork {
                     else if (entity instanceof AtomicBank bank) network.banks.add(bank);
                     else if (entity instanceof Facility site) network.sites.add(site);
                     else if (entity instanceof ServiceHatch reader) network.readers.add(reader);
-                    else continue;
+                    else if (!network.peripheral(entity, d == Direction.UP)) continue;
                     network.parent.put(next, pos);
                 }
             }
         }
-        if (!network.conflict && level.hasChunkAt(base) && level.getBlockEntity(base) instanceof QuantumComputer desk
-                && desk.wireless()) desk.radio().connect(level, desk, network);
         return network;
     }
 
-    void addWireless(BlockPos base, net.minecraft.world.level.block.entity.BlockEntity device) {
-        if (parent.putIfAbsent(device.getBlockPos(), base) != null) return;
+    private boolean peripheral(BlockEntity device, boolean canSupply) {
+        if (device == null || device.isRemoved()) return false;
+        var pos = device.getBlockPos();
+        var state = device.getBlockState();
+        if ((device instanceof StorageRack || device instanceof BarrelBlockEntity && canSupply) && supply.size() < 8) return supply.add(pos);
+        boolean upgrade = device instanceof MachineBoosts.Target && MachineBoosts.supported(state);
+        if (upgrade) external.add(pos);
+        var kind = LineRecipe.Kind.device(state);
+        if (kind != null) workstations.put(pos, kind);
+        return upgrade || kind != null;
+    }
+
+    void addWireless(BlockPos base, BlockEntity device) {
+        if (parent.containsKey(device.getBlockPos())) return;
         if (device instanceof PlantBlockEntity plant) plants.add(plant);
-        if (device instanceof AtomicBank bank) banks.add(bank);
-        if (device instanceof Facility facility) sites.add(facility);
+        else if (device instanceof AtomicBank bank) banks.add(bank);
+        else if (device instanceof Facility facility) sites.add(facility);
+        else if (!peripheral(device, true)) return;
+        parent.put(device.getBlockPos(), base);
     }
 
     /** When the search starts at a peripheral, exactly one attached controller must answer. */
     public QuantumComputer controller() { return !oversized && computers.size() == 1 ? computers.getFirst() : null; }
     public int cables() { return cables; }
-    public int deviceCount() { return plants.size() + banks.size() + sites.size() + readers.size(); }
+    public int deviceCount() {
+        int count = plants.size() + banks.size() + sites.size() + readers.size() + workstations.size();
+        for (var pos : external) if (!workstations.containsKey(pos)) count++;
+        return count;
+    }
     public List<Facility> sites() { return sites; }
     List<PlantBlockEntity> plants() { return plants; }
     List<ServiceHatch> readers() { return readers; }

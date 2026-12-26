@@ -17,6 +17,7 @@ import net.neoforged.fml.config.ModConfig;
 import br.com.quantumindustries.item.PersonalProductionConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 
 @Mod(QuantumIndustries.MODID)
@@ -37,6 +38,7 @@ public class QuantumIndustries {
         br.com.quantumindustries.world.prospecting.ReserveFeature.FEATURES.register(modEventBus);
         br.com.quantumindustries.world.prospecting.ReserveFeature.ATTACHMENTS.register(modEventBus);
         br.com.quantumindustries.facility.StellarProgress.ATTACHMENTS.register(modEventBus);
+        br.com.quantumindustries.orders.MachineReceiver.ATTACHMENTS.register(modEventBus);
         br.com.quantumindustries.facility.OrbitalLinks.TICKETS.register(modEventBus);
         ModItems.register(modEventBus);
         br.com.quantumindustries.fluid.Biofuel.register(modEventBus);
@@ -60,6 +62,11 @@ public class QuantumIndustries {
 
     private void commonSetup(FMLCommonSetupEvent event) {
         LOGGER.info("Quantum Industries - Common setup complete");
+    }
+
+    @SubscribeEvent
+    public void onServerStarted(ServerStartedEvent event) {
+        br.com.quantumindustries.orders.CatalogReport.prepare(event.getServer().overworld());
     }
 
     @SubscribeEvent

@@ -434,7 +434,7 @@ public final class TerminalPreview extends FactoryScene<TerminalPreview.View> {
                     if (game.player.getInventory().countItem(Items.DIAMOND)==64) return true;
                     if (!asked) TerminalHand.cell(game,0,TerminalHand.LEFT,0);
                     asked = true;
-                } else TerminalHand.click(game,193,205,TerminalHand.LEFT,0);
+                } else TerminalHand.click(game,136,209,TerminalHand.LEFT,0);
                 return false;
             }
             case MACHINES -> press(game,"cpu.network");

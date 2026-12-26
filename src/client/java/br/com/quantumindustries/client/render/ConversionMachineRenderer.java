@@ -33,12 +33,15 @@ public final class ConversionMachineRenderer<T extends BlockEntity> implements B
             "quantumindustries", "textures/block/thermoelectric_generator_atlas.png");
     private static final Identifier GOVERNOR = Identifier.fromNamespaceAndPath(
             "quantumindustries", "textures/block/steam_engine_head_atlas.png");
+    private static final Identifier MOTOR_GOVERNOR = Identifier.fromNamespaceAndPath(
+            "quantumindustries", "textures/block/motor_governor.png");
     private static final Identifier ENGINE = Identifier.fromNamespaceAndPath("quantumindustries", "textures/block/steam_engine_atlas.png");
     private static final Identifier BOILER = Identifier.fromNamespaceAndPath("quantumindustries", "textures/block/steam_boiler_atlas.png");
 
     public static final class State extends BlockEntityRenderState {
         Direction facing;
-        boolean engine, thermal;
+        boolean engine, thermal, governed;
+        float rpm;
         ProcessAssembly conversion;
         MachinePose motion;
     }
@@ -66,6 +69,8 @@ public final class ConversionMachineRenderer<T extends BlockEntity> implements B
         if (entity instanceof RotaryConversionBlockEntity engine)
             br.com.quantumindustries.client.kinetic.ClientKineticTracker.applyPending(engine);
         state.motion = MachinePose.capture(entity, partialTick);
+        state.governed = IndustrialConversionBlock.governed(entity.getBlockState());
+        state.rpm = state.governed && entity instanceof RotaryConversionBlockEntity motor ? (float) Math.abs(motor.rpm()) : 0;
     }
 
     @Override public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
@@ -74,6 +79,7 @@ public final class ConversionMachineRenderer<T extends BlockEntity> implements B
         pose.mulPose(Axis.YP.rotationDegrees(180 - state.facing.toYRot()));
         pose.translate(-.5, 0, -.5);
         float turns = state.motion.turns() * QksBlockEntityRenderer.worldAxisSign(Direction.Axis.X, state.facing);
+        if (state.governed) submitMotorGovernor(state, pose, turns, collector);
         if (state.conversion != null)
             state.conversion.submit(pose, turns, collector, state.lightCoords);
         else if (state.engine) {
@@ -94,6 +100,29 @@ public final class ConversionMachineRenderer<T extends BlockEntity> implements B
                 bone -> draw(pose, collector, BOILER, bone,
                         LightCoordsUtil.pack(15, LightCoordsUtil.sky(state.lightCoords))));
         pose.popPose();
+    }
+
+    /** The weights fly outwards as the shaft speeds up. One lamp stands for 1x, all four for 8x. */
+    private static void submitMotorGovernor(State state, PoseStack pose, float turns, SubmitNodeCollector collector) {
+        var model = QksModelCache.get("motor_governor");
+        double level = Math.clamp(Math.log(Math.max(state.rpm, 1) / 57.3) / Math.log(2), 0, 4);
+        var arm = model.bone("arm");
+        pose.pushPose();
+        pose.translate(arm.pivotX(), arm.pivotY(), arm.pivotZ());
+        pose.mulPose(Axis.ZP.rotation((float) (turns * 2 * Math.PI)));
+        pose.translate(-arm.pivotX(), -arm.pivotY(), -arm.pivotZ());
+        draw(pose, collector, MOTOR_GOVERNOR, arm, state.lightCoords);
+        double slide = .8 / 16 * level / 4;
+        for (int side = -1; side <= 1; side += 2) {
+            pose.pushPose();
+            pose.translate(side * slide, 0, 0);
+            draw(pose, collector, MOTOR_GOVERNOR, model.bone(side < 0 ? "weight_left" : "weight_right"), state.lightCoords);
+            pose.popPose();
+        }
+        pose.popPose();
+        int glow = LightCoordsUtil.pack(15, LightCoordsUtil.sky(state.lightCoords));
+        for (int i = 0; i < Math.round(level); i++)
+            draw(pose, collector, MOTOR_GOVERNOR, model.bone("lamp_" + i), glow);
     }
 
     /** Shared with engineering and Codex previews. A virtual cell has no world or block entity. */

@@ -118,7 +118,7 @@ public final class RotaryConversionScreen extends QuiConversionScreen<RotaryConv
         panelAt(g, 263, 46, 121, 44);
         fitted(g, tr("drive.switch"), 270, 53, 107, .92f, MUTED);
         panelAt(g, 263, 93, 121, 95);
-        int limit = menu.generator ? GENERATOR_LOAD : MOTOR_CAPACITY;
+        int limit = menu.generator ? GENERATOR_LOAD : MOTOR_CAPACITY * menu.gear();
         fitted(g, tr(menu.generator ? "drive.load" : "steam.capacity"), 270, 100, 107, .92f, MUTED);
         value(g, menu.mechanical() + " / " + limit + " UM", 270, 112, MECHANICAL);
         bar(g, 270, 125, 107, 7, menu.mechanical(), limit, MECHANICAL);
@@ -136,7 +136,10 @@ public final class RotaryConversionScreen extends QuiConversionScreen<RotaryConv
         } else {
             fitted(g, tr("drive.autonomy"), 270, 140, 107, .91f, MUTED);
             value(g, decimal((menu.energy() / MOTOR_COST) / 20d) + " s", 270, 153, POWER);
-            fitted(g, tr("drive.buffer_only"), 270, 171, 107, .85f, IDLE);
+            if (menu.governed())
+                fitted(g, menu.gear() == 1 ? tr("drive.governor_idle") : tr("drive.governor", menu.gear(), menu.governorDebit()),
+                        270, 171, 107, .85f, menu.gear() == 1 ? IDLE : ACCENT);
+            else fitted(g, tr("drive.buffer_only"), 270, 171, 107, .85f, IDLE);
         }
     }
 }

@@ -27,7 +27,7 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
     public enum Action { START, STOP, SMALLER, LARGER, PROJECT, BELOW, ABOVE, FIND, BUILD, FINS, MODE, ACCESS, CLEAR }
     public enum Condition {
         BLUEPRINT, HALTED, IDLE, INPUT, OUTPUT, POWER, COOLANT, RETURNS, TEMP, RUNNING, COMPLETE, OWNER, LOST, LIMIT, NO_NETWORK, EXPORT, NO_RULE, ORDERING, WATER, SATURATED, DISSIPATION, RESUME, DIMENSION, CRYSTAL, AMBIGUOUS,
-        NO_BEAM, ARMED, RESERVE, DISCHARGED, TRIPPED, ISOLATED, NO_ROUTE, PANELS, EVACUATING, CHILLING, STABILIZING;
+        NO_BEAM, ARMED, RESERVE, DISCHARGED, TRIPPED, ISOLATED, NO_ROUTE, PANELS, EVACUATING, CHILLING, STABILIZING, MAGMA;
         public Component text() { return tr("state." + name().toLowerCase(Locale.ROOT)); }
     }
     protected UUID owner;
@@ -54,6 +54,7 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
             case DISPATCH_YARD -> new DispatchYard(pos, state);
             case CORE_REACTOR -> new CoreReactor(pos, state);
             case CRYSTAL_REACTOR -> new CrystalReactor(pos, state);
+            case GEOTHERMAL_PLANT -> new GeothermalPlant(pos, state);
             case SYNCHROTRON -> new Synchrotron(pos, state);
             case POSITRON_TRAP -> new PositronTrap(pos, state);
             case FISSION_PLANT -> new FissionPlant(pos, state);
@@ -88,6 +89,8 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
     public int faults() { return faults; }
     public int fins() { return fins; }
     public int charge() { return charge; }
+    /** Groups of three digits with a space, which reads the same in both languages. */
+    public static String grouped(long value) { return String.format(java.util.Locale.ROOT, "%,d", value).replace(',', ' '); }
     public int supply() { return supply; }
     public int returns() { return empty; }
     public int heat() { return heat; }
@@ -176,7 +179,7 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
 
     public boolean reactor() {
         return switch (((ConsoleBlock) getBlockState().getBlock()).type()) {
-            case CORE_REACTOR, CRYSTAL_REACTOR, FUSION_PLANT, FISSION_PLANT -> true;
+            case CORE_REACTOR, CRYSTAL_REACTOR, FUSION_PLANT, FISSION_PLANT, GEOTHERMAL_PLANT -> true;
             default -> false;
         };
     }

@@ -60,7 +60,15 @@ O servidor lê as [receitas de processamento](../src/main/resources/data/quantum
 
 [Veja o analisador, os rolos e as pinças em movimento](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/materia.mp4)
 
-### Primeira reconstrução
+### Banco integrado
+
+Monte a base com o **Decompositor** à esquerda, o **Banco Atômico** no centro e o **Montador** à direita. Agache para colocar o **Analisador de Materiais** (`material_analyzer`) sobre o banco. Vire as quatro frentes para o mesmo lado. Deixe espaço sobre os braços para enxergar as duas bobinas.
+
+O mesmo jogador deve instalar o banco e o analisador. Conecte FE atrás do banco, que cobre a energia que faltar na análise. Coloque um filme de difração e um lingote de cobre no analisador, com as saídas livres. Com o arquivo de Cu e a entrada de amostras vazios, o banco guarda o blueprint e o decompositor consome o lingote. Confira **1 Cu** na tabela e peça **+1** para o montador devolver o lingote. O ciclo custa **2.120 FE**.
+
+Se o blueprint já estiver instalado ou faltar espaço na entrada, retire os dois resultados do analisador. Para recuperar mais cobre com o mesmo blueprint, coloque os lingotes direto na entrada do banco pelo painel. O analisador ocupa a face superior usada pelo tubo de entrada na configuração separada. Uma máquina pausada ou reservada pelo computador suspende a transferência automática.
+
+### Primeira reconstrução com o analisador separado
 
 1. Faça filme de difração com três vidraças, dois papéis e uma bolsa de tinta brilhante. Leve um filme e um lingote de cobre ao **Analisador de Materiais**. O filme registra a estrutura, o lingote volta intacto e a segunda saída precisa ficar livre.
 2. De frente para a instalação, alinhe **Decompositor de Matéria**, **Banco Atômico** e **Montador de Matéria**, todos voltados para você. Conecte energia atrás do bloco central. Cada lado funciona assim que o braço correspondente estiver instalado.
@@ -116,7 +124,7 @@ No gabinete 5×5×5 em modo automático, os sete lotes custam **11.726 FE** com 
 
 ### Fila e interrupções
 
-- Quem instalou o computador pode editar os quatro pedidos. Cada pedido aceita 1, 4, 16 ou 64 peças. A seta prioriza uma linha depois da operação corrente. A pausa impede o envio seguinte.
+- Quem instalou o computador pode editar a fila de até 32 pedidos, ampliada para 128 com o Matriosca ativo. Desligar o Matriosca preserva pedidos já aceitos. Cada pedido aceita 1, 4, 16 ou 64 peças. A seta prioriza uma linha depois da operação corrente. A pausa impede o envio seguinte.
 - **Manter estoque** repõe um produto quando a fila fica livre. **Liberar saída** permite que um tubo retire as entregas por baixo. Para passar o cabo de dados por outra face, reserve a traseira para FE e o topo para a entrada de materiais.
 - A estação guarda os itens durante o processamento. Se o cabo partir, recoloque o trecho para recolher a carga. Cancelar sem caminho ou espaço libera a carga na estação. Os FE já gastos permanecem gastos. Ao quebrar uma estação, recupere os itens no local antes de retomar.
 - A produção depende de blocos carregados e da atmosfera da dimensão. Traga o cristal de cinza do Nether e o condensado de eco do End. Um cabo atende apenas a própria dimensão.
@@ -228,7 +236,7 @@ Use **Abrir rede** no console. Na aba **Rede** do terminal, selecione o Computad
 | Itens | Pressione **Ctrl+F** e procure por nome sem acentos ou identificador. O botão ao lado de Tudo alterna a situação. Use A / 9 para mudar a ordenação. Selecione o item e depois um local para ver a ficha. |
 | Banco Atômico | Confira os elementos, os braços e os projetos de cada banco. Use as setas para comparar. O total da rede é informativo. Uma montagem usa um banco de cada vez. |
 | Dispositivos | Clique num bloco para ler as coordenadas, o estado, o progresso e as reservas de energia e refrigeração disponíveis. |
-| Pedidos | Acompanhe até quatro pedidos, as quantidades concluídas e as falhas na produção. Volte ao computador para alterar a fila. |
+| Pedidos | Veja o total de pedidos, as quatro primeiras linhas e as falhas na produção. Volte ao computador para alterar a fila. |
 | Mapa | Siga o caminho do computador até cada ponto. Passe o mouse sobre uma máquina, clique nela para abrir a ficha e use as setas para isolar um andar. A roda do mouse amplia a planta em torno do ponteiro. |
 
 **Guardado** inclui o que está nos baús. Para o computador poder usar essas peças, abasteça a entrada com tubos ou coloque os itens no próprio computador. **Reservado** indica materiais ou resultados de uma tarefa em andamento. **Entrega** indica a saída do computador. Os saldos dos elementos ficam separados dos itens físicos.
@@ -273,17 +281,17 @@ Uma Carga de Núcleo combina ametista, redstone e cerâmica refratária. A recei
 
 | Planta | Dissipadores de base → nominais | Potência de base → nominal | Pulsos e produção por carga | Água por carga |
 | --- | ---: | ---: | ---: | ---: |
-| 7×7×5 | 2 → 2 | 160 FE/t | 40 × 800 = 32.000 FE | 1.000 mB |
-| 9×9×7 | 2 → 4 | 145 → 290 FE/t | 36 × 1.450 = 52.200 FE | 1.800 mB |
-| 11×11×9 | 4 → 8 | 240 → 480 FE/t | 32 × 2.400 = 76.800 FE | 3.200 mB |
+| 7×7×5 | 2 → 2 | 40.960 FE/t | 40 × 204.800 = 8.192.000 FE | 1.000 mB |
+| 9×9×7 | 2 → 4 | 37.120 → 74.240 FE/t | 36 × 371.200 = 13.363.200 FE | 1.800 mB |
+| 11×11×9 | 4 → 8 | 61.440 → 122.880 FE/t | 32 × 614.400 = 19.660.800 FE | 3.200 mB |
 
 1. Reserve a área atrás do console. Escolha a planta, confira **Materiais** e use o projetor por camada. Deixe o miolo vazio ao redor da coluna. Procure os pontos azuis das aletas nos quatro cantos.
-2. De frente para o console, forneça água no lado esquerdo da usina por tubos ou baldes na face da entrada. A capacidade é de 16 baldes. Conecte a rede elétrica no lado direito. A saída guarda 64.000 FE e fornece até 512 FE por tick entre cabo e consumidores externos.
+2. De frente para o console, forneça água no lado esquerdo da usina por tubos ou baldes na face da entrada. A capacidade é de 16 baldes. Conecte a rede elétrica no lado direito. A saída guarda 16.384.000 FE e fornece até 131.072 FE por tick entre cabo e consumidores externos. Use o [Cabo de Alta Tensão](HIDRELETRICA.md#cabo-de-alta-tensão).
 3. Na frente, ponha a carga à esquerda do console e recolha a matriz à direita. Ligue no perfil **Automático**. Se faltarem aletas opcionais, ele espaça os pulsos. **Nominal** exige a quantidade da tabela. **Redstone** acompanha o sinal junto ao console.
 4. Acompanhe o núcleo pela janela e a produção no painel. A margem compara os dissipadores instalados com os necessários para a potência plena. A energia gerada fica registrada mesmo depois de escoar. A Central da Fábrica lê o conteúdo **atual** das portas quando há Cabo de Dados junto ao console.
 5. Se a estrutura quebrar, faltar água ou a saída lotar durante a conversão, corrija a causa e clique em **Ligar**. Cada pulso concluído mantém seu crédito e seu gasto. A planta fica travada até o fim do lote. Desmontar o próprio console com uma conversão em curso devolve a matriz gasta.
 
-Para uma estação isolada, os 32.000 FE da versão pequena cabem na porta duas vezes. Para aproveitar uma carga inteira na grande, escoe pelo menos 12.800 FE durante o ciclo, começando com a saída vazia. Recicle duas matrizes com uma bola de argila no Cadinho de Indução para recuperar um Tijolo Refratário.
+Para uma estação isolada, os 8.192.000 FE da versão pequena cabem na porta duas vezes. Para aproveitar uma carga inteira na grande, escoe pelo menos 3.276.800 FE durante o ciclo, começando com a saída vazia. Recicle duas matrizes com uma bola de argila no Cadinho de Indução para recuperar um Tijolo Refratário.
 
 [Vídeo da usina](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/reator.mp4) · [Console](../design/industrial/core_reactor.bbmodel) · [Câmara](../design/industrial/converter_core.bbmodel) · [Visor](../design/industrial/pulse_window.bbmodel)
 
@@ -299,9 +307,9 @@ Para alimentar um posto distante, leve ao End um console, as peças da planta, o
 
 | Planta | Dissipadores de base → nominais | Potência de base → nominal | FE por pulso | N₂ por pulso |
 | --- | ---: | ---: | ---: | ---: |
-| 5×5×4 | 2 → 2 | 80 FE/t | 400 | 8 mB |
-| 7×7×5 | 2 → 4 | 80 → 160 FE/t | 800 | 12 mB |
-| 9×9×6 | 4 → 8 | 150 → 300 FE/t | 1.500 | 16 mB |
+| 5×5×4 | 2 → 2 | 20.480 FE/t | 102.400 | 8 mB |
+| 7×7×5 | 2 → 4 | 20.480 → 40.960 FE/t | 204.800 | 12 mB |
+| 9×9×6 | 4 → 8 | 38.400 → 76.800 FE/t | 384.000 | 16 mB |
 
 1. Confira as setas dos quatro prismas de captação. Aponte as lentes para a obsidiana do centro. Termine a estrutura antes de colocar o cristal no pedestal.
 2. Ligue a porta da direita a um consumidor ou acumulador. Pela esquerda, entregue os cilindros e recolha os vazios. Um tubo pode fazer esse serviço. Se a porta de retorno lotar, retire os vazios para liberar outro cilindro.
@@ -313,6 +321,36 @@ O reator grande entrega 62 pulsos com um cilindro cheio. Os 8 mB restantes se so
 [Vídeo no End](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/cristal.mp4) · [Console](../design/industrial/crystal_reactor.bbmodel) · [Prisma](../design/industrial/prism_head.bbmodel) · [Coluna](../design/industrial/resonant_strut.bbmodel)
 
 Reproduza a cena com `-PproductionPreview=crystal` e o cenário de recarga com `bash tools/verify-expansion.sh crystal`.
+
+## Usina Geotérmica do Nether
+
+**Um lago de lava é uma fonte de calor.** Uma usina geotérmica real perfura até a rocha quente, traz vapor à superfície e o devolve ao subsolo já condensado. Aqui a fonte é o mar de lava do Nether. A quantidade de lava ao alcance define a potência, e ela não é gasta. A capacidade infinita do lago é uma regra do jogo.
+
+A usina só funciona no Nether. Monte-a logo acima da superfície da lava. A medição cobre a área da planta mais dois blocos para cada lado, até oito blocos abaixo do console, e se repete a cada cinco segundos.
+
+| Planta | Lava para potência total | Água no circuito | Dissipadores de base → nominais | Potência de base → nominal |
+| --- | ---: | ---: | ---: | ---: |
+| 5×5×4 | 128 blocos | 4 baldes | 2 → 2 | 15.360 FE/t |
+| 7×7×5 | 256 blocos | 8 baldes | 2 → 4 | 17.920 → 35.840 FE/t |
+| 9×9×6 | 512 blocos | 16 baldes | 4 → 8 | 35.840 → 71.680 FE/t |
+
+1. Coloque o console sobre uma passarela rente à lava e siga a planta. Só contam blocos de lava parada. A usina começa a girar com 25% do lago pedido e cresce na mesma proporção até 100%.
+2. Encha o circuito uma vez pela porta da esquerda, com baldes ou tubo. A água circula e não é consumida.
+3. Ligue a porta da direita a uma linha de alta tensão, ou mande a energia para casa.
+4. Ligada, a usina mantém a própria área carregada e continua trabalhando sem jogadores por perto.
+
+### Energia entre dimensões
+
+Agache e clique de mãos vazias em uma **Bateria de Alta Tensão** da sua base. Ela passa a ser a sua bateria de casa. Toda Saída de Energia sua que esteja em outra dimensão atende primeiro os cabos locais e manda o restante para ela, sem perda. Isso vale para esta usina, para o Reator de Cristal do End e para qualquer outra estrutura com a mesma saída.
+
+- Cada pessoa tem uma bateria de casa. Escolher outra troca o destino, e clicar de novo na mesma desfaz a ligação.
+- A área da bateria fica carregada enquanto ela for a de alguém.
+- Se a bateria encher ou sumir, a energia espera na saída.
+- Cada saída envia até 131.072 FE/t. A bateria recebe até 1.000.000 FE/t.
+
+[Console](../design/industrial/geothermal_plant.bbmodel)
+
+Reproduza a cena com `-PproductionPreview=geothermal`. O cenário `bash tools/verify-expansion.sh geothermal` monta a usina em sobrevivência, confere a medição do lago, o circuito fechado e a conservação da energia entre as dimensões, e reinicia o servidor.
 
 ## A bruma do End
 
@@ -433,11 +471,11 @@ Estes valores pressupõem água e espaço de saída suficientes, todas as aletas
 
 | Planta | Aletas básicas + extras | Ticks | Potência média | Água | Energia por elemento |
 | --- | --- | ---: | ---: | ---: | ---: |
-| 7 × 7 × 5 | 2 + 2 | 300 | 160 FE/t | 2.100 mB | 48.000 FE |
-| 9 × 9 × 7 | 2 + 4 | 360 | 320 FE/t | 5.040 mB | 115.200 FE |
-| 11 × 11 × 9 | 4 + 4 | 400 | 480 FE/t | 7.600 mB | 192.000 FE |
+| 7 × 7 × 5 | 2 + 2 | 300 | 40.960 FE/t | 2.100 mB | 12.288.000 FE |
+| 9 × 9 × 7 | 2 + 4 | 360 | 81.920 FE/t | 5.040 mB | 29.491.200 FE |
+| 11 × 11 × 9 | 4 + 4 | 400 | 122.880 FE/t | 7.600 mB | 49.152.000 FE |
 
-**Experimento.** Na planta menor, comece com duas aletas e 530 K. A potência é 104 FE/t. Suba até 680 K e compare os 144 FE/t. Ative mais duas aletas para chegar a 160 FE/t. Observe como a água por pulso muda de 25 para 35 mB. Se a água for o recurso escasso da base, vale calcular quanta energia cada balde entrega.
+**Experimento.** Na planta menor, comece com duas aletas e 530 K. A potência é 26.624 FE/t. Suba até 680 K e compare os 36.864 FE/t. Ative mais duas aletas para chegar a 40.960 FE/t. Observe como a água por pulso muda de 25 para 35 mB. Se a água for o recurso escasso da base, vale calcular quanta energia cada balde entrega.
 
 **Proteção.** Um sinal de redstone no console trava a partida. Durante o ciclo, perda de água, falta de espaço na saída ou acúmulo de FE também exigem intervenção. Identifique a causa no visor, resolva o problema e pressione **Ligar**. A central preserva a etapa paga até depois de reiniciar o mundo. Quebrar o console com uma carga em uso devolve um elemento usado.
 
@@ -503,16 +541,26 @@ Passe o cursor na tabela para ver as coordenadas e o número do lote. As peças 
 
 ### Fabricar pelo terminal
 
-No **Estoque** do computador, aperte o botão do meio do mouse sobre um item, escolha a quantidade e use **Fabricar**. O computador monta a cadeia inteira. As receitas de máquina vão para as estações ligadas. As receitas de bancada sem forma ou com forma ficam com a CPU do Quantum, que leva 10 ticks, junta até 4 montagens iguais e cobra a taxa de envio da câmara por montagem. Se uma peça tiver receita nas duas, a estação vem primeiro. A CPU assume quando a estação não pode concluir. Sem graxa para o torno, por exemplo, ela monta a engrenagem de ferro com um lingote e quatro pepitas. Receitas especiais, como tingir ou copiar mapas, continuam na bancada comum.
+No **Estoque**, aperte o botão do meio do mouse sobre um item e escolha a quantidade. O terminal verifica a rede e os insumos do pedido inteiro. Se houver uma só rota disponível, ela fica selecionada. Quando aparecer **Como fabricar?**, clique em uma opção e confirme em **Fabricar**. A busca e a posição no estoque são preservadas. Use **Ctrl+F** com a receita aberta para pesquisar outra peça sem enviar o pedido.
+
+O computador grava a receita final escolhida e calcula os componentes intermediários à medida que trabalha. A **Bancada do Quantum** usa a grade da CPU. Uma receita de máquina identifica a estação. **Receita + banco** permite buscar materiais intermediários nos blueprints do banco. Uma rota comum aguarda os ingredientes se eles acabarem depois da confirmação. Receitas especiais, como tingir ou copiar mapas, continuam na bancada comum.
+
+Para misturar itens do Applied com átomos, encoste uma **Interface ME** de bloco inteiro na saída de dados traseira do gabinete e ligue o banco ao Cabo de Dados. A rede ME precisa de energia, armazenamento acessível e permissão para retirar os itens. O dono precisa estar online. Pedidos feitos no terminal já buscam os ingredientes no ME. Para regras de reposição, ative também o abastecimento automático.
+
+O Quantum usa primeiro os itens locais, depois os itens simples disponíveis no ME e pede ao banco só os materiais que faltam. Por exemplo, com um lingote de cobre na célula ME e o blueprint de cobre no banco, **Rede ME + banco** faz um para-raios usando o lingote e **2 Cu**. Passe o cursor sobre a rota para conferir as origens. O custo em FE cobre a fabricação e os envios. A câmara e o ME consomem energia à parte. Se os insumos mudarem antes da confirmação, consulte a nova proposta. Se o ME cair, o pedido mantém o limite de montagem aprovado para cada material, mesmo ao salvar o mundo. Ao reconectar a rede, a fila volta a procurar o ingrediente.
+
+O [Refined Storage](QUANTUM_UI_DESIGN_SYSTEM.md#refined-storage) funciona da mesma forma. Encoste a **Interface** dele na saída de dados traseira. A rota com átomos aparece como **Rede RS + banco**.
+
+Use cada barril da oficina em uma só rede. Se ele também estiver ligado a um barramento de armazenamento do AE2 ou do Refined Storage, o terminal soma o mesmo conteúdo duas vezes.
 
 A aba **Fabricação** mostra cada etapa ao vivo. Os itens produzidos no caminho não contam como estoque gasto. O produto pronto fica no **Estoque**. Com **Liberar saída** ligado, ele vai para as entregas, de onde um tubo pode retirá-lo. Cancelar devolve o que ainda não foi transformado.
 
 ### Criar itens com átomos
 
-Todo item que entra no Computador Quântico é aprendido, tanto pelas entradas quanto pela produção. Com um **Banco Atômico** e um **Montador de Matéria** na rede, um item aprendido pode ser criado com **Criar com átomos**. Um **Decompositor de Matéria** faz o caminho inverso com **Decompor**.
+Conecte o centro do [Banco integrado](#banco-integrado) ao computador pelo Cabo de Dados ou pelo vínculo sem fio. Alimente a câmara e o banco com FE. **Blueprint do banco** usa o projeto instalado pelo analisador para recuperar materiais como cobre. **Átomos do banco** monta diretamente um item com fórmula conhecida que já passou pelo computador. Um único banco com montador livre deve cobrir o pedido direto inteiro, com o condensado necessário no próprio banco ou disponível entre o estoque local e o ME. **Decompor** faz o caminho inverso.
 
 - A fórmula vem das receitas do item. O produto nunca tem mais átomos do que os ingredientes, então decompor e montar de novo não cria matéria.
-- Montar custa 100 FE por átomo e decompor custa o mesmo, além da taxa de envio. Frações de átomo são cobradas inteiras na montagem e perdidas na decomposição. Itens leves, como gravetos, rendem mais em pilhas.
+- A montagem direta e a decomposição usam 100 FE por átomo, arredondados para ciclos de 96 FE por tick, com mínimo de 20 ticks por lote, além da taxa de envio. Frações de átomo são cobradas inteiras na montagem e perdidas na decomposição. Itens leves, como gravetos, rendem mais em pilhas.
 - Itens feitos com diamante também gastam Condensado de Eco.
 - Itens sem receita conhecida, como a Estrela do Nether, não têm fórmula.
 - O banco guarda 24 elementos.
@@ -524,12 +572,121 @@ Na aba **Fabricação**, ligue **×16** com a oficina sem tarefas em curso. O Co
 - Os ingredientes de todos os lotes saem do estoque no envio. Se só houver material para cinco lotes, o grupo tem cinco. Entradas, produtos e subprodutos precisam caber nos slots da estação, o que reduz grupos de itens com pilha menor.
 - Cada lote paga a taxa de envio da câmara e um pulso extra igual ao consumo da receita por tick. A estação gasta seu FE normal por tick durante o ciclo curto. Dezesseis engrenagens de bronze num gabinete 5×5×5 custam 592 FE no envio e 25 FE no torno.
 - Um grupo de 16 lotes gera 3 unidades de calor. O modo automático desconta a carga do AE2 e abre os grupos que a câmara sustenta. Sem reforços ME e com todos os dissipadores, são 9 no gabinete 5×5×5, 14 no 7×7×6 e 16 no 9×9×7. O circuito de hélio eleva os dois primeiros para 10 e 16. O modo intensivo abre 16 em qualquer tamanho e pode desarmar a câmara por temperatura.
-- O agrupamento vale quando a receita produz a peça pedida com o material em estoque. Nas etapas intermediárias, cada máquina recebe um lote por vez, com a mesma aceleração, e os demais pedidos esperam. A CPU do Quantum junta até 16 montagens de bancada, contra 4 no modo normal. O Banco Atômico mantém a velocidade normal.
-- O modo usa somente os canais locais. Desligue-o para usar os nós da Matriosca.
+- As etapas intermediárias também são agrupadas quando o estoque fecha todas as unidades que dependem delas. Estações iguais e livres dividem os lotes. Os demais pedidos esperam a etapa terminar. Se o material não alcança o pedido inteiro, o Quantum faz a parte que consegue concluir. A CPU do Quantum junta até 16 montagens de bancada, contra 4 no modo normal.
+- O Banco Atômico forma até 16 unidades da mesma matéria-prima por ciclo e termina cada trabalho em 1/16 do tempo. O FE por átomo não muda: a mesma energia sai mais depressa da reserva de 24.000 FE do banco. Pedidos maiores que a reserva seguem no ritmo da alimentação, de 96 FE/t. Cada unidade paga a taxa de envio, sem o pulso extra das estações.
+- Com a [Matriosca vinculada](#processamento-entre-dimensões), até quatro montagens de bancada adicionais podem rodar em paralelo, inclusive no modo ×16. As estações físicas da oficina em ×16 continuam usando os canais locais.
 
 Cancelar devolve ao estoque os ingredientes do grupo inteiro. O FE gasto não volta. Quebrar a estação solta os ingredientes no chão e pausa a fila.
 
 O cenário de cliente `-PproductionPreview=quantum` compara os dois modos no mesmo torno e verifica as interrupções. O cenário de servidor `bash tools/verify-expansion.sh quantum` reinicia com um grupo de 16 lotes parado em 2/5.
+
+### Upgrades virtuais de máquinas
+
+Na aba **Rede** do console local, filtre pelo nome ou identificador, confira as coordenadas e escolha a velocidade. Use **1×** para remover a reserva. Use o [Wi-Fi industrial](QUANTUM_UI_DESIGN_SYSTEM.md#wi-fi-industrial) ou encoste um cabo de dados na máquina. Na rede ME, use uma Interface ME no gabinete e um Provedor de Padrões em bloco, ativo e apontado para a máquina. A unidade precisa estar em um chunk carregado na mesma dimensão.
+
+| Velocidade escolhida | Reserva no computador | Carga térmica |
+|---|---:|---:|
+| 1× | 0 FE/t | 0 |
+| 2× | 8 FE/t | 1 |
+| 4× | 16 FE/t | 1 |
+| 8× | 32 FE/t | 2 |
+| 16× | 64 FE/t | 2 |
+
+O custo de reserva continua durante a espera. O reforço é suspenso se o dono sair da dimensão, se o computador for pausado, se faltar energia, se a câmara parar ou se a conexão cair. O computador guarda até 32 ajustes por posição e tipo de máquina. Dois computadores não podem somar reforços no mesmo bloco.
+
+- **Oritech** — pulverizador, fundição, centrífuga e montadora. As máquinas ainda precisam estar completas e abastecidas.
+- **Mekanism** — infusor metalúrgico, fábricas de infusão, câmara de enriquecimento, triturador e fundidor energizado. As pistas usam a energia, os itens e os produtos químicos da máquina.
+- **Energized Power** — a montadora, o Compressor, a Powered Furnace básica e o Fluid Transposer aceleram o processamento dos pedidos do Quantum. O circuito de redstone, a entrada e a saída automáticas seguem o ritmo normal. Forneça FE suficientes às próprias máquinas.
+- **Thaumaturge** — a matriz acelera as infusões que o Quantum iniciou em nome do dono. A cada passo, a matriz continua verificando as condições do ritual e consumindo as oferendas e a essência.
+- **Occultism** — rituais de fabricação do dono na tigela dourada. Monte o pentáculo, forneça as oferendas e ative o ritual normalmente. A aceleração acompanha o relógio do ritual e preserva as verificações do mod.
+
+A velocidade é um limite por etapa. Ao terminar a receita, os passos extras cessam. O tempo de transporte, a espera por insumos e o planejamento do AE2 continuam contando no prazo do pedido.
+
+### Regulador de Rotação
+
+O **Regulador de Rotação** permite ao Quantum acelerar um eixo mecânico inteiro. Use o item em um **Motor Elétrico**. O motor passa a aparecer na aba **Rede**, pelo Wi-Fi Industrial ou pelo Cabo de Dados. Escolha a rotação como em um upgrade virtual. Cada motor aceita um regulador. Para retirar, agache e use a chave de configuração no motor. Ao quebrar o motor, o regulador cai junto.
+
+| Rotação | Limite do eixo | Torque do motor | Reserva no computador | Requisito |
+|---|---:|---:|---:|---|
+| 1× | 114 RPM | 18 UM | 0 FE/t | Motor com 24 FE/t |
+| 2× | 229 RPM | 36 UM | 8 FE/t | Computador ligado |
+| 4× | 458 RPM | 72 UM | 16 FE/t | Computador ligado |
+| 8× | 917 RPM | 144 UM | 32 FE/t | Matriosca vinculada |
+
+- O motor continua pagando seus 24 FE/t. O computador paga a reserva e mais 2 FE por unidade de trabalho acima da rotação normal. Um eixo sem carga gasta pouco, e o painel mostra o consumo real.
+- O computador guarda um quarto da própria bateria para os pedidos. Com pouca energia, o eixo perde velocidade.
+- Se o vínculo com a Matriosca cair, um eixo em 8× passa a 4×. Se o computador parar, o eixo volta ao normal.
+- Rodas-d'água, turbinas e motores a vapor no mesmo eixo não ganham trabalho extra. Uma peça com limite próprio, como a turbina eólica, segura o eixo inteiro.
+- Um alternador no eixo sempre devolve menos FE do que o motor e o computador gastaram.
+- O Moinho de Pedra, a Prensa de Rosca, o Britador e a Serraria Mecânica acompanham a rotação. A esteira mantém sua velocidade máxima.
+
+O cenário `governor` compara a produção em 1× e 4×, a instalação, a retirada e o saldo de FE. O cenário `orbital` verifica o 8× e a volta a 4×.
+
+### Linha de fabricação sem rede ME
+
+1. Instale uma **Ultimate Table** do Extended Crafting, uma ou mais **Assembling Machines** do Energized Power ou uma **Infusion Matrix** do Thaumaturge, conforme a receita. Conecte cada máquina tocando o bloco com o **Cabo de Dados** do gabinete ou usando o **Módulo Wi-Fi Industrial** no console. Até 16 blocos do núcleo a detecção é automática. Para chegar a 64, aplique um **Receptor Wi-Fi Industrial** no equipamento. Forneça energia às montadoras.
+2. Use o estoque do Quantum ou coloque até oito barris vanilla renomeados para **QI** diretamente **sobre** o cabo ou no alcance do Wi-Fi. Eles precisam estar desbloqueados e acessíveis ao dono do computador. Os barris também recebem intermediários quando o estoque local está quase cheio. Deixe espaço para a entrega final e para ferramentas reutilizáveis.
+3. Para a infusão, ative e estabilize a estrutura, abasteça os frascos e deixe os pedestais vazios. A matriz verifica o acesso do jogador à receita. Permaneça na dimensão da oficina durante o pedido.
+4. Escolha o produto no terminal. O Quantum procura os ingredientes nos estoques físicos e tenta fabricar o que faltar. A busca cobre bancada até 3×3, mesa de nível 4, montagem, infusões com até oito oferendas, fundição em fornalha e enchimento com água. O plano completo cobre até 16 níveis, 640 tentativas e 256 operações. Com o vínculo orbital, a consulta pode encerrar a busca completa mais cedo depois de explorar alternativas sem sucesso.
+
+A CPU executa as bancadas, incluindo a receita 9×9 se a mesa estiver conectada e livre. As montadoras e a matriz processam os ingredientes no mundo. O modo acelerado da CPU atua nas bancadas. Na aba **Rede**, ajuste o [upgrade](#upgrades-virtuais-de-máquinas) de cada montadora e da matriz separadamente. Reserve as saídas para o computador. Se outro tubo retirar o produto, a entrega fica pendente. Ao cancelar, os materiais já enviados continuam na máquina externa. A taxa do Quantum é separada dos custos de energia e de essências das máquinas.
+
+#### Fornalhas e concreto
+
+- **Fornalha e Iron Furnaces** — reserve a entrada e a saída para a linha. No Iron Furnaces deixe os três slots de melhorias vazios. O Quantum retira carvão mineral ou vegetal da prateleira ou dos barris QI quando o slot de combustível está vazio. O combustível que sobrar permanece na fornalha. As duas usam o tempo e a queima do próprio bloco.
+- **Powered Furnace** — conecte o modelo básico do Energized Power, forneça FE e mantenha o modo de forno comum. O planejador usa as receitas de fundição do servidor. Assim, a areia pode virar vidro e o cacto pode virar corante verde.
+- **Alloy Furnace** do Energized Power — deixe os três espaços de entrada e as duas saídas livres. A linha aceita receitas determinísticas sem saída secundária. O Quantum complementa o combustível com carvão mineral ou vegetal do estoque, reservando o necessário para uma queima completa. O excedente fica no forno.
+- **Compressor e Energizer** do Energized Power — ligue as versões básicas à energia e à rede da oficina. O próprio equipamento processa a entrada e gasta FE. Desative a retirada externa da saída para que o Quantum consiga recolher o resultado.
+- **Fluid Transposer** — configure o modo de enchimento, forneça FE e água na própria máquina. No ATM11 1.0.0 cada bloco de concreto consome um pó da mesma cor e 1.000 mB de água. A máquina só recebe o pó se houver água para a receita. O upgrade da aba Rede pode acelerar tanto o transpositor quanto a Powered Furnace.
+
+Mantenha a saída das máquinas livre e desligue a ejeção para outros inventários. O computador recolhe o produto do slot de saída depois do processamento físico.
+
+#### Matriosca por etapas
+
+Quando a consulta não encontra uma opção completa e há canais orbitais disponíveis, o terminal oferece uma rota parcial para as receitas de linha reconhecidas. O servidor guarda o pedido e a receita final escolhida. Ele percorre as dependências em pequenas parcelas e despacha até 64 operações prontas por lote. O custo em FE da rota é por operação. As máquinas e os nós remotos mantêm seus próprios custos.
+
+Os resultados voltam ao estoque físico. O Quantum recalcula o próximo lote com o que realmente voltou, inclusive após recarregar o mundo. Mantenha espaço para as saídas. Se faltar material, abasteça a prateleira ou os barris QI. Cancelar encerra o pedido e preserva os intermediários já produzidos. O trabalho externo enviado segue as regras de cancelamento da máquina.
+
+A busca parcial limita cada passagem a 512 nós e 24 níveis. Ela privilegia receitas específicas e evita adivinhar substitutos em grupos de ingredientes. Pode ser preciso fornecer manualmente peças ambíguas, itens com componentes especiais, drops, fluidos e produtos de processos sem integração. A rede ME não é necessária.
+
+Para validar só as três máquinas do Energized Power, use um servidor de teste local com mundo novo, `pause-when-empty-seconds=-1` e o JAR do Energized Power em `mods/`. Execute `./gradlew --no-configuration-cache -I tests/line-runtime.init.gradle -PlineServerDir="$TEST_SERVER" runServer`. O cenário usa ingredientes específicos para isolar cada máquina, verifica o débito e a retirada única e encerra o servidor. Confira `QI_TEST PASS` no log.
+
+#### Teste da Estrela ATM
+
+O cenário de cliente `production_line` usa uma cópia descartável do ATM11 1.0.0 com os mods e os scripts originais. Forneça um mundo de teste 26.1.2 com comandos habilitados. Use uma pasta nova para cada execução, sem outro JAR do Quantum. O cenário substitui as opções de vídeo e áudio dessa cópia.
+
+```bash
+python tests/line-preview/supplies.py "$PACK" "$PACK/line-inputs.json"
+./gradlew --no-configuration-cache -I tests/biofuel-preview.init.gradle -Pneo_version=26.1.2.130 -PproductionPreview=production_line -PdisableBetterSearch -PbiofuelPreviewDir="$PACK" -PbiofuelSeed="$SEED" -PbiofuelWidth=1600 -PbiofuelHeight=960 runClient
+python tests/line-preview/timing.py "$PACK"
+```
+
+Para testar com matérias-primas, acrescente `-PlineRaw=true` ao comando do Gradle em uma instância limpa. Dispense a geração de `line-inputs.json`. O cenário usa `tests/line-preview/line-raw.json`, três fornalhas e dois transpositores com uma reserva conjunta de 64.000 mB de água. As quatro montadoras usam 4× e os três equipamentos novos do Energized Power e a matriz usam 16×. Juntos reservam 320 FE por tick da alimentação de 512 FE por tick. O ensaio prepara a estrutura no End até 420/420 e verifica o cliente. Faz um pedido de uma Estrela, registra a primeira parada, repõe apenas 81 blocos de terra e verifica a retomada, a persistência da rota e o cancelamento. Confira os insumos enviados, a água usada e os ticks de ocupação nos eventos `HEAT`. Compare `totals-*.json`, `line-star.csv` e `line-restock.csv` com os eventos `BATCH_RESULT` no log.
+
+Com `-PlineRaw=true -PlineLuna=true`, o ensaio usa `line-luna.json` com minérios e drops raros adicionais, duas fornalhas de ligas, um compressor e um energizador. O compressor recebe 16× e eleva a reserva dos upgrades para 384 FE por tick. Após a primeira parada, o teste sorteia a tabela de loot do Heart of Luna e deposita o troféu em um barril QI junto com a reposição de terra. Essa injeção existe apenas no teste. No ATM11 1.0.0, encontre o chefe na masmorra lunar do Stellaris e leve o troféu à oficina para a infusão do quarto fragmento. A luta e a coleta no mundo ficam a cargo do jogador ou de uma fazenda externa.
+
+Para medir o terminal aberto, repita em uma cópia nova com `-PlineBatch=true` no comando do Gradle. O cenário seleciona duas Estrelas e clica em **Fabricar** uma vez. Na primeira entrega, fecha o terminal se ele ainda estiver aberto. O teste registra o primeiro fechamento e o tempo total com a tela aberta, inclusive se o jogador a reabrir. Depois reabre o estoque e digita a busca aos poucos. Ele dobra as matérias-primas e os frascos, mantendo uma unidade de cada ferramenta reutilizável. O tempo do lote vai do clique à entrega dos dois itens.
+
+Com o lote duplo, use também `-PlineWireless=true` para testar seis barris e seis estações sem cabo externo. O cenário instala o receptor na matriz além do alcance automático. Acrescente `-PlineBoost=true` para reservar 16× nas quatro montadoras e na matriz. A reserva totaliza 320 FE/t e dez unidades de carga térmica enquanto os cinco upgrades estiverem ativos. O JAR de jogo não contém esse cenário.
+
+A lista inicial parte de insumos avançados e blocos de compressão inferior. A montagem da infraestrutura, a coleta dos insumos e a preparação da câmara ficam fora do cronômetro. A medição inclui o planejamento, as máquinas e a retirada do produto final. Há uma única encomenda por rodada. O cenário mede também o terminal e a mesma cena em repouso. Compare os arquivos `line-*.csv` com as pausas do Java em `lab-gc.log`. As amostras de servidor e de imagem têm relógios independentes, identificados pelo instante inicial de cada uma.
+
+### Teste de fabricação com o Oritech
+
+O cenário `oritech` roda no cliente NeoForge com o AE2 e o Oritech opcionais. Compare as duas filas separadamente.
+
+- O Quantum pede 12 Racks de Memória ao próprio planejador. A célula eletrolítica, o trocador de calor e a gravadora de circuitos usam ingredientes retirados da célula ME. O teste repete o pedido com **×16** e depois substitui seis lingotes de cobre do estoque por seis Cu do Banco Atômico.
+- O AE2 pede a uma CPU virtual do Quantum quatro unidades do Anel Guia do Acelerador de Partículas (`oritech:accelerator_ring`). Os 15 padrões precisam estar cadastrados nos provedores. Um montador molecular executa as receitas de bancada e barramentos de importação devolvem as saídas das máquinas do Oritech. O **×16** acelera as estações do Quantum. Os ciclos das máquinas do Oritech seguem as receitas do próprio mod.
+
+Use uma pasta de teste nova em `build` e aponte `biofuelSeed` para uma cópia descartável de um mundo 26.1.2 com comandos habilitados. O cenário copia os dados de geração do mundo, monta a linha e fecha o cliente ao terminar.
+
+```bash
+./gradlew --no-configuration-cache -I tests/biofuel-preview.init.gradle -PproductionPreview=oritech -PwithAE2 -PwithOritech -PdisableBetterSearch -PbiofuelPreviewDir=build/oritech-qa -PbiofuelSeed=/caminho/do/mundo runClient
+```
+
+Para testar a entrega ao terminal, troque o parâmetro por `-PproductionPreview=oritech_split` e use outra pasta de teste. Esse cenário simula um operador que pede quatro supercondutores ao AE2, espera a centrífuga começar a fibra e pede oito vidros industriais e 12 lingotes de aço em duas outras CPUs. Com os três pedidos em andamento, solicita ao Quantum a montagem dos quatro anéis. O computador retira os componentes da rede ME quando chegam. A divisão inicial em três pedidos é feita pelo teste. O terminal ainda não emite esses subpedidos sozinho.
+
+As linhas `QI_BENCH result` medem do pedido à entrega, incluindo planejamento e transporte. Divida `ticks` por 20 para obter segundos de jogo e compare com `wallMs` se o servidor oscilar. A fonte de teste mantém as máquinas abastecidas de energia. Os campos de FE das estações medem a recarga de cada uma, sem incluir o consumo da rede ME ou da câmara. Máquinas em paralelo podem trabalhar no mesmo tick.
 
 ### Processamento entre dimensões
 
@@ -605,7 +762,7 @@ A câmara precisa estar ligada, abastecida e pronta. O servidor tenta abrir por 
 
 ### Área sempre carregada
 
-O Console de Computação e o Cérebro de Matriosca carregam 5 × 5 chunks em volta de si enquanto estiverem ligados. A oficina continua produzindo com você longe, em outra dimensão ou com o terminal fechado. Desligar ou quebrar o console libera a área. O carregamento é salvo com o mundo e não cobra FE à parte.
+O Console de Computação e o Cérebro de Matriosca carregam 5 × 5 chunks em volta de si enquanto estiverem ligados. A oficina continua produzindo com você longe, em outra dimensão ou com o terminal fechado. O dono precisa estar conectado ao servidor para as máquinas ligadas por cabo, a rede ME e as velocidades reservadas. Desligar ou quebrar o console libera a área. O carregamento é salvo com o mundo e não cobra FE à parte.
 
 Deixe os geradores e as estações dentro dos 5 × 5 chunks. O que estiver fora para quando ninguém estiver por perto. Um servidor dedicado que pausa sem jogadores também pausa a oficina. Em saves antigos, visite cada console ligado uma vez para ativar o carregamento.
 
@@ -706,7 +863,7 @@ O cenário de interrupção é `bash tools/verify-expansion.sh isotope --offline
 **Antes de montar**, prepare os circuitos no Cérebro de Matriosca, os chips caracterizados na armadilha de pósitrons e os cilindros nas cascatas. Um par de cilindros serve para uma reação, em qualquer escala.
 
 - De frente para o console, conecte, da esquerda para a direita, **FE de partida, deutério, console, hélio-3 e N₂**.
-- Nas laterais, ligue as saídas de FE a consumidores ou acumuladores. Uma porta transfere até 512 FE/t. A vazão dos cabos e dos consumidores pode ser menor. Use ramais independentes e veja a reserva na aba **Plasma**.
+- Nas laterais, ligue as saídas de FE a consumidores ou acumuladores. Uma porta transfere até 131.072 FE/t. A vazão dos cabos e dos consumidores pode ser menor, e o Cabo de Alta Tensão leva a potência inteira das oito portas. Use ramais independentes e veja a reserva na aba **Plasma**.
 - Atrás, recolha o cilindro de hélio-4 e o cilindro vazio. As posições seguem as colunas das entradas de deutério e hélio-3, respectivamente. Recolha também os cilindros vazios da porta de nitrogênio.
 - Confira os espaços livres da planta, ligue o reator e observe os arcos. Durante a partida, a luz é azul. Quando o anel fica rosa, a central está produzindo. As cores ajudam a acompanhar o ciclo de longe.
 
@@ -716,11 +873,11 @@ Valores a 100%, com o ajuste em 200, todas as aletas ativas e nenhuma interrupç
 
 | Planta | Aletas básicas + extras | Saídas | Partida | Geração | Potência | Total bruto |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| 11 × 11 × 5 | 2 + 2 | 2 | 80 ticks e 5.120 FE | 300 ticks | 640 FE/t | 192.000 FE |
-| 15 × 15 × 7 | 4 + 4 | 4 | 120 ticks e 11.520 FE | 400 ticks | 1.600 FE/t | 640.000 FE |
-| 19 × 19 × 9 | 6 + 6 | 8 | 160 ticks e 20.480 FE | 500 ticks | 3.840 FE/t | 1.920.000 FE |
+| 11 × 11 × 5 | 2 + 2 | 2 | 80 ticks e 5.120 FE | 300 ticks | 163.840 FE/t | 49.152.000 FE |
+| 15 × 15 × 7 | 4 + 4 | 4 | 120 ticks e 11.520 FE | 400 ticks | 409.600 FE/t | 163.840.000 FE |
+| 19 × 19 × 9 | 6 + 6 | 8 | 160 ticks e 20.480 FE | 500 ticks | 983.040 FE/t | 491.520.000 FE |
 
-**Manter o campo compensa.** Mantenha um segundo par nas entradas e espaço nas quatro rotas de saída, incluindo as baterias e o retorno de N₂. O reator inicia a próxima queima sem aquecer de novo. Na escala maior, dois ciclos seguidos deixam 3.819.520 FE depois de descontar a partida. Eles usam 13.920 mB de N₂, incluindo o aquecimento.
+**Manter o campo compensa.** Mantenha um segundo par nas entradas e espaço nas quatro rotas de saída, incluindo as baterias e o retorno de N₂. O reator inicia a próxima queima sem aquecer de novo. Na escala maior, dois ciclos seguidos deixam 983.019.520 FE depois de descontar a partida. Eles usam 13.920 mB de N₂, incluindo o aquecimento.
 
 **Se faltar espaço ou refrigeração**, a máquina interrompe o campo antes de gerar o próximo pulso. O mesmo vale para redstone, peças removidas ou uma interrupção prolongada do processamento. Para retomar, resolva a causa e forneça energia para aquecer novamente. Um par já aberto fica no reator e conserva os pulsos restantes. Desmontar o console durante a queima devolve os dois recipientes vazios. Para preservar o combustível, espere o fim do ciclo.
 

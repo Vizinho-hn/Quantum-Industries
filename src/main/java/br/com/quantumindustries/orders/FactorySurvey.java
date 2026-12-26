@@ -52,7 +52,11 @@ public final class FactorySurvey {
     }
     public static FactoryReport read(int id, ServerPlayer user, QuantumComputer desk) {
         if (!desk.serves(user) || desk.getLevel().getBlockEntity(desk.getBlockPos()) != desk) return null;
-        return new FactorySurvey(user, desk).read(id);
+        return new FactorySurvey(user, desk).read(id, WorkshopNetwork.scan((ServerLevel) desk.getLevel(), desk.getBlockPos()));
+    }
+    public static FactoryReport read(int id, ServerPlayer user, QuantumComputer desk, WorkshopNetwork network) {
+        if (!desk.serves(user) || desk.getLevel().getBlockEntity(desk.getBlockPos()) != desk) return null;
+        return new FactorySurvey(user, desk).read(id, network);
     }
     private boolean allowed(BlockPos pos) {
         return world.hasChunkAt(pos) && world.getWorldBorder().isWithinBounds(pos) && world.mayInteract(user, pos);
@@ -84,12 +88,11 @@ public final class FactorySurvey {
         stock.merge(new Key(node, stack.getItem(), role, !OrderStock.plain(stack)), stack.getCount(),
                 (a, b) -> (int) Math.min(Integer.MAX_VALUE, (long) a + b));
     }
-    private FactoryReport read(int id) {
-        var network = WorkshopNetwork.scan(world, desk.getBlockPos());
+    private FactoryReport read(int id, WorkshopNetwork network) {
         if (desk.wireless()) flags |= WIFI;
         if (network.conflict()) flags |= CONFLICT;
         if (network.oversized()) flags |= TOO_LONG;
-        if (network.cables() == 0) flags |= NO_WIRE;
+        if (network.cables() == 0 && !desk.wireless()) flags |= NO_WIRE;
         var status = desk.state().text();
         if (desk.deficit() > 0 && desk.hint() != net.minecraft.world.item.Items.AIR)
             status = tr("missing", status, desk.deficit(), new ItemStack(desk.hint()).getHoverName());
@@ -97,7 +100,8 @@ public final class FactorySurvey {
                 switch (desk.state()) { case IDLE, RUNNING, COMPLETE, CANCELLED -> false; default -> true; });
         for (int i = 0; i < QuantumComputer.SLOT_COUNT; i++)
             lot(cpu, desk.inventory().getItem(i), i < QuantumComputer.INPUT_END ? READY : DELIVERY);
-        for (var stack : desk.bench().contents()) lot(cpu, stack, RESERVED);
+        for (var bench : desk.benches())
+            for (var stack : bench.contents()) lot(cpu, stack, RESERVED);
         for (int i = 0; i < desk.queued(); i++) {
             var t = desk.order(i);
             queue.add(new Task(t.item(), t.serial(), t.total(), t.delivered(), t.managed()));
@@ -108,6 +112,23 @@ public final class FactorySurvey {
             for (var cell : network.plants()) plant(cell);
             for (var bank : network.banks()) bank(bank);
             for (var site : network.sites()) site(site);
+            for (var pos : network.workstations().keySet()) workstation(network, pos);
+            for (var pos : network.external()) if (!network.workstations().containsKey(pos)) workstation(network, pos);
+            for (var rack : LineStock.racks(world, user, network)) {
+                var pos = rack.getBlockPos();
+                if (!allowed(pos)) continue;
+                var disks = rack.drives();
+                int idRack = node(rack, tr("slots", disks.size(), StorageRack.BAYS), 0, 0, 0, 0,
+                        100 * rack.used() / Math.max(1, disks.size() * StorageRack.CAPACITY), false);
+                if (idRack < 0) continue;
+                for (var disk : disks) for (var item : disk.items())
+                    lot(idRack, new ItemStack(item, disk.count(item)), STORED);
+                links.add(new Link(pos, network.parentOf(pos), Kind.SUPPLY));
+            }
+            for (var barrel : LineStock.barrels(world, user, network)) {
+                var pos = barrel.getBlockPos();
+                if (allowed(pos) && container(barrel)) links.add(new Link(pos, network.parentOf(pos), Kind.SUPPLY));
+            }
             for (var reader : network.readers()) {
                 int before = nodes.size();
                 reader(reader);
@@ -131,6 +152,14 @@ public final class FactorySurvey {
         var lots = new ArrayList<Lot>(stock.size());
         stock.forEach((key, count) -> lots.add(new Lot(key.node, key.item, key.role, count, key.variant)));
         return new FactoryReport(id, desk.getBlockPos(), network.cables(), flags, nodes, lots, banks, queue, links);
+    }
+    private void workstation(WorkshopNetwork network, BlockPos pos) {
+        if (!allowed(pos)) return;
+        var be = world.getBlockEntity(pos);
+        if (be == null || be.isRemoved()) return;
+        var status = tr(desk.hasLineJob(pos) ? "line.active" : "line.connected");
+        if (node(be, status, 0, 0, 0, 0, 0, false) >= 0)
+            links.add(new Link(pos, network.parentOf(pos), Kind.WORKSTATION));
     }
     private boolean publicCell(BlockEntity source, WorkCell cell) {
         if (!allowed(source.getBlockPos()) || cell.reservedForDesk() && !desk.owns(cell.commission(), source.getBlockPos())) {

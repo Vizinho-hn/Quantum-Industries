@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CSC",
+    "TRT",
+    "SMS"
+  ],
+  "key": {
+    "S": "quantumindustries:steel_sheet",
+    "M": "quantumindustries:mechanical_shaft",
+    "C": "quantumindustries:copper_coil",
+    "T": "quantumindustries:generator_stator",
+    "R": "quantumindustries:electromagnetic_rotor"
+  },
+  "result": {
+    "id": "quantumindustries:hydro_generator",
+    "count": 1
+  }
+}

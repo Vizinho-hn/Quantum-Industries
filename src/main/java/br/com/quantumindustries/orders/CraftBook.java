@@ -1,6 +1,7 @@
 package br.com.quantumindustries.orders;
 
 import br.com.quantumindustries.matter.AtomicTable;
+import br.com.quantumindustries.recipe.GridSample;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -15,16 +16,13 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeMap;
-import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.ShapedRecipe;
-import net.minecraft.world.item.crafting.ShapelessRecipe;
 
 /** Ordinary grid recipes the processor can run by itself. Indexed once per recipe reload and shared by every computer. */
 final class CraftBook {
     /** Cells that accept the same ingredient. The planner fills the whole group with one item. */
     record Group(List<Item> options, int count) {}
     record Result(ItemStack output, List<ItemStack> returned) {}
-    record Craft(CraftingRecipe recipe, int width, int height, int[] cells, List<Group> groups, ItemStack output) {
+    record Craft(String key, CraftingRecipe recipe, int width, int height, int[] cells, List<Group> groups, ItemStack output) {
         /** Runs the real recipe on the chosen items. A mismatch makes the route unavailable, never a wrong product. */
         Result run(ServerLevel level, List<Item> chosen) {
             var grid = new ArrayList<ItemStack>(cells.length);
@@ -58,27 +56,18 @@ final class CraftBook {
     Set<Item> products() { return routes.keySet(); }
 
     private CraftBook(RecipeMap recipes) {
-        recipes.byType(RecipeType.CRAFTING).stream().sorted(Comparator.comparing(h -> h.id().identifier())).forEach(holder -> {
-            CraftingRecipe recipe = holder.value();
-            if (recipe.isSpecial()) return;
-            int width, height;
-            var parts = new ArrayList<Ingredient>();
-            if (recipe instanceof ShapedRecipe shaped) {
-                width = shaped.getWidth();
-                height = shaped.getHeight();
-                shaped.getIngredients().forEach(part -> parts.add(part.orElse(null)));
-            } else if (recipe instanceof ShapelessRecipe) {
-                parts.addAll(recipe.placementInfo().ingredients());
-                width = parts.size();
-                height = 1;
-            } else return;
-            var output = recipe.assemble(CraftingInput.EMPTY);
-            if (parts.isEmpty() || !OrderStock.plain(output)) return;
+        GridSample.all(recipes).stream().sorted(Comparator.comparing(e -> e.holder().id().identifier())).forEach(entry -> {
+            var holder = entry.holder();
+            var recipe = holder.value();
+            var sample = entry.sample();
+            if (!OrderStock.plain(sample.output())) return;
+            var parts = sample.cells();
+            var output = sample.output();
             var distinct = new ArrayList<Ingredient>();
             var counts = new ArrayList<Integer>();
             var cells = new int[parts.size()];
             for (int i = 0; i < cells.length; i++) {
-                var part = parts.get(i);
+                var part = parts.get(i).orElse(null);
                 cells[i] = part == null ? -1 : distinct.indexOf(part);
                 if (part == null) continue;
                 if (cells[i] < 0) {
@@ -95,7 +84,7 @@ final class CraftBook {
                 groups.add(new Group(options, counts.get(i)));
             }
             routes.computeIfAbsent(output.getItem(), ignored -> new ArrayList<>())
-                    .add(new Craft(recipe, width, height, cells, groups, output.copy()));
+                    .add(new Craft(holder.id().identifier().toString(), recipe, sample.width(), sample.height(), cells, groups, output.copy()));
             // The recipe named after the item is the usual one, so it comes before the alternatives.
             var list = routes.get(output.getItem());
             var usual = BuiltInRegistries.ITEM.getKey(output.getItem());

@@ -13,6 +13,7 @@ import static br.com.quantumindustries.facility.HatchBlock.Type.*;
 public abstract class GeneratorFacility extends Facility {
     private long generated;
     private int lastOutput;
+    private long lastPulse = -1;
     protected Condition hold;
 
     protected GeneratorFacility(BlockPos pos, BlockState state) { super(pos, state); }
@@ -21,6 +22,8 @@ public abstract class GeneratorFacility extends Facility {
     public abstract int fullCooling();
     public abstract int pulseFE();
     public abstract int fluidCost();
+    /** Water that leaves with each pulse. A closed circuit only has to be full. */
+    protected int fluidLoss() { return fluidCost(); }
     public boolean wet() { return true; }
     public int pulseTicks() {
         return mode == 1 ? 5 : 5 * Math.max(1, Math.ceilDiv(fullCooling(), Math.max(1, fins())));
@@ -30,7 +33,16 @@ public abstract class GeneratorFacility extends Facility {
     public long generated() { return generated; }
     public int margin() { return 100 * fins() / fullCooling() - 100; }
     public boolean needsReset() { return hold != null; }
-    @Override protected int interval() { return enabled ? pulseTicks() : 10; }
+    @Override protected int interval() { return !enabled ? 10 : early() ? (int) (lastPulse + pulseTicks() - level.getGameTime()) : pulseTicks(); }
+    private boolean early() {
+        long since = level == null || lastPulse < 0 ? -1 : level.getGameTime() - lastPulse;
+        return since >= 0 && since < pulseTicks();
+    }
+    /** A button makes the console look again at once, but the heat of the last pulse still has to leave. */
+    @Override protected final Condition operate(ServerLevel server) {
+        return early() ? condition == Condition.COMPLETE ? condition : Condition.RUNNING : pulse(server);
+    }
+    protected abstract Condition pulse(ServerLevel server);
     @Override protected boolean eligible(ServerLevel server) { hold = null; return true; }
     @Override protected Condition resting() { return hold == null ? Condition.HALTED : Condition.RESUME; }
     @Override protected void sample() {
@@ -50,11 +62,13 @@ public abstract class GeneratorFacility extends Facility {
     protected void generate() {
         // All checks run on the same server tick before either balance changes.
         if (wet()) {
-            if (!port(WATER_INLET).consumeWater(fluidCost())) throw new IllegalStateException("Fluid reservation lost");
-            used += fluidCost();
+            int loss = fluidLoss();
+            if (loss > 0 && !port(WATER_INLET).consumeWater(loss)) throw new IllegalStateException("Fluid reservation lost");
+            used += loss;
         } else pay(0, fluidCost());
         if (!port(FE_OUTLET).deposit(pulseFE())) throw new IllegalStateException("Output buffer changed during generation");
         generated += pulseFE();
+        lastPulse = level.getGameTime();
         lastOutput = ratedPower();
         heat = Math.min(900, 150 + 500 * fullCooling() / Math.max(fullCooling(), fins()) * 5 / pulseTicks());
         progress += 5;
@@ -70,12 +84,14 @@ public abstract class GeneratorFacility extends Facility {
         super.saveAdditional(out);
         out.putLong("generated_fe", generated);
         out.putInt("last_output", lastOutput);
+        out.putLong("last_pulse", lastPulse);
         if (hold != null) out.putString("hold", hold.name());
     }
     @Override protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
         generated = Math.max(0, in.getLongOr("generated_fe", 0));
         lastOutput = Math.max(0, in.getIntOr("last_output", 0));
+        lastPulse = in.getLongOr("last_pulse", -1);
         hold = null;
         String key = in.getStringOr("hold", "");
         for (var value : Condition.values()) if (value.name().equals(key)) hold = value;

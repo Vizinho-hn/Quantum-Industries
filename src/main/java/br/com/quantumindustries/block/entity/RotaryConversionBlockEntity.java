@@ -15,6 +15,7 @@ import br.com.quantumindustries.gas.IndustrialGas;
 import br.com.quantumindustries.mechanical.KineticDynamics;
 import br.com.quantumindustries.mechanical.KineticNetworkManager;
 import br.com.quantumindustries.mechanical.RotationalBlockEntity;
+import br.com.quantumindustries.orders.MachineBoosts;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -28,8 +29,9 @@ import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 /** Sources pay for the following tick before advertising QKS torque. Generators are sinks. */
-public final class RotaryConversionBlockEntity extends RotationalBlockEntity implements EnergyInspectable, MachineStatusInspectable, ThermalInspectable {
-    public static final int MOTOR_COST=24, MOTOR_CAPACITY=18, STEAM_COST=10, STEAM_CAPACITY=24, GENERATOR_LOAD=12, GENERATOR_MAX=8;
+public final class RotaryConversionBlockEntity extends RotationalBlockEntity implements EnergyInspectable, MachineStatusInspectable,
+        ThermalInspectable, MachineBoosts.Target {
+    public static final int MOTOR_COST=24, MOTOR_CAPACITY=18, STEAM_COST=10, STEAM_CAPACITY=24, GENERATOR_LOAD=GeneratorModel.MAX_LOAD, GENERATOR_MAX=8;
     private static final int BUFFER=1200, TRANSFER=64;
     private static final int ROTOR_RESET_HEAT = 40;
     private static final int LEGACY_HEAT_CAPACITY = 1;
@@ -45,12 +47,42 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
     /** Steam engine governor: configured ceiling in RPM, persisted and editable in the QUI. */
     public static final int RPM_FLOOR = 10, RPM_CEILING = 360;
     private static final int RPM_HYSTERESIS = 10;
-    private static final double BASE_MAX_ANGULAR_SPEED = 12.0;
+    private static final double BASE_MAX_ANGULAR_SPEED = RATED_SPEED;
     private boolean rpmThrottled, syncPending;
     private int lastSteamDebit, lastMotorDebit;
     private int rpmMax = RPM_CEILING;
     private final br.com.quantumindustries.energy.MachineEnergyPort energyPort =
         new br.com.quantumindustries.energy.MachineEnergyPort(this, battery, this::isMotor, this::generator, budget, this::setChanged);
+
+    /** Work already covered by the 24 FE that the motor pays each tick. */
+    private static final double RATED_WORK = MOTOR_COST / GeneratorModel.MOTOR_FE_PER_WORK;
+    private MachineBoosts.Channel channel;
+    private int gear = 1, governorDebit;
+    private double prepaidWork;
+    @Override public MachineBoosts.Channel qiChannel() { return channel; }
+    @Override public void qiChannel(MachineBoosts.Channel value) { channel = value; }
+    public boolean governed() { return IndustrialConversionBlock.governed(getBlockState()); }
+    /** Speed multiple in force. The computer has to renew it every tick. */
+    public int gear() { return gear; }
+    public int governorDebit() { return governorDebit; }
+    @Override public double overdrive() { return gear; }
+    @Override public double availableDriveWork() {
+        return isMotor() ? RATED_WORK + prepaidWork : Double.POSITIVE_INFINITY;
+    }
+    @Override public void spendDriveWork(double work) {
+        if (isMotor()) prepaidWork = Math.max(0, prepaidWork - Math.max(0, work - RATED_WORK));
+    }
+    /** Buys only the work spent since the last tick, so an idle or coasting shaft costs next to nothing. */
+    private void feedGovernor(boolean supplied) {
+        governorDebit = 0;
+        gear = supplied && governed() && channel != null ? channel.speed(null) : 1;
+        if (gear == 1) return;
+        double full = MOTOR_CAPACITY * gear * RATED_SPEED * gear * KineticNetworkManager.STEP_SECONDS - RATED_WORK;
+        double missing = full - prepaidWork;
+        if (missing < .5) return;
+        governorDebit = channel.draw((int) Math.ceil(missing * GeneratorModel.MOTOR_FE_PER_WORK));
+        prepaidWork += governorDebit / GeneratorModel.MOTOR_FE_PER_WORK;
+    }
 
     public net.neoforged.neoforge.transfer.energy.EnergyHandler energyPort() { return energyPort; }
 
@@ -68,7 +100,7 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
     public boolean throttled() { return rpmThrottled; }
     public int lastMotorDebit() { return lastMotorDebit; }
     public int lastSteamDebit() { return lastSteamDebit; }
-    public double effectiveRpmLimit() { return KineticDynamics.toRpm(maxAngularSpeed()); }
+    public double effectiveRpmLimit() { return KineticDynamics.toRpm(maxAngularSpeed() * gear); }
 
     private void updateGovernor() {
         double speed = Math.abs(rpm());
@@ -115,12 +147,14 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
     @Override public double kineticDrag() { return .24; }
     @Override public int sourceCapacity() {
         if (level==null || !enabled || !authorized() || (level.getGameTime()!=paidTick && level.getGameTime()!=activePaidTick)) return 0;
-        return kind()==Kind.MOTOR ? MOTOR_CAPACITY : kind()==Kind.STEAM_ENGINE ? STEAM_CAPACITY : 0;
+        return kind()==Kind.MOTOR ? MOTOR_CAPACITY * gear : kind()==Kind.STEAM_ENGINE ? STEAM_CAPACITY : 0;
     }
     @Override public int requestedLoad() {
         return generator() && enabled && authorized() && !thermalTrip
-                ? GeneratorModel.load(field>0 || excitation>=GeneratorModel.FIELD_START,energy(),BUFFER,lastGenerated) : 0;
+                ? GeneratorModel.load(field>0 || excitation>=GeneratorModel.FIELD_START,energy(),BUFFER,rpm()) : 0;
     }
+    /** The regulator turns its whole load into braking torque. */
+    @Override public double kineticLoadTorque() { return requestedLoad(); }
     @Override
     public ThermalSnapshot thermalSnapshot() {
         int ambient = level instanceof ServerLevel server
@@ -241,6 +275,7 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
             }
         }
         if(generator()) ConversionPower.distribute(server,worldPosition,this::energy,this::extractEnergy,budget);
+        if (isMotor()) feedGovernor(paidTick == server.getGameTime() + 1);
         lastMotorDebit = isMotor() && paidTick == server.getGameTime() + 1 ? MOTOR_COST : 0;
         lastSteamDebit = kind() == Kind.STEAM_ENGINE && paidTick == server.getGameTime() + 1 ? STEAM_COST : 0;
         if (syncPending && server.getGameTime() % 10 == 0) {
@@ -250,12 +285,18 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
     }
     private void tickAlternator(boolean powered,double speed,double work){
         int previousHeat = rotorHeat;
-        rotorHeat=GeneratorModel.heat(rotorHeat,speed);
+        // Without a field there are no currents to heat the rotor, so a tripped one cools down at any speed.
+        rotorHeat=GeneratorModel.heat(rotorHeat,field>0?speed:0);
         lastRotorHeatDelta = rotorHeat - previousHeat;
         if(rotorHeat>=GeneratorModel.MAX_HEAT)thermalTrip=true;
         if(thermalTrip&&rotorHeat<=ROTOR_RESET_HEAT)thermalTrip=false;
         if(!enabled||!authorized()||!powered||thermalTrip){
             if(field>0)field--;generationRemainder=0;return;
+        }
+        // A field lost in a pause is lit again from the own reserve, once the shaft is fast enough to keep it.
+        int missing=GeneratorModel.FIELD_START-excitation;
+        if(field==0&&missing>0&&energy()>=missing&&GeneratorModel.netRate(speed)>0)try(var tx=Transaction.openRoot()){
+            if(battery.extract(missing,tx)==missing){excitation+=missing;tx.commit();}
         }
         if(field==0&&excitation>=GeneratorModel.FIELD_START&&speed>=12){
             excitation-=GeneratorModel.FIELD_START;field=GeneratorModel.MAX_FIELD;
@@ -263,7 +304,7 @@ public final class RotaryConversionBlockEntity extends RotationalBlockEntity imp
         if(field==0){generationRemainder=0;return;}
         int gross=GeneratorModel.grossRate(speed);
         // Self-excitation is paid first. At low speed the field reserve decays.
-        if(gross<GeneratorModel.SCALE||energy()>=BUFFER)field--;
+        if(gross<GeneratorModel.SCALE)field--;
         if(energy()>=BUFFER||gross<=GeneratorModel.SCALE){generationRemainder=0;return;}
         int allowed = GeneratorModel.workLimitedRate(GeneratorModel.netRate(speed), work);
         if (allowed <= 0) { generationRemainder=0; return; }

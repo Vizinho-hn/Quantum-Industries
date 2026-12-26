@@ -199,7 +199,7 @@ public final class Cabinet extends Facility {
         if (mode == 2) return QuantumComputer.LOCAL_GROUPS;
         // Automatic mode sustains full groups after cooling the ME boosts.
         var cpu = computer();
-        int spare = cooling - (cpu == null ? 0 : cpu.industrial().loadUnits());
+        int spare = cooling - (cpu == null ? 0 : cpu.auxiliaryHeat());
         return Math.clamp(spare / Commission.GROUP_LOAD, cooling > 0 ? 1 : 0, QuantumComputer.LOCAL_GROUPS);
     }
     public int busy() { return busy; }
@@ -317,7 +317,7 @@ public final class Cabinet extends Facility {
         progress = cpu.progress();
         cycles = cpu.delivered();
         dispatches = cpu.operations();
-        load = cpu.localHeat(tier + 2) + cpu.industrial().loadUnits();
+        load = cpu.localHeat(tier + 2) + cpu.auxiliaryHeat();
         if (cpu.energy() == 0) return Condition.POWER;
         if (preparation >= VACUUM && !primed) {
             int fill = ServiceHatch.CYLINDER - cpu.industrial().legacyCoolant();

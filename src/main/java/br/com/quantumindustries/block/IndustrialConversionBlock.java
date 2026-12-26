@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
@@ -31,20 +32,26 @@ public final class IndustrialConversionBlock extends BaseEntityBlock {
         Kind(String id, String research) { this.id=id; this.research=research; }
         public boolean steam() { return this == BOILER || this == STEAM_ENGINE; }
     }
+    /** Only the electric motor accepts the governor. The other kinds keep the default. */
+    public static final BooleanProperty GOVERNED = BooleanProperty.create("governed");
     private final Kind kind;
     public IndustrialConversionBlock(Properties properties, Kind kind) {
         super(properties);
         this.kind=kind;
-        registerDefaultState(stateDefinition.any().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH)
+                .setValue(GOVERNED, false));
     }
     public Kind kind() { return kind; }
+    public static boolean governed(BlockState state) {
+        return state.getBlock() instanceof IndustrialConversionBlock block && block.kind == Kind.MOTOR && state.getValue(GOVERNED);
+    }
     public static Direction facing(BlockState state) { return state.getValue(BlockStateProperties.HORIZONTAL_FACING); }
     @Override protected MapCodec<? extends BaseEntityBlock> codec() {
         return MapCodec.unit(() -> new IndustrialConversionBlock(Properties.of().strength(3).noOcclusion(), kind));
     }
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(BlockStateProperties.HORIZONTAL_FACING);
+        builder.add(BlockStateProperties.HORIZONTAL_FACING, GOVERNED);
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
         return defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite());

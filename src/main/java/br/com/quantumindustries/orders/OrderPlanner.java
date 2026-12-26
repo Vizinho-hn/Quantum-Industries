@@ -27,7 +27,8 @@ import net.minecraft.world.item.crafting.RecipeMap;
 final class OrderPlanner {
     static final int START_COST = 40;
     private static final int MAX_DEPTH = 16, MAX_BATCHES = 256, MAX_VISITS = 512;
-    private static final int SURVEY_BATCHES = 4096, WIDE_VISITS = 1536, CHOICES = 4;
+    static final int SURVEY_BATCHES = 4096;
+    private static final int WIDE_VISITS = 1536, CHOICES = 4;
     private static final int LACKING = 1_000_000, ABSENT = 400_000;
 
     record Step(PlantBlockEntity station, RecipeHolder<PlantRecipe> recipe, AtomicBank bank,
@@ -37,6 +38,10 @@ final class OrderPlanner {
             if (copies == 1) return this;
             return new Step(station, recipe, bank, material, bench, scaled(inputs, copies),
                     output.copyWithCount(output.getCount() * copies), scaled(returned, copies));
+        }
+        boolean same(Step other) { return recipe == other.recipe && bank == other.bank && material == other.material; }
+        Step at(PlantBlockEntity other) {
+            return new Step(other, recipe, bank, material, bench, inputs, output, returned);
         }
         private static List<ItemStack> scaled(List<ItemStack> list, int copies) {
             return list.stream().map(item -> item.copyWithCount(item.getCount() * copies)).toList();
@@ -55,10 +60,18 @@ final class OrderPlanner {
         Kind kind() { return station != null ? Kind.PLANT : bench != null ? Kind.CPU : Kind.BANK; }
     }
     enum Kind { PLANT, CPU, BANK, DISMANTLE }
-    /** The first step may repeat for the whole request. Only the processor uses that, one group at a time. */
-    record Plan(Step next, int batches, int energy, QuantumComputer.StateCode reason, Item hint, int amount, int repeats) {
+    /** The first step may repeat for the whole request. The processor and the accelerated stations group it. */
+    record Plan(Step next, int batches, int energy, QuantumComputer.StateCode reason, Item hint, int amount,
+                int repeats, boolean fetch) {
         static Plan blocked(QuantumComputer.StateCode reason, Item item, int count) {
-            return new Plan(null, 0, 0, reason, item, count, 0);
+            return new Plan(null, 0, 0, reason, item, count, 0, false);
+        }
+        /** The rest of a grouped step, for another idle station of the same kind. */
+        Plan share(PlantBlockEntity other, int rest) {
+            return new Plan(next.at(other), batches, energy, reason, hint, amount, rest, false);
+        }
+        static Plan importItem(Item item, int count) {
+            return new Plan(null, 0, 0, QuantumComputer.StateCode.MISSING, item, count, 0, true);
         }
     }
     /** One line of the forecast. A machine that is not connected has no position. */
@@ -86,6 +99,7 @@ final class OrderPlanner {
         final Map<Item, Integer> goods;
         final Map<AtomicBank, Map<String, Integer>> balances = new HashMap<>();
         final Map<AtomicBank, Integer> reagents = new HashMap<>();
+        final Map<Item, Integer> assembled = new java.util.LinkedHashMap<>();
         final Map<Item, Integer> drawn = new HashMap<>(), fetched = new java.util.LinkedHashMap<>(),
                 lacking = new java.util.LinkedHashMap<>();
         final List<Forecast> steps = new ArrayList<>();
@@ -96,6 +110,7 @@ final class OrderPlanner {
             goods = new HashMap<>(source.goods);
             source.balances.forEach((bank, map) -> balances.put(bank, new HashMap<>(map)));
             reagents.putAll(source.reagents);
+            assembled.putAll(source.assembled);
             drawn.putAll(source.drawn);
             fetched.putAll(source.fetched);
             lacking.putAll(source.lacking);
@@ -124,8 +139,8 @@ final class OrderPlanner {
         }
     }
 
-    private final QuantumBench bench;
-    OrderPlanner(QuantumBench bench) { this.bench = bench; }
+    private final QuantumComputer desk;
+    OrderPlanner(QuantumComputer desk) { this.desk = desk; }
     private RecipeMap source;
     private final Map<Item, List<Route>> routes = new HashMap<>();
 
@@ -162,25 +177,37 @@ final class OrderPlanner {
      * Workstations come first. The processor's own grid is used when they cannot finish the item, so an order
      * for a gear still goes to the lathe while a chest or a machine casing is put together right here.
      */
-    Plan plan(ServerLevel level, WorkshopNetwork network, Map<Item, Integer> goods, Map<Item, Long> remote, Item product,
-              int wanted, boolean accelerated) {
+    Plan plan(ServerLevel level, WorkshopNetwork network, Map<Item, Integer> goods, Map<Item, Long> remote,
+              QuantumComputer.Order order, int wanted, boolean accelerated) {
         refresh(level);
-        var search = new Search(level, network, accelerated, false, false);
+        Item product = order.item();
+        var search = new Search(level, network, accelerated, false, false, order, remote);
         var production = search.need(new Simulation(new HashMap<>(goods)), product, 1, 0);
-        if (production != null && production.first != null) return ready(production);
+        if (production != null && production.first != null) {
+            var one = production.first;
+            // Grouping an intermediate is safe only when the shelf can finish every unit it is made for.
+            if (accelerated && one.bench == null && !one.output.is(product) && production.fetched.isEmpty())
+                for (int lot = wanted; lot > 1; lot /= 2) {
+                    var group = new Search(level, network, true, false, false, order, remote)
+                            .need(new Simulation(new HashMap<>(goods)), product, lot, 0);
+                    if (group != null && group.first != null && group.first.same(one)
+                            && group.fetched.isEmpty()) return ready(group);
+                }
+            return ready(production);
+        }
         var plain = search.problem == null ? Plan.blocked(QuantumComputer.StateCode.MISSING, product, 1) : search.problem;
         for (int lot = Math.clamp(wanted, 1, accelerated ? Commission.WIDTH : QuantumBench.WIDTH); ; lot = 1) {
-            production = new Search(level, network, accelerated, true, false)
+            production = new Search(level, network, accelerated, true, false, order, remote)
                     .need(new Simulation(new HashMap<>(goods)), product, lot, 0);
             if (production != null && production.first != null) return ready(production);
             if (lot == 1) break;
         }
         boolean station = routes.containsKey(product) || archived(product) || CraftBook.of(level).making(product).isEmpty();
         if (station && remote.isEmpty()) return plain;
-        var forecast = survey(level, network, goods, remote, product, Math.max(1, wanted), accelerated);
+        var forecast = survey(level, network, goods, remote, order, Math.max(1, wanted), accelerated, null);
         // Another storage holds what is missing. Ask for it before starting a longer route.
         if (forecast.lacking.isEmpty() && forecast.absent() == null) for (var gap : forecast.fetched.entrySet())
-            return Plan.blocked(QuantumComputer.StateCode.MISSING, gap.getKey(), gap.getValue());
+            return Plan.importItem(gap.getKey(), gap.getValue());
         if (station) return plain;
         for (var gap : forecast.lacking.entrySet())
             return Plan.blocked(QuantumComputer.StateCode.MISSING, gap.getKey(), gap.getValue());
@@ -188,17 +215,23 @@ final class OrderPlanner {
                 : Plan.blocked(QuantumComputer.StateCode.BUSY, product, 1);
     }
     private static Plan ready(Simulation production) {
+        // ME stock is a forecast, never physical input. Stage it through the normal powered
+        // extraction path, then replan from the inventory that actually arrived.
+        for (var gap : production.fetched.entrySet())
+            return Plan.importItem(gap.getKey(), gap.getValue());
         return new Plan(production.first, production.batches, production.cost, QuantumComputer.StateCode.RUNNING,
-                production.first.output.getItem(), 0, production.repeats);
+                production.first.output.getItem(), 0, production.repeats, false);
     }
     /** The whole cascade for display. Busy machines count as available and gaps are listed instead of stopping the search. */
-    Survey survey(ServerLevel level, WorkshopNetwork network, Map<Item, Integer> goods, Map<Item, Long> remote, Item product,
-                  int amount, boolean accelerated) {
+    Survey survey(ServerLevel level, WorkshopNetwork network, Map<Item, Integer> goods, Map<Item, Long> remote,
+                  QuantumComputer.Order order, int amount, boolean accelerated, List<CascadeReport.Option> options) {
         refresh(level);
+        Item product = order.item();
         var state = new Simulation(new HashMap<>(goods));
         state.goods.remove(product);
-        var search = new Search(level, network, accelerated, true, true);
-        search.remote = remote;
+        var search = new Search(level, network, accelerated, true, true, order, remote);
+        search.options = options;
+        search.shelf = goods;
         var result = search.need(state, product, amount, 0);
         if (result == null) return new Survey(List.of(), Map.of(), Map.of(), Map.of(product, amount), 0);
         var drawn = new java.util.LinkedHashMap<Item, Integer>();
@@ -217,11 +250,20 @@ final class OrderPlanner {
         private final boolean accelerated, grid, survey;
         private final int batchLimit, visitLimit;
         private final Set<Item> trail = new HashSet<>();
-        private Map<Item, Long> remote = Map.of();
+        private final Map<Item, Long> remote;
+        private final QuantumComputer.Order order;
+        private Map<Item, Integer> shelf = Map.of();
         private int visits, problemPriority = -1;
         private Plan problem;
 
-        Search(ServerLevel level, WorkshopNetwork network, boolean accelerated, boolean grid, boolean survey) {
+        private final String route;
+        private List<CascadeReport.Option> options;
+
+        Search(ServerLevel level, WorkshopNetwork network, boolean accelerated, boolean grid, boolean survey,
+               QuantumComputer.Order order, Map<Item, Long> remote) {
+            this.order = order;
+            this.route = order.route();
+            this.remote = remote;
             this.level = level;
             this.network = network;
             this.accelerated = accelerated;
@@ -230,6 +272,38 @@ final class OrderPlanner {
             batchLimit = survey ? SURVEY_BATCHES : MAX_BATCHES;
             visitLimit = grid ? WIDE_VISITS : MAX_VISITS;
         }
+        // Pin only the requested product. Its components can still be produced recursively.
+        private boolean allows(int depth, String key) {
+            return depth > 0 || route.isEmpty() || route.equals(key) || route.equals("mixed/" + key);
+        }
+
+        private void offer(String key, Simulation state) {
+            if (options == null || state == null || state.steps.isEmpty() || !state.lacking.isEmpty()
+                    || options.size() >= 32 || key.length() > 240) return;
+            boolean bank = false;
+            for (var step : state.steps) {
+                if (step.pos() == null) return;
+                if (step.kind() == Kind.BANK) bank = true;
+            }
+            var last = state.steps.getLast();
+            if (bank && last.kind() != Kind.BANK) key = "mixed/" + key;
+            var inputs = last.inputs().stream().filter(stack -> !stack.isEmpty()).limit(9)
+                    .map(stack -> new CascadeReport.Part(stack.getItem(), 0, stack.getCount() * last.batches(), 0)).toList();
+            var sources = new ArrayList<CascadeReport.Supply>();
+            var items = new java.util.LinkedHashSet<>(state.fetched.keySet());
+            items.addAll(state.assembled.keySet());
+            items.addAll(state.drawn.keySet());
+            for (var item : items) {
+                int local = Math.min(state.drawn.getOrDefault(item, 0), shelf.getOrDefault(item, 0));
+                int fetched = state.fetched.getOrDefault(item, 0);
+                int made = state.assembled.getOrDefault(item, 0);
+                if (local + fetched + made > 0) sources.add(desk.sources(item, local, fetched, made));
+            }
+            if (sources.size() > 64) return;
+            options.add(new CascadeReport.Option(key, last.machine(), last.output().getCount() * last.batches(),
+                    state.cost - (START_COST - desk.dispatchCost()) * state.batches, inputs, sources));
+        }
+
         /** Forecast only: note the gap and carry on, at a price that keeps complete routes ahead. */
         private Simulation gap(Simulation state, Item item, int amount) {
             if (!state.lacking.containsKey(item)) state.cost += LACKING;
@@ -243,27 +317,38 @@ final class OrderPlanner {
             }
             return null;
         }
+        private int fromMe(Simulation state, Item item, int amount) {
+            // As on the physical shelf, existing units of the requested product cannot count as new output
+            // by going through a reversible recipe (nine diamonds -> block -> nine diamonds).
+            if (item == order.item()) return 0;
+            long available = remote.getOrDefault(item, 0L) - state.fetched.getOrDefault(item, 0);
+            return (int) Math.clamp(available, 0, amount);
+        }
         private Simulation need(Simulation state, ItemStack ingredient, int times, int depth) {
             return ingredient.isEmpty() ? state : need(state, ingredient.getItem(), ingredient.getCount() * times, depth);
         }
         private Simulation need(Simulation state, Item item, int count, int depth) {
             int left = state.consume(item, count);
             if (survey && left < count) state.drawn.merge(item, count - left, Integer::sum);
-            if (left > 0 && depth > 0 && remote.containsKey(item)) {
-                int have = (int) Math.min(left, remote.get(item) - state.fetched.getOrDefault(item, 0));
+            if (left > 0 && depth > 0 && !remote.isEmpty()) {
+                int have = fromMe(state, item, left);
                 if (have > 0) state.fetched.merge(item, have, Integer::sum);
-                left -= Math.max(0, have);
+                left -= have;
             }
             if (left == 0) return state;
             if (++visits > visitLimit || depth > MAX_DEPTH || left > batchLimit * 64 || state.batches >= batchLimit)
                 return survey ? gap(state, item, left) : missing(9, QuantumComputer.StateCode.COMPLEX, item, left);
             if (!trail.add(item)) return missing(8, QuantumComputer.StateCode.CYCLE, item, left);
             try {
-                Simulation best = fromBank(state, item, left, depth);
+                boolean allowBank = depth == 0 ? allows(0, "bank") : route.isEmpty() || route.startsWith("mixed/") || route.equals("bank");
+                Simulation best = allowBank ? fromBank(state, item, left, depth) : null;
+                if (depth == 0) offer("bank", best);
                 var choices = routes.getOrDefault(item, List.of());
                 boolean raw = archived(item);
                 for (var route : choices) {
                     if (visits > visitLimit) break;
+                    String key = "plant/" + route.recipe.id().identifier();
+                    if (!allows(depth, key)) continue;
                     var recipe = route.recipe.value();
                     var station = recipe.station();
                     var machine = survey ? network.any(station) : network.ready(station);
@@ -292,6 +377,7 @@ final class OrderPlanner {
                     next.credit(route.main, times);
                     next.credit(route.second, times);
                     if (next.consume(item, left) != 0) continue;
+                    if (depth == 0) offer(key, next);
                     if (better(next, best)) best = next;
                 }
                 if (grid) best = craft(state, item, left, depth, best);
@@ -309,9 +395,12 @@ final class OrderPlanner {
             return next.cost < best.cost || next.cost == best.cost && next.batches < best.batches;
         }
         private Simulation craft(Simulation state, Item item, int left, int depth, Simulation best) {
-            if (!survey && !bench.idle()) return best;
+            var bench = survey ? desk.bench() : desk.availableBench();
+            if (bench == null) return best;
             for (var craft : CraftBook.of(level).making(item)) {
                 if (visits > visitLimit) break;
+                String key = "grid/" + craft.key();
+                if (!allows(depth, key)) continue;
                 int times = Math.ceilDiv(left, craft.output().getCount());
                 if (times > batchLimit - state.batches) continue;
                 var next = new Simulation(state);
@@ -332,6 +421,7 @@ final class OrderPlanner {
                 next.credit(result.output(), times);
                 for (var back : result.returned()) next.credit(back, times);
                 if (next.consume(item, left) != 0) continue;
+                if (depth == 0) offer(key, next);
                 if (better(next, best)) best = next;
             }
             return best;
@@ -340,11 +430,18 @@ final class OrderPlanner {
         private Simulation choose(Simulation state, CraftBook.Group group, int times, int depth, List<Item> chosen) {
             int amount = group.count() * times;
             Item most = null;
+            int bestStock = 0, bestLocal = 0;
             for (var option : group.options()) {
-                int have = state.goods.getOrDefault(option, 0);
-                if (have > 0 && (most == null || have > state.goods.get(most))) most = option;
+                int local = state.goods.getOrDefault(option, 0);
+                int me = fromMe(state, option, amount);
+                int have = Math.min(amount, local + me);
+                if (have > bestStock || have == bestStock && local > bestLocal) {
+                    most = option;
+                    bestStock = have;
+                    bestLocal = local;
+                }
             }
-            if (most != null && state.goods.get(most) >= amount) {
+            if (bestStock == amount) {
                 chosen.add(most);
                 return need(state, most, amount, depth + 1);
             }
@@ -372,6 +469,11 @@ final class OrderPlanner {
             MatterMaterial material = null;
             for (var kind : MatterMaterial.ARCHIVE) if (kind.item() == item) { material = kind; break; }
             if (material == null || network.banks().isEmpty()) return null;
+            // A missing ME ingredient must not silently increase the approved atomic draw.
+            if (depth > 0 && route.startsWith("mixed/")) {
+                int remaining = order.bankLimit().getOrDefault(item, 0) - original.assembled.getOrDefault(item, 0);
+                if (left > remaining) return missing(7, QuantumComputer.StateCode.MISSING, item, left - remaining);
+            }
             if (left > batchLimit - original.batches) return survey ? null : missing(9, QuantumComputer.StateCode.COMPLEX, item, left);
             var state = new Simulation(original);
             for (var bank : network.banks()) {
@@ -381,7 +483,7 @@ final class OrderPlanner {
                     if (depth == 0) missing(3, QuantumComputer.StateCode.CARD, item, left);
                     continue;
                 }
-                if (survey ? !bank.attached(true) : !bank.canDispatch()) {
+                if (survey && options == null ? !bank.attached(true) : !bank.canDispatch()) {
                     missing(4, QuantumComputer.StateCode.BUSY, ModBlocks.ATOMIC_BANK.get().asItem(), 1);
                     continue;
                 }
@@ -405,6 +507,7 @@ final class OrderPlanner {
                 }
                 var first = new Step(null, null, bank, material, null, List.of(local > 0 ? ItemStack.EMPTY : catalyst),
                         material.sample(), List.of());
+                state.assembled.merge(item, available, Integer::sum);
                 state.add(first, available, rate.cost());
                 if (survey) state.steps.add(new Forecast(Kind.BANK, ModBlocks.ATOMIC_BANK.get().asItem(), bank.getBlockPos(),
                         first.output, first.inputs, available));

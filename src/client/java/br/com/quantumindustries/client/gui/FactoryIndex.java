@@ -20,9 +20,13 @@ import net.minecraft.world.item.ItemStack;
 
 /** Client-only index. A lost endpoint keeps its last position, never its last balance or item counts. */
 final class FactoryIndex {
+    private static final java.util.regex.Pattern MARKS = java.util.regex.Pattern.compile("\\p{M}+");
     static String normalize(String s) {
-        return Normalizer.normalize(s.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
-                .replaceAll("\\p{M}+", "").trim();
+        String lower = s.toLowerCase(Locale.ROOT).trim();
+        for (int i = 0; i < lower.length(); i++)
+            if (lower.charAt(i) > 127)
+                return MARKS.matcher(Normalizer.normalize(lower, Normalizer.Form.NFD)).replaceAll("").trim();
+        return lower;
     }
     static final class Row {
         final ItemStack icon;

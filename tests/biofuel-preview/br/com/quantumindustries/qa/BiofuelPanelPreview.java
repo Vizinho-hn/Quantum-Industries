@@ -128,11 +128,21 @@ public final class BiofuelPanelPreview {
         click(game, button.getX() + button.getWidth() * .5, button.getY() + button.getHeight() * .5, false);
     }
 
+    /** Undoes the conversion that the panel applies to the pointer. A window without one uses the canvas directly. */
+    static double canvas(net.minecraft.client.gui.screens.Screen screen, String axis, double target) {
+        for (Class<?> type = screen.getClass(); type != null; type = type.getSuperclass()) try {
+            var method = type.getDeclaredMethod(axis, double.class);
+            method.setAccessible(true);
+            double zero = (double) method.invoke(screen, 0d), slope = ((double) method.invoke(screen, 1000d) - zero) / 1000;
+            return (target - zero) / slope;
+        } catch (NoSuchMethodException missing) { // Declared by a parent.
+        } catch (ReflectiveOperationException ex) { throw new AssertionError(ex); }
+        return target;
+    }
+
     static void click(Minecraft game, double x, double y, boolean shift) {
         var screen = game.screen;
-        double cx = screen.width / 2d, cy = screen.height / 2d;
-        double scale = Math.min(1d, Math.min((screen.width - 4d) / 416, (screen.height - 4d) / 282));
-        var event = new MouseButtonEvent(cx + (x - cx) * scale, cy + (y - cy) * scale,
+        var event = new MouseButtonEvent(canvas(screen, "logicalX", x), canvas(screen, "logicalY", y),
                 new MouseButtonInfo(0, shift ? 1 : 0));
         if (!screen.mouseClicked(event, false)) throw new AssertionError("Missed widget at " + x + ", " + y);
         if (game.screen == screen) screen.mouseReleased(event);

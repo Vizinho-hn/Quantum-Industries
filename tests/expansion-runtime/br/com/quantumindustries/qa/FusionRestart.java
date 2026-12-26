@@ -17,7 +17,7 @@ import static br.com.quantumindustries.facility.HatchBlock.Type.*;
 
 final class FusionRestart extends PlantRestart {
     private static final BlockPos BASE = ORIGIN.south(5);
-    private static final int PULSE = 19200, FIRST = PULSE * 26;
+    private static final int PULSE = 19200 * ServiceHatch.REACTOR_SCALE, FIRST = PULSE * 26;
     private FusionPlant plant;
     private ServiceHatch d, h, ash, shells, cryo, input;
     private List<ServiceHatch> terminals;
@@ -34,15 +34,15 @@ final class FusionRestart extends PlantRestart {
         user = player("Tori");
         if (!resumed) {
             var a = build(BASE.above(18), ModBlocks.FUSION_PLANT.get(), FusionPlant.class, 0, false);
-            check(a.curve().percent() == 65 && a.power() == 416 && a.plan().width() == 11, "minimum");
-            check(a.configure(user, 6) && a.curve().percent() == 92 && a.power() == 588, "nominal");
+            check(a.curve().percent() == 65 && a.power() == 416 * ServiceHatch.REACTOR_SCALE && a.plan().width() == 11, "minimum");
+            check(a.configure(user, 6) && a.curve().percent() == 92 && a.power() == 588 * ServiceHatch.REACTOR_SCALE, "nominal");
             check(!a.configure(user, 8) && a.configure(user, 7) && !a.cold(), "limit and fins");
             check(a.command(user, STOP), "stop");
             var b = build(BASE.above(31), ModBlocks.FUSION_PLANT.get(), FusionPlant.class, 1, true);
             check(b.plan().width() == 15 && b.outlets() == 4 && b.fins() == 8, "medium structure");
             check(b.command(user, STOP), "stop");
             plant = build(BASE, ModBlocks.FUSION_PLANT.get(), FusionPlant.class, 2, true);
-            check(plant.configure(user, 6) && plant.configure(user, 7) && plant.power() == 3840, "peak");
+            check(plant.configure(user, 6) && plant.configure(user, 7) && plant.power() == 3840 * ServiceHatch.REACTOR_SCALE, "peak");
             check(plant.plan().width() == 19 && plant.plan().height() == 9 && plant.fins() == 12, "large structure");
             check(!plant.configure(player("Rodrigo"), 2), "ownership");
         } else {
@@ -73,7 +73,7 @@ final class FusionRestart extends PlantRestart {
         if (phase >= 2) input.receiveEnergy(512);
         if (phase >= 7) {
             for (int i = phase == 7 ? 1 : 0; i < terminals.size(); i++)
-                delivered += terminals.get(i).extractEnergy(512);
+                delivered += terminals.get(i).extractEnergy(ServiceHatch.OUTLET_RATE);
             if (plant.generated() != stored() + delivered) throw new AssertionError("energy imbalance");
         }
         var state = plant.condition();
@@ -112,13 +112,13 @@ final class FusionRestart extends PlantRestart {
             check(state == SATURATED && stored() == FIRST && plant.generated() == FIRST, "held");
             phase++;
         } else if (phase == 7 && plant.pulse() == 40) {
-            check(terminals.getFirst().energy() == ServiceHatch.CAPACITY && plant.generated() == 40L * PULSE, "redistributed");
+            check(terminals.getFirst().energy() == ServiceHatch.OUTLET_CAPACITY && plant.generated() == 40L * PULSE, "redistributed");
             phase++;
         } else if (phase == 8 && plant.cycles() == 1) {
-            check(plant.starts() == 2 && plant.charged() && plant.generated() == 1_920_000, "ready for next pair");
+            check(plant.starts() == 2 && plant.charged() && plant.generated() == 1_920_000L * ServiceHatch.REACTOR_SCALE, "ready for next pair");
             phase++;
         } else if (phase == 9 && state == INPUT && stored() == 0) {
-            check(plant.cycles() == 2 && delivered == 3_840_000 && delivered == plant.generated(), "all power exported");
+            check(plant.cycles() == 2 && delivered == 3_840_000L * ServiceHatch.REACTOR_SCALE && delivered == plant.generated(), "all power exported");
             check(plant.starts() == 2 && plant.cost() == 40960 && plant.used() == 15840, "no third ignition");
             check(ash.product().is(ModItems.HELIUM4_CYLINDER.get()) && ash.product().getCount() == 2, "He-4");
             check(shells.product().is(ModItems.EMPTY_CYLINDER.get()) && shells.product().getCount() == 2, "returned");

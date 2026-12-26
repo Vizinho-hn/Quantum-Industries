@@ -260,6 +260,23 @@ public final class MechanicalFoundationCheck {
         var bounded = run(KineticNetworkManager.evaluate(ROOT, oneGraph::get, 1), 20);
         check(!bounded.powered() && bounded.reason() == StopReason.NETWORK_LIMIT && bounded.omega() == 0,
                 "bounded network cannot spin up or produce");
+        // A governed motor raises the whole shaft, but parts with their own limit and gears still count.
+        for (int gear : new int[] {1, 2, 4, 8}) {
+            var load = new KineticNetworkManager.Node(List.of(new KineticLink(ROOT, 1, 1)), 0, 6, 2.5, .2, 0, 4.5, .08, 12, 0, 0);
+            var governed = new KineticNetworkManager.Node(List.of(new KineticLink(second, 1, 1)), 18 * gear, 0, 4.5, .24,
+                    18 * gear, 0, .08, 12, 0, 0, gear);
+            var fast = KineticNetworkManager.evaluate(ROOT, Map.of(ROOT, governed, second, load)::get, 256);
+            check(Math.abs(fast.maxSpeed() - 12 * gear) < 1e-8, "governor sets the shaft limit at " + gear + "x");
+            check(Math.abs(run(fast, 400).omega() - 12 * gear) < .01, "governed motor reaches " + gear + "x");
+            var turbine = new KineticNetworkManager.Node(List.of(new KineticLink(ROOT, 1, 1)), 0, 0, 2.5, .2, 0, 0, .08, 6, 0, 0);
+            check(KineticNetworkManager.evaluate(ROOT, Map.of(ROOT, governed, second, turbine)::get, 256).maxSpeed() == 6,
+                    "a part with its own limit holds the governed shaft back");
+            var geared = new KineticNetworkManager.Node(List.of(new KineticLink(second, 2, 1)), 18 * gear, 0, 4.5, .24,
+                    18 * gear, 0, .08, 12, 0, 0, gear);
+            var pinion = new KineticNetworkManager.Node(List.of(new KineticLink(ROOT, .5, 1)), 0, 6, 2.5, .2, 0, 4.5, .08, 12, 0, 0);
+            check(Math.abs(KineticNetworkManager.evaluate(ROOT, Map.of(ROOT, geared, second, pinion)::get, 256).maxSpeed() - 6 * gear) < 1e-8,
+                    "gear ratio still limits the governed shaft");
+        }
         boolean rejected = false;
         try { new KineticLink(ROOT, 0, 1); } catch (IllegalArgumentException error) { rejected = true; }
         check(rejected, "kinematic links reject zero ratios");

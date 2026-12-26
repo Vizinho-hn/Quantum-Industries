@@ -1,7 +1,9 @@
 package br.com.quantumindustries.qa;
 
 import br.com.quantumindustries.ModItems;
-import br.com.quantumindustries.client.gui.FacilityScreen;
+import br.com.quantumindustries.block.CopperCableBlock;
+import br.com.quantumindustries.block.entity.GridBatteryBlockEntity;
+import br.com.quantumindustries.client.gui.ReactorScreen;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.facility.Facility;
 import br.com.quantumindustries.facility.ServiceHatch;
@@ -44,7 +46,8 @@ public final class FusionPreview extends FactoryScene<FusionPreview.View> {
     private static final BlockPos FOCUS = ORIGIN.north(38), BASE = FOCUS.south(9);
     private FusionPlant reactor;
     private ServiceHatch d, he, ash, shells, input;
-    private java.util.List<ServiceHatch> outlets;
+    /** One battery behind a high voltage cable on each outlet. */
+    private java.util.List<BlockPos> batteries;
     private long exported;
 
     @Override protected boolean screen(View v) {
@@ -60,7 +63,7 @@ public final class FusionPreview extends FactoryScene<FusionPreview.View> {
         };
     }
     @Override protected String result() {
-        return "Tokamak, two pairs of D + He-3, " + reactor.starts() + " startup, " + exported + " FE exported";
+        return "Tokamak, two pairs of D + He-3, " + reactor.starts() + " startup, " + exported + " FE stored in batteries";
     }
     private void setup(ServerPlayer p, ServerLevel level) {
         br.com.quantumindustries.engineering.TechnologyCatalog.validate();
@@ -78,7 +81,17 @@ public final class FusionPreview extends FactoryScene<FusionPreview.View> {
         he = ports.port(2, MATERIAL_INLET);
         ash = ports.port(1, MATERIAL_OUTLET);
         shells = ports.port(2, MATERIAL_OUTLET);
-        outlets = ports.all(FE_OUTLET);
+        batteries = new java.util.ArrayList<>();
+        for (var outlet : ports.all(FE_OUTLET)) {
+            var cable = outlet.getBlockPos().relative(outlet.face());
+            var cell = cable.relative(outlet.face());
+            check(batteries.stream().noneMatch(cell::equals), "two outlets share " + cell);
+            level.setBlockAndUpdate(cell, ModBlocks.GRID_BATTERY.get().defaultBlockState());
+            level.setBlockAndUpdate(cable, ModBlocks.HIGH_VOLTAGE_CABLE.get().defaultBlockState());
+            level.setBlock(cable, CopperCableBlock.computeState(level, cable, level.getBlockState(cable)), 3);
+            batteries.add(cell);
+        }
+        check(batteries.size() == 8, "outlets " + batteries.size());
         check(ports.port(CRYOGENIC_INLET).supply(new ItemStack(ModItems.NITROGEN_CYLINDER.get(), 16)), "N2");
         close(p);
         camera(p, FOCUS, 31, 185, 20, 2.6);
@@ -90,7 +103,7 @@ public final class FusionPreview extends FactoryScene<FusionPreview.View> {
             case SMALL -> camera(p, FOCUS.west(18), 11.3, 159, 15, 2.45);
             case PLAN, RUN, OUTPUT -> stand(p, BASE);
             case RAMP -> {
-                check(reactor.power() == 3840, "peak reached");
+                check(reactor.power() == 3840 * ServiceHatch.REACTOR_SCALE, "peak reached");
                 check(d.supply(new ItemStack(ModItems.DEUTERIUM_CYLINDER.get(), 2)), "D");
                 check(he.supply(new ItemStack(ModItems.HELIUM3_CYLINDER.get(), 2)), "He");
             }
@@ -102,7 +115,7 @@ public final class FusionPreview extends FactoryScene<FusionPreview.View> {
             case BOOK -> {
                 check(ash.product().is(ModItems.HELIUM4_CYLINDER.get()) && ash.product().getCount() == 2
                         && shells.product().getCount() == 2, "recovered");
-                check(exported == 3_840_000 && reactor.starts() == 1 && reactor.cost() == 20480, "continuous field");
+                check(exported == 3_840_000L * ServiceHatch.REACTOR_SCALE && reactor.starts() == 1 && reactor.cost() == 20480, "continuous field");
                 QuantumGuidebookMenu.open(p, "fusion_plant");
             }
             default -> {}
@@ -110,7 +123,8 @@ public final class FusionPreview extends FactoryScene<FusionPreview.View> {
     }
     @Override protected void tick(View v, ServerPlayer p, ServerLevel level) {
         input.receiveEnergy(512);
-        for (var outlet : outlets) exported += outlet.extractEnergy(512);
+        exported = 0;
+        for (var cell : batteries) if (level.getBlockEntity(cell) instanceof GridBatteryBlockEntity battery) exported += battery.energy();
         if (age == 8 && (v == View.PLAN || v == View.RUN || v == View.OUTPUT)) click(p, BASE);
         if (v == View.TORUS) camera(p, FOCUS, 17, 137 + age * .72f, 24, 3.8);
         if (v == View.IGNITE) camera(p, FOCUS, 14.9, 159 + age * .26f, 12, 4.33);
@@ -125,11 +139,11 @@ public final class FusionPreview extends FactoryScene<FusionPreview.View> {
             case COLD -> reactor.curve().percent() == 100 && age > 24;
             case RAMP -> age > 40 && reactor.warmup() > 0;
             case IGNITE -> reactor.warmup() >= 27;
-            case DISCHARGE -> reactor.lastOutput() == 3840 && age > 73;
+            case DISCHARGE -> reactor.lastOutput() == 3840 * ServiceHatch.REACTOR_SCALE && age > 73;
             case RUN -> age > 62;
             case HOLD -> reactor.cycles() == 1 && age > 28;
             case RETURN -> reactor.cycles() == 1 && reactor.pulse() > 55;
-            case OUTPUT -> exported == 3_840_000 && age > 32;
+            case OUTPUT -> exported == 3_840_000L * ServiceHatch.REACTOR_SCALE && age > 32;
             default -> age > 30;
         };
         check(age < 670, "wait " + reactor.condition() + " " + reactor.pulse() + " " + reactor.cycles() + " " + exported);
@@ -142,14 +156,13 @@ public final class FusionPreview extends FactoryScene<FusionPreview.View> {
             return LabScene.tap(game, 417, 221);
         }
         if (!screen(v)) return game.screen == null;
-        if (!(game.screen instanceof FacilityScreen)) return false;
+        if (!(game.screen instanceof ReactorScreen)) return false;
         switch (v) {
             case PLAN -> press(game, "facility.drawing");
             case BILL -> press(game, "facility.bill");
             case CONSOLE -> press(game, "facility.work");
             case PEAK -> { for (int i = 0; i < 6; i++) press(game, "curve.raise"); }
             case COLD -> press(game, "curve.cooling");
-            case INPUTS, RUN, OUTPUT -> press(game, "fusion.tab");
             default -> {}
         }
         return true;

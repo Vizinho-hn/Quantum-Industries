@@ -13,6 +13,7 @@ import br.com.quantumindustries.facility.DispatchYard;
 import br.com.quantumindustries.facility.Facility;
 import br.com.quantumindustries.facility.FissionPlant;
 import br.com.quantumindustries.facility.FusionPlant;
+import br.com.quantumindustries.facility.GeothermalPlant;
 import br.com.quantumindustries.facility.MatrioshkaBrain;
 import br.com.quantumindustries.facility.ReconstructionChamber;
 import br.com.quantumindustries.facility.OperatingCurve;
@@ -64,6 +65,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         float facing, motion, time;
         int tier, heat, load, step;
         boolean active, ring, trap, turbine;
+        int trains;
         int confined, reserve, panels, meridians, orbits, online;
         boolean brainBuilt, stellar;
         float construction;
@@ -125,6 +127,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             f.plasma = false;
         }
         f.turbine = machine instanceof FissionPlant && machine.complete();
+        f.trains = machine instanceof GeothermalPlant && machine.complete() ? 1 + machine.tier() : 0;
         f.fraction = machine.statusProgress();
         f.presses = f.filled = 0;
         f.wind = machine instanceof IsotopeCascade cascade && cascade.stellar();
@@ -228,6 +231,13 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             pose.pushPose();
             pose.translate(0, 2 + f.tier, 1);
             ProcessAssembly.TURBINE_STAGE.submit(pose, f.motion / 22, f.active ? 1 : 0, collector,
+                    f.active ? 0xf000f0 : f.lightCoords);
+            pose.popPose();
+        }
+        for (int i = 0; i < f.trains; i++) {
+            pose.pushPose();
+            pose.translate(0, 2 + i, 2 + f.tier);
+            ProcessAssembly.TURBINE_STAGE.submit(pose, f.motion / (18 + 3 * i), f.active ? 1 : 0, collector,
                     f.active ? 0xf000f0 : f.lightCoords);
             pose.popPose();
         }
@@ -483,6 +493,21 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             Vec3 center = new Vec3(.5, y, f.tier + 3.5);
             for (int j = 0; j < 4; j++)
                 ring(mesh, center.add(0, -.45 + .3 * j, 0), .71, 0x83d0ed, .044);
+        } else if (f.assembly == ProcessAssembly.GEOTHERMAL_PLANT) {
+            double z = f.tier + 2.5, face = z - .53;
+            // Heat climbs the well. Steam crosses each turbine and the water comes back below it.
+            for (int i = 0; i < 6; i++) {
+                double t = (f.motion / 40 + i / 6d) % 1;
+                for (int side : new int[]{-1, 1})
+                    mesh.beam(new Vec3(.5 + .3 * side, 1 + .8 * t, face), new Vec3(.5 + .3 * side, 1.12 + .8 * t, face), .06, 0xff7a24, 240);
+            }
+            for (int row = 0; row <= f.tier; row++) for (int i = 0; i < 5; i++) {
+                double t = (f.motion / 32 + i / 5d + .3 * row) % 1, y = 2.5 + row;
+                var steam = new Vec3(1.5 - 2 * t, y + .34 + .065 * Math.sin(t * Math.TAU), face);
+                mesh.beam(steam, steam.add(.15, 0, 0), .044, 0xffe7af, 235);
+                var water = new Vec3(-.5 + 2 * t, y - .36, face);
+                mesh.beam(water, water.add(-.14, 0, 0), .04, 0x68dbff, 225);
+            }
         } else if (f.assembly == ProcessAssembly.SORPTION_COLUMN) {
             int r = 1 + f.tier;
             for (int channel = r > 1 ? -1 : 0; channel <= (r > 1 ? 1 : 0); channel++) {

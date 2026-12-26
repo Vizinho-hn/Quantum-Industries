@@ -118,13 +118,16 @@ final class TerminalRestart extends RestartScene {
         user.setPos(HUB.south(2).getCenter());
         if (resumed) {
             attach();
+            br.com.quantumindustries.orders.LineStockChecks.radio(level, user, player("Visitor"), cpu, true, this::check);
             check(cpu.knows(Items.CHEST) && cpu.knows(Items.OAK_LOG) && !cpu.knows(Items.IRON_BLOCK), "lessons");
             check(cpu.reserves().equals(Map.of(Items.STICK, 6)), "rule " + cpu.reserves());
-            check(cpu.occupied() && cpu.order(0).mode() == Mode.CRAFT && cpu.order(0).item() == Items.LADDER, "order");
+            check(cpu.occupied() && cpu.order(0).mode() == Mode.CRAFT && cpu.order(0).item() == Items.LADDER
+                    && cpu.order(0).route().startsWith("grid/"), "restored order route");
             check(stock(Items.STICK) == 0 && stock(Items.OAK_PLANKS) == 64, "sticks stay on the bench");
             return;
         }
         matter();
+        br.com.quantumindustries.orders.LineStockChecks.verifyCatalog(level, this::check);
         place(HUB, ModBlocks.CABINET_CONSOLE.get());
         hub = (Cabinet) level.getBlockEntity(HUB);
         check(hub.bind(user), "claim");
@@ -136,6 +139,8 @@ final class TerminalRestart extends RestartScene {
         place(OUTLET.north(), ModBlocks.DATA_BUS.get());
         place(BANK, ModBlocks.ATOMIC_BANK.get());
         attach();
+        br.com.quantumindustries.orders.LineStockChecks.verify(level, user, cpu, this::check);
+        br.com.quantumindustries.orders.LineStockChecks.radio(level, user, player("Visitor"), cpu, false, this::check);
         place(bank.armPos(true), ModBlocks.MATTER_ASSEMBLER.get());
         place(bank.armPos(false), ModBlocks.MATTER_DECOMPOSER.get());
         check(hub.plan().scan(level, user.getUUID()).port(CRYOGENIC_INLET)
@@ -218,19 +223,32 @@ final class TerminalRestart extends RestartScene {
                 balance(CHEST, "chest atoms");
                 check(stock(Items.CHEST) == 0 && bank.inventory().isEmpty(), "chest is gone");
                 check(!cpu.knows(Items.IRON_BLOCK) && !send(Action.ATOMS, Items.IRON_BLOCK, 1), "never seen");
-                check(send(Action.ATOMS, Items.CHEST, 2), "two chests, atoms for one");
+                check(!send(Action.ATOMS, Items.CHEST, 2) && idle(), "partial atomic request accepted");
+                balance(CHEST, "refused order left the entire bill untouched");
+                check(menu.execute(user, new Request(menu.containerId, Action.ATOMS, Items.CHEST, 1, menu.position, "atoms")),
+                        "choose atomic route over logs");
                 next();
             }
             case 4 -> {
-                if (cpu.occupied() || cpu.state() != StateCode.ATOMS) return false;
+                if (!idle()) return false;
                 balance(Map.of(), "exact debit");
-                check(stock(Items.CHEST) == 1 && cpu.order(0).delivered() == 1, "one paid, one waiting");
-                check(cpu.cancel(0) && stock(Items.CHEST) == 1, "cancel keeps the first");
+                check(stock(Items.CHEST) == 1 && stock(Items.OAK_LOG) == 8, "only atoms paid");
+                // Nine nuggets make one whole atom of iron. The other seven stay on the shelf and the order still ends.
+                check(cpu.supply(new ItemStack(Items.IRON_NUGGET, 16)) && send(Action.DISMANTLE, Items.IRON_NUGGET, 16), "sixteen nuggets");
+                next();
+            }
+            case 5 -> {
+                check(waited < 400, "loose nuggets hold the queue: " + cpu.state());
+                if (!idle()) return false;
+                balance(Map.of("Fe", 1), "one atom of iron");
+                check(stock(Items.IRON_NUGGET) == 7 && !send(Action.DISMANTLE, Items.IRON_NUGGET, 7), "seven nuggets left");
+                for (int i = 0; i < cpu.inventory().getContainerSize(); i++)
+                    if (cpu.inventory().getItem(i).is(Items.IRON_NUGGET)) cpu.inventory().setItem(i, ItemStack.EMPTY);
                 check(cpu.supply(new ItemStack(Items.OAK_LOG, 8)) && stock(Items.OAK_LOG) == 16, "sixteen logs");
                 check(cpu.toggleAcceleration() && send(Action.CRAFT, Items.OAK_PLANKS, 64), "one group of sixteen");
                 next();
             }
-            case 5 -> {
+            case 6 -> {
                 if (cpu.occupied()) check(cpu.batches() == 16 && cpu.inFlight() == 1, "group " + cpu.batches());
                 if (!idle()) return false;
                 check(stock(Items.OAK_PLANKS) == 64 && stock(Items.OAK_LOG) == 0 && waited < 30, "64 planks in " + waited);
@@ -242,7 +260,7 @@ final class TerminalRestart extends RestartScene {
                 check(send(Action.RESERVE, Items.STICK, 6), "rule");
                 next();
             }
-            case 6 -> {
+            case 7 -> {
                 if (!cpu.occupied()) return false;
                 check(stock(Items.STICK) == 0, "fourteen sticks on the bench");
                 return true;

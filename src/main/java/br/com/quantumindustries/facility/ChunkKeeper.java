@@ -17,6 +17,12 @@ public final class ChunkKeeper {
 
     public static void register(RegisterTicketControllersEvent event) { event.register(TICKETS); }
 
+    /** One chunk only, for a block that has to answer from another dimension. */
+    static void pin(ServerLevel level, BlockPos pos, boolean on) {
+        var chunk = ChunkPos.containing(pos);
+        TICKETS.forceChunk(level, pos, chunk.x(), chunk.z(), on, false);
+    }
+
     static void hold(ServerLevel level, BlockPos console, boolean on) {
         var center = ChunkPos.containing(console);
         for (int x = -RADIUS; x <= RADIUS; x++) for (int z = -RADIUS; z <= RADIUS; z++)

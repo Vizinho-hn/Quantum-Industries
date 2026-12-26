@@ -1,0 +1,17 @@
+// Only for an isolated server directory containing Energized Power in mods/.
+allprojects {
+    afterEvaluate {
+        def root = file(providers.gradleProperty('lineServerDir').getOrElse('build/line-server'))
+        if (!fileTree(new File(root, 'mods')).matching { include 'energizedpower-*.jar' }.files) {
+            throw new GradleException('The dedicated line check requires Energized Power in the test server mods directory.')
+        }
+        if (root.listFiles()?.any { it.isDirectory() && new File(it, 'level.dat').isFile() }) {
+            throw new GradleException('Use a fresh, isolated world for the line check.')
+        }
+        sourceSets.main.java.srcDir('tests/line-runtime')
+        neoForge.runs.server {
+            gameDirectory = root
+            systemProperty 'quantumindustries.fabricationCheck', 'true'
+        }
+    }
+}

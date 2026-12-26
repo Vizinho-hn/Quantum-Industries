@@ -1,7 +1,7 @@
 package br.com.quantumindustries.qa;
 
 import br.com.quantumindustries.ModItems;
-import br.com.quantumindustries.client.gui.FacilityScreen;
+import br.com.quantumindustries.client.gui.ReactorScreen;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.facility.Facility;
 import br.com.quantumindustries.facility.ServiceHatch;
@@ -96,13 +96,9 @@ public final class RadioPreview extends FactoryScene<RadioPreview.View> {
             case POWER -> {
                 menu(player);
                 check(rig.desk().workAllowed() && !WorkshopNetwork.scan(level,ORIGIN).reaches(LATHE),"unpaired");
-                var pos = rig.rack().getBlockPos();
-                var chip = new ItemStack(ModItems.WIRELESS_MODULE.get());
-                player.setItemInHand(InteractionHand.MAIN_HAND, chip);
-                level.getBlockState(pos).useItemOn(chip,level,player,InteractionHand.MAIN_HAND,
-                        new BlockHitResult(pos.getCenter(),net.minecraft.core.Direction.SOUTH,pos,false));
+                ReceiverChecks.test(rig, level, player);
                 var network = WorkshopNetwork.scan(level,ORIGIN);
-                check(chip.isEmpty() && network.reaches(LATHE) && network.reaches(HUB)
+                check(network.reaches(LATHE) && network.reaches(HUB)
                         && !network.reaches(LATHE.north()), "ownership");
                 close(player);
                 SupplyLinePreview.camera(player,ORIGIN,9.4,232,16,1.4);
@@ -153,7 +149,7 @@ public final class RadioPreview extends FactoryScene<RadioPreview.View> {
     @Override protected boolean interact(View view, Minecraft game) {
         if (!screen(view)) return true;
         if (view==View.START || view==View.STOP) {
-            if (!(game.screen instanceof FacilityScreen)) return false;
+            if (!(game.screen instanceof ReactorScreen)) return false;
             press(game,view==View.START?"facility.start":"facility.stop");
             return true;
         }
@@ -162,13 +158,9 @@ public final class RadioPreview extends FactoryScene<RadioPreview.View> {
         switch(view) {
             case PANEL, RESULT, RETURN -> press(game,"cpu.network");
             case LATHE, BANK, REACTOR -> {
-                // The list repeats the server's order, with the ME link right after the computer.
                 var icon = view==View.LATHE ? Station.PRECISION_LATHE.block().asItem()
                         : view==View.BANK ? ModBlocks.ATOMIC_BANK.get().asItem() : ModBlocks.CORE_REACTOR.get().asItem();
-                var nodes = m.report().nodes();
-                int row = 0;
-                while (nodes.get(row).icon() != icon) row++;
-                TerminalHand.device(game, row + 1);
+                TerminalHand.machine(game, m, icon);
             }
             case OPEN, DISPLAY, BANK_PANEL -> press(game,"terminal.panel");
             default -> {}

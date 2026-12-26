@@ -52,12 +52,12 @@ public final class ElementStock {
         return true;
     }
 
-    public Optional<MaterialBankContract.Plan> quote(MaterialBlueprint blueprint, long paidEnergy) {
-        return MaterialBankContract.plan(blueprint, balances, 1, paidEnergy);
+    public Optional<MaterialBankContract.Plan> quote(MaterialBlueprint blueprint, int count, long paidEnergy) {
+        return MaterialBankContract.plan(blueprint, balances, count, paidEnergy);
     }
-    boolean debit(MaterialBlueprint blueprint, long paidEnergy) {
+    boolean debit(MaterialBlueprint blueprint, int count, long paidEnergy) {
         // Recompute on the server at the point of use. No caller-supplied quote can be replayed.
-        var plan = quote(blueprint, paidEnergy);
+        var plan = quote(blueprint, count, paidEnergy);
         if (plan.isEmpty()) return false;
         balances.putAll(plan.get().remainingAtoms());
         return true;

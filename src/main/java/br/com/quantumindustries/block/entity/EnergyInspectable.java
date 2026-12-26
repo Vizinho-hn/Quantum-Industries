@@ -8,6 +8,11 @@ public interface EnergyInspectable {
     int capacity();
     Component inspectTitle();
 
+    /** Whole percent. The product needs a long above 21 million FE. */
+    static int percent(int energy, int capacity) {
+        return capacity <= 0 ? 0 : (int) (energy * 100L / capacity);
+    }
+
     default int receiveEnergy(int maxReceive) {
         return 0;
     }

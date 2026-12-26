@@ -132,7 +132,7 @@ public final class MillworkBlockEntity extends RotationalBlockEntity implements 
                 rate = 1;
             } else if (KineticNetworkManager.snapshot(server, worldPosition).powered()) {
                 double earned = KineticNetworkManager.claimLoadWork(server, worldPosition);
-                rate = (float) Math.clamp(earned / (press() ? 1.35 : 1.1), 0, 2);
+                rate = (float) Math.clamp(earned / (press() ? 1.35 : 1.1), 0, 2 * Math.max(1, Math.abs(angularVelocity()) / RATED_SPEED));
             }
         }
         if (rate > 0) {

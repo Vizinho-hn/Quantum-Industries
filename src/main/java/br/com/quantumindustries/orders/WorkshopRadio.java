@@ -12,12 +12,13 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Only positions are cached. Identity, permissions and loaded state are checked again on use. */
 final class WorkshopRadio {
-    private static final int RANGE = 64, LIMIT = 64;
+    private static final int RANGE = MachineReceiver.RANGE, LIMIT = 64;
     private final List<BlockPos> candidates = new ArrayList<>();
     private long refreshAt = Long.MIN_VALUE;
 
     static boolean owned(BlockEntity device, UUID owner) {
         return device instanceof PlantBlockEntity plant && plant.ownedBy(owner)
+                || device instanceof StorageRack rack && rack.ownedBy(owner)
                 || device instanceof AtomicBank bank && bank.ownedBy(owner)
                 || device instanceof Facility facility && facility.ownedBy(owner);
     }
@@ -38,9 +39,11 @@ final class WorkshopRadio {
                 var chunk = level.getChunkSource().getChunkNow(x, z);
                 if (chunk == null) continue;
                 for (var be : chunk.getBlockEntities().values()) {
-                    if (be == cabinet || !owned(be, owner)) continue;
+                    if (be == cabinet || be.isRemoved()) continue;
                     BlockPos pos = be.getBlockPos();
-                    if (pos.distSqr(base) <= RANGE * RANGE) candidates.add(pos);
+                    double distance = pos.distSqr(base);
+                    if (distance > RANGE * RANGE || !level.getWorldBorder().isWithinBounds(pos)) continue;
+                    if (owned(be, owner) || MachineReceiver.reachable(be, user, distance)) candidates.add(pos);
                 }
             }
             candidates.sort(java.util.Comparator.comparingDouble((BlockPos p) -> p.distSqr(base))
@@ -51,7 +54,8 @@ final class WorkshopRadio {
             if (network.reaches(pos) || !level.hasChunkAt(pos) || !level.getWorldBorder().isWithinBounds(pos)
                     || !level.mayInteract(user, pos)) continue;
             var be = level.getBlockEntity(pos);
-            if (owned(be, owner) && !be.isRemoved()) network.addWireless(base, be);
+            if (be != null && !be.isRemoved() && (owned(be, owner)
+                    || MachineReceiver.reachable(be, user, pos.distSqr(base)))) network.addWireless(base, be);
         }
     }
 }

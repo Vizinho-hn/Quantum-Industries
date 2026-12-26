@@ -26,7 +26,7 @@ public record FactoryReport(int menuId, BlockPos origin, int wires, int flags, L
     }
     public record Node(BlockPos pos, Item icon, Component status, int energy, int capacity,
             int coolant, int water, int heat, int progress, int draw, int left, boolean warning) {}
-    public enum Kind { WIRE, TERMINAL, READER, STORAGE, LOCAL }
+    public enum Kind { WIRE, TERMINAL, READER, STORAGE, LOCAL, WORKSTATION, SUPPLY }
     public record Link(BlockPos pos, BlockPos parent, Kind kind) {}
     public record Lot(int node, Item item, Role role, int amount, boolean variant) {}
     public record Bank(int node, int arms, int designs, List<Integer> balance) {
@@ -48,7 +48,7 @@ public record FactoryReport(int menuId, BlockPos origin, int wires, int flags, L
             new Type<>(Identifier.fromNamespaceAndPath(QuantumIndustries.MODID, "factory_report"));
     @Override public Type<FactoryReport> type() { return TYPE; }
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("3").playToClient(TYPE, CODEC, (packet, context) -> context.enqueueWork(() -> {
+        event.registrar("4").playToClient(TYPE, CODEC, (packet, context) -> context.enqueueWork(() -> {
             if (context.player().containerMenu instanceof FactoryMenu menu) menu.accept(packet);
             if (context.player().containerMenu instanceof br.com.quantumindustries.menu.ComputerMenu menu)
                 menu.accept(packet);

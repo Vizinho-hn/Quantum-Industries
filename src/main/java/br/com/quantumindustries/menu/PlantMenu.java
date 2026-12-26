@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 
 public final class PlantMenu extends PortConfigurationMenu {
     public static final int PAUSE = 123, RESUME = 124;
-    private static final int DATA = 6;
+    private static final int DATA = 7;
     private final Player viewer;
     private final RemotePanel remote;
     private final PlantBlockEntity machine;
@@ -55,6 +55,7 @@ public final class PlantMenu extends PortConfigurationMenu {
                     case 3 -> machine.draw();
                     case 4 -> machine.reason().ordinal();
                     case 5 -> machine.paused() ? 1 : 0;
+                    case 6 -> machine.linkedBank() != null ? 1 : 0;
                     default -> 0;
                 };
             }
@@ -70,6 +71,8 @@ public final class PlantMenu extends PortConfigurationMenu {
     public int draw() { return data.get(3); }
     public PlantBlockEntity.Reason reason() { return PlantBlockEntity.Reason.values()[data.get(4)]; }
     public boolean paused() { return data.get(5) != 0; }
+
+    public boolean linkedBank() { return data.get(6) != 0; }
 
     @Override public boolean stillValid(Player player) {
         if (remote != null) return player == viewer && player instanceof ServerPlayer user

@@ -64,6 +64,7 @@ ROTATIONS = {
     "fraction_head": (1, set()),
     "sorption_bed": (1, set()),
     "crystal_reactor": (1, {"prism"}),
+    "geothermal_plant": (2, {"wheel"}),
     "prism_head": (1, set()),
     "resonant_strut": (1, set()),
     "core_reactor": (2, {"regulator"}),
@@ -111,6 +112,18 @@ ROTATIONS = {
     "atmospheric_collector": (1, {"impeller"}),
     "precision_lathe": (0, {"chuck"}),
     "stone_mill": (1, {"runner"}),
+    "mechanical_harvester": (1, {"hub"}),
+    "water_intake": (1, set()),
+    "penstock_core": (1, set()),
+    "penstock_side": (1, set()),
+    "penstock": (1, set()),
+    "filling_pump": (1, set()),
+    "grid_battery": (1, set()),
+    "high_voltage_cable_core": (1, set()),
+    "high_voltage_cable_side": (1, set()),
+    "high_voltage_cable": (1, set()),
+    "hydro_turbine": (1, {"runner"}),
+    "hydro_generator": (1, {"rotor"}),
     "screw_press": (1, {"tommy_bar"}),
     "bellows_ejector": (2, set()),
     "load_relay": (2, set()),
@@ -127,6 +140,7 @@ ROTATIONS = {
     "steam_engine": (0, {"flywheel"}),
     "steam_boiler": (2, {"needle"}),
     "electric_motor": (0, {"rotor"}),
+    "motor_governor": (2, {"arm", "weight_left", "weight_right"}),
     "electromagnetic_generator": (0, {"rotor"}),
     "electric_sawmill": (0, {"rotor"}),
     "electric_alloy_smelter": (1, {"agitator"}),
@@ -161,6 +175,8 @@ def transform(box, owner, name, phase):
         dx, dy = center[i] - pivot[i], center[j] - pivot[j]
         center[i] = pivot[i] + dx * math.cos(theta) - dy * math.sin(theta)
         center[j] = pivot[j] + dx * math.sin(theta) + dy * math.cos(theta)
+    if name == "motor_governor" and group.startswith("weight_"):
+        center[0] += (.8 if group == "weight_right" else -.8) * phase
     if group in rotors:
         turns = phase * {"steam_boiler": .5, "electric_sawmill": 4, "lead_acid_accumulator": 130 / 360}.get(name, 1)
         if name == "screw_press":
@@ -269,14 +285,15 @@ class WorkshopVisuals(unittest.TestCase):
             self.assertEqual(len(registrations.get(entity, [])), 1, (entity, registrations.get(entity)))
 
     def test_checked_in_resources_match_export(self):
-        for path, bones in PROJECTS.items():
+        projects = PROJECTS | {k: v[0] for k, v in EXPORTER["ASSEMBLIES"].items()}
+        for path, bones in projects.items():
             for resource, expected in EXPORTER["export"](path, bones):
                 with self.subTest(resource=resource):
                     self.assertEqual((ASSETS / resource).read_bytes(), expected)
 
     def test_inventory_contains_all_idle_parts(self):
         for path, moving in PROJECTS.items():
-            if not moving or path == "industrial/steam_engine_head":
+            if not moving or path in ("industrial/steam_engine_head", "industrial/motor_governor"):
                 continue
             with self.subTest(path=path):
                 name = Path(path).name

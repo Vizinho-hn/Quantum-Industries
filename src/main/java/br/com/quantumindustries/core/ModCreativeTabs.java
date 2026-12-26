@@ -42,6 +42,8 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.EMPIRICAL_FIELD_NOTES.get());
                     output.accept(ModItems.COPPER_BUSBAR.get());
                     output.accept(ModItems.INSULATED_CONDUIT.get());
+                    output.accept(ModItems.HIGH_VOLTAGE_CABLE.get());
+                    output.accept(ModItems.GRID_BATTERY.get());
                     output.accept(ModItems.GOLD_SHEET.get());
                     output.accept(ModItems.GOLD_WIRE.get());
                     output.accept(ModItems.HEATED_IRON_INGOT.get());
@@ -69,6 +71,7 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.MANUAL_GRAIN_MILL.get());
                     output.accept(ModItems.STONE_MILL.get());
                     output.accept(ModItems.SCREW_PRESS.get());
+                    output.accept(ModItems.MECHANICAL_HARVESTER.get());
                     output.accept(ModItems.PLANT_GREASE.get());
                     output.accept(ModItems.OILSEED_MEAL.get());
                     output.accept(ModItems.FIBER_FILTER.get());
@@ -109,6 +112,8 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.QUANTUM_COMPUTER.get());
                     output.accept(ModItems.DATA_BUS.get());
                     output.accept(ModItems.WIRELESS_MODULE.get());
+                    output.accept(ModItems.WIRELESS_RECEIVER.get());
+                    output.accept(ModItems.ROTATION_GOVERNOR.get());
                     output.accept(ModItems.ETCHED_PROCESSOR.get());
                     output.accept(ModItems.PHASE_CHIP.get());
                     output.accept(ModItems.CINDER_PRISM.get());
@@ -123,6 +128,8 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.ORBITAL_PLAN.get());
                     output.accept(ModItems.INVAR_FRAME.get());
                     output.accept(ModItems.MEMORY_RACK.get());
+                    output.accept(ModItems.STORAGE_RACK.get());
+                    output.accept(ModItems.STORAGE_SSD.get());
                     output.accept(ModItems.COOLING_FIN.get());
                     output.accept(ModItems.DATA_SOCKET.get());
                     output.accept(ModItems.OPTICAL_CRADLE.get());
@@ -153,6 +160,7 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.RESONANT_STRUT.get());
                     output.accept(ModItems.PRISM_HEAD.get());
                     output.accept(ModItems.CRYSTAL_REACTOR.get());
+                    output.accept(ModItems.GEOTHERMAL_PLANT.get());
                     output.accept(ModItems.SORPTION_BED.get());
                     output.accept(ModItems.FRACTION_HEAD.get());
                     output.accept(ModItems.SORPTION_COLUMN.get());
@@ -267,6 +275,11 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.ELECTRICAL_NETWORK_ANALYZER.get());
                     output.accept(ModItems.RADIO_TOWER.get());
                     output.accept(ModItems.WIND_TURBINE.get());
+                    output.accept(ModItems.WATER_INTAKE.get());
+                    output.accept(ModItems.PENSTOCK.get());
+                    output.accept(ModItems.HYDRO_TURBINE.get());
+                    output.accept(ModItems.HYDRO_GENERATOR.get());
+                    output.accept(ModItems.FILLING_PUMP.get());
                     output.accept(ModItems.SOLAR_PANEL.get());
                     output.accept(ModItems.ELECTROMAGNETIC_GENERATOR.get());
                     output.accept(ModItems.ELECTRIC_MOTOR.get());

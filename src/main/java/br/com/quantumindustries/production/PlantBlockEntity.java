@@ -3,6 +3,7 @@ package br.com.quantumindustries.production;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.logistics.ConnectionMode;
 import br.com.quantumindustries.logistics.MachineItemSlot;
+import br.com.quantumindustries.matter.AtomicBank;
 import br.com.quantumindustries.recipe.ModRecipes;
 import br.com.quantumindustries.orders.Commission;
 import br.com.quantumindustries.orders.WorkCell;
@@ -84,6 +85,15 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
     public boolean paused() { return paused; }
     private java.util.UUID operator;
     public boolean ownedBy(java.util.UUID id) { return id != null && id.equals(operator); }
+    public boolean sameOperator(java.util.UUID id) { return java.util.Objects.equals(operator, id); }
+
+    public AtomicBank linkedBank() {
+        if (station != Station.MATERIAL_ANALYZER || level == null || isRemoved()) return null;
+        var base = worldPosition.below();
+        return level.hasChunkAt(base) && level.getBlockEntity(base) instanceof AtomicBank bank
+                && bank.analyzer() == this ? bank : null;
+    }
+
     public void assignOperator(ServerPlayer player) {
         if (operator == null && canUse(player)) {
             operator = player.getUUID();
@@ -292,6 +302,11 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
         resolve(server);
         Reason previous = reason;
         reason = operatingState(server);
+        var bank = commission == null && selected != null ? linkedBank() : null;
+        if (bank != null && reason == Reason.POWER) {
+            bank.powerScan(this);
+            if (energy() >= draw) reason = Reason.RUNNING;
+        }
         if (reason == Reason.RUNNING && spend(draw)) {
             if (progress == 0) reserved = selected.id().identifier().toString();
             cycleTick = (cycleTick + 1) % 2400;
@@ -300,8 +315,10 @@ public final class PlantBlockEntity extends PoweredMachine implements Production
                 int copies = commission == null ? 1 : commission.batches();
                 stack(0).shrink(recipe.feed().count() * copies);
                 recipe.additive().ifPresent(ingredient -> stack(1).shrink(ingredient.count() * copies));
-                add(2, firstProduct);
-                add(3, secondProduct);
+                if (bank == null || !bank.fileScan(this, firstProduct, secondProduct)) {
+                    add(2, firstProduct);
+                    add(3, secondProduct);
+                }
                 clearJob();
                 invalidate = true;
                 reason = Reason.READY;

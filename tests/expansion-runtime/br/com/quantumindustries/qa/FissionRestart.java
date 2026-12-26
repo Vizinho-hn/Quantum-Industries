@@ -37,19 +37,19 @@ final class FissionRestart extends PlantRestart {
     }
     private void buildPlants() {
         small = build(BASE.above(21), ModBlocks.FISSION_PLANT.get(), FissionPlant.class, 0, false);
-        check(small.efficiency() == 65 && small.ratedPower() == 104 && small.fluidCost() == 25, "baseline");
+        check(small.efficiency() == 65 && small.ratedPower() == 104 * ServiceHatch.REACTOR_SCALE && small.fluidCost() == 25, "baseline");
         var basic = small.plan().scan(level, user.getUUID());
         water(basic.port(WATER_INLET), 1500);
         check(basic.port(MATERIAL_INLET).supply(new ItemStack(ModItems.FUEL_BUNDLE.get())), "basic");
         var medium = build(BASE.above(12), ModBlocks.FISSION_PLANT.get(), FissionPlant.class, 1, true);
         check(medium.fins() == 6 && medium.extra() == 4 && medium.configure(user, 6), "medium cooling");
-        check(medium.ratedPower() == 320 && medium.fluidCost() == 70, "medium output");
+        check(medium.ratedPower() == 320 * ServiceHatch.REACTOR_SCALE && medium.fluidCost() == 70, "medium output");
         plant = build(BASE, ModBlocks.FISSION_PLANT.get(), FissionPlant.class, 2, true);
         check(plant.plan().width() == 11 && plant.plan().height() == 9, "vessel");
         check(plant.configure(user, 7) && plant.configure(user, 6) && plant.efficiency() == 90, "hot side");
         check(plant.configure(user, 7) && plant.cold() == 296 && plant.efficiency() == 100, "peak");
         check(plant.curve().at(296) == 0 && plant.curve().at(999) == 100 && plant.idealLimit() == 56, "Carnot limits");
-        check(plant.ratedPower() == 480 && plant.fluidCost() == 95, "design values");
+        check(plant.ratedPower() == 480 * ServiceHatch.REACTOR_SCALE && plant.fluidCost() == 95, "design values");
     }
     @Override protected void start() {
         user = player("Turbine");
@@ -77,8 +77,8 @@ final class FissionRestart extends PlantRestart {
                     "only sealed used bundles");
         } else {
             check(plant.needsReset() && plant.trips() == 1 && !plant.enabled() && plant.progress() == 25, "locked restart");
-            check(plant.generated() == 12000 && plant.used() == 475 && tank.water() == 0, "debits");
-            check(output.energy() == 12000 && feed.stock().getCount() == 1 && spent.product().isEmpty(), "hold balances");
+            check(plant.generated() == 12000L * ServiceHatch.REACTOR_SCALE && plant.used() == 475 && tank.water() == 0, "debits");
+            check(output.energy() == 12000 * ServiceHatch.REACTOR_SCALE && feed.stock().getCount() == 1 && spent.product().isEmpty(), "hold balances");
             check(!plant.command(user, SMALLER), "fuel in use");
             water(tank, 7125);
         }
@@ -86,11 +86,11 @@ final class FissionRestart extends PlantRestart {
     @Override protected boolean tick() {
         if (!resumed) {
             if (plant.needsReset() && ticks > 39) {
-                check(plant.used() == 475 && plant.generated() == 12000 && !plant.enabled(), "water interruption");
+                check(plant.used() == 475 && plant.generated() == 12000L * ServiceHatch.REACTOR_SCALE && !plant.enabled(), "water interruption");
                 return true;
             }
         } else {
-            sent += output.extractEnergy(512);
+            sent += output.extractEnergy(ServiceHatch.OUTLET_RATE);
             if (phase == 0 && ticks > 12) {
                 check(plant.progress() == 25 && plant.command(user, START), "resume");
                 phase++;
@@ -98,7 +98,7 @@ final class FissionRestart extends PlantRestart {
                 place(BASE.south(), Blocks.REDSTONE_BLOCK);
                 phase++;
             } else if (phase == 2 && plant.needsReset()) {
-                check(plant.progress() == 50 && plant.generated() == 24000 && plant.trips() == 2, "redstone shutdown");
+                check(plant.progress() == 50 && plant.generated() == 24000L * ServiceHatch.REACTOR_SCALE && plant.trips() == 2, "redstone shutdown");
                 check(!plant.command(user, START), "latched signal");
                 level.removeBlock(BASE.south(), false);
                 check(plant.command(user, START), "explicit restart");
@@ -107,8 +107,8 @@ final class FissionRestart extends PlantRestart {
                 since = ticks;
                 phase++;
             } else if (phase == 4 && ticks - since > 17) {
-                check(small.cycles() == 1 && small.generated() == 31200 && small.used() == 1500, "basic total");
-                check(plant.generated() == 192000 && plant.used() == 7600 && sent + output.energy() == 192000, "power and water");
+                check(small.cycles() == 1 && small.generated() == 31200L * ServiceHatch.REACTOR_SCALE && small.used() == 1500, "basic total");
+                check(plant.generated() == 192000L * ServiceHatch.REACTOR_SCALE && plant.used() == 7600 && sent + output.energy() == 192000L * ServiceHatch.REACTOR_SCALE, "power and water");
                 check(plant.condition() == Facility.Condition.WATER && feed.stock().getCount() == 1, "no second fuel");
                 check(cask.stock().is(ModItems.SPENT_BUNDLE.get()) && cask.stock().getCount() == 1 &&
                         spent.product().isEmpty() && cask.comparator() == 1, "captured once");
