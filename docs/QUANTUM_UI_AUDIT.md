@@ -8,7 +8,7 @@ Base: main 95cea1b. Registro de telas em ClientMenus e de menus em ModMenuTypes.
 | Termoelétrico | ThermoelectricScreen / Menu | Contêiner industrial cinza | Quatro módulos, inventário, eficiência, dois gráficos, proteção do servidor | Painel energético, vista do equipamento, escalas, legenda e diagnóstico |
 | Mecânica QKS | GogglesReadings, MechanicalOverlayRenderer, HydraulicOverlayRenderer | Inspeção e overlay no mundo | RPM, carga, sentido, volante, guincho, molas, contribuições hidráulicas | Piloto mecânico e apresentação normal/avançada |
 | Fundidora e britador | MachineProcessingScreen / Menu | Contêiner de câmara de fundição | Insumos distintos, produto, manivela, shift-click e progresso | Família de processo, energia ou acionamento conforme a máquina |
-| Fornalha elétrica | ElectricFurnaceScreen / Menu | Contêiner térmico | Receita, inventário, calor, energia e causas de pausa | Processo com telemetria térmica |
+| Fornalha elétrica | ElectricFurnaceScreen / Menu | Contêiner térmico | Receita, inventário, calor, energia e causas de pausa | Refeita em `PanelScreen`, com planta azul e conexões em 3D |
 | Serraria elétrica | ElectricSawmillScreen / Menu | Contêiner industrial | Quatro entradas, quatro saídas e reservas em curso | Processo com as duas grades 2×2 |
 | Analisador da rede | ElectricalNetworkAnalyzerScreen / Menu | Painel de medição | Histórico, tendência e limites da rede | Família energética |
 | Bancada empírica | EmpiricalAssayBenchScreen / Menu, AssayPictureRenderer | Instrumento científico | Quatro ensaios, amostras, ferramentas e prévia | Preservar superfícies de ensaio e legibilidade |

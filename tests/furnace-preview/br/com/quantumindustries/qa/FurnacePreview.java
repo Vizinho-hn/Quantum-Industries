@@ -47,7 +47,7 @@ public final class FurnacePreview {
 
     private enum View {
         FRONT, RIGHT, BACK, LEFT, LIT, CHAMBER, TOP, FAMILY, CABLES, ITEM,
-        IDLE, NO_ENERGY, HEATING, PROCESSING, OUTPUT_FULL, PORTS, TURNED, DETAILS, RECIPES,
+        IDLE, NO_ENERGY, HEATING, PROCESSING, OUTPUT_FULL, PORTS, TURNED, DETAILS, RECIPES, BENCH,
         GOGGLES, GOGGLES_SHIFT;
 
         boolean screen() { return compareTo(IDLE) >= 0 && compareTo(DETAILS) <= 0; }
@@ -71,8 +71,9 @@ public final class FurnacePreview {
     /** Only the block, for the runs that change the model. */
     private static final boolean BLOCK_ONLY = Boolean.getBoolean("quantumindustries.furnaceBlockOnly");
     private static final boolean GOGGLES_ONLY = Boolean.getBoolean("quantumindustries.furnaceGogglesOnly");
-    private static final View FIRST = GOGGLES_ONLY ? View.GOGGLES : PANEL_ONLY ? View.IDLE : View.FRONT,
-            LAST = PANEL_ONLY ? View.RECIPES : BLOCK_ONLY ? View.ITEM : View.GOGGLES_SHIFT;
+    private static final boolean BENCH_ONLY = Boolean.getBoolean("quantumindustries.furnaceBenchOnly");
+    private static final View FIRST = BENCH_ONLY ? View.BENCH : GOGGLES_ONLY ? View.GOGGLES : PANEL_ONLY ? View.IDLE : View.FRONT,
+            LAST = BENCH_ONLY ? View.BENCH : PANEL_ONLY ? View.RECIPES : BLOCK_ONLY ? View.ITEM : View.GOGGLES_SHIFT;
     private static volatile View requested = FIRST, applied;
     private static int age, ticks, frames, steady;
     private static float aimed;
@@ -98,6 +99,9 @@ public final class FurnacePreview {
         // Asked for again, because a stray click may open the Codex.
         if (view.screen() && age % 60 == 12 && !(player.containerMenu instanceof ElectricFurnaceMenu))
             level.getBlockState(POS).useWithoutItem(level, player, new BlockHitResult(POS.getCenter(), Direction.NORTH, POS, false));
+        var bench = POS.west(2);
+        if (view == View.BENCH && age % 60 == 12 && !(player.containerMenu instanceof br.com.quantumindustries.engineering.EngineeringMenu))
+            level.getBlockState(bench).useWithoutItem(level, player, new BlockHitResult(bench.getCenter(), Direction.NORTH, bench, false));
         // Sneaking lowers the eyes, so the aim follows the pose. The keyboard of the desktop may also walk away.
         if (view.compareTo(View.GOGGLES) >= 0 && (aimed != player.getEyeHeight()
                 || Math.hypot(player.getX() - 9.1, player.getZ() - 5.6) > .05)) look(player, POS, 9.1, 101.72, 5.6);
@@ -169,6 +173,12 @@ public final class FurnacePreview {
             case RECIPES -> {
                 for (var side : new Direction[] { Direction.EAST, Direction.WEST, Direction.UP }) level.removeBlock(POS.relative(side), false);
                 level.setBlock(POS.below(), Blocks.POLISHED_ANDESITE.defaultBlockState(), Block.UPDATE_ALL);
+            }
+            case BENCH -> {
+                stand(player);
+                fresh(level);
+                var bench = POS.west(2);
+                level.setBlock(bench, ModBlocks.RESEARCH_TABLE.get().defaultBlockState(), Block.UPDATE_ALL);
             }
             case GOGGLES -> {
                 player.closeContainer();
@@ -264,6 +274,24 @@ public final class FurnacePreview {
         return br.com.quantumindustries.client.inspection.ClientInspectionCache.forPos(POS);
     }
 
+    /** The bench draws its projects with the renderer of the connection page. */
+    private static void project(Minecraft game) throws ReflectiveOperationException {
+        var menu = (br.com.quantumindustries.engineering.EngineeringMenu) game.player.containerMenu;
+        var cells = new java.util.ArrayList<br.com.quantumindustries.engineering.IndustrialProject.Element>();
+        String[] row = { "copper_busbar", "electric_furnace", "copper_busbar", "electric_alloy_smelter", "glass_pipe", "electromechanical_press" };
+        for (int i = 0; i < row.length; i++) {
+            var id = net.minecraft.resources.Identifier.fromNamespaceAndPath("quantumindustries", row[i]);
+            if (!net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(id)) continue;
+            cells.add(new br.com.quantumindustries.engineering.IndustrialProject.Element(new BlockPos(1 + i, 0, 2), id, java.util.Map.of(), java.util.Map.of()));
+        }
+        var self = game.player.getUUID();
+        var receive = menu.getClass().getDeclaredMethod("receive", br.com.quantumindustries.engineering.EngineeringProtocol.Reply.class);
+        receive.setAccessible(true);
+        receive.invoke(menu, new br.com.quantumindustries.engineering.EngineeringProtocol.Reply(menu.containerId, "", java.util.List.of(),
+                new br.com.quantumindustries.engineering.IndustrialProject(java.util.UUID.randomUUID(), self, "QA", 1, 0, 0, new BlockPos(8, 3, 5),
+                        cells, java.util.Set.of(), java.util.Map.of(), java.util.Map.of(), java.util.Optional.empty())));
+    }
+
     private static ConnectionMode faced;
 
     private static void point(Minecraft game, String axis, double at) throws ReflectiveOperationException {
@@ -314,7 +342,7 @@ public final class FurnacePreview {
         if (captured) {
             saving = captured = false;
             frames = steady = 0;
-            if (view == View.ITEM || view == View.RECIPES) game.setScreen(null);
+            if (view == View.ITEM || view == View.RECIPES || view == View.BENCH) game.setScreen(null);
             if (view == LAST) {
                 game.options.keyShift.setDown(false);
                 Files.writeString(game.gameDirectory.toPath().resolve("capture-complete.txt"),
@@ -342,6 +370,7 @@ public final class FurnacePreview {
         if (view == View.RECIPES && frames % 20 == 10 && game.screen instanceof PanelScreen<?> panel && panel.page() == PanelScreen.Page.MAIN)
             click(game, (game.screen.width - ElectricFurnaceMenu.Layout.WIDTH) / 2 + ElectricFurnaceMenu.Layout.PROGRESS_X + 25,
                     (game.screen.height - ElectricFurnaceMenu.Layout.HEIGHT) / 2 + ElectricFurnaceMenu.Layout.PROGRESS_Y + 9);
+        if (view == View.BENCH && game.screen instanceof br.com.quantumindustries.client.engineering.EngineeringScreen && ++steady == 30) project(game);
         game.options.hideGui = view.compareTo(View.CABLES) <= 0;
         var menu = game.player.containerMenu instanceof ElectricFurnaceMenu open ? open : null;
         var entity = game.level.getBlockEntity(POS) instanceof ElectricFurnaceBlockEntity furnace ? furnace : null;
@@ -349,6 +378,7 @@ public final class FurnacePreview {
                 + (menu == null ? "" : " state=" + menu.operatingState() + " temperature=" + menu.temperatureC()
                 + " progress=" + menu.progress() + " energy=" + menu.energy()));
         if (saving || frames < (view == FIRST ? 100 : 40)) return;
+        if (view == View.BENCH && steady < 60) return;
         if (view.screen()) {
             if (menu == null) return;
             if (view.state() != null && menu.operatingState() != view.state()) return;
