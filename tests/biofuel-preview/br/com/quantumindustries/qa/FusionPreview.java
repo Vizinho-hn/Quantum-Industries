@@ -8,6 +8,10 @@ import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.facility.Facility;
 import br.com.quantumindustries.facility.ServiceHatch;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,7 +34,7 @@ import static br.com.quantumindustries.qa.SupplyLinePreview.camera;
 
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class FusionPreview extends FactoryScene<FusionPreview.View> {
-    enum View { SCALES, SMALL, TORUS, PLAN, BILL, CONSOLE, PEAK, COLD, INPUTS, RAMP, IGNITE, DISCHARGE, JETS, GLASS, RUN, HOLD, RETURN, OUTPUT, BOOK, LAB, GAIN }
+    enum View { SCALES, SMALL, SMALL_PANEL, MEDIUM_PANEL, TORUS, PLAN, BILL, CONSOLE, PEAK, COLD, INPUTS, RAMP, IGNITE, DISCHARGE, JETS, GLASS, RUN, OVERHEAD, FIELD, PROFILE, HOLD, RETURN, OUTPUT, TOTAL, BOOK, LAB, GAIN }
     private static final FusionPreview RUN = "fusion".equals(System.getProperty("quantumindustries.productionPreview"))
             ? new FusionPreview() : null;
     private volatile boolean shot;
@@ -44,6 +48,7 @@ public final class FusionPreview extends FactoryScene<FusionPreview.View> {
     @Override protected int duration(View v) { return shot ? 8 : 2000; }
 
     private static final BlockPos FOCUS = ORIGIN.north(38), BASE = FOCUS.south(9);
+    private static final BlockPos SMALL_BASE = FOCUS.west(18).south(5), MEDIUM_BASE = FOCUS.east(19).south(7);
     private FusionPlant reactor;
     private ServiceHatch d, he, ash, shells, input;
     /** One battery behind a high voltage cable on each outlet. */
@@ -58,7 +63,7 @@ public final class FusionPreview extends FactoryScene<FusionPreview.View> {
     }
     @Override protected boolean clip(View v) {
         return switch (v) {
-            case TORUS, IGNITE, DISCHARGE, JETS, GLASS -> true;
+            case TORUS, IGNITE, DISCHARGE, JETS, GLASS, RAMP, RUN -> true;
             default -> false;
         };
     }
@@ -101,6 +106,12 @@ public final class FusionPreview extends FactoryScene<FusionPreview.View> {
         switch (v) {
             case SCALES -> setup(p, level);
             case SMALL -> camera(p, FOCUS.west(18), 11.3, 159, 15, 2.45);
+            case SMALL_PANEL -> stand(p, SMALL_BASE);
+            case MEDIUM_PANEL -> {
+                close(p);
+                stand(p, MEDIUM_BASE);
+            }
+            case TORUS -> close(p);
             case PLAN, RUN, OUTPUT -> stand(p, BASE);
             case RAMP -> {
                 check(reactor.power() == 3840 * ServiceHatch.REACTOR_SCALE, "peak reached");
@@ -125,7 +136,14 @@ public final class FusionPreview extends FactoryScene<FusionPreview.View> {
         input.receiveEnergy(512);
         exported = 0;
         for (var cell : batteries) if (level.getBlockEntity(cell) instanceof GridBatteryBlockEntity battery) exported += battery.energy();
-        if (age == 8 && (v == View.PLAN || v == View.RUN || v == View.OUTPUT)) click(p, BASE);
+        if (age == 8) {
+            switch (v) {
+                case SMALL_PANEL -> click(p, SMALL_BASE);
+                case MEDIUM_PANEL -> click(p, MEDIUM_BASE);
+                case PLAN, RUN, OUTPUT -> click(p, BASE);
+                default -> {}
+            }
+        }
         if (v == View.TORUS) camera(p, FOCUS, 17, 137 + age * .72f, 24, 3.8);
         if (v == View.IGNITE) camera(p, FOCUS, 14.9, 159 + age * .26f, 12, 4.33);
         if (v == View.DISCHARGE) camera(p, FOCUS, 14.9, 182 + age * .35f, 12, 4.33);
@@ -143,6 +161,7 @@ public final class FusionPreview extends FactoryScene<FusionPreview.View> {
             case RUN -> age > 62;
             case HOLD -> reactor.cycles() == 1 && age > 28;
             case RETURN -> reactor.cycles() == 1 && reactor.pulse() > 55;
+            case TOTAL -> reactor.cycles() == 2 && !reactor.charged() && age > 20;
             case OUTPUT -> exported == 3_840_000L * ServiceHatch.REACTOR_SCALE && age > 32;
             default -> age > 30;
         };
@@ -163,6 +182,36 @@ public final class FusionPreview extends FactoryScene<FusionPreview.View> {
             case CONSOLE -> press(game, "facility.work");
             case PEAK -> { for (int i = 0; i < 6; i++) press(game, "curve.raise"); }
             case COLD -> press(game, "curve.cooling");
+            case SMALL_PANEL, MEDIUM_PANEL, INPUTS, RUN, OUTPUT -> press(game, "fusion.tab");
+            case OVERHEAD -> {
+                var ui = game.screen;
+                double x = ui.width / 2d, y = ui.height / 2d - 23;
+                var left = new MouseButtonInfo(0, 0);
+                var down = new MouseButtonEvent(x, y, left);
+                var drag = new MouseButtonEvent(x + 30, y - 34, left);
+                check(ui.mouseClicked(down, false), "focus cutaway");
+                check(ui.mouseDragged(drag, 30, -34), "rotate and tilt");
+                ui.mouseReleased(drag);
+                check(ui.mouseScrolled(x, y, 0, 7), "overhead view");
+            }
+            case FIELD -> {
+                var ui = game.screen;
+                BiofuelPanelPreview.click(game, ui.width / 2d, ui.height / 2d - 23, false);
+            }
+            case PROFILE -> {
+                var ui = game.screen;
+                check(ui.keyPressed(new KeyEvent(GLFW.GLFW_KEY_SPACE, 0, 0)), "restore structure");
+                check(ui.keyPressed(new KeyEvent(GLFW.GLFW_KEY_HOME, 0, 0)), "reset");
+                check(ui.mouseScrolled(ui.width / 2d, ui.height / 2d - 23, 0, -4), "profile");
+                check(ui.keyPressed(new KeyEvent(GLFW.GLFW_KEY_LEFT, 0, 0)), "rotate");
+            }
+            case TOTAL -> {
+                var plant = (FusionPlant) ((ReactorScreen) game.screen).getMenu().machine();
+                if (plant.charged() || plant.cycles() != 2 || plant.waste() != 2 || plant.empties() != 2) return false;
+                check(plant.generated() == 3_840_000L * ServiceHatch.REACTOR_SCALE, "client energy");
+                check(plant.starts() == 1 && plant.cost() == 20480, "client startup");
+            }
+            case HOLD -> check(game.screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_HOME, 0, 0)), "reset on next cycle");
             default -> {}
         }
         return true;

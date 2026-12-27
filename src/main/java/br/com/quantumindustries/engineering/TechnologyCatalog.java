@@ -102,7 +102,7 @@ public final class TechnologyCatalog {
         group(nodes, Family.SCIENCE, 4, "return_station", "return_antenna");
         group(nodes, Family.PRODUCTS, 4, "transmission_drive:-", "orbital_plan:-");
         group(nodes, Family.SCIENCE, 4, "calibration_chamber", "cabinet_console");
-        group(nodes, Family.LOGISTICS, 4, "fe_inlet:cabinet_console", "cryogenic_inlet:cabinet_console",
+        group(nodes, Family.LOGISTICS, 4, "construction_dock", "fe_inlet:cabinet_console", "cryogenic_inlet:cabinet_console",
                 "material_inlet:cabinet_console", "material_outlet:cabinet_console",
                 "invar_frame:cabinet_console", "memory_rack:cabinet_console",
                 "cooling_fin:cabinet_console", "data_socket:cabinet_console",
@@ -220,6 +220,7 @@ public final class TechnologyCatalog {
                 "coordinator_core>matrioshka_brain",
                 "orbital_processor>matrioshka_brain");
         link(edges, Relation.CRAFT, "etched_processor>panel_blank", "pulse_witness>panel_pack", "panel_blank>panel_pack");
+        link(edges, Relation.CRAFT, "electric_motor>construction_dock", "etched_processor>construction_dock");
         link(edges, Relation.PROCESS, "panel_blank>calibration_chamber", "panel_pack>calibration_chamber",
                 "calibration_chamber>calibrated_panel");
         link(edges, Relation.POWER, "fission_plant>fe_outlet");

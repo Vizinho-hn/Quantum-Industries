@@ -79,6 +79,7 @@ ROTATIONS = {
     "dispatch_yard": (1, {"drive"}),
     "gantry_trolley": (1, set()),
     "gantry_rail": (1, set()),
+    "construction_dock": (1, set()),
     "stock_reader": (1, set()),
     "calibration_chamber": (1, {"turret"}),
     "cabinet_console": (2, {"drive"}),
@@ -357,9 +358,25 @@ class WorkshopVisuals(unittest.TestCase):
                         material = "#glass" if box["name"] in glass else "#atlas"
                         self.assertEqual({f["texture"] for f in box["faces"].values()}, {material}, box["name"])
 
+    DETECTORS = {
+        "industrial/diffraction_detector": {"sensor", "clasp", "girder"},
+        "industrial/penning_coil": {"yoke", "pilot", "stay"},
+        "industrial/penning_frame": {"skirt", "cleat", "bezel", "gauge"},
+        "industrial/coincidence_head": {"spine", "pickup", "crystal"},
+    }
+
+    def test_detector_modules(self):
+        for path, groups in self.DETECTORS.items():
+            with self.subTest(path=path):
+                model, owners = project_data(path)
+                self.assertEqual({g["name"] for g in owners.values()}, groups)
+                for a, b in itertools.combinations(model["elements"], 2):
+                    overlap = [min(i, j) - max(x, y) for i, j, x, y in zip(a["to"], b["to"], a["from"], b["from"])]
+                    self.assertLessEqual(min(overlap), EPS, (a["name"], b["name"]))
+
     def test_pixel_scale(self):
-        for path in PROJECTS:
-            if Path(path).name not in ROTATIONS:
+        for path in (*PROJECTS, *self.DETECTORS):
+            if Path(path).name not in ROTATIONS and path not in self.DETECTORS:
                 continue
             with self.subTest(path=path):
                 model, _ = project_data(path)

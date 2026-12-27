@@ -24,7 +24,7 @@ import static br.com.quantumindustries.facility.HatchBlock.Type.*;
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 
 public abstract class Facility extends BlockEntity implements MachineStatusInspectable {
-    public enum Action { START, STOP, SMALLER, LARGER, PROJECT, BELOW, ABOVE, FIND, BUILD, FINS, MODE, ACCESS, CLEAR }
+    public enum Action { START, STOP, SMALLER, LARGER, PROJECT, BELOW, ABOVE, FIND, BUILD, FINS, MODE, ACCESS, CLEAR, DEPLOY, PAUSE, DOCK, SUPPLY }
     public enum Condition {
         BLUEPRINT, HALTED, IDLE, INPUT, OUTPUT, POWER, COOLANT, RETURNS, TEMP, RUNNING, COMPLETE, OWNER, LOST, LIMIT, NO_NETWORK, EXPORT, NO_RULE, ORDERING, WATER, SATURATED, DISSIPATION, RESUME, DIMENSION, CRYSTAL, AMBIGUOUS,
         NO_BEAM, ARMED, RESERVE, DISCHARGED, TRIPPED, ISOLATED, NO_ROUTE, PANELS, EVACUATING, CHILLING, STABILIZING, MAGMA;
@@ -39,6 +39,8 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
     protected Condition condition = Condition.BLUEPRINT;
     protected Blueprint.Survey survey;
     private Blueprint plan;
+    private final ConstructionCrew crew = new ConstructionCrew(this);
+    public ConstructionCrew crew() { return crew; }
     private Direction orientation;
     private int matched, faults, fins, first = -1, charge, supply, empty, signal = -1;
     private Blueprint.Fault fault = Blueprint.Fault.OK;
@@ -192,7 +194,32 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
 
     private boolean execute(ServerPlayer user, Action action, ServerLevel server) {
         if (action != Action.START && !allowed(user, action)) return false;
+        if (crew.active() && switch (action) {
+            case START, SMALLER, LARGER, BUILD, FINS, DEPLOY -> true;
+            default -> false;
+        }) return false;
         switch (action) {
+            case DOCK -> {
+                var bay = crew.dock();
+                if (bay != null && bay.open(user)) return true;
+                user.sendOverlayMessage(tr(bay == null ? "crew.dock" : "crew.private"));
+                return false;
+            }
+            case SUPPLY -> {
+                var bay = crew.accessibleDock(user);
+                if (bay == null || complete()) return false;
+                int moved = bay.supply(user, plan());
+                user.sendOverlayMessage(tr("crew.transferred", moved));
+                return moved > 0;
+            }
+            case DEPLOY -> {
+                refresh(server);
+                if (!crew.start(user, server)) return false;
+            }
+            case PAUSE -> {
+                if (!crew.active()) return false;
+                crew.stop();
+            }
             case START -> {
                 refresh(server);
                 if (!operational() || !allowed(user, action) || !eligible(server)) { send(server); return false; }
@@ -266,6 +293,7 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
             holdKnown = true;
         }
         var before = condition;
+        if (crew.due(now)) crew.tick(server);
         if (wait-- <= 0 || survey == null) {
             refresh(server);
             if (operational()) {
@@ -317,6 +345,7 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
     @Override protected void saveAdditional(ValueOutput out) {
         super.saveAdditional(out);
         if (owner != null) out.store("owner", UUIDUtil.CODEC, owner);
+        crew.save(out);
         out.putBoolean("enabled", enabled);
         out.putBoolean("projected", projected);
         out.putInt("tier", tier);
@@ -345,7 +374,9 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
         cost = Math.max(0, in.getLongOr("cost", 0));
         used = Math.max(0, in.getLongOr("used", 0));
         clock = in.getLongOr("clock", 0);
-        if (!in.getBooleanOr("display", false)) {
+        boolean display = in.getBooleanOr("display", false);
+        crew.load(in, display);
+        if (!display) {
             owner = in.read("owner", UUIDUtil.CODEC).orElse(null);
             return;
         }
@@ -367,6 +398,7 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
         var tag = saveCustomOnly(registry);
         tag.remove("owner");
         tag.putBoolean("display", true);
+        crew.display(tag);
         tag.putInt("matched", matched);
         tag.putInt("faults", faults);
         tag.putInt("first", first);

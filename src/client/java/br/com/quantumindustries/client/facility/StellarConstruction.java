@@ -44,8 +44,6 @@ final class StellarConstruction {
     }
 
     private static void photosphere(PoseStack.Pose pose, VertexConsumer out, BeamMesh mesh, float time) {
-        textured(pose,out,new Vec3(-152,76,-25),new Vec3(152,76,-25),new Vec3(152,-76,-25),
-                new Vec3(-152,-76,-25),-1,0,0,1024,512);
         double spin = time * Math.TAU / 2400;
         double half = 13.46 + .044*Math.sin(time*Math.TAU/100);
         textured(pose,out,sky(-half,half,0,spin),sky(half,half,0,spin),
@@ -167,14 +165,28 @@ final class StellarConstruction {
         mesh.sparkle(EXIT,opening*(.13+flash*.63),0xddffff);
     }
 
-    private static void builder(PoseStack.Pose pose, VertexConsumer atlas, BeamMesh mesh, Shell shell,
-                                OrbitalAssembly route, float t, double front) {
+    private record BuilderPose(OrbitalBuilder.Flight flight, OrbitalBuilder.Delivery delivery) {}
+
+    private static Shell shell(int layer, float time) {
+        double roll = layer * 2.1 + time * Math.TAU * (layer == 1 ? -1 : 1)
+                / (layer == 0 ? 1200 : layer == 1 ? 1600 : 2400);
+        return new Shell(layer, roll);
+    }
+
+    /** The camera and the visible tool use the same orbital pose, including approach and docking. */
+    static Vec3 target(OrbitalAssembly route, float tick, float time) {
+        var frame = builderPose(shell(route.layer(), time), route, tick, route.first() + route.advance(tick));
+        if (frame == null) return null;
+        return frame.flight.center().lerp(frame.delivery.target(), .26 * frame.delivery.release());
+    }
+
+    private static BuilderPose builderPose(Shell shell, OrbitalAssembly route, float t, double front) {
         int id=route.id();
         double arrival=StellarTransit.arrival(id);
         double approach=ease((t-arrival)/(route.start()-arrival-10));
         double release=ease((t-route.start()+10)/10.);
         double dock=ease((t-route.finish()-3)/19.);
-        if (dock>=1 || t<=arrival) return;
+        if (dock>=1 || t<=arrival) return null;
 
         // Smooth the lip at maintenance bays. The gripper follows the same arc as the new rail.
         double a=front*ARC;
@@ -196,8 +208,21 @@ final class StellarConstruction {
         double grip=approach*(.46+.52*Math.sin(Math.PI*release)+.16*Math.sin(t*.27+id))*(1-dock);
         var flight=new OrbitalBuilder.Flight(p,size,yaw,pitch,bank,.24+.7*arc);
         var delivery=new OrbitalBuilder.Delivery(weld,release,grip);
-        OrbitalBuilder.draw(pose,atlas,flight,delivery,t+id*7);
-        double power=release*(1-ease((t-route.finish())/6.));
+        return new BuilderPose(flight, delivery);
+    }
+
+    private static void builder(PoseStack.Pose pose, VertexConsumer atlas, BeamMesh mesh, Shell shell,
+                                OrbitalAssembly route, float t, double front) {
+        var frame = builderPose(shell, route, t, front);
+        if (frame == null) return;
+        int id = route.id();
+        var flight = frame.flight;
+        var delivery = frame.delivery;
+        OrbitalBuilder.draw(pose, atlas, flight, delivery, t + id * 7);
+        var p = flight.center();
+        var weld = delivery.target();
+        double bank = flight.bank(), pitch = flight.pitch(), yaw = flight.yaw();
+        double power = delivery.release() * (1 - ease((t - route.finish()) / 6.));
         if (power<.001) return;
         for (int side=-1; side<=1; side+=2) {
             Vec3 tip=p.add(new Vec3(.32*side,-.25,-.62).zRot((float)bank)
@@ -222,14 +247,19 @@ final class StellarConstruction {
     }
 
     static void draw(PoseStack.Pose pose, VertexConsumer atlas, float t, int arrived, float time) {
+        textured(pose,atlas,new Vec3(-152,76,-25),new Vec3(152,76,-25),new Vec3(152,-76,-25),
+                new Vec3(-152,-76,-25),-1,0,0,1024,512);
+        drawSystem(pose, atlas, t, arrived, time);
+    }
+
+    static void drawSystem(PoseStack.Pose pose, VertexConsumer atlas, float t, int arrived, float time) {
         VertexConsumer solid=solid(atlas);
         BeamMesh mesh=new BeamMesh(pose,solid);
         photosphere(pose,atlas,mesh,time);
         if (t<35) return;
         relay(mesh,t);
         for (int layer=0;layer<3;layer++) {
-            double roll=layer*2.1+time*Math.TAU*(layer==1?-1:1)/(layer==0?1200:layer==1?1600:2400);
-            Shell shell=new Shell(layer,roll);
+            Shell shell = shell(layer, time);
             for (OrbitalAssembly route : OrbitalAssembly.ROUTES) {
                 if (route.layer()!=layer || (arrived & (1<<route.id()))==0) continue;
                 double front=route.first()+route.advance(t);

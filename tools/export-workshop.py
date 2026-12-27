@@ -76,6 +76,7 @@ PROJECTS = {
     "industrial/dispatch_yard": ("drive",),
     "industrial/gantry_trolley": (),
     "industrial/gantry_rail": (),
+    "industrial/construction_dock": (),
     "industrial/stock_reader": (),
     "industrial/calibration_chamber": ("turret",),
     "industrial/cabinet_console": ("drive",),
@@ -161,6 +162,10 @@ PROJECTS = {
 }
 # Renderer-only parts have no standalone block or item. Bounds are relative to the controller.
 ASSEMBLIES = {
+    "industrial/diffraction_detector": (("sensor", "clasp", "girder"), ((0, 16),) * 3),
+    "industrial/penning_coil": (("yoke", "pilot", "stay"), ((0, 16),) * 3),
+    "industrial/penning_frame": (("skirt", "cleat", "bezel", "gauge"), ((0, 16),) * 3),
+    "industrial/coincidence_head": (("spine", "pickup", "crystal"), ((0, 16),) * 3),
     "industrial/matter_link": (("chassis", "field", "east", "west", "seed", "packet"),
                                ((-16, 32), (0, 32), (0, 16))),
     # Reaches the fourth block from the mast. The renderer slides the tip out over the corners.

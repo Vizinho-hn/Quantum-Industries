@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -199,26 +200,8 @@ public final class Blueprint {
         for (Cell cell : cells) {
             if (made >= limit || !core.canUse(user) || core.plan() != this) break;
             if (cell.layer != layer || cell.optional != optional || cell.block == Blocks.AIR) continue;
-            BlockPos pos = cell.pos;
-            if (!level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos) || !level.hasChunkAt(pos)
-                    || !level.isEmptyBlock(pos) || !level.mayInteract(user, pos)) continue;
-            ItemStack cost = new ItemStack(cell.block);
-            if (cost.isEmpty() || !user.mayUseItemAt(pos, Direction.UP, cost)) continue;
-            int slot = inv.findSlotMatchingItem(cost);
-            if (!user.isCreative() && slot < 0) continue;
-            var state = Block.updateFromNeighbourShapes(cell.state(), level, pos);
-            if (!state.is(cell.block) || !level.isUnobstructed(state, pos, CollisionContext.empty()) || !state.canSurvive(level, pos)) continue;
-            var old = BlockSnapshot.create(level.dimension(), level, pos);
-            if (!level.setBlock(pos, state, Block.UPDATE_CLIENTS)) continue;
-            if (EventHooks.onBlockPlace(user, old, Direction.UP) || !level.getBlockState(pos).is(cell.block)
-                    || !user.isCreative() && (slot < 0 || !ItemStack.isSameItemSameComponents(cost, inv.getItem(slot)))) {
-                old.restore();
-                continue;
-            }
-            cell.block.setPlacedBy(level, pos, state, user, cost);
-            if (!user.isCreative()) inv.removeItem(slot, 1);
-            level.updateNeighborsAt(pos, cell.block);
-            made++;
+            int slot = user.isCreative() ? -1 : inv.findSlotMatchingItem(new ItemStack(cell.block));
+            if (place(user, core, cell, inv, slot, user.isCreative())) made++;
         }
         if (made > 0) {
             inv.setChanged();
@@ -226,5 +209,42 @@ public final class Blueprint {
                     net.minecraft.sounds.SoundSource.BLOCKS, .8f, 1.2f);
         }
         return made;
+    }
+
+    /** Both building modes pay only for a successful placement. A protection hook may change any of these objects. */
+    boolean place(ServerPlayer user, Facility core, Cell cell, Container source, int slot, boolean creative) {
+        ServerLevel level = user.level();
+        BlockPos pos = cell.pos;
+        if (core.plan() != this || cell.block == Blocks.AIR || !level.isInWorldBounds(pos)
+                || !level.getWorldBorder().isWithinBounds(pos) || !level.hasChunkAt(pos) || !level.isEmptyBlock(pos)) return false;
+        var cost = new ItemStack(cell.block);
+        if (cost.isEmpty() || !level.mayInteract(user, pos) || !user.mayUseItemAt(pos, Direction.UP, cost)
+                || !available(user, core, source, slot, cost, creative)) return false;
+        var state = Block.updateFromNeighbourShapes(cell.state(), level, pos);
+        if (!state.is(cell.block) || !level.isUnobstructed(state, pos, CollisionContext.empty())
+                || !state.canSurvive(level, pos)) return false;
+        var old = BlockSnapshot.create(level.dimension(), level, pos);
+        if (!level.setBlock(pos, state, Block.UPDATE_CLIENTS)) return false;
+        if (EventHooks.onBlockPlace(user, old, Direction.UP) || cell.test(level) != Fault.OK
+                || !level.getBlockState(pos).is(cell.block) || !available(user, core, source, slot, cost, creative)) {
+            old.restore();
+            return false;
+        }
+        if (!creative) {
+            source.removeItem(slot, 1);
+            source.setChanged();
+        }
+        cell.block.setPlacedBy(level, pos, state, user, cost);
+        level.updateNeighborsAt(pos, cell.block);
+        return true;
+    }
+
+    private boolean available(ServerPlayer user, Facility core, Container source, int slot, ItemStack cost, boolean creative) {
+        if (core.isRemoved() || core.plan() != this || core.getLevel() != user.level()) return false;
+        if (source == user.getInventory()) {
+            if (!core.canUse(user)) return false;
+        } else if (!core.crew().authorized(user, source, creative)) return false;
+        return creative ? user.isCreative() : slot >= 0 && slot < source.getContainerSize()
+                && ItemStack.isSameItemSameComponents(cost, source.getItem(slot));
     }
 }

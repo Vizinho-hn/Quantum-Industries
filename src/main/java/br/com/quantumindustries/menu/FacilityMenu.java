@@ -2,12 +2,14 @@ package br.com.quantumindustries.menu;
 
 import br.com.quantumindustries.core.ModMenuTypes;
 import br.com.quantumindustries.orders.RemotePanel;
+import br.com.quantumindustries.facility.ConstructionDock;
 import br.com.quantumindustries.facility.Facility;
 import br.com.quantumindustries.facility.OperatingCurve;
 import br.com.quantumindustries.facility.ReconstructionChamber;
 import br.com.quantumindustries.item.personal.PhaseDrive;
 import br.com.quantumindustries.item.personal.SuitMind;
 import net.minecraft.world.inventory.DataSlot;
+import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -20,6 +22,8 @@ public final class FacilityMenu extends PortConfigurationMenu {
     private final Player viewer;
     private final RemotePanel remote;
     private int device;
+    // One count per material in blueprint order, with the current tier in slot zero.
+    private final SimpleContainerData stock = new SimpleContainerData(ConstructionDock.SIZE + 1);
     private final int[] learned = new int[4];
 
     public FacilityMenu(int id, Inventory inv, BlockPos pos) {
@@ -33,6 +37,7 @@ public final class FacilityMenu extends PortConfigurationMenu {
         this.remote = remote;
         distant.set(remote == null ? 0 : 1);
         addDataSlot(distant);
+        addDataSlots(stock);
         viewer = inv.player;
         machine = viewer.level().hasChunkAt(pos) && viewer.level().getBlockEntity(pos) instanceof Facility it ? it : null;
         if (machine instanceof ReconstructionChamber chamber) addDataSlot(new DataSlot() {
@@ -58,6 +63,24 @@ public final class FacilityMenu extends PortConfigurationMenu {
                 @Override public void set(int value) { learned[index] = value; }
             });
         }
+    }
+    public boolean docked() { return !remote() && machine != null && stock.get(0) == machine.tier() + 1; }
+    public int stocked(int index) {
+        return docked() && index >= 0 && index < ConstructionDock.SIZE ? stock.get(index + 1) : 0;
+    }
+    @Override public void broadcastChanges() {
+        if (remote == null && viewer instanceof ServerPlayer user && machine != null) {
+            var bay = machine.canUse(user) ? machine.crew().accessibleDock(user) : null;
+            stock.set(0, bay == null ? 0 : machine.tier() + 1);
+            if (bay != null) {
+                int i = 1;
+                for (var part : machine.plan().materials().keySet()) {
+                    if (i >= stock.getCount()) break;
+                    stock.set(i++, bay.stored(new ItemStack(part)));
+                }
+            }
+        }
+        super.broadcastChanges();
     }
     public int experience(SuitMind.Task task) { return learned[task.ordinal()]; }
     public int forecast() { return (learned[3] & 7) - 1; }
