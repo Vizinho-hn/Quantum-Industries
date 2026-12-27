@@ -14,7 +14,7 @@ import static br.com.quantumindustries.qa.SupplyLinePreview.camera;
 
 /** Compare a single block, a repeated surface, the four horizontal directions and the inventory at a fixed scale. */
 final class MegastructurePreview extends FactoryScene<MegastructurePreview.View> {
-    enum View { COIL, POLE, BLANKET, FUSION, TOGETHER, TRUSS, COLLECTOR, RECEIVER, RADIATOR, PROCESSOR, BRAIN, ORBIT, GIRDER, DIRECTIONS, INVENTORY }
+    enum View { DOCK, COIL, POLE, BLANKET, FUSION, TOGETHER, BUS, LOOP, LINKS, TRUSS, COLLECTOR, RECEIVER, RADIATOR, PROCESSOR, BRAIN, ORBIT, GIRDER, DIRECTIONS, INVENTORY }
 
     MegastructurePreview() { super(View.values()); }
     @Override protected String result() { return "Tokamak and orbital blocks, orientations, seams and item models"; }
@@ -33,6 +33,13 @@ final class MegastructurePreview extends FactoryScene<MegastructurePreview.View>
                 var row = v == View.TOGETHER ? fusion : end;
                 for (int i = 0; i < row.length; i++) place(level, ORIGIN.offset((i-2)*2, 0, 0), row[i]);
                 camera(player, ORIGIN, 5.3, 176, 16);
+            }
+            case LINKS -> {
+                for (int x = -3; x <= 3; x++) {
+                    place(level, ORIGIN.east(x), ModBlocks.LIGHT_BUS.get());
+                    place(level, ORIGIN.east(x).above(), ModBlocks.HEAT_LOOP.get());
+                }
+                camera(player, ORIGIN, 4.2, 152, 16, 1.0);
             }
             case GIRDER -> {
                 for (int x = -3; x <= 3; x++) {
@@ -59,6 +66,9 @@ final class MegastructurePreview extends FactoryScene<MegastructurePreview.View>
                     player.getInventory().setItem(i+4, new ItemStack(end[i]));
                 }
                 player.getInventory().setItem(8, new ItemStack(ModBlocks.COLLECTOR_WING.get()));
+                player.getInventory().setItem(9, new ItemStack(ModBlocks.LIGHT_BUS.get()));
+                player.getInventory().setItem(10, new ItemStack(ModBlocks.HEAT_LOOP.get()));
+                player.getInventory().setItem(11, new ItemStack(ModBlocks.CONSTRUCTION_DOCK.get()));
                 menu(player);
                 place(level, ORIGIN, ModBlocks.ORBITAL_TRUSS.get());
                 place(level, ORIGIN.east(), Blocks.CRAFTING_TABLE);
@@ -66,10 +76,13 @@ final class MegastructurePreview extends FactoryScene<MegastructurePreview.View>
             }
             default -> {
                 Block block = switch (v) {
+                    case DOCK -> ModBlocks.CONSTRUCTION_DOCK.get();
                     case COIL -> ModBlocks.TOROIDAL_COIL.get();
                     case POLE -> ModBlocks.TOKAMAK_SOLENOID.get();
                     case BLANKET -> ModBlocks.PLASMA_WALL.get();
                     case FUSION -> ModBlocks.FUSION_PLANT.get();
+                    case BUS -> ModBlocks.LIGHT_BUS.get();
+                    case LOOP -> ModBlocks.HEAT_LOOP.get();
                     case TRUSS -> ModBlocks.ORBITAL_TRUSS.get();
                     case COLLECTOR -> ModBlocks.COLLECTOR_WING.get();
                     case RECEIVER -> ModBlocks.ORBITAL_RECEIVER.get();

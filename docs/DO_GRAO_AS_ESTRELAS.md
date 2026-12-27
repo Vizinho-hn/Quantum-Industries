@@ -179,6 +179,25 @@ Mantenha os dois postos e o caminho carregados. Faltou energia ou algo bloqueou 
 
 [Ver o envio e a resposta](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/retorno.mp4). Os sons da partida foram sincronizados com as capturas na edição. Os modelos da [estação](../design/industrial/return_station.bbmodel) e da [antena](../design/industrial/return_antenna.bbmodel) abrem no Blockbench. O ensaio de cliente usa `-PproductionPreview=relay`. O cenário `bash tools/verify-expansion.sh relay` executa os dois pedidos do torno e usa dois operadores simulados, interrompe o sinal, salva durante a devolução e confere a entrega após reiniciar.
 
+## Montagem das megaestruturas
+
+1. Com a máquina desligada, instale uma **Doca de Montagem** imediatamente abaixo do console. Escolha o tamanho na aba **Planta**. No criativo, os drones dispensam a doca.
+2. Confira a lista em **Materiais**. **Abastecer doca** transfere da mochila somente o que falta para a obra, descontando as peças já instaladas e as reservas. Os 27 espaços também aceitam funis.
+3. Acione **Drones** e permaneça na mesma dimensão, a até 64 blocos do console. Duas ou quatro unidades montam de baixo para cima. Cada peça sai da doca quando o bloco é instalado. **Montar** conserva o modo manual por andar.
+4. **Pausar** interrompe a equipe e conserva os blocos instalados. Reponha um material em falta ou remova um obstáculo para a equipe prosseguir. Se a colocação foi negada, resolva a autorização e acione **Drones** novamente. Instale dissipadores opcionais à parte e ligue a máquina quando quiser.
+
+### Maquete 3D
+
+![Vista completa do Cérebro de Matriosca na aba Planta](qa/expansao/maquete-3d.jpg)
+
+Abra **Planta → Maquete 3D** ou a aba com o cubo nos reatores. A maquete representa cada posição da planta por um cubo. Arraste para girar, role ou use **−** e **+** para cortar andares. A mudança de câmera vale só para você.
+
+- **Obra** distingue as peças instaladas em verde, as ausentes em âmbar e as incorretas em vermelho. Durante a montagem, a vista acompanha o andar ativo. Um corte manual suspende o acompanhamento. Use **Restaurar** para voltar.
+- Clique na linha de uma peça em **Materiais** para realçar só as posições dela na maquete. O contador mostra quantas já foram instaladas e quantas faltam. Use **Restaurar** para rever o conjunto.
+- **Localizar** corta até a primeira pendência indicada pelo console e destaca o ponto. Confira a coordenada, o bloco esperado e a orientação antes de corrigir a montagem.
+- **Um andar** deixa visível só a camada selecionada. Clique em um cubo para consultar o nome, as coordenadas e a orientação, se houver. Se já marcou a peça, **Um andar** abre a camada dela. Clique de novo na peça ou no fundo para tirar a marca. Em reatores, passe o mouse sobre as coordenadas para conferir o estado do encaixe.
+- Com a maquete em foco, use as setas para girar, Page Up e Page Down para percorrer os andares, F para isolar uma camada, espaço para mudar de modo e Home para restaurar.
+
 ## Computação em paralelo
 
 [![Câmara em serviço, três gabinetes e quatro tornos](qa/expansao/gabinetes.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/gabinetes.mp4)
@@ -402,6 +421,16 @@ O anel usa quatro ímãs de curvatura para mudar a direção do feixe e quatro c
 4. Desligue a alimentação ao fim do terceiro setor. Verifique que o console guarda o lote e as marcas. Ao restabelecer o fornecimento, o feixe conclui o setor restante. Falta de espaço, de nitrogênio ou de uma região carregada também suspende a operação.
 5. Inverta uma guia durante outra volta. Ao detectar a falha física o console aponta a coordenada, descarta as marcas da volta e conserva os cartuchos. Ao corrigir a guia, a volta recomeça. O histórico de leituras e os gastos anteriores permanecem. Para recuperar os cartuchos, pare e use **Desengatar**.
 
+### Difração do quartzo
+
+![Coroa de sensores e projeção dos quatro anéis no síncrotron](qa/expansao/coroa-difracao.jpg)
+
+A coroa sobre a câmara tem 12, 20 ou 28 sensores. Ela aparece quando a planta está completa, sem exigir novas peças. O traço âmbar acompanha a leitura em curso. Cada setor só ganha a cor definitiva depois da confirmação do console. Uma pausa de energia suspende a varredura e conserva as marcas.
+
+Na aba **Difração**, compare os três comprimentos de onda. A borda acompanha a volta real. Os quatro anéis internos são uma simulação de difração de pó de quartzo α, usando quatro famílias de planos selecionadas. Passe o mouse sobre a linha ou o anel para associá-los. Os títulos das colunas explicam as unidades. O painel local pode mudar de λ sem afetar a fase de RF, os custos, os produtos ou a referência de 1,5406 Å projetada no mundo.
+
+Para primeira ordem, a lei de Bragg dá **λ = 2d sen θ**. O feixe é desviado de **2θ**. Num detector plano a **L = 100 mm**, o raio é **R = L tan(2θ)**. No plano (112), passar de 1,00 para 1,5406 Å aumenta o raio de 62,3 para 119,8 mm. A simulação usa a célula hexagonal com a ≈ 4,913 Å e c ≈ 5,405 Å. Ela prevê as posições dos anéis. As cores, os setores e a escala da projeção são recursos visuais do jogo. A intensidade e a composição mineral não são medidas.
+
 ### De onde vem a curva
 
 O campo elétrico de uma cavidade de radiofrequência oscila. A energia recebida por uma partícula depende da fase no instante em que ela cruza a cavidade. Na convenção desta bancada, o ganho relativo ideal cresce com o seno da fase até 90°. Um síncrotron real combina várias condições de estabilidade e sincroniza os campos com o feixe. O maior ganho instantâneo pode não ser o ajuste mais estável.
@@ -433,6 +462,22 @@ Reproduza a cena com `-PproductionPreview=ring` e a interrupção com reinício 
 | 21 | 9×9×9 | 29 | 4 | 480 FE e 80 mB | 24 FE e 4 mB |
 
 O campo consome energia e N₂ mesmo com a saída cheia ou sem chips. A leitura custa recursos adicionais. Se quiser gastar menos por processador, prepare o lote completo antes de ativar o anel.
+
+### O que mostram os detectores
+
+![Armadilha de nove blocos com solenoides, cabeças de detecção e medidor da reserva](qa/expansao/camara-penning.jpg)
+
+A armadilha completa ganha dois solenoides de cobre, detectores opostos e uma régua com cinco luzes em cada face. Cada luz representa até 20 ticks de reserva. A luz fica âmbar quando a reserva cai e laranja abaixo de 55 ticks. A estrutura menor deixa dois vãos na bobina inferior para as aletas. O acabamento acompanha a planta de 5, 7 ou 9 blocos sem exigir outros materiais.
+
+Em **Sinais**, **Ao vivo** lê a janela escolhida em **Operação**. Compare 150, 300 e 600 ps sem alterar o consumo. Passe o mouse pela curva para medir outro ponto. **Rever par** só fica disponível depois da primeira análise. A animação representa o evento do último lote em câmera lenta. Ela não repete a produção.
+
+![Repetição de um evento na aba Sinais com a curva ideal em 600 ps](qa/expansao/sinais-positrons.jpg)
+
+| Janela | Eventos no modelo ideal | Ritmo sem aletas | Ritmo com todas as aletas ativas |
+| --- | ---: | ---: | ---: |
+| 150 ps | 71,3% | 65% | 71% |
+| 300 ps | 91,8% | 84% | 92% |
+| 600 ps | 99,3% | 91% | 100% |
 
 ### Duas escalas de tempo
 

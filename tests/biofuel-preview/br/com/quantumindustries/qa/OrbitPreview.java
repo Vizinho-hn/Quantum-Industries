@@ -38,12 +38,17 @@ import static br.com.quantumindustries.qa.SupplyLinePreview.camera;
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class OrbitPreview extends FactoryScene<OrbitPreview.View> {
     enum View { ARRIVAL, INSIDE, TOWER, SHELL, WINGS, ROSTER, MAP, PARTS, BASIC, PARALLEL, COLD, DRIVE, DEAD, RED, ISOLATED, FLOW, RETURN, REPORT, BOOK, LAW, GAIN }
+    static final BlockPos BASE = ORIGIN.east(352).above(16);
     private static final FactoryScene<?> RUN = switch (System.getProperty("quantumindustries.productionPreview", "")) {
         case "orbital" -> new OrbitalLinkPreview();
         case "suit" -> new SuitPreview();
         case "orbit" -> new OrbitPreview();
         case "observatory" -> new Observatory();
         case "megastructures" -> new MegastructurePreview();
+        case "construction" -> new ConstructionPreview();
+        case "blueprints" -> new BlueprintPreview();
+        case "auto-orbit" -> new AssemblySitePreview(true);
+        case "auto-fusion" -> new AssemblySitePreview(false);
         case "stellar" -> new Flight();
         case "stellar-return" -> new ReturnVisit();
         case "orbit-states" -> new States();
@@ -56,10 +61,9 @@ public final class OrbitPreview extends FactoryScene<OrbitPreview.View> {
         if (RUN != null && event.getEntity() instanceof ServerPlayer player) RUN.server(player);
     }
     @SubscribeEvent public static void client(ClientTickEvent.Post event) throws Exception { if (RUN != null) RUN.client(); }
-    @SubscribeEvent public static void clip(RenderFrameEvent.Post event) { if (RUN instanceof Flight flight) flight.frame(); else if (RUN != null) RUN.record(); }
+    @SubscribeEvent public static void clip(RenderFrameEvent.Post event) { if (RUN instanceof Flight flight) flight.frame(); else if (RUN instanceof AssemblySitePreview site) site.frame(); else if (RUN != null) RUN.record(); }
     @Override protected int duration(View v) { return shot ? 15 : 2000; }
 
-    static final BlockPos BASE = ORIGIN.east(352).above(16);
     MatrioshkaBrain brain;
     private Blueprint.Survey ports;
     private int charged;
@@ -75,7 +79,7 @@ public final class OrbitPreview extends FactoryScene<OrbitPreview.View> {
         return v == View.DRIVE || v == View.FLOW || v == View.INSIDE || v == View.RETURN && age < 105;
     }
     @Override protected String result() { return "End. Three orbital rings, four processors, partial loss, recovery and link circuits."; }
-    private void pad(ServerLevel level) {
+    static void pad(ServerLevel level) {
         for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) {
             int d = Math.abs(x) + Math.abs(z), r = Math.max(Math.abs(x), Math.abs(z));
             if (d > 10) continue;

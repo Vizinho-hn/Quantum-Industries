@@ -238,6 +238,7 @@ public class ModItems {
     public static final DeferredItem<BlockItem> CRYOGENIC_INLET = ITEMS.registerSimpleBlockItem(ModBlocks.CRYOGENIC_INLET);
     public static final DeferredItem<BlockItem> MATERIAL_INLET = ITEMS.registerSimpleBlockItem(ModBlocks.MATERIAL_INLET);
     public static final DeferredItem<BlockItem> MATERIAL_OUTLET = ITEMS.registerSimpleBlockItem(ModBlocks.MATERIAL_OUTLET);
+    public static final DeferredItem<BlockItem> CONSTRUCTION_DOCK = ITEMS.registerSimpleBlockItem(ModBlocks.CONSTRUCTION_DOCK);
     public static final DeferredItem<BlockItem> CALIBRATION_CHAMBER = ITEMS.registerSimpleBlockItem(ModBlocks.CALIBRATION_CHAMBER);
     public static final DeferredItem<BlockItem> CABINET_CONSOLE = ITEMS.registerSimpleBlockItem(ModBlocks.CABINET_CONSOLE);
     public static final DeferredItem<Item> OPTICAL_CAPSULE = ITEMS.registerSimpleItem("optical_capsule");

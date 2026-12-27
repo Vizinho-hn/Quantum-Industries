@@ -44,6 +44,8 @@ import br.com.quantumindustries.relay.ReturnStation;
 import br.com.quantumindustries.relay.ReturnStationBlock;
 import br.com.quantumindustries.relay.AntennaBlock;
 import br.com.quantumindustries.relay.ReturnAntenna;
+import br.com.quantumindustries.facility.ConstructionDock;
+import br.com.quantumindustries.facility.ConstructionDockBlock;
 import br.com.quantumindustries.facility.ModuleBlock;
 import br.com.quantumindustries.facility.HatchBlock;
 import br.com.quantumindustries.facility.ServiceHatch;
@@ -390,6 +392,12 @@ public class ModBlocks {
     public static final DeferredBlock<HatchBlock> MATERIAL_OUTLET =
             BLOCKS.registerBlock("material_outlet", props -> new HatchBlock(props, HatchBlock.Type.MATERIAL_OUTLET),
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConstructionDockBlock> CONSTRUCTION_DOCK =
+            BLOCKS.registerBlock("construction_dock", ConstructionDockBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ConstructionDock>> CONSTRUCTION_DOCK_ENTITY =
+            BLOCK_ENTITIES.register("construction_dock", () -> new BlockEntityType<>(ConstructionDock::new,
+                    Set.of(CONSTRUCTION_DOCK.get()), false));
     public static final DeferredBlock<ConsoleBlock> CALIBRATION_CHAMBER =
             BLOCKS.registerBlock("calibration_chamber", props -> new ConsoleBlock(props, ConsoleBlock.Type.CALIBRATION_CHAMBER),
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());

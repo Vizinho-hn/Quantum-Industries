@@ -1,0 +1,49 @@
+package br.com.quantumindustries.client.gui;
+
+import br.com.quantumindustries.facility.Blueprint;
+import br.com.quantumindustries.facility.Facility;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.level.block.Blocks;
+
+/** Read back the real widget after input. The test projects an actual block centre independently of the picking ray. */
+public final class BlueprintProbe {
+    private BlueprintProbe() {}
+    public record Point(double x, double y, Blueprint.Cell expected) {}
+
+    private static BlueprintLens widget(Minecraft game) {
+        for (var child : game.screen.children()) if (child instanceof BlueprintLens view && view.visible) return view;
+        throw new AssertionError("Missing blueprint widget");
+    }
+
+    public static Blueprint.Cell selected(Minecraft game) { return widget(game).selected(); }
+    public static boolean single(Minecraft game) { return widget(game).single(); }
+
+    public static Point aim(Minecraft game, Facility core) {
+        var view = widget(game);
+        if (!view.single()) throw new AssertionError("Single floor mode not active");
+        var base = core.getBlockPos();
+        var cells = core.plan().cells();
+        int x0 = base.getX(), z0 = base.getZ(), x1 = x0, z1 = z0;
+        for (var cell : cells) {
+            x0 = Math.min(x0, cell.pos().getX());
+            x1 = Math.max(x1, cell.pos().getX());
+            z0 = Math.min(z0, cell.pos().getZ());
+            z1 = Math.max(z1, cell.pos().getZ());
+        }
+        double x = .5 * (x0 + x1), z = .5 * (z0 + z1);
+        double radius = .75 + Math.hypot(base.getX() - x, base.getZ() - z);
+        Blueprint.Cell target = null;
+        for (var cell : cells) {
+            if (cell.layer() != view.cut()) continue;
+            radius = Math.max(radius, .75 + Math.hypot(cell.pos().getX() - x, cell.pos().getZ() - z));
+            if (target == null && cell.block() != Blocks.AIR && !cell.optional()) target = cell;
+        }
+        if (target == null) throw new AssertionError("No required parts on level " + view.cut());
+        double yaw = Math.toRadians(core.front().toYRot() - 32), tilt = Math.toRadians(54);
+        double dx = target.pos().getX() - x, dz = target.pos().getZ() - z;
+        double fit = .48 * Math.min(view.getWidth() / radius, view.getHeight() / (radius * Math.sin(tilt) + .6 * Math.cos(tilt)));
+        double u = fit * (dx * Math.cos(yaw) + dz * Math.sin(yaw));
+        double v = fit * (dz * Math.cos(yaw) - dx * Math.sin(yaw)) * Math.sin(tilt);
+        return new Point(view.getX() + .5 * view.getWidth() + u, view.getY() + .5 * view.getHeight() + v, target);
+    }
+}

@@ -24,6 +24,10 @@ final class OrbitalBuilder {
     record Delivery(Vec3 target, double release, double grip) {}
 
     static void draw(PoseStack.Pose pose, VertexConsumer atlas, Flight flight, Delivery delivery, double time) {
+        draw(pose, atlas, flight, delivery, time, true);
+    }
+
+    static void draw(PoseStack.Pose pose, VertexConsumer atlas, Flight flight, Delivery delivery, double time, boolean folded) {
         if (flight.scale < .005) return;
         var model = QksModelCache.get("orbital_builder");
         var paint = new VertexConsumerWrapper(atlas) {
@@ -49,7 +53,7 @@ final class OrbitalBuilder {
 
         // Move the folded module from the jaws to the actual mounting point, independently of the hull.
         double drop = delivery == null ? 0 : delivery.release;
-        if (drop >= 1) return;
+        if (!folded || drop >= 1) return;
         Vector3f offset = rotation.transform(new Vector3f(0,-.355f,-.23f).mul(scale));
         Vec3 module = p.add(offset.x,offset.y,offset.z);
         if (delivery != null) module = module.lerp(delivery.target,drop);

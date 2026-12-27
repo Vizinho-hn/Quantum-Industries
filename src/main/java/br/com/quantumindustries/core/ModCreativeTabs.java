@@ -137,6 +137,7 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.CRYOGENIC_INLET.get());
                     output.accept(ModItems.MATERIAL_INLET.get());
                     output.accept(ModItems.MATERIAL_OUTLET.get());
+                    output.accept(ModItems.CONSTRUCTION_DOCK.get());
                     output.accept(ModItems.CALIBRATION_CHAMBER.get());
                     output.accept(ModItems.CABINET_CONSOLE.get());
                     output.accept(ModItems.OPTICAL_CAPSULE.get());

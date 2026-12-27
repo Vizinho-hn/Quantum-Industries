@@ -56,6 +56,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
     private record Pallet(float x, int count, ItemStackRenderState model) {}
     private record Ghost(Vec3 pos, Vec3 arrow, int color, boolean first) {}
     public static final class Frame extends BlockEntityRenderState {
+        final List<ConstructionRenderer.Lift> lifts = new ArrayList<>();
         final List<Ghost> ghosts = new ArrayList<>();
         final ItemStackRenderState specimen = new ItemStackRenderState();
         final ItemStackRenderState trolley = new ItemStackRenderState();
@@ -64,7 +65,8 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         ProcessAssembly assembly;
         float facing, motion, time;
         int tier, heat, load, step;
-        boolean active, ring, trap, turbine;
+        int builtPercent;
+        boolean active, ring, detector, trap, turbine;
         int trains;
         int confined, reserve, panels, meridians, orbits, online;
         boolean brainBuilt, stellar;
@@ -86,6 +88,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             ModelFeatureRenderer.CrumblingOverlay overlay) {
         BlockEntityRenderer.super.extractRenderState(machine, f, partial, camera, overlay);
         f.ghosts.clear();
+        f.lifts.clear();
         f.specimen.clear();
         f.trolley.clear();
         f.pallets.clear();
@@ -97,6 +100,8 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         f.motion = machine.motion(partial);
         f.time = Math.floorMod(level.getGameTime(), 7200) + partial;
         f.tier = machine.tier();
+        f.builtPercent = machine.crew().active()
+                ? 100 * machine.matched() / Math.max(1, machine.plan().required()) : -1;
         f.heat = machine.heat();
         f.cabinet = machine instanceof Cabinet && machine.complete();
         f.radius = f.cabinet ? ((Cabinet) machine).radius() : 0;
@@ -149,9 +154,10 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             f.confined = trap.confined();
             f.reserve = trap.reserve();
             f.sinceInjection = level.getGameTime() - trap.injected() + partial;
-            f.sinceFlash = level.getGameTime() - trap.flash() + partial;
+            f.sinceFlash = trap.flash() > 0 ? level.getGameTime() - trap.flash() + partial : Float.POSITIVE_INFINITY;
         }
         f.ring = machine instanceof Synchrotron && machine.complete();
+        f.detector = f.ring && machine.enabled() && (f.step > 0 || f.active);
         if (f.ring && f.active && machine instanceof Synchrotron accelerator) {
             float delta = (machine.displayStep(partial) - f.step) / 5f;
             int boundary = (accelerator.marks() + 1) * 1000;
@@ -179,6 +185,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
                 f.pallets.add(new Pallet(.5f - yard.offset(i), count, model));
             }
         }
+        if (machine.crew().size() > 0) ConstructionRenderer.extract(machine, f, items, partial);
         if (!machine.projected()) return;
         var peer = machine instanceof Synchrotron ring && !ring.docked() ? ring.trapPosition()
                 : machine instanceof PositronTrap trap && !trap.paired() ? trap.ringPosition() : null;
@@ -205,6 +212,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
     @Override public void submit(Frame f, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         if (!f.ghosts.isEmpty()) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                 (matrix, out) -> shadows(new BeamMesh(matrix, out), f));
+        if (!f.lifts.isEmpty()) ConstructionRenderer.submit(f, pose, collector);
         if (f.assembly == null) return;
         pose.pushPose();
         pose.translate(.5, 0, .5);
@@ -218,7 +226,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
                 pose.translate(.246, .225, .009);
                 pose.scale(.675f, .335f, .35f);
             }
-            scope(pose, collector, f.curve);
+            scope(pose, collector, f);
             pose.popPose();
         }
         if (f.turbine) {
@@ -281,12 +289,16 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             }
             collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                     (matrix, out) -> OrbitalRenderer.draw(new BeamMesh(matrix, out), f));
-        } else if (f.trap && (f.confined > 0 || f.sinceFlash < 14))
+        } else if (f.trap) {
+            TrapRenderer.submit(f, pose, collector);
+            if (f.confined > 0 || PenningDisplay.coincidence(f.sinceFlash))
+                collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
+                        (matrix, out) -> TrapRenderer.draw(new BeamMesh(matrix, out), f));
+        } else if (f.ring) {
+            DiffractionRenderer.submit(f, pose, collector);
             collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
-                    (matrix, out) -> TrapRenderer.draw(new BeamMesh(matrix, out), f));
-        else if (f.ring) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
-                (matrix, out) -> BeamlineRenderer.draw(new BeamMesh(matrix, out), f));
-        else if (f.active && f.presses > 0) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
+                    (matrix, out) -> BeamlineRenderer.draw(new BeamMesh(matrix, out), f));
+        } else if (f.active && f.presses > 0) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                 (matrix, out) -> LineRenderer.inspect(new BeamMesh(matrix, out), f));
         else if (f.active) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                 (matrix, out) -> cycle(new BeamMesh(matrix, out), f));
@@ -374,13 +386,27 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         }
     }
 
-    private static void scope(PoseStack pose, SubmitNodeCollector collector, OperatingCurve curve) {
+    private static void scope(PoseStack pose, SubmitNodeCollector collector, Frame frame) {
+        var curve = frame.curve;
+        int percent = frame.builtPercent >= 0 ? frame.builtPercent : curve.percent();
+        int ink = frame.builtPercent < 0 ? 0xa4ffef : frame.lifts.isEmpty() ? 0xffba55 : 0x89dbff;
         // Front face of the 11 by 12 pixel glass. Local +X points to the viewer's left.
         collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY), (matrix, out) -> {
             var mesh = new BeamMesh(matrix, out);
             var zero = new Vec3(.631, .227, .051);
             mesh.beam(zero, zero.add(-.51, 0, 0), .009, 0x5b959b, 200);
             mesh.beam(zero, zero.add(0, .371, 0), .009, 0x5b959b, 200);
+            if (frame.builtPercent >= 0) {
+                // The little instrument becomes a twenty-segment progress gauge until commissioning.
+                for (int i = 0; i < 20; i++) {
+                    var start = zero.add(-.041 - .098 * (i % 5), .052 + .083 * (i / 5), -.008);
+                    boolean full = 5 * (i + 1) <= percent;
+                    boolean cursor = i == percent / 5;
+                    mesh.beam(start, start.add(-.063, 0, 0), .025, full ? ink : cursor ? 0xffca60 : 0x315467,
+                            cursor ? 170 + (int) (80 * Math.sin(frame.time * .3)) : 255);
+                }
+                return;
+            }
             Vec3 last = null;
             for (int i = 0; i <= 24; i++) {
                 var pt = zero.add(-.5 * i / 24, .00355 * curve.sample(i, 24), -.003);
@@ -394,8 +420,8 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         pose.translate(.617, .777, .043);
         pose.mulPose(Axis.YP.rotationDegrees(180));
         pose.scale(.017f, -.017f, .017f);
-        collector.submitText(pose, 0, 0, Component.literal(curve.percent() + "%").getVisualOrderText(), false,
-                Font.DisplayMode.NORMAL, 0xf000f0, 0xffa4ffef, 0, 0);
+        collector.submitText(pose, 0, 0, Component.literal(percent + "%").getVisualOrderText(), false,
+                Font.DisplayMode.NORMAL, 0xf000f0, 0xff000000 | ink, 0, 0);
         pose.popPose();
     }
 
@@ -626,6 +652,11 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
     }
     @Override public AABB getRenderBoundingBox(Facility machine) {
         var box = new AABB(machine.getBlockPos());
+        if (machine.crew().size() > 0) {
+            var plan = machine.plan();
+            int reach = Math.max(plan.depth(), plan.width()) + 2;
+            return box.inflate(reach, 1, reach).expandTowards(0, plan.height() + 4, 0);
+        }
         if (machine instanceof MatrioshkaBrain && machine.complete())
             return box.inflate(17, 1, 17).expandTowards(0, 27, 0);
         if (machine instanceof Cabinet rack && rack.complete() && !rack.projected())

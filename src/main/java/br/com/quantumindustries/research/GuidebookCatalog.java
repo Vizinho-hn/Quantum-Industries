@@ -351,6 +351,7 @@ public final class GuidebookCatalog {
         machine("return_antenna", null, 4, () -> new ItemStack(ModItems.RETURN_ANTENNA.get())),
         machine("calibration_chamber", null, 4, () -> new ItemStack(ModItems.CALIBRATION_CHAMBER.get())),
         machine("cabinet_console", null, 4, () -> new ItemStack(ModItems.CABINET_CONSOLE.get())),
+        machine("construction_dock", null, 4, () -> new ItemStack(ModItems.CONSTRUCTION_DOCK.get())),
         machine("stock_reader", null, 4, () -> new ItemStack(ModItems.STOCK_READER.get())),
         machine("dispatch_yard", null, 4, () -> new ItemStack(ModItems.DISPATCH_YARD.get())),
         machine("core_reactor", null, 4, () -> new ItemStack(ModItems.CORE_REACTOR.get())),

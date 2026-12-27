@@ -29,6 +29,7 @@ Instruções para agentes de programação (incluindo Codex). Este arquivo compl
 
 ## Regras de implementação
 
+- [Montagem das megaestruturas](docs/DO_GRAO_AS_ESTRELAS.md#montagem-das-megaestruturas). Mantenha o corte da maquete no cliente. `Facility.layer()` dirige o projetor e a equipe no servidor. Reutilize a leitura da planta por tick em vez de percorrê-la a cada quadro.
 - [Traje Quântico](docs/DO_GRAO_AS_ESTRELAS.md#do-bracelete-ao-traje-quântico). Um retorno entre dimensões pode substituir a Block Entity da base. Confira o vínculo na instância atual e só debite o resgate após confirmar a chegada. O teste com jogador conectado é `-PproductionPreview=phase`.
 
 - Nos painéis da oficina, sincronize os slots ocultos com `hideMachineSlots`. Valide Shift + clique com a aba aberta no cliente e no servidor. Os projetos, pivôs, visores e cenários de teste da cadeia de biocombustível estão em [Oficina de biocombustível](docs/OFICINA_BIOCOMBUSTIVEL.md).

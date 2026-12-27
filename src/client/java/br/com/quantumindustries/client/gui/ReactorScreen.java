@@ -12,29 +12,31 @@ import br.com.quantumindustries.facility.GeothermalPlant;
 import br.com.quantumindustries.facility.OperatingCurve;
 import br.com.quantumindustries.facility.ServiceHatch;
 import br.com.quantumindustries.menu.FacilityMenu;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 import static br.com.quantumindustries.facility.Facility.Action.*;
 
 /** The large generators. Coolant is on the left and the energy waiting to leave is on the right. */
 public final class ReactorScreen extends VisorScreen<FacilityMenu> {
-    private enum Page { VIEW, PLAN, LIST, PLASMA }
+    private enum Page { VIEW, PLAN, LIST, PLASMA, MODEL }
     private static final int ROW = 140, SECOND = 161, MAP = 88, CELL = 40, COLUMNS = 4, ROWS = 5;
     private Page page;
     private Button start, stop, lower, raise, find, smaller, larger;
+    private Button build, fins, dock, deploy, supply;
     private int scroll;
+    private final ConstructionBill bill = new ConstructionBill();
     private boolean remote;
     private PlasmaLens lens;
+    private BlueprintLens model;
+    private Button modelBelow, modelAbove, modelFocus, modelHome;
     private final ItemStack[] cylinders;
 
     public ReactorScreen(FacilityMenu menu, Inventory inventory, Component title) {
@@ -50,6 +52,7 @@ public final class ReactorScreen extends VisorScreen<FacilityMenu> {
         super.init();
         remote = menu.remote();
         start = stop = lower = raise = find = smaller = larger = null;
+        build = fins = dock = deploy = supply = null;
         sideTab(Icon.VIEW, "facility.work", () -> page == Page.VIEW, () -> show(Page.VIEW));
         sideTab(Icon.PLAN, "facility.drawing", () -> page == Page.PLAN, () -> show(Page.PLAN));
         sideTab(Icon.LIST, "facility.bill", () -> page == Page.LIST, () -> show(Page.LIST));
@@ -59,9 +62,25 @@ public final class ReactorScreen extends VisorScreen<FacilityMenu> {
             if (page == Page.PLASMA) lens = addRenderableWidget(new PlasmaLens(plant,
                     leftPos + VIEW_X + 17, topPos + VIEW_Y + 2, VIEW_W - 34, VIEW_H - 4));
         }
+        model = null;
+        sideTab(Icon.MODEL, "model.open", () -> page == Page.MODEL, () -> show(Page.MODEL));
         if (!menu.remote()) codexTab();
-        if (page == Page.VIEW) operation();
+        if (page == Page.MODEL) {
+            model = addRenderableWidget(new BlueprintLens(menu.machine(), leftPos + VIEW_X + 2, topPos + VIEW_Y + 2,
+                    VIEW_W - 4, VIEW_H - 4));
+            modelBelow = option("model.lower", "−", VIEW_X, ROW, 19, 18, () -> false, () -> model.slice(-1));
+            modelAbove = option("model.higher", "+", VIEW_X + 21, ROW, 19, 18, () -> false, () -> model.slice(1));
+            option("model.work", null, VIEW_X + 42, ROW, 52, 18, model::work, model::toggle);
+            modelFocus = option("model.focus", null, VIEW_X + 96, ROW, 66, 18, model::locating, model::focus);
+            option("model.single", null, VIEW_X, SECOND, 49, 18, model::single, model::isolate);
+            modelHome = option("model.home", null, VIEW_X + 51, SECOND, 61, 18, () -> false, model::reset);
+            option("model.back", null, VIEW_X + 114, SECOND, 48, 18, () -> false, () -> show(Page.PLAN));
+        } else if (page == Page.VIEW) operation();
         else if (page == Page.PLAN && !menu.remote()) construction();
+        else if (page == Page.LIST && !menu.remote()) {
+            dock = option("facility.dock", null, VIEW_X, ROW, 52, 18, () -> false, () -> send(DOCK));
+            supply = option("facility.supply", null, VIEW_X + 54, ROW, 108, 18, () -> false, () -> send(SUPPLY));
+        }
     }
 
     private void operation() {
@@ -83,10 +102,14 @@ public final class ReactorScreen extends VisorScreen<FacilityMenu> {
         larger = option("facility.larger", "›", VIEW_X + 144, VIEW_Y + 5, 14, 14, () -> false, () -> send(LARGER));
         option("facility.below", "−", VIEW_X + 98, VIEW_Y + 24, 14, 14, () -> false, () -> send(BELOW));
         option("facility.above", "+", VIEW_X + 144, VIEW_Y + 24, 14, 14, () -> false, () -> send(ABOVE));
-        option("facility.project", null, VIEW_X, ROW, 80, 18, () -> menu.machine().projected(), () -> send(PROJECT));
-        find = option("facility.find", null, VIEW_X + 82, ROW, 80, 18, () -> false, () -> send(FIND));
-        option("facility.build", null, VIEW_X, SECOND, 80, 18, () -> false, () -> send(BUILD));
-        option("facility.fins", null, VIEW_X + 82, SECOND, 80, 18, () -> false, () -> send(FINS)).active = menu.machine().plan().sockets() > 0;
+        var crew = menu.machine().crew();
+        option("facility.project", null, VIEW_X, ROW, 53, 18, () -> menu.machine().projected(), () -> send(PROJECT));
+        find = option("facility.find", null, VIEW_X + 55, ROW, 53, 18, () -> false, () -> send(FIND));
+        dock = option("facility.dock", null, VIEW_X + 110, ROW, 52, 18, () -> false, () -> send(DOCK));
+        build = option("facility.build", null, VIEW_X, SECOND, 53, 18, () -> false, () -> send(BUILD));
+        fins = option("facility.fins", null, VIEW_X + 55, SECOND, 53, 18, () -> false, () -> send(FINS));
+        deploy = variable("facility.deploy", () -> tr(crew.active() ? "facility.pause" : "facility.deploy"),
+                VIEW_X + 110, SECOND, 52, 18, crew::active, () -> send(crew.active() ? PAUSE : DEPLOY));
     }
 
     private void show(Page target) {
@@ -101,23 +124,56 @@ public final class ReactorScreen extends VisorScreen<FacilityMenu> {
     private void keys(Facility m) {
         // The server tells the distance only after the window opens.
         if (remote != menu.remote()) rebuildWidgets();
+        if (model != null) {
+            model.update();
+            modelBelow.active = model.cut() > 0;
+            modelAbove.active = model.cut() + 1 < m.plan().height();
+            modelFocus.active = m.problem() != null;
+        }
         if (start != null) {
             start.visible = !m.enabled();
-            start.active = m.operational();
+            start.active = !m.crew().active() && m.operational();
             stop.visible = m.enabled();
         }
         if (lower != null) {
             lower.active = m.mode() > 0;
             raise.active = m.mode() + 1 < m.settings();
         }
+        if (supply != null) {
+            dock.visible = supply.visible = menu.docked();
+            supply.active = !m.complete();
+        }
         if (find != null) {
             find.active = m.problem() != null;
-            smaller.active = !m.locked() && m.tier() > 0;
-            larger.active = !m.locked() && m.tier() + 1 < m.tiers();
+            boolean assembling = m.crew().active();
+            deploy.active = assembling || !m.enabled() && !m.complete();
+            build.active = !assembling;
+            fins.active = !assembling && m.plan().sockets() > 0;
+            smaller.active = !assembling && !m.locked() && m.tier() > 0;
+            larger.active = !assembling && !m.locked() && m.tier() + 1 < m.tiers();
         }
     }
 
+    @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
+        if (page == Page.LIST && event.button() == 0 && menu.getCarried().isEmpty()
+                && minecraft.level != null && menu.machine() != null) {
+            double x = event.x() - leftPos - VIEW_X - 2, y = event.y() - topPos - VIEW_Y - 3;
+            if (x >= 0 && x < COLUMNS * CELL && y >= 0 && y < ROWS * 18) {
+                int i = (scroll + (int)(y / 18)) * COLUMNS + (int)(x / CELL);
+                bill.refresh(menu, minecraft.level);
+                if (i < bill.rows().size()) {
+                    var block = bill.rows().get(i).block;
+                    show(Page.MODEL);
+                    model.inspect(block);
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(event, twice);
+    }
+
     @Override public boolean mouseScrolled(double x, double y, double dx, double dy) {
+        if (model != null && model.mouseScrolled(x, y, dx, dy)) return true;
         if (lens != null && lens.mouseScrolled(x, y, dx, dy)) return true;
         if (page != Page.LIST) return super.mouseScrolled(x, y, dx, dy);
         scroll = Math.clamp(scroll - (int) Math.signum(dy), 0, Math.max(0, Math.ceilDiv(menu.machine().plan().materials().size(), COLUMNS) - ROWS));
@@ -146,6 +202,35 @@ public final class ReactorScreen extends VisorScreen<FacilityMenu> {
             case VIEW -> operation(g, m, lamp, mx, my);
             case PLAN -> plan(g, m, mx, my);
             case LIST -> list(g, m, mx, my);
+            case MODEL -> {
+                if (model.selected() != null) {
+                    var target = model.selected();
+                    var name = target.block().getName().copy();
+                    if (target.face() != null) name.append(" • ").append(tr("facility." + target.face().getName()));
+                    else if (target.optional()) name.append(" • ").append(tr("model.optional"));
+                    fitted(g, name, leftPos + W / 2, topPos + 119, VIEW_W, BLUE);
+                    fitted(g, Component.literal(target.pos().toShortString()), leftPos + W / 2, topPos + 129, VIEW_W, INK);
+                    if (onReading(mx, my)) tooltip(g, mx, my, model.selectionStatus(), tr("model.unpin"));
+                    break;
+                }
+                if (model.filter() != null) {
+                    bill.refresh(menu, minecraft.level);
+                    var row = bill.find(model.filter());
+                    if (row == null) break;
+                    reading(g, row.block.getName().copy().append("  " + row.built + "/" + row.total), BLUE);
+                    progress(g, 135, row.built / (double)row.total, GREEN);
+                    if (onReading(mx, my)) tooltip(g, mx, my, model.heightLabel(), tr("model.all"));
+                    break;
+                }
+                if (model.locating() && m.problem() != null) {
+                    reading(g, Component.literal(m.problem().pos().toShortString()), RED);
+                    if (onReading(mx, my)) tooltip(g, mx, my, m.statusDetail());
+                } else {
+                    reading(g, model.heightLabel().copy().append("   •   " + m.matched() + "/" + m.plan().required()), BLUE);
+                    if (onReading(mx, my) || modelHome.isHovered()) tooltip(g, mx, my, tr("model.help"), tr("model.keys"));
+                }
+                progress(g, 135, m.matched() / (double)Math.max(1, m.plan().required()), GREEN);
+            }
             case PLASMA -> plasma(g, (FusionPlant) m, mx, my);
         }
         finish(g, mx, my, partial);
@@ -279,27 +364,42 @@ public final class ReactorScreen extends VisorScreen<FacilityMenu> {
         fitted(g, Component.literal(100 * m.matched() / Math.max(1, plan.required()) + "%"), center, topPos + VIEW_Y + 66, 60, m.complete() ? GREEN : AMBER);
         if (over(VIEW_X + 98, VIEW_Y + 60, 60, 20, mx, my)) tooltip(g, mx, my, tr("facility.match", m.matched(), plan.required()));
         var problem = m.problem();
-        reading(g, problem == null ? tr("visor.built") : m.fault() == Blueprint.Fault.MISSING ? problem.block().getName() : tr("facility.wrong"),
+        if (m.crew().state() != br.com.quantumindustries.facility.ConstructionCrew.State.IDLE && problem != null)
+            reading(g, m.crew().message(), m.crew().size() > 0 ? BLUE : AMBER);
+        else reading(g, problem == null ? tr("visor.built") : m.fault() == Blueprint.Fault.MISSING ? problem.block().getName() : tr("facility.wrong"),
                 problem == null ? GREEN : m.fault() == Blueprint.Fault.MISSING ? AMBER : RED);
         progress(g, 135, m.matched() / (double) Math.max(1, plan.required()), problem == null ? GREEN : AMBER);
-        if (onReading(mx, my) && problem != null) tooltip(g, mx, my, m.statusDetail());
+        if (onReading(mx, my) && problem != null) tooltip(g, mx, my, m.statusDetail(), m.crew().message());
+        if (dock != null && (dock.isHovered() || deploy.isHovered()))
+            tooltip(g, mx, my, Facility.tr("crew.dock"), Facility.tr("crew.how"));
     }
 
     /** Each block of the structure with how many are still missing. */
     private void list(GuiGraphicsExtractor g, Facility m, int mx, int my) {
-        List<Block> blocks = new ArrayList<>(m.plan().materials().keySet());
-        for (int i = scroll * COLUMNS; i < Math.min(blocks.size(), (scroll + ROWS) * COLUMNS); i++) {
-            var block = blocks.get(i);
-            int built = 0, total = m.plan().materials().get(block), n = i - scroll * COLUMNS;
-            for (var cell : m.plan().cells())
-                if (cell.block() == block && !cell.optional() && cell.test(minecraft.level) == Blueprint.Fault.OK) built++;
+        bill.refresh(menu, minecraft.level);
+        var rows = bill.rows();
+        for (int i = scroll * COLUMNS; i < Math.min(rows.size(), (scroll + ROWS) * COLUMNS); i++) {
+            var row = rows.get(i);
+            int n = i - scroll * COLUMNS;
             int x = VIEW_X + 2 + n % COLUMNS * CELL, y = VIEW_Y + 3 + n / COLUMNS * 18;
-            g.item(new ItemStack(block), leftPos + x, topPos + y);
-            CodexTheme.drawScaledText(g, font, built >= total ? "✔" : String.valueOf(total - built), leftPos + x + 18, topPos + y + 5, 1, built >= total ? GREEN : AMBER);
-            if (over(x, y, CELL, 18, mx, my)) tooltip(g, mx, my, block.getName(), Component.literal(built + " / " + total).withColor(DIM & 0xffffff));
+            g.item(row.icon, leftPos + x, topPos + y);
+            int need = row.needed();
+            int color = row.built >= row.total ? GREEN : need == 0 ? BLUE : AMBER;
+            String count = row.built >= row.total ? "✔" : need == 0 ? "+" + (row.total - row.built) : String.valueOf(need);
+            fitted(g, Component.literal(count), leftPos + x + 27, topPos + y + 5, CELL - 17, color);
+            if (over(x, y, CELL, 18, mx, my)) tooltip(g, mx, my, row.block.getName(),
+                    menu.docked() ? tr("facility.ledger", row.built, row.stocked, need)
+                            : Component.literal(row.built + " / " + row.total).withColor(DIM & 0xffffff), tr("model.inspect"));
         }
         int missing = Math.max(0, m.plan().required() - m.matched());
-        reading(g, missing == 0 ? tr("visor.built") : tr("visor.missing", missing), missing == 0 ? GREEN : AMBER);
+        if (menu.docked() && missing > 0) {
+            int staged = Math.max(0, missing - bill.needed());
+            fitted(g, tr("facility.staged", staged, missing), leftPos + W / 2, topPos + 166, VIEW_W, BLUE);
+            reading(g, bill.needed() == 0 ? tr("facility.stocked") : tr("facility.bring", bill.needed()),
+                    bill.needed() == 0 ? BLUE : AMBER);
+        } else {
+            reading(g, missing == 0 ? tr("visor.built") : tr("visor.missing", missing), missing == 0 ? GREEN : AMBER);
+        }
         progress(g, 135, m.matched() / (double) Math.max(1, m.plan().required()), missing == 0 ? GREEN : AMBER);
     }
 }
