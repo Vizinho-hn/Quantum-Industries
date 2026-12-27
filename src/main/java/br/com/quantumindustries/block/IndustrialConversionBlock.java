@@ -45,6 +45,14 @@ public final class IndustrialConversionBlock extends BaseEntityBlock {
     public static boolean governed(BlockState state) {
         return state.getBlock() instanceof IndustrialConversionBlock block && block.kind == Kind.MOTOR && state.getValue(GOVERNED);
     }
+    /** The boiler and the thermocouples show their work on the side opposite to the outlet. */
+    public static boolean outletBehind(BlockState state) {
+        return state.getBlock() instanceof IndustrialConversionBlock block && (block.kind == Kind.BOILER || block.kind == Kind.THERMOELECTRIC);
+    }
+    /** The side turned to the player, where the machine is drawn working. */
+    public static Direction front(BlockState state) {
+        return outletBehind(state) ? facing(state).getOpposite() : facing(state);
+    }
     public static Direction facing(BlockState state) { return state.getValue(BlockStateProperties.HORIZONTAL_FACING); }
     @Override protected MapCodec<? extends BaseEntityBlock> codec() {
         return MapCodec.unit(() -> new IndustrialConversionBlock(Properties.of().strength(3).noOcclusion(), kind));
@@ -54,7 +62,9 @@ public final class IndustrialConversionBlock extends BaseEntityBlock {
         builder.add(BlockStateProperties.HORIZONTAL_FACING, GOVERNED);
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite());
+        BlockState state = defaultBlockState();
+        Direction ahead = context.getHorizontalDirection();
+        return state.setValue(BlockStateProperties.HORIZONTAL_FACING, outletBehind(state) ? ahead : ahead.getOpposite());
     }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return switch (kind) {

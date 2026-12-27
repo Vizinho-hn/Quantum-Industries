@@ -58,6 +58,7 @@ public enum ProcessAssembly {
     VAT("biomass_vat"),
     BIOFUEL("biofuel_generator"),
     COMBUSTION("combustion_generator"),
+    THERMAL("thermal_generator"),
     MOTOR("electric_motor"),
     GENERATOR("electromagnetic_generator"),
     SAWMILL("electric_sawmill"),
@@ -122,8 +123,8 @@ public enum ProcessAssembly {
         if (state.is(ModBlocks.WIRE_DRAWING_BENCH.get())) return DRAWBENCH;
         if (state.is(ModBlocks.ELECTRIC_ALLOY_SMELTER.get())) return SMELTER;
         if (state.is(ModBlocks.ELECTRIC_SAWMILL.get())) return SAWMILL;
-        if (state.is(ModBlocks.COMBUSTION_GENERATOR.get())
-                && state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)) return COMBUSTION;
+        if (state.is(ModBlocks.COMBUSTION_GENERATOR.get())) return COMBUSTION;
+        if (state.is(ModBlocks.THERMAL_GENERATOR.get())) return THERMAL;
         if (state.is(ModBlocks.ELECTRIC_MOTOR.get())) return MOTOR;
         if (state.is(ModBlocks.ELECTROMAGNETIC_GENERATOR.get())) return GENERATOR;
         if (state.is(ModBlocks.ELECTRIC_FURNACE.get())) return FURNACE;
@@ -139,6 +140,7 @@ public enum ProcessAssembly {
             boolean glowing = this == RETURN_ANTENNA && progress > 0
                     || this == ORIGIN_BEACON && progress > 0 && "zenith".equals(bone.name())
                     || this == INDUCTION_CRUCIBLE && ("metal_pool".equals(bone.name()) || bone.name().startsWith("fill_"))
+                    || this == THERMAL || this == ACCUMULATOR || this == COMBUSTION && "lava".equals(bone.name())
                     || this == CIRCUIT_ENGRAVER && "shine".equals(bone.name())
                     || this == QUANTUM_COMPUTER && "indicator".equals(bone.name());
             int brightness = glowing ? 0x00F000F0 : light;
@@ -286,24 +288,21 @@ public enum ProcessAssembly {
             case RELAY -> slide(pose, parts.bone("bridge"), 2 * turns, submit);
             case PIEZO -> slide(pose, parts.bone("tread"), -.5f * turns, submit);
             case DRAWBENCH -> {
-                rotate(pose, parts.bone("feed"), Axis.ZP, turns, submit);
-                rotate(pose, parts.bone("takeup"), Axis.ZP, turns, submit);
+                for (var part : new String[]{"feed", "feed_coil", "takeup", "takeup_coil"})
+                    rotate(pose, parts.bone(part), Axis.ZP, turns, submit);
+                submit.accept(parts.bone("wire"));
             }
             case COMBUSTION -> {
-                float travel = (float) ((1 - Math.cos(turns * 2 * Math.PI)) / 16);
-                pose.pushPose();
-                pose.translate(0, -travel, 0);
-                submit.accept(parts.bone("high"));
-                pose.translate(0, 2 * travel, 0);
-                submit.accept(parts.bone("low"));
-                pose.popPose();
+                rotate(pose, parts.bone("pulley"), Axis.ZP, turns, submit);
+                if (progress > 0) rise(pose, parts.bone("lava"), 10, progress, submit);
             }
+            // The progress is the height of the flames. Without fire only the coal is left.
+            case THERMAL -> { if (progress > 0) rise(pose, parts.bone("fire"), 2.5f, progress, submit); }
             case MOTOR, GENERATOR -> rotate(pose, parts.bone("rotor"), Axis.XP, turns, submit);
             // Eight strokes per cut. The frame is drawn at the lowest point.
             case SAWMILL -> slide(pose, parts.bone("sash"), SASH_STROKE / 2 * (float) (1 - Math.cos(turns * 4 * Math.PI)), submit);
-            // The needle starts at -65 degrees in the project. Its travel spans 130 degrees.
-            case ACCUMULATOR -> rotate(pose, parts.bone("needle"), Axis.ZP,
-                    Math.clamp(turns, 0f, 1f) * (130f / 360f), submit);
+            // The turns are the charge, shown as the height of the light.
+            case ACCUMULATOR -> { if (turns > 0) rise(pose, parts.bone("level"), 3.5f, Math.min(turns, 1), submit); }
             case PUMP -> rotate(pose, parts.bone("rollers"), Axis.XP, turns, submit);
             case BIOFUEL -> rotate(pose, parts.bone("impeller"), Axis.ZP, turns, submit);
             case VAT, SMELTER -> rotate(pose, parts.bone("agitator"), Axis.YP, turns, submit);
@@ -342,6 +341,15 @@ public enum ProcessAssembly {
         pose.translate(0, 0, bone.pivotZ());
         pose.scale(1, 1, scale);
         pose.translate(0, 0, -bone.pivotZ());
+        draw.accept(bone);
+        pose.popPose();
+    }
+
+    /** Stretches a part upwards from its floor, given in sixteenths of a block. */
+    static void rise(PoseStack pose, CompiledBone bone, float floor, float height, Consumer<CompiledBone> draw) {
+        pose.pushPose();
+        pose.translate(0, floor / 16 * (1 - height), 0);
+        pose.scale(1, height, 1);
         draw.accept(bone);
         pose.popPose();
     }

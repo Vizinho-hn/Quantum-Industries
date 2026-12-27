@@ -3,6 +3,7 @@ package br.com.quantumindustries.block;
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.block.entity.WireDrawingBenchBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.logistics.PortedMachine;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,18 +30,22 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 
-public final class WireDrawingBenchBlock extends BaseEntityBlock {
+public final class WireDrawingBenchBlock extends BaseEntityBlock implements PortedMachine {
     public WireDrawingBenchBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any()
+        var closed = stateDefinition.any()
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH)
-                .setValue(BlockStateProperties.LIT, false));
+                .setValue(BlockStateProperties.LIT, false);
+        for (var port : PORTS.values()) closed = closed.setValue(port, false);
+        registerDefaultState(closed);
     }
     @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state,
             net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (placer instanceof Player player && level.getBlockEntity(pos) instanceof WireDrawingBenchBlockEntity machine)
+        if (placer instanceof Player player && level.getBlockEntity(pos) instanceof WireDrawingBenchBlockEntity machine) {
             machine.bindAutomation(player);
+            machine.faces().close();
+        }
     }
 
     @Override protected MapCodec<? extends BaseEntityBlock> codec() { return simpleCodec(WireDrawingBenchBlock::new); }
@@ -54,6 +59,7 @@ public final class WireDrawingBenchBlock extends BaseEntityBlock {
     }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
         b.add(BlockStateProperties.HORIZONTAL_FACING, BlockStateProperties.LIT);
+        PORTS.values().forEach(b::add);
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
         return defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,
@@ -61,6 +67,8 @@ public final class WireDrawingBenchBlock extends BaseEntityBlock {
     }
     @Override protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
+        // The wrench works on the side it touches instead of opening the panel.
+        if (stack.is(ModItems.CONFIGURATION_WRENCH.get())) return InteractionResult.PASS;
         if (!(WireDrawingBenchBlockEntity.isDrawableSheet(stack)
                 || stack.is(ModItems.HAND_CRANK.get()))) return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer op)) return InteractionResult.SUCCESS;

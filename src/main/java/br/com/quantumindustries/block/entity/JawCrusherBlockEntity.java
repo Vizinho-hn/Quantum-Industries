@@ -245,7 +245,7 @@ public final class JawCrusherBlockEntity extends RotationalBlockEntity implement
         if (progress < WORK_TICKS || !canRun()) return;
         ItemStack result = CrushingCatalog.resultFor(input);
         server.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, input.getItem()),
-                worldPosition.getX() + 0.5, worldPosition.getY() + 0.65, worldPosition.getZ() + 0.5,
+                worldPosition.getX() + 0.5, worldPosition.getY() + 0.9, worldPosition.getZ() + 0.5,
                 8, 0.1, 0.05, 0.1, 0.03);
         input.shrink(1);
         if (output.isEmpty()) output = result;

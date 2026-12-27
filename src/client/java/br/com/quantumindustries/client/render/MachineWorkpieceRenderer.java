@@ -2,11 +2,8 @@ package br.com.quantumindustries.client.render;
 
 import br.com.quantumindustries.block.entity.BellowsBrazierBlockEntity;
 import br.com.quantumindustries.block.entity.BellowsAlloyKilnBlockEntity;
-import br.com.quantumindustries.block.entity.CombustionGeneratorBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricAlloySmelterBlockEntity;
 import br.com.quantumindustries.block.entity.ManualGrainMillBlockEntity;
-import br.com.quantumindustries.block.entity.WireDrawingBenchBlockEntity;
-import br.com.quantumindustries.client.renderer.CombustionGeneratorTankRenderer;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.production.MillworkBlockEntity;
 import br.com.quantumindustries.matter.AtomicBank;
@@ -67,7 +64,7 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         long gameTime;
         boolean kiln, pouring, mill;
         ProcessAssembly assembly;
-        float turns, lavaFill, progress;
+        float turns, progress;
         float runnerAngle;
         float compression, heat, melt, ripple;
     }
@@ -88,7 +85,7 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         event.registerBlockEntityRenderer(ModBlocks.MANUAL_GRAIN_MILL_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.BELLOWS_ALLOY_KILN_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.BELLOWS_BRAZIER_ENTITY.get(), MachineWorkpieceRenderer::new);
-        event.registerBlockEntityRenderer(ModBlocks.WIRE_DRAWING_BENCH_ENTITY.get(), MachineWorkpieceRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.THERMAL_GENERATOR_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.ELECTRIC_ALLOY_SMELTER_ENTITY.get(), MachineWorkpieceRenderer::new);
     }
 
@@ -114,7 +111,6 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         state.mill = false;
         state.assembly = ProcessAssembly.of(entity.getBlockState());
         state.turns = 0;
-        state.lavaFill = 0;
         state.progress = 0;
         Level level = entity.getLevel();
         if (level == null) return;
@@ -158,10 +154,10 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
                 || state.assembly == ProcessAssembly.RELAY || state.assembly == ProcessAssembly.PIEZO
                 || state.assembly == ProcessAssembly.ACCUMULATOR || state.assembly == ProcessAssembly.PUMP
                 || state.assembly == ProcessAssembly.FURNACE
-                || entity instanceof CombustionGeneratorBlockEntity) {
+                || state.assembly == ProcessAssembly.THERMAL || state.assembly == ProcessAssembly.COMBUSTION) {
             MachinePose snapshot = MachinePose.capture(entity, partialTick);
             state.turns = snapshot.turns();
-            if (entity instanceof CombustionGeneratorBlockEntity) state.lavaFill = snapshot.fill();
+            state.progress = snapshot.fill();
             return;
         }
         ItemStack shown = ItemStack.EMPTY;
@@ -199,15 +195,6 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
             shown = !brazier.output().isEmpty() ? brazier.output() : brazier.input();
             state.x = 0.5f; state.y = 11.7f / 16f; state.z = 0.5f; state.scale = 0.48f;
             state.working = brazier.progress() > 0;
-        } else if (entity instanceof WireDrawingBenchBlockEntity bench) {
-            // Lay real stock in front of the winding drums, just above the oak bed.
-            state.turns = bench.reelPhase(partialTick);
-            boolean output = !bench.output().isEmpty();
-            shown = output ? bench.output() : bench.input();
-            state.x = .5f;
-            state.y = (output ? 9.64f : 9.14f) / 16f;
-            state.z = 2.95f / 16f;
-            state.scale = output ? .38f : .28f;
         } else if (entity instanceof ElectricAlloySmelterBlockEntity smelter) {
             state.turns = smelter.agitatorTurns(partialTick);
             // The two metals lie on the bath and sink into it as the batch melts.
@@ -247,7 +234,6 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         pose.translate(-.5f, 0, -.5f);
         if (state.assembly != null) state.assembly.submit(pose, state.turns, state.progress, collector, state.lightCoords);
         if (state.linked) submitLink(state, pose, collector);
-        if (state.lavaFill > 0) CombustionGeneratorTankRenderer.submit(state.lavaFill, pose, collector);
         if (state.assembly == ProcessAssembly.STONE_MILL || state.assembly == ProcessAssembly.SCREW_PRESS) {
             boolean press = state.assembly == ProcessAssembly.SCREW_PRESS;
             float stock = press ? 4.78f : 15.3f;

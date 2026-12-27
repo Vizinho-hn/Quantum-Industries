@@ -1,5 +1,6 @@
 package br.com.quantumindustries.fluid;
 
+import br.com.quantumindustries.logistics.MachineFaces;
 import br.com.quantumindustries.block.JawCrusherBlock;
 import br.com.quantumindustries.block.entity.*;
 import br.com.quantumindustries.core.ModBlocks;
@@ -90,8 +91,8 @@ public final class ModFluidCapabilities {
         event.registerBlockEntity(Capabilities.Fluid.BLOCK, ModBlocks.STEAM_BOILER_ENTITY.get(),
                 (be, side) -> side == be.outlet() ? null : new BoilerWaterInlet(be, side));
         event.registerBlockEntity(Capabilities.Fluid.BLOCK, ModBlocks.COMBUSTION_GENERATOR_ENTITY.get(),
-                (be, side) -> be.tank());
+                (be, side) -> side == null || MachineFaces.open(be, side) ? be.tank() : null);
         event.registerBlockEntity(Capabilities.Fluid.BLOCK, ModBlocks.THERMAL_GENERATOR_ENTITY.get(),
-                (be, side) -> side == net.minecraft.core.Direction.UP ? be.tank : null);
+                (be, side) -> side == net.minecraft.core.Direction.UP && MachineFaces.open(be, side) ? be.tank : null);
     }
 }

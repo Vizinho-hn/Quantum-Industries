@@ -3,14 +3,14 @@ package br.com.quantumindustries.client.render;
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.block.entity.ThermoelectricGeneratorBlockEntity;
 import br.com.quantumindustries.client.kinetic.QksCompiledModel.CompiledBone;
-import br.com.quantumindustries.client.kinetic.QksCompiledModel;
+import br.com.quantumindustries.client.kinetic.QksModelCache;
 import br.com.quantumindustries.energy.ThermalModules;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.function.Consumer;
 
 /** The four slots are viewed from the machine's front, in the same order as the menu. */
-final class ThermalModuleRenderer {
+public final class ThermalModuleRenderer {
     private static final int COPPER = 1, ALUMINUM = 2, STOPPED = 3, SPINNING = 4;
     private ThermalModuleRenderer() {}
 
@@ -29,7 +29,8 @@ final class ThermalModuleRenderer {
         return rack;
     }
 
-    static void submit(PoseStack pose, MachinePose motion, QksCompiledModel model, Consumer<CompiledBone> draw) {
+    public static void submit(PoseStack pose, MachinePose motion, Consumer<CompiledBone> draw) {
+        var model = QksModelCache.get("thermoelectric_generator");
         for (int slot = 0; slot < 4; slot++) {
             int type = (motion.modules() >>> (slot * 4)) & 15;
             if (type == 0) continue;

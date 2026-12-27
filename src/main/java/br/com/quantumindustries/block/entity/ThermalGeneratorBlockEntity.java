@@ -72,6 +72,7 @@ public final class ThermalGeneratorBlockEntity extends BlockEntity
     private long heatInputSum;
 
     private boolean loading;
+    private boolean portsShown;
     private int mode;
     private int remaining;
     private int burnTotal;
@@ -201,6 +202,10 @@ public final class ThermalGeneratorBlockEntity extends BlockEntity
 
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;
+        if (!portsShown) {
+            MachineFaces.show(server, this);
+            portsShown = true;
+        }
         int oldEnergy = energy();
         int oldLava = storedLavaMb();
         int oldTemp = temperatureC();

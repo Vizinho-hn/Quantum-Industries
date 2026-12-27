@@ -30,23 +30,22 @@ public final class ThermalGeneratorMenu extends PortConfigurationMenu {
         bound = machine;
         var stock = machine == null ? new SimpleContainer(MACHINE_SLOTS) : machine.stock;
 
-        addSlot(new Slot(stock, 0, 356, 47) {
+        addSlot(new Slot(stock, 0, BurnerLayout.FUEL_X, BurnerLayout.FUEL_Y) {
             @Override public boolean isActive() { return !showingFaces; }
             @Override public boolean mayPlace(ItemStack stack) { return stack.is(Items.COAL) || stack.is(Items.CHARCOAL); }
         });
-        addSlot(new Slot(stock, 1, 356, 97) {
+        addSlot(new Slot(stock, 1, BurnerLayout.LAVA_X, BurnerLayout.LAVA_Y) {
             @Override public boolean isActive() { return !showingFaces; }
             @Override public boolean mayPlace(ItemStack stack) { return stack.is(Items.LAVA_BUCKET); }
         });
-        addSlot(new Slot(stock, 2, 356, 147) {
+        addSlot(new Slot(stock, 2, BurnerLayout.EMPTY_X, BurnerLayout.EMPTY_Y) {
             @Override public boolean isActive() { return !showingFaces; }
             @Override public boolean mayPlace(ItemStack stack) { return false; }
         });
 
-        for (int i = 0; i < 36; i++) {
-            addSlot(new Slot(inventory, (i + 9) % 36, 128 + i % 9 * 18,
-                    i < 27 ? 200 + i / 9 * 18 : 258));
-        }
+        for (int i = 0; i < 36; i++)
+            addSlot(carried(inventory, (i + 9) % 36, BurnerLayout.INVENTORY_X + i % 9 * 18,
+                    i < 27 ? BurnerLayout.INVENTORY_Y + i / 9 * 18 : BurnerLayout.HOTBAR_Y));
         data = machine == null ? new SimpleContainerData(DATA_COUNT) : new ContainerData() {
             @Override public int get(int index) { return machine.reading(index); }
             @Override public void set(int index, int value) {}

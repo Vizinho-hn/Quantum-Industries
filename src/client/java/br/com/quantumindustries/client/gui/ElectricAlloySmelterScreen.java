@@ -26,7 +26,7 @@ public final class ElectricAlloySmelterScreen extends PanelScreen<MachineProcess
     @Override protected void drawMain(GuiGraphicsExtractor g, int mx, int my, float partial) {
         var pair = AlloyCatalog.findPair(held(METAL_A), held(METAL_B), 2);
         tube(g, ENERGY_X, ENERGY_Y, menu.energy(), menu.capacity());
-        label(g, Component.literal(rate() + " FE/t"), RATE_X, RATE_Y, RATE_W, PENCIL);
+        label(g, Component.literal(rate() + " FE/t"), RATE_X, RATE_Y, RATE_W, look.pencil());
         slot(g, METAL_A_X, METAL_A_Y, true);
         plus(g, PLUS_X, PLUS_Y);
         slot(g, METAL_B_X, METAL_B_Y, true);
@@ -35,13 +35,13 @@ public final class ElectricAlloySmelterScreen extends PanelScreen<MachineProcess
         if (pair != null) {
             var alloy = alloy(pair);
             int length = Math.min(ALLOY_W, font.width(alloy));
-            label(g, alloy, ALLOY_X + (ALLOY_W - length) / 2, ALLOY_Y, length, PENCIL);
+            label(g, alloy, ALLOY_X + (ALLOY_W - length) / 2, ALLOY_Y, length, look.pencil());
             need(g, METAL_A, pair, NEED_A_X, NEED_A_Y, NEED_A_W);
             need(g, METAL_B, pair, NEED_B_X, NEED_B_Y, NEED_B_W);
         }
-        label(g, playerInventoryTitle, 9, STATUS_Y, STATUS_X - 11, PENCIL);
+        label(g, playerInventoryTitle, 9, STATUS_Y, STATUS_X - 11, look.pencil());
         var status = status();
-        if (status != null) labelRight(g, status, STATUS_X + STATUS_W, STATUS_Y, STATUS_W, menu.recipe() == null ? WARM : ALERT);
+        if (status != null) labelRight(g, status, STATUS_X + STATUS_W, STATUS_Y, STATUS_W, menu.recipe() == null ? look.warm() : look.alert());
         if (over(ENERGY_X, ENERGY_Y, ENERGY_W, ENERGY_H, mx, my)) energyHint(g, menu.energy(), menu.capacity(), rate());
         else if (over(PROGRESS_X, PROGRESS_Y, PROGRESS_W, PROGRESS_H, mx, my)) progressHint(g, menu.progress(), menu.duration());
     }
@@ -55,7 +55,7 @@ public final class ElectricAlloySmelterScreen extends PanelScreen<MachineProcess
         int wanted = pair.isInputA(held(slot)) ? pair.countA() : pair.countB(), count = held(slot).getCount();
         if (count >= wanted) return;
         var text = Component.literal(count + "/" + wanted);
-        label(g, text, x + (width - font.width(text)) / 2, y, width, WARM);
+        label(g, text, x + (width - font.width(text)) / 2, y, width, look.warm());
     }
 
     /** Only what the drawing does not show. */
@@ -87,6 +87,6 @@ public final class ElectricAlloySmelterScreen extends PanelScreen<MachineProcess
         row(g, 2, tr("panel.duration"), recipe == null ? "—" : decimal(recipe.workTicks() / 20d) + " s");
         row(g, 3, tr("production"), recipe == null ? "—" : decimal(recipe.outputCount() * 1200d / recipe.workTicks()) + " / min");
         row(g, 4, tr("panel.energy"), menu.energy() + " / " + menu.capacity() + " FE");
-        label(g, playerInventoryTitle, 9, STATUS_Y, STATUS_X - 11, PENCIL);
+        label(g, playerInventoryTitle, 9, STATUS_Y, STATUS_X - 11, look.pencil());
     }
 }

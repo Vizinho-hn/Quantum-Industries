@@ -1,5 +1,6 @@
 package br.com.quantumindustries.client.gui;
 
+import br.com.quantumindustries.block.IndustrialConversionBlock;
 import br.com.quantumindustries.client.codex.CodexJeiBridge;
 import br.com.quantumindustries.client.codex.CodexTheme;
 import br.com.quantumindustries.item.QuantumGuidebookItem;
@@ -38,11 +39,23 @@ import org.joml.Vector2d;
 public abstract class PanelScreen<M extends PortConfigurationMenu> extends AbstractContainerScreen<M> {
     public enum Page { MAIN, PORTS, DETAILS }
 
-    protected static final int PENCIL = 0xfff3f8fc, SOFT = 0xffb3c8dc, WARM = 0xfff6b553, ALERT = 0xffff9a8c;
+    /** Sheet of the panel and the colors written over it. */
+    protected record Look(Identifier sheet, int pencil, int soft, int warm, int alert, int in, int shut, int well) {
+        private static Look of(String sheet, int pencil, int soft, int warm, int alert, int in, int shut, int well) {
+            return new Look(Identifier.fromNamespaceAndPath("quantumindustries", "textures/gui/panel/" + sheet + ".png"),
+                    pencil, soft, warm, alert, in, shut, well);
+        }
+    }
+    /** Electric machines have a blueprint. Those of coal, water and steam have a page of the notebook. */
+    protected static final Look BLUEPRINT = Look.of("blueprint", 0xfff3f8fc, 0xffb3c8dc, 0xfff6b553, 0xffff9a8c, 0xff8fd8ff, 0xff8fb0cf, 0xff183f67),
+            NOTEBOOK = Look.of("paper", 0xff3b2a1c, 0xff7d6240, 0xffb4531a, 0xffb02a20, 0xff2f6ca3, 0xff9a7f58, 0xffe2c99c);
+
+    /** A side whose use never changes, such as a shaft. */
+    protected record Port(String key, ConnectionMode mode) {}
+
     private static final int TOP = 22, LINE = 11, VIEW_TOP = 39, VIEW_HEIGHT = 112;
 
-    private static final Identifier SHEET = Identifier.fromNamespaceAndPath("quantumindustries", "textures/gui/panel/blueprint.png");
-
+    protected final Look look;
     private final Block machine;
     private Page page = Page.MAIN;
     private Medium medium = Medium.ENERGY;
@@ -53,13 +66,23 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
     private Runnable recipes;
 
     protected PanelScreen(M menu, Inventory inventory, Component title, Block machine, int width, int height) {
+        this(menu, inventory, title, machine, width, height, BLUEPRINT);
+    }
+
+    protected PanelScreen(M menu, Inventory inventory, Component title, Block machine, int width, int height, Look look) {
         super(menu, inventory, title, width, height);
         this.machine = machine;
+        this.look = look;
         titleLabelY = inventoryLabelY = -10000;
     }
 
     protected abstract void drawMain(GuiGraphicsExtractor g, int mx, int my, float partial);
     protected abstract void drawDetails(GuiGraphicsExtractor g, int mx, int my);
+
+    /** What a side does in a machine whose sides are fixed, or null. */
+    protected Port fixedPort(Direction side) { return null; }
+
+    private boolean adjustable() { return minecraft.level.getBlockEntity(menu.position) instanceof MachineFaces.Owner; }
 
     public final Page page() { return page; }
 
@@ -71,9 +94,11 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
         tab("information", 197, () -> open(Page.DETAILS), Page.DETAILS);
         if (QuantumGuidebookItem.chapterFor(machine) != null) tab("codex", 210, () -> press(PortConfigurationMenu.OPEN_CODEX), null);
         if (page != Page.PORTS) return;
-        key("energy", 9, TOP, 44, 0, 46, 206, 206, () -> medium == Medium.ENERGY, () -> medium = Medium.ENERGY);
-        key("items", 53, TOP, 32, 0, 46, 222, 222, () -> medium == Medium.ITEMS, () -> medium = Medium.ITEMS);
-        key("panel.sync", imageWidth - 93, TOP, 84, 94, 94, 206, 222, () -> sync, () -> sync = !sync);
+        if (adjustable()) {
+            key("energy", 9, TOP, 44, () -> medium == Medium.ENERGY, () -> medium = Medium.ENERGY);
+            key("items", 53, TOP, 32, () -> medium == Medium.ITEMS, () -> medium = Medium.ITEMS);
+            key("panel.sync", imageWidth - 93, TOP, 84, () -> sync, () -> sync = !sync);
+        }
         view.place(leftPos + 5, topPos + VIEW_TOP, imageWidth - 10, VIEW_HEIGHT);
     }
 
@@ -91,7 +116,7 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
         rebuildWidgets();
     }
 
-    private void press(int button) {
+    protected final void press(int button) {
         if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
     }
 
@@ -99,7 +124,7 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
         mouseX = mx;
         mouseY = my;
         sprite(g, 0, 0, 0, 0, imageWidth, imageHeight);
-        label(g, title, 9, 8, imageWidth - 18, PENCIL);
+        label(g, title, 9, 8, imageWidth - 18, look.pencil());
         switch (page) {
             case MAIN -> drawMain(g, mx, my, partial);
             case PORTS -> drawPorts(g, mx, my);
@@ -164,7 +189,7 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
     protected final void sprite(GuiGraphicsExtractor g, int x, int y, int u, int v, int w, int h) { sprite(g, x, y, u, v, w, h, -1); }
 
     private void sprite(GuiGraphicsExtractor g, int x, int y, int u, int v, int w, int h, int tint) {
-        if (w > 0 && h > 0) g.blit(RenderPipelines.GUI_TEXTURED, SHEET, leftPos + x, topPos + y, u, v, w, h, 256, 256, tint);
+        if (w > 0 && h > 0) g.blit(RenderPipelines.GUI_TEXTURED, look.sheet(), leftPos + x, topPos + y, u, v, w, h, 256, 256, tint);
     }
 
     /** Slot of the machine. The wide one marks what goes in and what comes out. */
@@ -180,10 +205,32 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
     }
 
     /** Tube of 11 x 44 filled from the bottom. */
-    protected final void tube(GuiGraphicsExtractor g, int x, int y, int value, int max) {
-        int filled = value <= 0 || max <= 0 ? 0 : (int) Math.clamp((long) value * 42 / max, 1, 42);
+    protected final void tube(GuiGraphicsExtractor g, int x, int y, int value, int max) { tube(g, x, y, value, max, Fill.RED); }
+
+    protected enum Fill { RED, LAVA, WATER, STEAM }
+
+    protected final void tube(GuiGraphicsExtractor g, int x, int y, int value, int max, Fill fill) {
+        int filled = filled(value, max, 42);
         sprite(g, x, y, 184, 98, 11, 44);
-        sprite(g, x + 1, y + 43 - filled, 198, 141 - filled, 9, filled);
+        sprite(g, x + 1, y + 43 - filled, 198 + fill.ordinal() * 11, 141 - filled, 9, filled);
+    }
+
+    /** Tank of 24 x 44 for water or steam. */
+    protected final void tank(GuiGraphicsExtractor g, int x, int y, int value, int max, Fill fill) {
+        int filled = filled(value, max, 42);
+        sprite(g, x, y, 184, 146, 24, 44);
+        sprite(g, x + 1, y + 43 - filled, fill == Fill.STEAM ? 233 : 210, 189 - filled, 22, filled);
+    }
+
+    /** Flame of 13 x 14 that goes down with the fuel. */
+    protected final void flame(GuiGraphicsExtractor g, int x, int y, int value, int max) {
+        int filled = filled(value, max, 14);
+        sprite(g, x, y, 236, 24, 13, 14);
+        sprite(g, x, y + 14 - filled, 236, 56 - filled, 13, filled);
+    }
+
+    private static int filled(int value, int max, int height) {
+        return value <= 0 || max <= 0 ? 0 : (int) Math.clamp((long) value * height / max, 1, height);
     }
 
     protected final void plus(GuiGraphicsExtractor g, int x, int y) { sprite(g, x, y, 226, 42, 5, 9); }
@@ -211,11 +258,22 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
         label(g, text, right - length, y, length, color);
     }
 
+    protected final void labelMiddle(GuiGraphicsExtractor g, Component text, int x, int y, int width, int color) {
+        int length = Math.min(width, font.width(text));
+        label(g, text, x + (width - length) / 2, y, length, color);
+    }
+
+    /** Title of the inventory and, beside it, what stops the machine. */
+    protected final void footer(GuiGraphicsExtractor g, int x, int y, int width, Component status) {
+        label(g, playerInventoryTitle, 9, y, x - 11, look.pencil());
+        if (status != null) labelRight(g, status, x + width, y, width, look.alert());
+    }
+
     /** One line of the page of numbers. */
     protected final void row(GuiGraphicsExtractor g, int index, Component name, String value) {
         int y = TOP + 1 + index * LINE, right = imageWidth - 9, length = Math.min(100, font.width(value));
-        labelRight(g, Component.literal(value), right, y, 100, PENCIL);
-        label(g, name, 9, y, imageWidth - 24 - length, SOFT);
+        labelRight(g, Component.literal(value), right, y, 100, look.pencil());
+        label(g, name, 9, y, imageWidth - 24 - length, look.soft());
     }
 
     protected final boolean over(int x, int y, int w, int h, int mx, int my) {
@@ -231,6 +289,14 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
         var entity = minecraft.level.getBlockEntity(menu.position);
         if (entity != null) for (var side : Direction.values())
             if (MachineFaces.effective(entity, Medium.ENERGY, side).allowsInput()) return tr("no_power");
+        return tr("no_open_side");
+    }
+
+    /** Why a generator stopped with a full reserve. */
+    protected final Component noOutlet() {
+        var entity = minecraft.level.getBlockEntity(menu.position);
+        if (entity != null) for (var side : Direction.values())
+            if (MachineFaces.effective(entity, Medium.ENERGY, side).allowsOutput()) return tr("bio.full");
         return tr("no_open_side");
     }
 
@@ -252,18 +318,21 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
             boolean on = opens != null && opens == page;
             if (on) sprite(g, imageWidth - 4, y, 208, 0, 25, 22);
             else sprite(g, imageWidth - 1, y, 184, 0, 22, 22);
-            sprite(g, imageWidth + 4, y + 5, icon, 24, 12, 12, on || button.isHoveredOrFocused() ? WARM : -1);
+            sprite(g, imageWidth + 4, y + 5, icon, 24, 12, 12, on || button.isHoveredOrFocused() ? look.warm() : -1);
             if (button.isHovered()) tooltip(g, on ? tr("panel.back") : tr(key));
         });
     }
 
-    private void key(String key, int x, int y, int w, int off, int on, int offV, int onV, java.util.function.BooleanSupplier selected, Runnable click) {
+    /** Drawn key, lit while selected. The sheet has keys of 14, 32, 44 and 84 pixels. */
+    protected final void key(String key, int x, int y, int w, java.util.function.BooleanSupplier selected, Runnable click) {
+        int off = w == 84 ? 94 : 0, offV = w == 14 ? 238 : w == 32 ? 222 : 206;
+        int on = w == 84 ? 94 : w == 14 ? 0 : 46, onV = w == 84 ? 222 : offV;
         widget(key, x, y, w, 14, click, (g, button) -> {
             boolean lit = selected.getAsBoolean();
             sprite(g, x, y, lit ? on : off, lit ? onV : offV, w, 14);
             var name = tr(key.equals("energy") ? "panel.energy" : key);
             int length = Math.min(w - 4, font.width(name));
-            label(g, name, x + (w - length) / 2, y + 3, length, lit ? PENCIL : button.isHoveredOrFocused() ? WARM : SOFT);
+            label(g, name, x + (w - length) / 2, y + 3, length, lit ? look.pencil() : button.isHoveredOrFocused() ? look.warm() : look.soft());
             if (button.isHovered() && key.equals("panel.sync")) tooltip(g, tr("sync"));
         });
     }
@@ -282,7 +351,10 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
         return state.is(machine) ? state : machine.defaultBlockState();
     }
 
-    private Direction front() { return state().getValueOrElse(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH); }
+    protected final Direction front() {
+        var facing = state().getValueOrElse(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+        return IndustrialConversionBlock.outletBehind(state()) ? facing.getOpposite() : facing;
+    }
 
     private void turn(Direction side) {
         var entity = minecraft.level.getBlockEntity(menu.position);
@@ -293,6 +365,7 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
 
     /** What a side does, or null when nothing can be connected to it. */
     private ConnectionMode mode(Direction side) {
+        if (!adjustable()) return fixedPort(side) instanceof Port port ? port.mode() : null;
         var entity = minecraft.level.getBlockEntity(menu.position);
         return entity == null || MachineFaces.physical(entity, medium, side) == ConnectionMode.NONE ? null
                 : MachineFaces.effective(entity, medium, side);
@@ -307,12 +380,12 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
         };
     }
 
-    private static int color(ConnectionMode mode) {
+    private int color(ConnectionMode mode) {
         return switch (mode) {
-            case PUSH -> WARM;
-            case PULL -> 0xff8fd8ff;
-            case AUTO -> PENCIL;
-            case NONE -> 0xff8fb0cf;
+            case PUSH -> look.warm();
+            case PULL -> look.in();
+            case AUTO -> look.pencil();
+            case NONE -> look.shut();
         };
     }
 
@@ -340,7 +413,7 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
         if (!view.clear(side) || !minecraft.level.hasChunkAt(beside) || minecraft.level.getBlockEntity(beside) == null) return;
         var icon = new ItemStack(minecraft.level.getBlockState(beside).getBlock());
         if (icon.isEmpty()) return;
-        var middle = view.note(g, side, SOFT);
+        var middle = view.note(g, side, look.soft());
         g.fakeItem(icon, (int) Math.round(middle.x) - 8, (int) Math.round(middle.y) - 8);
     }
 
@@ -351,27 +424,28 @@ public abstract class PanelScreen<M extends PortConfigurationMenu> extends Abstr
         for (var side : Direction.values()) note(g, side);
         view.draw(g, state());
         var under = holding && dragged >= 3 ? null : view.pick(mx, my);
-        if (under != null) view.outline(g, under, mode(under) == null ? SOFT : WARM);
+        if (under != null) view.outline(g, under, mode(under) == null ? look.soft() : look.warm());
         for (var side : Direction.values()) {
             var mode = mode(side);
             if (mode == null || !view.shows(side)) continue;
             var middle = view.middle(side);
             int x = (int) Math.round(middle.x) - 7, y = (int) Math.round(middle.y) - 7, color = color(mode);
-            g.fill(x, y, x + 15, y + 15, 0xff183f67);
+            g.fill(x, y, x + 15, y + 15, look.well());
             g.outline(x, y, 15, 15, color);
             int icon = switch (mode) { case PULL -> 184; case PUSH -> 194; case AUTO -> 204; case NONE -> 214; };
             sprite(g, x + 3 - leftPos, y + 3 - topPos, icon, 42, 9, 9, color);
         }
         int line = VIEW_TOP + VIEW_HEIGHT + 2;
         if (under == null) {
-            label(g, tr("panel.turn"), 9, line, imageWidth - 18, SOFT);
-            label(g, tr("panel.click"), 9, line + LINE, imageWidth - 18, SOFT);
+            label(g, tr("panel.turn"), 9, line, imageWidth - 18, look.soft());
+            label(g, tr(adjustable() ? "panel.click" : "panel.fixed"), 9, line + LINE, imageWidth - 18, look.soft());
             return;
         }
         var mode = mode(under);
-        label(g, sideName(under), 9, line, 92, PENCIL);
-        labelRight(g, name(mode), imageWidth - 9, line, 66, mode == null ? SOFT : color(mode));
-        label(g, neighbor(under), 9, line + LINE, imageWidth - 18, SOFT);
+        label(g, sideName(under), 9, line, 92, look.pencil());
+        var use = !adjustable() && fixedPort(under) instanceof Port port ? tr(port.key()) : name(mode);
+        labelRight(g, use, imageWidth - 9, line, 66, mode == null ? look.soft() : color(mode));
+        label(g, neighbor(under), 9, line + LINE, imageWidth - 18, look.soft());
     }
 
     /** Where a side is on the screen, or null when it is turned away. */

@@ -31,11 +31,11 @@ class PlacementAndItemTest(unittest.TestCase):
         for index, name in enumerate(stages):
             self.assertEqual(variants[f"charge_stage={index}"]["model"], f"quantumindustries:block/{name}")
             model = self.load(f"models/block/{name}.json")
-            self.assertEqual(model["textures"]["0"], f"quantumindustries:block/{name}")
+            self.assertEqual(model["textures"]["atlas"], f"quantumindustries:block/{name}")
             if index < 2:
                 self.assertEqual(model["parent"], "quantumindustries:block/voltaic_pile")
             with (ASSETS / f"textures/block/{name}.png").open("rb") as texture:
-                self.assertEqual(struct.unpack(">II", texture.read(24)[16:24]), (64, 64))
+                self.assertEqual(struct.unpack(">II", texture.read(24)[16:24]), (128, 128))
 
     def test_empirical_analyzer_rotates_both_block_halves(self):
         variants = self.load("blockstates/empirical_assay_bench.json")["variants"]

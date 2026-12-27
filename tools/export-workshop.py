@@ -126,28 +126,29 @@ PROJECTS = {
     "industrial/bellows_ejector": ("folds", "piston", "ramrod"),
     "industrial/load_relay": ("bridge",),
     "industrial/piezo_switch": ("tread",),
-    "industrial/lead_acid_accumulator": ("needle",),
+    "industrial/lead_acid_accumulator": ("level",),
     "industrial/peristaltic_pump": ("rollers",),
     "mechanical/biofuel_generator": ("impeller",),
     "mechanical/biomass_vat": ("agitator",),
     "industrial/steam_boiler_head": (),
     "industrial/steam_engine_head": ("governor",),
-    "industrial/thermoelectric_generator": ("indicator", "output", "copper", "aluminum", "cooler"),
-    "mechanical/combustion_generator": ("high", "low"),
-    "thermal_generator": (),
+    "industrial/thermoelectric_generator": ("copper", "aluminum", "cooler"),
+    "mechanical/combustion_generator": ("pulley", "lava"),
+    "thermal_generator": ("fire",),
     "industrial/electromagnetic_generator": ("rotor",),
     "industrial/electric_motor": ("rotor",),
     "industrial/motor_governor": ("arm", "weight_left", "weight_right", "lamp_0", "lamp_1", "lamp_2", "lamp_3"),
     "models/electric_sawmill": ("sash",),
     "mechanical/electric_alloy_smelter": ("agitator",),
     "mechanical/electromechanical_press": ("ram",),
-    "mechanical/wire_drawing_bench": ("feed", "takeup"),
+    "mechanical/wire_drawing_bench": ("feed", "takeup", "feed_coil", "takeup_coil", "wire"),
     "mechanical/electric_furnace": ("fan",),
     "mechanical/manual_grain_mill": ("runner",),
     "mechanical/hand_crank": (),
     "mechanical/manual_hammer": (),
-    "industrial/steam_engine": ("flywheel", "crosshead", "crankpin"),
-    "industrial/steam_boiler": ("needle", "water", "embers"),
+    "industrial/steam_engine": ("crankshaft", "link_left", "link_right"),
+    "industrial/steam_boiler": ("water", "embers"),
+    "models/voltaic_pile": (),
 }
 # Renderer-only parts have no standalone block or item. Bounds are relative to the controller.
 ASSEMBLIES = {
@@ -155,23 +156,30 @@ ASSEMBLIES = {
                                ((-16, 32), (0, 32), (0, 16))),
     # Reaches the fourth block from the mast. The renderer slides the tip out over the corners.
     "mechanical/harvester_boom": (("boom", "reel", "tip"), ((-16, 80), (13, 30), (0, 16))),
+    "mechanical/jaw_crusher_compact": (("frame", "rotor", "roller"), ((0, 16), (0, 16), (0, 16))),
     # Metal lying in a machine. The renderer gives it the colour of the item.
     "mechanical/metal_stock": (("bar", "heap", "sheet"), ((0, 16), (0, 16), (0, 16))),
 }
+# Assemblies that are a whole machine also have an item.
+ASSEMBLY_ITEMS = {"jaw_crusher_compact": "jaw_crusher"}
 # Static baked parts use Minecraft's animation clock while the machine is running.
-LIT_TEXTURES = {"electric_furnace", "electric_alloy_smelter", "wire_drawing_bench"}
+LIT_TEXTURES = {"electric_furnace", "electric_alloy_smelter"}
 # Blocks that draw a port only on the sides opened by the player. Each "port_<side>" group becomes
 # its own model, and "lid_<side>" fills the same place while that side is closed.
-PORTED = {"electric_furnace", "electric_alloy_smelter", "electromechanical_press", "electric_sawmill"}
+PORTED = {"electric_furnace", "electric_alloy_smelter", "electromechanical_press", "electric_sawmill",
+          "wire_drawing_bench", "thermal_generator", "combustion_generator"}
 # Ports that show the bath have a second model with the running texture.
 GLOWING_PORTS = {"electric_alloy_smelter"}
 SIDES = ("north", "east", "south", "west")
 # An inventory item has no consumables, installed modules or running lights.
 ACTIVE_ONLY = {
+    "thermal_generator": {"fire"},
+    "mechanical/combustion_generator": {"lava"},
     "industrial/electrolytic_cell": {"electrolyte"},
     "industrial/load_relay": {"alarm"},
     "industrial/steam_boiler": {"water", "embers"},
-    "industrial/thermoelectric_generator": {"indicator", "output", "copper", "aluminum", "cooler"},
+    "industrial/lead_acid_accumulator": {"level"},
+    "industrial/thermoelectric_generator": {"copper", "aluminum", "cooler"},
 }
 
 
@@ -296,22 +304,16 @@ def export(project, animated):
         if fixed:
             raise ValueError(f"{project}: every cube must belong to a rendered bone")
         yield f"geckolib/models/block/{name}.geo.json", geometry_bytes(name, side_px, bones)
+        if name in ASSEMBLY_ITEMS:
+            yield f"models/item/{ASSEMBLY_ITEMS[name]}.json", encode({"parent": "minecraft:block/block",
+                "textures": {"atlas": atlas, "particle": atlas}, "display": model["display"], "elements": full})
         return
     common = {"parent": "minecraft:block/block", "textures": {"atlas": atlas, "particle": atlas},
               "display": model["display"]}
     if glazed:
         common["textures"]["glass"] = {"sprite": atlas + "_glass", "force_translucent": True}
         common["ambientocclusion"] = False
-    # These two blocks historically use their cold block as the item. Keep the complete
-    # assembly in the cold mesh and submit the two pistons only while fuel is burning.
-    if name in ("combustion_generator", "thermal_generator"):
-        suffix, texture = ("lit", "running") if name == "combustion_generator" else ("active", "active")
-        live = atlas + "_" + texture
-        yield f"models/block/{name}.json", encode(dict(common, elements=full))
-        yield f"models/block/{name}_{suffix}.json", encode(dict(common, elements=fixed,
-                textures={"atlas": live, "particle": live}))
-    else:
-        yield f"models/{folder}/{name}.json", encode(dict(common, elements=fixed))
+    yield f"models/{folder}/{name}.json", encode(dict(common, elements=fixed))
     for part, boxes in sorted(parts.items()):
         yield f"models/block/{name}_{part}.json", encode(dict(common, elements=boxes))
         if name in GLOWING_PORTS:
@@ -326,7 +328,7 @@ def export(project, animated):
     if name in LIT_TEXTURES:
         yield f"models/block/{name}_lit.json", encode({
             "parent": f"quantumindustries:block/{name}", "textures": {"atlas": atlas + "_running"}})
-    if animated and name not in ("combustion_generator", "steam_engine_head", "motor_governor"):
+    if animated and name not in ("steam_engine_head", "motor_governor"):
         # Inventory, JEI and the Codex have no block entity to draw the moving assembly.
         yield f"models/item/{name}.json", encode(dict(common, elements=full))
         yield f"items/{name}.json", encode({

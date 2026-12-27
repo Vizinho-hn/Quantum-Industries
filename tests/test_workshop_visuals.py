@@ -13,6 +13,7 @@ ASSETS = EXPORTER["ASSETS"]
 PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
+# The machines with tilted parts are in test_tilted_machines.py.
 ROTATIONS = {
     "fusion_plant": (2, {"dial"}),
     "particle_converter": (1, set()),
@@ -128,24 +129,13 @@ ROTATIONS = {
     "bellows_ejector": (2, set()),
     "load_relay": (2, set()),
     "piezo_switch": (2, set()),
-    "lead_acid_accumulator": (2, {"needle"}),
     "peristaltic_pump": (0, {"rollers"}),
     "biofuel_generator": (2, {"impeller"}),
     "biomass_vat": (1, {"agitator"}),
-    "steam_engine_head": (1, {"governor"}),
-    "steam_boiler_head": (2, set()),
-    "thermoelectric_generator": (1, {"cooler"}),
-    "thermal_generator": (1, set()),
-    "combustion_generator": (1, set()),
-    "steam_engine": (0, {"flywheel"}),
-    "steam_boiler": (2, {"needle"}),
-    "electric_motor": (0, {"rotor"}),
     "motor_governor": (2, {"arm", "weight_left", "weight_right"}),
-    "electromagnetic_generator": (0, {"rotor"}),
     "electric_sawmill": (1, set()),
     "electric_alloy_smelter": (1, {"agitator"}),
     "electric_furnace": (1, {"fan"}),
-    "wire_drawing_bench": (2, {"feed", "takeup"}),
     "electromechanical_press": (1, set()),
 }
 
@@ -178,7 +168,7 @@ def transform(box, owner, name, phase):
     if name == "motor_governor" and group.startswith("weight_"):
         center[0] += (.8 if group == "weight_right" else -.8) * phase
     if group in rotors:
-        turns = phase * {"steam_boiler": .5, "lead_acid_accumulator": 130 / 360}.get(name, 1)
+        turns = phase
         if name == "screw_press":
             turns = .5 * (1 - math.cos(phase * math.tau))
         if name == "origin_beacon" and group == "planetary":
@@ -193,12 +183,6 @@ def transform(box, owner, name, phase):
         center[j] = pivot[j] + dx * math.sin(delta) + dy * math.cos(delta)
     elif group == "sash":
         center[1] += .75 * (1 - math.cos(math.tau * phase))
-    elif group in ("crosshead", "crankpin"):
-        center[1] += 1.5 * (math.cos(math.tau * phase) - 1)
-        if group == "crankpin":
-            center[2] += 1.5 * math.sin(math.tau * phase)
-    elif group in ("high", "low"):
-        center[1] += (1 if group == "low" else -1) * (1 - math.cos(phase * math.tau))
     elif group == "toolslide":
         center[0] += 3 * (1 - abs(phase * 2 - 1))
     elif name == "air_compressor" and group.startswith(("piston_", "rod_")):
@@ -312,7 +296,6 @@ class WorkshopVisuals(unittest.TestCase):
             "industrial/peristaltic_pump": ("rollers", [0, 6.5, 0]),
             "mechanical/biomass_vat": ("agitator", [0, 8, .5]),
             "mechanical/biofuel_generator": ("impeller", [1.5, 7, 7]),
-            "industrial/lead_acid_accumulator": ("needle", [0, 6, -6.75]),
         }
         for path, (bone, pivot) in pivots.items():
             with self.subTest(path=path):
@@ -328,8 +311,6 @@ class WorkshopVisuals(unittest.TestCase):
                 self.assertEqual(part["pivot"], pivot)
                 self.assertEqual(len(part["cubes"]), len(moving))
                 self.assertTrue(moving)
-                if bone == "needle":
-                    self.assertEqual(part["cubes"][0]["rotation"], [0, 0, 65])
 
     def test_relay_alarm_and_outer_plate_shape(self):
         def model(stem):
@@ -353,7 +334,7 @@ class WorkshopVisuals(unittest.TestCase):
                 self.assertEqual(b["to"][1], 2)
 
     def test_only_the_sight_glass_uses_a_translucent_sprite(self):
-        for path in ("mechanical/biomass_vat", "mechanical/biofuel_generator", "industrial/lead_acid_accumulator"):
+        for path in ("mechanical/biomass_vat", "mechanical/biofuel_generator"):
             with self.subTest(path=path):
                 name = Path(path).name
                 source, owners = project_data(path)
@@ -413,15 +394,3 @@ class WorkshopVisuals(unittest.TestCase):
                     for i, j in (dynamic if step else pairs):
                         if intersects(poses[i], poses[j]):
                             self.fail(f"{name} {step}/{steps}: {boxes[i]['name']} intersects {boxes[j]['name']}")
-
-    def test_rotary_interface(self):
-        for name in ("electric_motor", "electromagnetic_generator", "steam_engine"):
-            data, owners = project_data("industrial/" + name)
-            drive, = (e for e in data["elements"] if e["name"] == "drive")
-            self.assertEqual(owners[drive["uuid"]]["origin"][1:], [8, 8])
-            self.assertEqual(drive["from"][1:], [6, 6])
-            self.assertEqual(drive["to"], [16, 10, 10])
-            if name != "steam_engine":
-                port, = (e for e in data["elements"] if e["name"] == "socket")
-                self.assertEqual(port["from"], [0, 4, 4])
-                self.assertEqual(port["to"], [1, 12, 12])

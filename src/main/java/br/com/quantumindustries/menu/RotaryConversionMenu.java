@@ -15,6 +15,20 @@ import net.minecraft.world.item.ItemStack;
 
 /** The motor and alternator have opposite power flows and the same two fixed connections. */
 public final class RotaryConversionMenu extends PortConfigurationMenu {
+    /** Places of the panel, shared by the slots and the drawing. */
+    public static final class Layout {
+        public static final int WIDTH = 180, HEIGHT = 180, TAB_WIDTH = 22;
+        public static final int LEFT_X = 9, LEFT_Y = 20, LEFT_W = 50, LEFT_H = 44, RIGHT_X = 121, RIGHT_Y = 20, RIGHT_W = 50, RIGHT_H = 44;
+        public static final int RATE_X = 62, RATE_Y = 24, RATE_W = 56;
+        public static final int PROGRESS_X = 65, PROGRESS_Y = 35, PROGRESS_W = 50, PROGRESS_H = 18;
+        public static final int SWITCH_X = 46, SWITCH_Y = 66, SWITCH_W = 88, SWITCH_H = 14;
+        public static final int INVENTORY_X = 10, INVENTORY_Y = 95, HOTBAR_Y = 153;
+        public static final int TITLE_X = 9, TITLE_Y = 8, TITLE_W = 162;
+        public static final int STATUS_X = 68, STATUS_Y = 83, STATUS_W = 103;
+
+        private Layout() {}
+    }
+
     public static final int ENABLE = 123, DISABLE = 124;
     private static final int COUNT = 15;
     private final RotaryConversionBlockEntity rotor;
@@ -52,10 +66,9 @@ public final class RotaryConversionMenu extends PortConfigurationMenu {
             @Override public int getCount() { return COUNT; }
         };
         addDataSlots(data);
-        for (int i = 0; i < 36; i++) {
-            addSlot(new Slot(inv, (i + 9) % 36, 128 + i % 9 * 18,
-                    i < 27 ? 200 + i / 9 * 18 : 258));
-        }
+        for (int i = 0; i < 36; i++)
+            addSlot(carried(inv, (i + 9) % 36, Layout.INVENTORY_X + i % 9 * 18,
+                    i < 27 ? Layout.INVENTORY_Y + i / 9 * 18 : Layout.HOTBAR_Y));
     }
 
     public int energy() { return data.get(0); }

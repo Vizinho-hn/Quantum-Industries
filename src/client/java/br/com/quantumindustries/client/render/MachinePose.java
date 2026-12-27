@@ -77,6 +77,10 @@ public record MachinePose(boolean active, float turns, float fill, float flame, 
             float fill = engine.storedFluid() / (float) CombustionGeneratorBlockEntity.LAVA_CAPACITY;
             return new MachinePose(lit, lit ? (time % 16 + partial) / 16f : 0, fill);
         }
+        if (entity instanceof br.com.quantumindustries.block.entity.ThermalGeneratorBlockEntity) {
+            double phase = (time % 40 + partial) * Math.PI / 20;
+            return lit ? new MachinePose(true, 0, (float) (.9 + .07 * Math.sin(phase * 3) + .03 * Math.sin(phase * 7))) : IDLE;
+        }
         if (entity instanceof ElectricFurnaceBlockEntity)
             return lit ? new MachinePose(true, (time % 24 + partial) / 24f, 0) : IDLE;
         if (entity instanceof ElectricSawmillBlockEntity saw)

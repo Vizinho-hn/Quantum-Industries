@@ -14,7 +14,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 
 /** Solid bars, or heaps of powder, lying in a machine. The colour comes from the picture of the item. */
-final class MetalStock {
+public final class MetalStock {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("quantumindustries", "textures/block/metal_stock.png");
     private static final int EMBER = 0xffffa63a;
 
@@ -22,9 +22,9 @@ final class MetalStock {
     private int color, count;
     private boolean bar;
 
-    void clear() { count = 0; }
+    public void clear() { count = 0; }
 
-    void set(ItemStack stack, ItemStackRenderState icon, int shown) {
+    public void set(ItemStack stack, ItemStackRenderState icon, int shown) {
         count = 0;
         var material = stack.isEmpty() || icon.isEmpty() ? null : icon.pickParticleMaterial(RandomSource.create(42));
         if (material == null) return;
@@ -36,7 +36,9 @@ final class MetalStock {
         color = color(sprite);
     }
 
-    int count() { return count; }
+    public int count() { return count; }
+
+    int color() { return color; }
 
     /** Average of the lighter half of the picture, which leaves its dark outline out. */
     private static int color(TextureAtlasSprite sprite) {
@@ -69,8 +71,10 @@ final class MetalStock {
     }
 
     /** One cold piece, longer and wider than the bars of the smelter. */
-    void submitBar(PoseStack pose, SubmitNodeCollector collector, int light, float x, float y, float z, float size) {
-        submit(pose, collector, light, x, y, z, 0, bar ? "bar" : "heap", size, 1, size, color);
+    void submitBar(PoseStack pose, SubmitNodeCollector collector, int light, float x, float y, float z, float size) { submitBar(pose, collector, light, x, y, z, size, 1); }
+
+    public void submitBar(PoseStack pose, SubmitNodeCollector collector, int light, float x, float y, float z, float size, float height) {
+        submit(pose, collector, light, x, y, z, 0, bar ? "bar" : "heap", size, height, size, color);
     }
 
     /** Centre of the underside, in sixteenths of a block. Heat goes from 0 to 1. */

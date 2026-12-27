@@ -1,7 +1,9 @@
 package br.com.quantumindustries.block;
 
+import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.block.entity.CombustionGeneratorBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.logistics.PortedMachine;
 import br.com.quantumindustries.menu.CombustionGeneratorMenu;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -31,12 +33,14 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
-public final class CombustionGeneratorBlock extends BaseEntityBlock {
+public final class CombustionGeneratorBlock extends BaseEntityBlock implements PortedMachine {
     public CombustionGeneratorBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any()
+        var closed = stateDefinition.any()
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH)
-                .setValue(BlockStateProperties.LIT, false));
+                .setValue(BlockStateProperties.LIT, false);
+        for (var port : PORTS.values()) closed = closed.setValue(port, false);
+        registerDefaultState(closed);
     }
 
     @Override protected MapCodec<? extends BaseEntityBlock> codec() { return simpleCodec(CombustionGeneratorBlock::new); }
@@ -45,6 +49,7 @@ public final class CombustionGeneratorBlock extends BaseEntityBlock {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(BlockStateProperties.HORIZONTAL_FACING, BlockStateProperties.LIT);
+        PORTS.values().forEach(builder::add);
     }
 
     @Override
@@ -57,6 +62,7 @@ public final class CombustionGeneratorBlock extends BaseEntityBlock {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (placer instanceof Player player && level.getBlockEntity(pos) instanceof CombustionGeneratorBlockEntity generator) {
             generator.bind(player);
+            generator.faces().close();
         }
     }
 
@@ -76,7 +82,7 @@ public final class CombustionGeneratorBlock extends BaseEntityBlock {
         if (!state.getValue(BlockStateProperties.LIT)) return;
         Direction face = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
         if (random.nextInt(4) == 0) {
-            // Exhaust rises between the rear cooling ribs.
+            // Exhaust rises between the two banks of cylinders.
             double cx = pos.getX() + 0.5 - face.getStepX() * 0.22;
             double cz = pos.getZ() + 0.5 - face.getStepZ() * 0.22;
             level.addParticle(ParticleTypes.SMOKE, cx, pos.getY() + 1.01, cz, 0.0, 0.025, 0.0);
@@ -86,10 +92,13 @@ public final class CombustionGeneratorBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                           Player player, InteractionHand hand, BlockHitResult hit) {
+        // The wrench works on the side it touches instead of opening the panel.
+        if (stack.is(ModItems.CONFIGURATION_WRENCH.get())) return InteractionResult.PASS;
         if (stack.is(Items.LAVA_BUCKET)) {
             if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.SUCCESS;
             if (level.getBlockEntity(pos) instanceof CombustionGeneratorBlockEntity generator && generator.bind(serverPlayer)) {
-                if (FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection(), null)) {
+                // By hand the lava goes in from any side, even the ones closed to pipes.
+                if (FluidUtil.interactWithFluidHandler(player, hand, level, pos, null, null)) {
                     return InteractionResult.SUCCESS;
                 }
             }

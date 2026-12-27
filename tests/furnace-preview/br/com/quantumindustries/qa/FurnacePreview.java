@@ -341,7 +341,10 @@ public final class FurnacePreview {
                 br.com.quantumindustries.inspection.InspectionSnapshot.class, boolean.class);
         read.setAccessible(true);
         var rows = (java.util.List<?>) read.invoke(null, machine, hit, snapshot(), shift);
-        if (shift ? rows.size() < 3 || rows.size() > 5 : rows.size() != 1)
+        // A battery only has its reserve and its limit to tell.
+        boolean battery = machine instanceof br.com.quantumindustries.block.entity.VoltaicPileBlockEntity
+                || machine instanceof br.com.quantumindustries.block.entity.LeadAcidAccumulatorBlockEntity;
+        if (shift ? rows.size() < (battery ? 2 : 3) || rows.size() > 5 : rows.size() != 1)
             throw new AssertionError("The goggles show " + rows.size() + " lines, shift=" + shift + ": " + rows);
     }
 

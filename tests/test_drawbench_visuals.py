@@ -1,9 +1,8 @@
-"""Keep the editable Blockbench source, Minecraft model and running variant in sync."""
+"""Keep the editable Blockbench source, Minecraft model and block states in sync."""
 import base64
 import itertools
 import json
 import re
-import struct
 import unittest
 from pathlib import Path
 
@@ -15,10 +14,13 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-class DrawbenchVisuals(unittest.TestCase):
+class MachineVisuals:
     folder = "mechanical"
-    name = "wire_drawing_bench"
-    moving = {"feed", "takeup"}
+    moving = set()
+    # Groups seen only while the machine works, so the item leaves them out.
+    hidden = set()
+    # Tilted parts are checked in test_tilted_machines.py.
+    tilted = False
     side = 64
 
     def setUp(self):
@@ -29,7 +31,7 @@ class DrawbenchVisuals(unittest.TestCase):
         names = {g["uuid"]: g["name"] for g in self.source["groups"]}
         self.group = {child: names[g["uuid"]] for g in self.source["outliner"] for child in g["children"]}
         # The item shows a closed machine, so its ports are only in the models of the sides.
-        self.parts = [e for e in self.source["elements"] if not self.group[e["uuid"]].startswith("port_")]
+        self.parts = [e for e in self.source["elements"] if not self.group[e["uuid"]].startswith("port_") and self.group[e["uuid"]] not in self.hidden]
 
     def test_source_matches_game(self):
         self.assertEqual(self.source["meta"]["model_format"], "java_block")
@@ -74,31 +76,11 @@ class DrawbenchVisuals(unittest.TestCase):
         for box in boxes:
             for start, end in zip(box["from"], box["to"]):
                 self.assertTrue(0 <= start < end <= 16 and end - start >= .5 - 1e-6, box["name"])
-        for a, b in itertools.combinations(boxes, 2):
+        for a, b in () if self.tilted else itertools.combinations(boxes, 2):
             if all(min(a["to"][i], b["to"][i]) - max(a["from"][i], b["from"][i]) > 1e-6
                    for i in range(3)):
                 for key in ("from", "to"):
                     self.assertFalse(any(x == y for x, y in zip(a[key], b[key])), (a["name"], b["name"]))
-
-    def test_lit_variant_uses_animated_texture(self):
-        variants = read(ASSETS / f"blockstates/{self.name}.json")["variants"]
-        for i, facing in enumerate(("north", "east", "south", "west")):
-            for lit in ("false", "true"):
-                state = variants[f"facing={facing},lit={lit}"]
-                self.assertEqual(state["model"], self.block + ("_lit" if lit == "true" else ""))
-                self.assertEqual(state.get("y", 0), i * 90)
-        expected = self.block.replace(":block/", ":item/") if self.moving else self.block
-        self.assertEqual(read(ASSETS / f"items/{self.name}.json")["model"]["model"], expected)
-        self.assertEqual(self.frame["textures"]["atlas"], self.block)
-        active = read(ASSETS / f"models/block/{self.name}_lit.json")
-        self.assertEqual(active["parent"], self.block)
-        self.assertNotIn("elements", active)
-        self.assertEqual(active["textures"]["atlas"], self.block + "_running")
-        png = ASSETS / f"textures/block/{self.name}_running.png"
-        side = self.source["resolution"]["width"]
-        self.assertEqual(struct.unpack(">II", png.read_bytes()[16:24]), (side, side * 8))
-        self.assertEqual(read(Path(str(png) + ".mcmeta"))["animation"]["frametime"], 2)
-        self.assertFalse((ASSETS / f"textures/block/{self.name}.png.mcmeta").exists())
 
 
 class PortedVisuals:
@@ -106,6 +88,7 @@ class PortedVisuals:
     copper = ("port_",)
     glowing = False
     lights = ("false", "true")
+    lit_texture = False
     sides = ("north", "east", "south", "west", "up", "down")
     sealed = ("north",)
 
@@ -124,7 +107,7 @@ class PortedVisuals:
     def test_a_closed_machine_shows_no_port(self):
         """A side shows its port only after the player opens it."""
         self.assertFalse([b["name"] for b in self.model["elements"] if b["name"].startswith(self.copper)])
-        self.assertFalse([b["name"] for b in self.frame["elements"] if b["name"].startswith(self.copper + ("lid_",))])
+        self.assertFalse([b["name"] for b in self.frame["elements"] if b["name"].startswith(self.copper + (("lid_",) if self.lid else ()))])
 
     def test_open_machine_geometry(self):
         self.model = {"elements": self.opened}
@@ -133,6 +116,8 @@ class PortedVisuals:
     def test_lit_variant_uses_animated_texture(self):
         """The block turns with its front, but an open side stays on its side of the world."""
         cases = read(ASSETS / f"blockstates/{self.name}.json")["multipart"]
+        expected = self.block.replace(":block/", ":item/") if self.moving else self.block
+        self.assertEqual(read(ASSETS / f"items/{self.name}.json")["model"]["model"], expected)
         compass, step = self.sides[:4], {"north": (0, -1), "east": (1, 0), "south": (0, 1), "west": (-1, 0)}
 
         def shown(facing, lit, opened):
@@ -140,7 +125,7 @@ class PortedVisuals:
             return [c["apply"] for c in cases if all(state[k] == v for k, v in c["when"].items())]
         for turn, facing in enumerate(compass):
             for lit in self.lights:
-                body = {"model": self.block + ("_lit" if lit == "true" else "")} | ({"y": turn * 90} if turn else {})
+                body = {"model": self.block + ("_lit" if self.lit_texture and lit == "true" else "")} | ({"y": turn * 90} if turn else {})
                 closed = shown(facing, lit, ())
                 self.assertEqual([c["model"] for c in closed], [body["model"]] + [self.block + "_lid_up"] * bool(self.lid))
                 self.assertEqual(closed[0], body)
@@ -181,8 +166,39 @@ class PortedVisuals:
                 self.assertTrue(any(all(b["from"][i] < n < b["to"][i] for i, n in zip(others, edge)) for b in boxes), (prefix, edge))
 
 
-class FurnaceVisuals(PortedVisuals, DrawbenchVisuals):
+PORT_CONTACTS = {(0, 0): "port_west", (0, 16): "port_east", (1, 0): "port_down", (1, 16): "port_up", (2, 16): "port_south"}
+
+
+class DrawbenchVisuals(PortedVisuals, MachineVisuals, unittest.TestCase):
+    name = "wire_drawing_bench"
+    moving = {"feed", "feed_coil", "takeup", "takeup_coil", "wire"}
+    copper = ("port_", "core_", "sleeve_")
+    contacts = PORT_CONTACTS
+    tilted = True
+
+
+class ThermalVisuals(PortedVisuals, MachineVisuals, unittest.TestCase):
+    folder = "."
+    name = "thermal_generator"
+    moving = hidden = {"fire"}
+    copper = ("port_", "core_", "sleeve_")
+    contacts = PORT_CONTACTS
+    tilted = True
+
+
+class CombustionVisuals(PortedVisuals, MachineVisuals, unittest.TestCase):
+    name = "combustion_generator"
+    side = 128
+    moving = {"pulley", "lava"}
+    hidden = {"lava"}
+    copper = ("port_", "core_", "sleeve_")
+    contacts = PORT_CONTACTS
+    tilted = True
+
+
+class FurnaceVisuals(PortedVisuals, MachineVisuals, unittest.TestCase):
     name = "electric_furnace"
+    lit_texture = True
     moving = {"fan"}
     copper = ("port_", "contact_", "bezel_", "bus_", "insulator_", "spoke_")
     contacts = {(0, 0): "port_west", (0, 16): "port_east", (1, 0): "port_floor", (1, 16): "contact_top",
@@ -217,8 +233,9 @@ class FurnaceVisuals(PortedVisuals, DrawbenchVisuals):
             self.assertTrue(pane["from"][1] < coil["from"][1] and coil["to"][1] < pane["to"][1], coil["name"])
 
 
-class SmelterVisuals(PortedVisuals, DrawbenchVisuals):
+class SmelterVisuals(PortedVisuals, MachineVisuals, unittest.TestCase):
     name = "electric_alloy_smelter"
+    lit_texture = True
     moving = {"agitator"}
     glowing = True
     copper = ("port_", "core_")
@@ -242,7 +259,7 @@ class SmelterVisuals(PortedVisuals, DrawbenchVisuals):
         self.assertLess(reach + 1, bath["to"][0] - 8)
 
 
-class PressVisuals(PortedVisuals, DrawbenchVisuals):
+class PressVisuals(PortedVisuals, MachineVisuals, unittest.TestCase):
     name = "electromechanical_press"
     moving = {"ram"}
     lights = ("false",)
@@ -266,7 +283,7 @@ class PressVisuals(PortedVisuals, DrawbenchVisuals):
                               and all(b["from"][i] < coil["to"][i] and b["to"][i] > coil["from"][i] for i in (0, 1))], coil["name"])
 
 
-class SawmillVisuals(PortedVisuals, DrawbenchVisuals):
+class SawmillVisuals(PortedVisuals, MachineVisuals, unittest.TestCase):
     folder = "models"
     name = "electric_sawmill"
     moving = {"sash"}

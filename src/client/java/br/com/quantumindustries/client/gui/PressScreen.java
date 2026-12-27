@@ -22,18 +22,18 @@ public final class PressScreen extends PanelScreen<PressMenu> {
     @Override protected void drawMain(GuiGraphicsExtractor g, int mx, int my, float partial) {
         var result = menu.result();
         tube(g, ENERGY_X, ENERGY_Y, menu.energy(), CAPACITY);
-        label(g, Component.literal(rate() + " FE/t"), RATE_X, RATE_Y, RATE_W, PENCIL);
+        label(g, Component.literal(rate() + " FE/t"), RATE_X, RATE_Y, RATE_W, look.pencil());
         slot(g, INPUT_X, INPUT_Y, true);
         slot(g, OUTPUT_X, OUTPUT_Y, true);
         arrow(g, PROGRESS_X, PROGRESS_Y, menu.progress(), menu.duration());
         if (!result.isEmpty()) {
             var made = made(result);
             int length = Math.min(RESULT_W, font.width(made));
-            label(g, made, RESULT_X + (RESULT_W - length) / 2, RESULT_Y, length, PENCIL);
+            label(g, made, RESULT_X + (RESULT_W - length) / 2, RESULT_Y, length, look.pencil());
         }
-        label(g, playerInventoryTitle, 9, STATUS_Y, STATUS_X - 11, PENCIL);
+        label(g, playerInventoryTitle, 9, STATUS_Y, STATUS_X - 11, look.pencil());
         var status = result.isEmpty() ? null : menu.outputBlocked() ? tr("output_full") : menu.energy() < ENERGY_PER_TICK ? noPower() : null;
-        if (status != null) labelRight(g, status, STATUS_X + STATUS_W, STATUS_Y, STATUS_W, ALERT);
+        if (status != null) labelRight(g, status, STATUS_X + STATUS_W, STATUS_Y, STATUS_W, look.alert());
         if (over(ENERGY_X, ENERGY_Y, ENERGY_W, ENERGY_H, mx, my)) energyHint(g, menu.energy(), CAPACITY, String.valueOf(rate()));
         else if (over(PROGRESS_X, PROGRESS_Y, PROGRESS_W, PROGRESS_H, mx, my)) progressHint(g, menu.progress(), menu.duration());
     }
@@ -54,6 +54,6 @@ public final class PressScreen extends PanelScreen<PressMenu> {
         row(g, 2, tr("panel.duration"), none ? "—" : decimal(menu.duration() / 20d) + " s");
         row(g, 3, tr("production"), none ? "—" : result.getCount() * 1200 / menu.duration() + " / min");
         row(g, 4, tr("panel.energy"), menu.energy() + " / " + CAPACITY + " FE");
-        label(g, playerInventoryTitle, 9, STATUS_Y, STATUS_X - 11, PENCIL);
+        label(g, playerInventoryTitle, 9, STATUS_Y, STATUS_X - 11, look.pencil());
     }
 }

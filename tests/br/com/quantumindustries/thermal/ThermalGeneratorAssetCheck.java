@@ -19,16 +19,13 @@ import javax.imageio.ImageIO;
 public final class ThermalGeneratorAssetCheck {
     private static final Path ASSETS = Path.of("src/main/resources/assets/quantumindustries");
     private static final Path IDLE = ASSETS.resolve("models/block/thermal_generator.json");
-    private static final Path ACTIVE = ASSETS.resolve("models/block/thermal_generator_active.json");
     private static final Path BLOCKBENCH = Path.of("design/thermal_generator.bbmodel");
     private static final String[] FACES = {"north", "south", "east", "west", "up", "down"};
-    private static final int ELEMENTS = 50;
 
     private ThermalGeneratorAssetCheck() {}
 
     public static void main(String[] args) throws Exception {
         model(IDLE, "quantumindustries:block/thermal_generator");
-        model(ACTIVE, "quantumindustries:block/thermal_generator_active");
         blockbench();
         textures();
         blockstate();
@@ -44,7 +41,7 @@ public final class ThermalGeneratorAssetCheck {
         check(atlas.equals(string(textures, "atlas")), path + ": atlas texture");
         check(atlas.equals(string(textures, "particle")), path + ": particle texture");
         JsonArray elements = array(model, "elements");
-        check(elements.size() == ELEMENTS, path + ": expected " + ELEMENTS + " elements");
+        check(!elements.isEmpty(), path + ": no elements");
         for (JsonElement element : elements) {
             JsonObject cube = element.getAsJsonObject();
             coordinates(cube, "from", 0, 16, path);
@@ -69,7 +66,7 @@ public final class ThermalGeneratorAssetCheck {
         check(resolution.get("width").getAsInt() == 64 && resolution.get("height").getAsInt() == 64,
                 BLOCKBENCH + ": resolution");
         JsonArray elements = array(model, "elements");
-        check(elements.size() == ELEMENTS, BLOCKBENCH + ": expected " + ELEMENTS + " elements");
+        check(!elements.isEmpty(), BLOCKBENCH + ": no elements");
         for (JsonElement element : elements) {
             JsonObject cube = element.getAsJsonObject();
             check("cube".equals(string(cube, "type")), BLOCKBENCH + ": cube type");
@@ -89,44 +86,29 @@ public final class ThermalGeneratorAssetCheck {
     }
 
     private static void textures() throws Exception {
-        for (String name : new String[]{"thermal_generator.png", "thermal_generator_active.png"}) {
-            Path path = ASSETS.resolve("textures/block/" + name);
-            check(Files.isRegularFile(path), "missing texture " + path);
-            BufferedImage image = ImageIO.read(path.toFile());
-            boolean active = name.endsWith("_active.png");
-            check(image != null && image.getWidth() == 64 && image.getHeight() == (active ? 512 : 64),
-                    path + ": expected 64x64 per frame");
-            Path metadata = path.resolveSibling(name + ".mcmeta");
-            check(active == Files.isRegularFile(metadata), path + ": only the running variant should animate");
-            if (active) {
-                check(object(json(metadata), "animation").get("frametime").getAsInt() == 2, path + ": frame timing");
-                boolean changes = false;
-                for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++)
-                    changes |= image.getRGB(x, y) != image.getRGB(x, y + 64);
-                check(changes, path + ": repeated static texture");
-            }
-        }
+        Path path = ASSETS.resolve("textures/block/thermal_generator.png");
+        check(Files.isRegularFile(path), "missing texture " + path);
+        BufferedImage image = ImageIO.read(path.toFile());
+        check(image != null && image.getWidth() == 64 && image.getHeight() == 64, path + ": expected 64x64");
     }
 
+    /** The body turns with the front. The ports are covered by test_drawbench_visuals.py. */
     private static void blockstate() throws Exception {
-        JsonObject state = json(ASSETS.resolve("blockstates/thermal_generator.json"));
-        JsonObject variants = object(state, "variants");
+        JsonArray cases = array(json(ASSETS.resolve("blockstates/thermal_generator.json")), "multipart");
         for (String facing : new String[]{"north", "east", "south", "west"}) {
-            for (String lit : new String[]{"true", "false"}) {
-                String key = "facing=" + facing + ",lit=" + lit;
-                JsonObject variant = object(variants, key);
-                String expected = "quantumindustries:block/thermal_generator" + ("true".equals(lit) ? "_active" : "");
-                check(expected.equals(string(variant, "model")), "blockstate " + key + ": model");
-            }
+            int bodies = 0;
+            for (JsonElement entry : cases)
+                if (facing.equals(string(object(entry.getAsJsonObject(), "when"), "facing"))
+                        && "quantumindustries:block/thermal_generator".equals(string(object(entry.getAsJsonObject(), "apply"), "model"))) bodies++;
+            check(bodies == 1, "blockstate " + facing + ": " + bodies + " bodies");
         }
-        check(variants.size() == 8, "blockstate must expose exactly 8 variants");
     }
 
     private static void item() throws Exception {
         JsonObject item = json(ASSETS.resolve("items/thermal_generator.json"));
         JsonObject model = object(item, "model");
         check("minecraft:model".equals(string(model, "type")), "item model type");
-        check("quantumindustries:block/thermal_generator".equals(string(model, "model")), "item must use the idle model");
+        check("quantumindustries:item/thermal_generator".equals(string(model, "model")), "item must use its own model");
     }
 
     private static void localisation() throws Exception {

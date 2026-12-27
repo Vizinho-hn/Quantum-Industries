@@ -5,9 +5,9 @@ Base: main 95cea1b. Registro de telas em ClientMenus e de menus em ModMenuTypes.
 | Interface | Classe ou provedor | Tipo e tema na base | Função e contrato preservados | Alteração necessária |
 |---|---|---|---|---|
 | Prensa | PressScreen / PressMenu | Contêiner de prensagem | Material, chapa, energia, partida a quente e causas de pausa | Refeita em `PanelScreen`, com planta azul e conexões em 3D |
-| Termoelétrico | ThermoelectricScreen / Menu | Contêiner industrial cinza | Quatro módulos, inventário, eficiência, dois gráficos, proteção do servidor | Painel energético, vista do equipamento, escalas, legenda e diagnóstico |
+| Termoelétrico | ThermoelectricScreen / Menu | Contêiner industrial cinza | Quatro módulos, inventário, eficiência, dois gráficos, proteção do servidor | Refeito em `PanelScreen`, com os quatro módulos na planta azul |
 | Mecânica QKS | GogglesReadings, MechanicalOverlayRenderer, HydraulicOverlayRenderer | Inspeção e overlay no mundo | RPM, carga, sentido, volante, guincho, molas, contribuições hidráulicas | Piloto mecânico e apresentação normal/avançada |
-| Britador | MachineProcessingScreen / Menu | Contêiner de britagem | Insumo, produto, manivela, shift-click e progresso | Família de processo com acionamento |
+| Britador | MachineProcessingScreen / Menu | Contêiner de britagem | Insumo, produto, manivela, shift-click e progresso | Refeito em `PanelScreen`, com papel e lápis |
 | Fundidora de ligas | ElectricAlloySmelterScreen / MachineProcessingMenu | Contêiner de câmara de fundição | Dois metais, liga, energia e causas de pausa | Refeita em `PanelScreen`, com planta azul e conexões em 3D |
 | Fornalha elétrica | ElectricFurnaceScreen / Menu | Contêiner térmico | Receita, inventário, calor, energia e causas de pausa | Refeita em `PanelScreen`, com planta azul e conexões em 3D |
 | Serraria elétrica | ElectricSawmillScreen / Menu | Contêiner industrial | Quatro entradas, quatro saídas e reservas em curso | Refeita em `PanelScreen`, com as duas grades 2×2 na planta azul |

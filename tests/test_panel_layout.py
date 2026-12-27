@@ -14,13 +14,22 @@ PANELS = {"ElectricFurnaceMenu": ("blueprint", ("INPUT", "OUTPUT", "HEATER")),
           "MachineProcessingMenu": ("blueprint", ("METAL_A", "METAL_B", "OUTPUT")),
           "PressMenu": ("blueprint", ("INPUT", "OUTPUT")),
           # Each place is a square of four slots.
-          "ElectricSawmillMenu": ("blueprint", ("INPUT", "OUTPUT"), 2)}
+          "ElectricSawmillMenu": ("blueprint", ("INPUT", "OUTPUT"), 2),
+          "WireDrawingMenu": ("blueprint", ("INPUT", "OUTPUT")),
+          "BurnerLayout": ("blueprint", ("FUEL", "LAVA", "EMPTY")),
+          "ThermoelectricMenu": ("blueprint", ("MODULE",), 2),
+          "RotaryConversionMenu": ("blueprint", ()),
+          "MachineProcessingMenu:CrusherLayout": ("paper", ("INPUT", "OUTPUT")),
+          "SteamBoilerMenu": ("paper", ("FUEL",)),
+          "SteamEngineMenu": ("paper", ())}
 
 
 def layout(menu):
+    menu, _, kind = menu.partition(":")
+    kind = kind or ("BurnerLayout" if menu == "BurnerLayout" else "Layout")
     source = (MENUS / f"{menu}.java").read_text(encoding="utf-8")
-    body = source[source.index("class Layout"):]
-    return {name: int(value) for name, value in re.findall(r"([A-Z_]+) = (\d+)", body[:body.index("private Layout")])}
+    body = source[source.index("class " + kind):]
+    return {name: int(value) for name, value in re.findall(r"([A-Z_]+) = (\d+)", body[:body.index("private " + kind)])}
 
 
 def overlaps(a, b):
@@ -54,7 +63,7 @@ class PanelLayout(unittest.TestCase):
 
     def test_readings_do_not_cover_slots_or_each_other(self):
         for _, c, slots, areas in self.panels():
-            self.assertTrue({"TITLE", "STATUS", "PROGRESS", "ENERGY", "RATE"} <= areas.keys())
+            self.assertTrue({"TITLE", "STATUS", "PROGRESS"} <= areas.keys())
             for name, area in areas.items():
                 self.assertTrue(area[0] >= 4 and area[0] + area[2] <= c["WIDTH"] - 4, name)
                 for x, y in slots:

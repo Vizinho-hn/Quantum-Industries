@@ -25,7 +25,7 @@ public final class ElectricSawmillScreen extends PanelScreen<ElectricSawmillMenu
 
     @Override protected void drawMain(GuiGraphicsExtractor g, int mx, int my, float partial) {
         tube(g, ENERGY_X, ENERGY_Y, menu.energy(), CAPACITY);
-        label(g, Component.literal(rate() + " FE/t"), RATE_X, RATE_Y, RATE_W, PENCIL);
+        label(g, Component.literal(rate() + " FE/t"), RATE_X, RATE_Y, RATE_W, look.pencil());
         for (int i = 0; i < 8; i++)
             slot(g, (i < 4 ? INPUT_X : OUTPUT_X) + i % 2 * 18, INPUT_Y + i % 4 / 2 * 18, false);
         arrow(g, PROGRESS_X, PROGRESS_Y, menu.progress(), WORK_TICKS);
@@ -33,16 +33,16 @@ public final class ElectricSawmillScreen extends PanelScreen<ElectricSawmillMenu
         if (!planks.isEmpty()) {
             var made = made(planks);
             int length = Math.min(RESULT_W, font.width(made));
-            label(g, made, RESULT_X + (RESULT_W - length) / 2, RESULT_Y, length, PENCIL);
+            label(g, made, RESULT_X + (RESULT_W - length) / 2, RESULT_Y, length, look.pencil());
         }
-        label(g, playerInventoryTitle, 9, STATUS_Y, STATUS_X - 11, PENCIL);
+        label(g, playerInventoryTitle, 9, STATUS_Y, STATUS_X - 11, look.pencil());
         var status = switch (menu.stateCode()) {
             case 2 -> noPower();
             case 3 -> tr("output_full");
             case 4 -> Component.translatable("gui.quantumindustries.electric_sawmill.state.4");
             default -> null;
         };
-        if (status != null) labelRight(g, status, STATUS_X + STATUS_W, STATUS_Y, STATUS_W, ALERT);
+        if (status != null) labelRight(g, status, STATUS_X + STATUS_W, STATUS_Y, STATUS_W, look.alert());
         if (over(ENERGY_X, ENERGY_Y, ENERGY_W, ENERGY_H, mx, my)) energyHint(g, menu.energy(), CAPACITY, String.valueOf(rate()));
         else if (over(PROGRESS_X, PROGRESS_Y, PROGRESS_W, PROGRESS_H, mx, my)) progressHint(g, menu.progress(), WORK_TICKS);
     }
@@ -68,6 +68,6 @@ public final class ElectricSawmillScreen extends PanelScreen<ElectricSawmillMenu
         row(g, 2, tr("per_cycle"), WORK_TICKS * FE_PER_TICK + " FE");
         row(g, 3, tr("panel.duration"), decimal(WORK_TICKS / 20d) + " s");
         row(g, 4, tr("production"), YIELD * 1200 / WORK_TICKS + " / min");
-        label(g, playerInventoryTitle, 9, STATUS_Y, STATUS_X - 11, PENCIL);
+        label(g, playerInventoryTitle, 9, STATUS_Y, STATUS_X - 11, look.pencil());
     }
 }

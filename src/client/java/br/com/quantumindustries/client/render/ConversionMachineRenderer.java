@@ -30,16 +30,19 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class ConversionMachineRenderer<T extends BlockEntity> implements BlockEntityRenderer<T, ConversionMachineRenderer.State> {
     private static final Identifier THERMAL = Identifier.fromNamespaceAndPath(
-            "quantumindustries", "textures/block/thermoelectric_generator_atlas.png");
+            "quantumindustries", "textures/block/thermoelectric_generator.png");
     private static final Identifier GOVERNOR = Identifier.fromNamespaceAndPath(
-            "quantumindustries", "textures/block/steam_engine_head_atlas.png");
+            "quantumindustries", "textures/block/steam_engine_head.png");
     private static final Identifier MOTOR_GOVERNOR = Identifier.fromNamespaceAndPath(
             "quantumindustries", "textures/block/motor_governor.png");
-    private static final Identifier ENGINE = Identifier.fromNamespaceAndPath("quantumindustries", "textures/block/steam_engine_atlas.png");
-    private static final Identifier BOILER = Identifier.fromNamespaceAndPath("quantumindustries", "textures/block/steam_boiler_atlas.png");
+    private static final Identifier ENGINE = Identifier.fromNamespaceAndPath("quantumindustries", "textures/block/steam_engine.png");
+    private static final Identifier BOILER = Identifier.fromNamespaceAndPath("quantumindustries", "textures/block/steam_boiler.png");
+
+    /** Throw of the crank and length of the rods of the steam engine. */
+    private static final double CRANK = 1.5 / 16, ROD = 4.5 / 16;
 
     public static final class State extends BlockEntityRenderState {
-        Direction facing;
+        Direction front;
         boolean engine, thermal, governed;
         float rpm;
         ProcessAssembly conversion;
@@ -62,7 +65,7 @@ public final class ConversionMachineRenderer<T extends BlockEntity> implements B
     @Override public void extractRenderState(T entity, State state, float partialTick, Vec3 camera,
             ModelFeatureRenderer.CrumblingOverlay overlay) {
         BlockEntityRenderer.super.extractRenderState(entity, state, partialTick, camera, overlay);
-        state.facing = IndustrialConversionBlock.facing(entity.getBlockState());
+        state.front = IndustrialConversionBlock.front(entity.getBlockState());
         state.conversion = ProcessAssembly.of(entity.getBlockState());
         state.thermal = entity.getBlockState().is(ModBlocks.THERMOELECTRIC_GENERATOR.get());
         state.engine = entity instanceof RotaryConversionBlockEntity;
@@ -76,9 +79,9 @@ public final class ConversionMachineRenderer<T extends BlockEntity> implements B
     @Override public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         pose.pushPose();
         pose.translate(.5, 0, .5);
-        pose.mulPose(Axis.YP.rotationDegrees(180 - state.facing.toYRot()));
+        pose.mulPose(Axis.YP.rotationDegrees(180 - state.front.toYRot()));
         pose.translate(-.5, 0, -.5);
-        float turns = state.motion.turns() * QksBlockEntityRenderer.worldAxisSign(Direction.Axis.X, state.facing);
+        float turns = state.motion.turns() * QksBlockEntityRenderer.worldAxisSign(Direction.Axis.X, state.front);
         if (state.governed) submitMotorGovernor(state, pose, turns, collector);
         if (state.conversion != null)
             state.conversion.submit(pose, turns, collector, state.lightCoords);
@@ -91,10 +94,8 @@ public final class ConversionMachineRenderer<T extends BlockEntity> implements B
                 submitGovernor(pose, radians, bone -> draw(pose, collector, GOVERNOR, bone, state.lightCoords));
                 pose.popPose();
             }
-        } else if (state.thermal) ThermalRack.submit(pose, state.motion,
-                bone -> draw(pose, collector, THERMAL, bone, state.lightCoords),
-                bone -> draw(pose, collector, THERMAL, bone,
-                        LightCoordsUtil.pack(15, LightCoordsUtil.sky(state.lightCoords))));
+        } else if (state.thermal) ThermalModuleRenderer.submit(pose, state.motion,
+                bone -> draw(pose, collector, THERMAL, bone, state.lightCoords));
         else submitBoiler(pose, state.motion,
                 bone -> draw(pose, collector, BOILER, bone, state.lightCoords),
                 bone -> draw(pose, collector, BOILER, bone,
@@ -128,22 +129,25 @@ public final class ConversionMachineRenderer<T extends BlockEntity> implements B
     /** Shared with engineering and Codex previews. A virtual cell has no world or block entity. */
     public static void submitDrive(PoseStack pose, float angle, Consumer<CompiledBone> draw) {
         var model = QksModelCache.get("steam_engine");
-        var wheel = model.bone("flywheel");
-        var pin = model.bone("crankpin");
+        var shaft = model.bone("crankshaft");
         pose.pushPose();
-        pose.translate(wheel.pivotX(), wheel.pivotY(), wheel.pivotZ());
+        pose.translate(shaft.pivotX(), shaft.pivotY(), shaft.pivotZ());
         pose.mulPose(Axis.XP.rotation(angle));
-        pose.translate(-wheel.pivotX(), -wheel.pivotY(), -wheel.pivotZ());
-        draw.accept(wheel);
+        pose.translate(-shaft.pivotX(), -shaft.pivotY(), -shaft.pivotZ());
+        draw.accept(shaft);
         pose.popPose();
+        rod(pose, shaft, model.bone("link_left"), angle, draw);
+        rod(pose, shaft, model.bone("link_right"), angle + (float) Math.PI, draw);
+    }
 
-        // Scotch yoke. The crosshead only travels vertically. Its shoe also slides along the slot.
-        float radius = pin.pivotY() - wheel.pivotY();
+    /** The foot goes around with the crank while the head stays above the shaft, inside its cylinder. */
+    private static void rod(PoseStack pose, CompiledBone shaft, CompiledBone rod, float angle, Consumer<CompiledBone> draw) {
+        double y = CRANK * Math.cos(angle), z = CRANK * Math.sin(angle);
         pose.pushPose();
-        pose.translate(0, radius * (Math.cos(angle) - 1), 0);
-        draw.accept(model.bone("crosshead"));
-        pose.translate(0, 0, radius * Math.sin(angle));
-        draw.accept(pin);
+        pose.translate(rod.pivotX(), shaft.pivotY() + y, shaft.pivotZ() + z);
+        pose.mulPose(Axis.XP.rotation((float) -Math.asin(z / ROD)));
+        pose.translate(-rod.pivotX(), -rod.pivotY(), -rod.pivotZ());
+        draw.accept(rod);
         pose.popPose();
     }
 
@@ -160,30 +164,8 @@ public final class ConversionMachineRenderer<T extends BlockEntity> implements B
     public static void submitBoiler(PoseStack pose, MachinePose motion,
             Consumer<CompiledBone> draw, Consumer<CompiledBone> glow) {
         var model = QksModelCache.get("steam_boiler");
-        if (motion.flame() > 0) {
-            var fire = model.bone("embers");
-            pose.pushPose();
-            pose.translate(0, fire.pivotY() * (1 - motion.flame()), 0);
-            pose.scale(1, motion.flame(), 1);
-            glow.accept(fire);
-            pose.popPose();
-        }
-        float level = motion.fill();
-        if (level > 0) {
-            var water = model.bone("water");
-            pose.pushPose();
-            pose.translate(0, water.pivotY() * (1 - level), 0);
-            pose.scale(1, level, 1);
-            draw.accept(water);
-            pose.popPose();
-        }
-        var needle = model.bone("needle");
-        pose.pushPose();
-        pose.translate(needle.pivotX(), needle.pivotY(), needle.pivotZ());
-        pose.mulPose(Axis.ZP.rotationDegrees(motion.degrees()));
-        pose.translate(-needle.pivotX(), -needle.pivotY(), -needle.pivotZ());
-        draw.accept(needle);
-        pose.popPose();
+        if (motion.flame() > 0) ProcessAssembly.rise(pose, model.bone("embers"), 2.5f, motion.flame(), glow);
+        if (motion.fill() > 0) ProcessAssembly.rise(pose, model.bone("water"), 9.5f, motion.fill(), draw);
     }
 
     private static void draw(PoseStack pose, SubmitNodeCollector collector, Identifier texture, CompiledBone bone, int light) {

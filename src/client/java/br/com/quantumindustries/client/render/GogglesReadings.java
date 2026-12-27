@@ -149,25 +149,34 @@ final class GogglesReadings {
         int glance = 2;
         switch (target) {
             case SteamBoilerBlockEntity boiler -> {
-                rows.add(boiler.storedFluid() == 0 ? Row.text(Component.translatable(KEY + "no_water"), HOT)
-                        : gauge("water", boiler.storedFluid(), boiler.fluidCapacity(), "mB", TEXT));
-                rows.add(gauge("steam", boiler.steam(), SteamBoilerBlockEntity.STEAM_CAPACITY, "uV", color));
+                boolean dry = boiler.storedFluid() == 0;
+                if (dry) rows.add(Row.text(Component.translatable(KEY + "no_water"), HOT));
+                if (!dry || shift) rows.add(gauge("steam", boiler.steam(), SteamBoilerBlockEntity.STEAM_CAPACITY, "uV", color));
+                if (!dry && shift) rows.add(gauge("water", boiler.storedFluid(), boiler.fluidCapacity(), "mB", TEXT));
                 fluid = null;
+                glance = 1;
             }
-            case ThermoelectricGeneratorBlockEntity generator ->
-                    rows.add(new Row(generator.conditionText(), Component.literal(perTick(generator.netPower() / 100d)), -1, color));
+            case ThermoelectricGeneratorBlockEntity generator -> {
+                rows.add(new Row(generator.conditionText(), Component.literal(perTick(generator.netPower() / 100d)), -1, color));
+                glance = 1;
+            }
             case CombustionGeneratorBlockEntity generator -> {
                 var condition = CombustionGeneratorBlockEntity.Condition.values()[generator.conditionCode()];
                 rows.add(new Row(Component.translatable("message.quantumindustries.combustion_generator." + lower(condition)),
                         Component.literal(generator.generation() + " FE/t"), -1, color));
+                glance = 1;
             }
-            case ThermalGeneratorBlockEntity generator -> rows.add(row("generation", generator.generatedPerTick() + " FE/t"));
+            case ThermalGeneratorBlockEntity generator -> {
+                rows.add(row("generation", generator.generatedPerTick() + " FE/t"));
+                glance = 1;
+            }
             case RotaryConversionBlockEntity engine -> {
                 rows.add(new Row(Component.translatable(GAS + (!engine.isEnabled() ? "disabled" : engine.isSpinning() ? "active" : "idle")),
                         Component.literal(decimal(Math.abs(engine.rpm())) + " RPM"), -1, color));
                 shaftShown = true;
+                glance = 1;
                 if (!engine.isMotor()) {
-                    rows.add(gauge("steam", engine.steamReserve(), RotaryConversionBlockEntity.STEAM_RESERVE, "uV", POWER));
+                    if (shift) rows.add(gauge("steam", engine.steamReserve(), RotaryConversionBlockEntity.STEAM_RESERVE, "uV", POWER));
                     energy = null;
                 }
             }
@@ -189,6 +198,14 @@ final class GogglesReadings {
             }
             case ElectricSawmillBlockEntity saw -> {
                 rows.add(work(saw, saw.progress(), color));
+                glance = 1;
+            }
+            case WireDrawingBenchBlockEntity bench -> {
+                rows.add(work(bench, bench.progress(), color));
+                glance = 1;
+            }
+            case JawCrusherBlockEntity crusher -> {
+                rows.add(work(crusher, crusher.progress(), color));
                 glance = 1;
             }
             case LoadRelayBlockEntity relay -> rows.add(Row.text(relay.inspectDetail(), TEXT));
@@ -214,7 +231,9 @@ final class GogglesReadings {
         if (thermal && !(target instanceof ThermoelectricGeneratorBlockEntity) && (shift || rows.size() < glance)) rows.add(temperature(target, snap));
         if (!shift) return;
 
-        if (thermal && (snap.heatingRateTu() != 0 || snap.coolingRateTu() != 0)) rows.add(row("heat", "+" + snap.heatingRateTu() + " −" + snap.coolingRateTu() + " TU/t"));
+        // Fuel, water and pressure say more about these than the heat of one tick.
+        boolean brief = target instanceof SteamBoilerBlockEntity || target instanceof CombustionGeneratorBlockEntity || target instanceof RotaryConversionBlockEntity;
+        if (thermal && !brief && (snap.heatingRateTu() != 0 || snap.coolingRateTu() != 0)) rows.add(row("heat", "+" + snap.heatingRateTu() + " −" + snap.coolingRateTu() + " TU/t"));
         switch (target) {
             case SteamBoilerBlockEntity boiler -> {
                 rows.add(row("coal", "×" + boiler.fuelCount()));

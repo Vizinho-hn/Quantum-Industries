@@ -21,16 +21,16 @@ public final class ElectricFurnaceScreen extends PanelScreen<ElectricFurnaceMenu
 
     @Override protected void drawMain(GuiGraphicsExtractor g, int mx, int my, float partial) {
         tube(g, ENERGY_X, ENERGY_Y, menu.energy(), CAPACITY);
-        label(g, Component.literal(menu.debitedFe() + " FE/t"), RATE_X, RATE_Y, RATE_W, PENCIL);
+        label(g, Component.literal(menu.debitedFe() + " FE/t"), RATE_X, RATE_Y, RATE_W, look.pencil());
         slot(g, INPUT_X, INPUT_Y, true);
         slot(g, OUTPUT_X, OUTPUT_Y, true);
         slot(g, HEATER_X, HEATER_Y, false);
         arrow(g, PROGRESS_X, PROGRESS_Y, menu.progress(), menu.duration());
         thermometer(g, TEMPERATURE_X, TEMPERATURE_Y - 5);
-        label(g, Component.literal(menu.temperatureC() + " °C"), TEMPERATURE_X + 12, TEMPERATURE_Y, TEMPERATURE_W - 12, PENCIL);
-        label(g, playerInventoryTitle, 9, STATUS_Y, STATUS_X - 11, PENCIL);
+        label(g, Component.literal(menu.temperatureC() + " °C"), TEMPERATURE_X + 12, TEMPERATURE_Y, TEMPERATURE_W - 12, look.pencil());
+        label(g, playerInventoryTitle, 9, STATUS_Y, STATUS_X - 11, look.pencil());
         var status = status();
-        if (status != null) labelRight(g, status, STATUS_X + STATUS_W, STATUS_Y, STATUS_W, blocked() ? ALERT : WARM);
+        if (status != null) labelRight(g, status, STATUS_X + STATUS_W, STATUS_Y, STATUS_W, blocked() ? look.alert() : look.warm());
         hints(g, mx, my);
     }
 
@@ -71,6 +71,6 @@ public final class ElectricFurnaceScreen extends PanelScreen<ElectricFurnaceMenu
                 : decimal(menu.resistanceMilliOhms() / 1000d) + " Ω · " + decimal(menu.powerMilliWatts() / 1000d) + " W");
         row(g, 4, tr("panel.circuit"), !coil ? "—"
                 : decimal(menu.terminalMilliVolts() / 1000d) + " V · " + decimal(menu.currentMilliAmps() / 1000d) + " A");
-        label(g, playerInventoryTitle, 9, STATUS_Y, STATUS_X - 11, PENCIL);
+        label(g, playerInventoryTitle, 9, STATUS_Y, STATUS_X - 11, look.pencil());
     }
 }

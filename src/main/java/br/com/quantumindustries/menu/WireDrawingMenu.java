@@ -17,6 +17,22 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 public final class WireDrawingMenu extends SingleInputMenu<WireDrawingBenchBlockEntity> {
+    /** Places of the panel, shared by the slots and the drawing. */
+    public static final class Layout {
+        public static final int WIDTH = 180, HEIGHT = 180, TAB_WIDTH = 22;
+        public static final int INPUT_X = 45, INPUT_Y = 41, OUTPUT_X = 127, OUTPUT_Y = 41;
+        public static final int PROGRESS_X = 69, PROGRESS_Y = 40, PROGRESS_W = 50, PROGRESS_H = 18;
+        public static final int RESULT_X = 34, RESULT_Y = 26, RESULT_W = 120;
+        public static final int CRANK_X = 52, CRANK_Y = 65, CRANK_W = 84, CRANK_H = 14;
+        public static final int ENERGY_X = 9, ENERGY_Y = 22, ENERGY_W = 11, ENERGY_H = 44;
+        public static final int RATE_X = 9, RATE_Y = 69, RATE_W = 40;
+        public static final int INVENTORY_X = 10, INVENTORY_Y = 95, HOTBAR_Y = 153;
+        public static final int TITLE_X = 9, TITLE_Y = 8, TITLE_W = 162;
+        public static final int STATUS_X = 68, STATUS_Y = 83, STATUS_W = 103;
+
+        private Layout() {}
+    }
+
     public static final int CRANK = 123;
     private static final int DATA_COUNT = 5;
     private final ContainerData data;
@@ -25,7 +41,8 @@ public final class WireDrawingMenu extends SingleInputMenu<WireDrawingBenchBlock
         super(ModMenuTypes.WIRE_DRAWING_MENU.get(), id, inventory, pos,
                 ModBlocks.WIRE_DRAWING_BENCH.get(), WireDrawingBenchBlockEntity.class);
         addInventory(inventory, machine == null ? new SimpleContainer(2) : machine.menuInventory(),
-                WireDrawingBenchBlockEntity::isDrawableSheet);
+                WireDrawingBenchBlockEntity::isDrawableSheet,
+                Layout.INPUT_X, Layout.OUTPUT_X, Layout.INPUT_Y, Layout.INVENTORY_X, Layout.INVENTORY_Y, Layout.HOTBAR_Y);
         data = machine == null ? new SimpleContainerData(DATA_COUNT) : new ContainerData() {
             @Override public int get(int index) {
                 return switch (index) {
