@@ -26,11 +26,14 @@ def shown(when, state):
     """Resolve a multipart condition, including the OR lists that tell a straight run from a bend."""
     if "OR" in when:
         return any(shown(option, state) for option in when["OR"])
-    return all(state[side] == value for side, value in when.items())
+    return all(state[side] in value.split("|") for side, value in when.items())
 
 
 class CableConnections(unittest.TestCase):
     CABLES = ("copper_busbar", "insulated_conduit", "high_voltage_cable")
+    LIQUID = ("false", "true", "reduced")
+    PIPES = {"fluid_pipe": LIQUID, "glass_pipe": LIQUID, "refractory_pipe": LIQUID, "closed_refractory_pipe": LIQUID,
+             "gas_pipe": LIQUID[:2], "pneumatic_tube": LIQUID[:2]}
 
     def parts(self, cable, lit="false"):
         data = json.loads((ASSETS / "blockstates" / f"{cable}.json").read_text())
@@ -75,9 +78,30 @@ class CableConnections(unittest.TestCase):
                 with self.subTest(cable=cable, connections=mask):
                     self.assertEqual(reaches, mask)
 
+    def test_every_pipe_shape_is_closed_and_reaches_only_its_open_sides(self):
+        for pipe, ends in self.PIPES.items():
+            data = json.loads((ASSETS / "blockstates" / f"{pipe}.json").read_text())["multipart"]
+            for shape in itertools.product(*(ends if side not in ("up", "down") else ("false", "true") for side in DIRECTIONS)):
+                state = dict(zip(DIRECTIONS, shape))
+                parts = [p["apply"] for p in data if shown(p.get("when", {}), state)]
+                names = [p["model"].rsplit("/", 1)[1].removeprefix(pipe + "_") for p in parts]
+                opened = [side for side in DIRECTIONS if state[side] != "false"]
+                straight = len(opened) == 2 and set(opened) in ({"north", "south"}, {"east", "west"}, {"up", "down"})
+                points = [rotate(p, part.get("x", 0), part.get("y", 0)) for part in parts for e in model_elements(part["model"])
+                          for p in itertools.product(*zip(e["from"], e["to"]))]
+                low, high = ([f(p[i] for p in points) for i in range(3)] for f in (min, max))
+                reached = [side for side, hit in zip(DIRECTIONS, (low[2] == 0, high[0] == 16, high[2] == 16, low[0] == 0, high[1] == 16, low[1] == 0)) if hit]
+                with self.subTest(pipe=pipe, state=state):
+                    self.assertEqual((names.count("core"), names.count("joint")), (1, 0) if straight else (0, 1))
+                    self.assertEqual(names.count("side") + names.count("reducer"), len(opened))
+                    self.assertEqual(names.count("reducer"), shape.count("reduced"))
+                    self.assertEqual(reached, opened)
+                    if "pane_side" in {p["apply"]["model"].rsplit("/", 1)[1].removeprefix(pipe + "_") for p in data}:
+                        self.assertEqual(names.count("pane_cap"), 0 if straight else 6 - len(opened))
+
     def test_no_two_visible_faces_share_a_plane(self):
         """Two outward faces on one plane would flicker, in any of the 64 shapes."""
-        for cable in self.CABLES:
+        for cable in (*self.CABLES, *self.PIPES):
             for mask, parts in itertools.chain(self.parts(cable), self.parts(cable, "true")):
                 boxes = []
                 for part in parts:

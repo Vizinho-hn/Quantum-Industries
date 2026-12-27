@@ -121,6 +121,34 @@ ROTATIONS = {
     "penstock": (1, set()),
     "filling_pump": (1, set()),
     "grid_battery": (1, set()),
+    "fluid_pipe": (1, set()),
+    "fluid_pipe_core": (1, set()),
+    "fluid_pipe_joint": (1, set()),
+    "fluid_pipe_side": (1, set()),
+    "fluid_pipe_reducer": (1, set()),
+    "glass_pipe": (1, set()),
+    "glass_pipe_core": (1, set()),
+    "glass_pipe_joint": (1, set()),
+    "glass_pipe_side": (1, set()),
+    "glass_pipe_reducer": (1, set()),
+    "refractory_pipe": (1, set()),
+    "refractory_pipe_core": (1, set()),
+    "refractory_pipe_joint": (1, set()),
+    "refractory_pipe_side": (1, set()),
+    "refractory_pipe_reducer": (1, set()),
+    "closed_refractory_pipe": (1, set()),
+    "closed_refractory_pipe_core": (1, set()),
+    "closed_refractory_pipe_joint": (1, set()),
+    "closed_refractory_pipe_side": (1, set()),
+    "closed_refractory_pipe_reducer": (1, set()),
+    "gas_pipe": (1, set()),
+    "gas_pipe_core": (1, set()),
+    "gas_pipe_joint": (1, set()),
+    "gas_pipe_side": (1, set()),
+    "pneumatic_tube": (1, set()),
+    "pneumatic_tube_core": (1, set()),
+    "pneumatic_tube_joint": (1, set()),
+    "pneumatic_tube_side": (1, set()),
     "copper_busbar_core": (1, set()),
     "copper_busbar_joint": (1, set()),
     "copper_busbar_side": (1, set()),
@@ -392,8 +420,9 @@ class WorkshopVisuals(unittest.TestCase):
     def test_motion_clearance(self):
         for path, moving in PROJECTS.items():
             name = Path(path).name
-            # Cables never move. test_cable_connections.py checks their overlapping boxes in every shape.
-            if name not in ROTATIONS or name.startswith(("copper_busbar", "insulated_conduit", "high_voltage_cable")):
+            # Cables and pipes never move. test_cable_connections.py checks their overlapping boxes in every shape.
+            if name not in ROTATIONS or name.startswith(("copper_busbar", "insulated_conduit", "high_voltage_cable",
+                                                                  "fluid_pipe", "glass_pipe", "refractory_pipe", "closed_refractory_pipe", "gas_pipe", "pneumatic_tube")):
                 continue
             with self.subTest(name=name):
                 data, owners = project_data(path)

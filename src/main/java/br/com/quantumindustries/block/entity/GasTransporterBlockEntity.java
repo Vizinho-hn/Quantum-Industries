@@ -22,7 +22,7 @@ public final class GasTransporterBlockEntity extends BlockEntity implements Conf
     public static final int CAPACITY = 200, MAX_RATE = 20, MAX_KPA = 400;
     private final ConnectionModes modes = new ConnectionModes();
     private IndustrialGas gas;
-    private int amount, received, sent, lastFlow;
+    private int amount, received, sent, lastFlow, sentAmount;
     private Direction lastDirection;
     private Direction visualDirection;
     private long budgetTick = Long.MIN_VALUE;
@@ -98,13 +98,15 @@ public final class GasTransporterBlockEntity extends BlockEntity implements Conf
             }
         }
         int flow = Math.max(sent, received);
-        if (lastFlow != flow || visualDirection != lastDirection || flow > 0 && now % 5 == 0) {
+        // A dead end that ticks before its supplier sees no flow of its own, only a new amount.
+        if (lastFlow != flow || visualDirection != lastDirection || (flow > 0 || amount != sentAmount) && now % 5 == 0) {
             lastFlow = flow;
             visualDirection = lastDirection;
             sync();
         }
     }
     private void sync() {
+        sentAmount = amount;
         setChanged();
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }

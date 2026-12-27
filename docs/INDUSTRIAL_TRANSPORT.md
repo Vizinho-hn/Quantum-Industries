@@ -21,4 +21,4 @@ A pressão é um valor de jogo calculado a partir da quantidade relativa à capa
 
 O vapor das caldeiras antigas continua no mesmo campo do save. Ligações diretas da saída com o motor adjacente continuam disponíveis. O novo duto salva separadamente o tipo de gás, a quantidade e os modos por face. As redes existentes preservam seus IDs e suas capacidades.
 
-O modelo editável do duto fica em `design/mechanical/gas_pipe.bbmodel`.
+O vapor aparece dentro do vidro do duto e fica mais claro conforme a pressão sobe. Os modelos editáveis ficam em `design/mechanical/gas_pipe*.bbmodel`.

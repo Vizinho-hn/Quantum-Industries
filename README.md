@@ -265,7 +265,7 @@ O Pão Rústico é uma alternativa ao pão da receita vanilla.
 - **Sprites provisórios**: o moedor usa geometria voxel em madeira/pedra/ferro; os ícones de farinha, massa e pão referenciam texturas vanilla até os sprites finais em 32×32.
 - **Pendente antes do merge**: validação de compilação, interação no cliente, balde retornado pela receita, drops, saves e multiplayer. Fermento e pão de alta saturação serão uma próxima expansão.
 
-Os tubos de vidro de fluidos e os tubos pneumáticos usam paredes translúcidas azuladas e conexões ocas de cobre. O tubo pneumático se distingue pelo reforço central e mantém a visualização dos itens em trânsito.
+Os canos e tubos são finos, com quatro trilhos de metal e vidro entre eles. O vidro mostra o conteúdo real: líquido, lava, vapor ou o item em trânsito. O **Transportador de Líquidos de Cobre** e o **Tubo Fechado Temperado** usam chapa no lugar do vidro e não mostram o conteúdo.
 
 ### Distribuição elétrica
 

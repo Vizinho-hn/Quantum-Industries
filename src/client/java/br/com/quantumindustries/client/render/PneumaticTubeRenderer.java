@@ -48,7 +48,12 @@ public final class PneumaticTubeRenderer implements BlockEntityRenderer<Pneumati
         double travel=0.44d*(1d-state.fraction);
         pose.translate(0.5d+state.inlet.getStepX()*travel,0.5d+state.inlet.getStepY()*travel,
                 0.5d+state.inlet.getStepZ()*travel);
-        pose.scale(0.38f,0.38f,0.38f);
+        // Flat items face the viewer, so that they never disappear edge-on.
+        boolean solid=state.item.usesBlockLight();
+        if(!solid)pose.mulPose(camera.orientation);
+        // Blocks are drawn at half size, so they can grow and still clear the glass.
+        float size=solid?0.42f:0.31f;
+        pose.scale(size,size,size);
         state.item.submit(pose,collector,state.lightCoords,OverlayTexture.NO_OVERLAY,0);
         pose.popPose();
     }

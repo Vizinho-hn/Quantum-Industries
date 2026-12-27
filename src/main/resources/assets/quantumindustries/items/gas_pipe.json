@@ -1,6 +1,15 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "quantumindustries:item/gas_pipe"
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "quantumindustries:block/gas_pipe"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "quantumindustries:block/gas_pipe_pane"
+      }
+    ]
   }
 }
