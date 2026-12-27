@@ -93,8 +93,8 @@ Based on `ResearchCatalog.java` (`era == 2` studies), `ModBlocks.java`, `ModItem
 | `fluid_pipe` | 3 vanilla `copper_block` boxes | **Remodel completely** | 14-cube cylindrical beveled brushed copper pipe with bolted brass end flanges, cast-iron saddle & relief plug |
 | `voltaic_pile` | Custom `64×64` atlas for each charge stage | **Primary cell** | Exposed copper and zinc discs with electrolyte separators, brass rods, dark wood base and fixed output underneath |
 | `lead_acid_accumulator` | Early lead-plate battery | **Workshop, 64×64** | Brass rim, electrolyte windows, polarity markings and a 130° needle linked to stored FE. |
-| `copper_busbar` | Custom 6-dir multipart cable (`64×64`) | **Keep as-is** | Reference Era II electrical busbar aesthetic |
-| `insulated_conduit` | Custom 6-dir multipart cable (`64×64`) | **Keep as-is** | Reference Era II insulated conduit aesthetic |
+| `copper_busbar` | Multipart cable, `64×64` | **Workshop, 64×64** | Thin copper frame, 4 px, around a dark core; the green energy inside shows only while FE flows |
+| `insulated_conduit` | Multipart cable, `64×64` | **Workshop, 64×64** | Same cable with a black rubber frame |
 | `pneumatic_tube` | Custom 16-element tube (`industrial_tube_copper` + translucent glass) | **Keep as-is** | Reference `[4..12]` pneumatic tube port aesthetic |
 | `glass_pipe` | Custom 12-element tube (`industrial_tube_copper` + translucent glass) | **Keep as-is** | Reference `[4..12]` glass fluid pipe aesthetic |
 | `scientific_analyzer` | Custom 29-element `128×128` research table | **Keep as-is** | Era I -> Era II research transition table |

@@ -118,7 +118,16 @@ PROJECTS = {
     "industrial/penstock": (),
     "industrial/filling_pump": (),
     "industrial/grid_battery": (),
+    "industrial/copper_busbar_core": (),
+    "industrial/copper_busbar_joint": (),
+    "industrial/copper_busbar_side": (),
+    "industrial/copper_busbar": (),
+    "industrial/insulated_conduit_core": (),
+    "industrial/insulated_conduit_joint": (),
+    "industrial/insulated_conduit_side": (),
+    "industrial/insulated_conduit": (),
     "industrial/high_voltage_cable_core": (),
+    "industrial/high_voltage_cable_joint": (),
     "industrial/high_voltage_cable_side": (),
     "industrial/high_voltage_cable": (),
     "industrial/hydro_turbine": ("runner",),
@@ -283,6 +292,8 @@ def export(project, animated):
         if any(angles):
             i = next(i for i, value in enumerate(angles) if value)
             box["rotation"] = {"angle": angles[i], "axis": "xyz"[i], "origin": e["origin"]}
+        if e.get("light_emission"):
+            box["light_emission"] = e["light_emission"]
         group_name = membership.pop(e["uuid"])
         material = "#glass" if group_name == "glass" else "#atlas"
         box["faces"] = {side: {"uv": [n * 16 / side_px for n in face["uv"]], "texture": material}

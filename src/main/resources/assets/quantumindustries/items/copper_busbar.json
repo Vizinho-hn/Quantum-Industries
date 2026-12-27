@@ -1,33 +1,15 @@
 {
   "model": {
-    "type": "minecraft:select",
-    "property": "minecraft:display_context",
-    "cases": [
+    "type": "minecraft:composite",
+    "models": [
       {
-        "when": "gui",
-        "model": {
-          "type": "minecraft:model",
-          "model": "quantumindustries:item/copper_busbar_gui"
-        }
+        "type": "minecraft:model",
+        "model": "quantumindustries:block/copper_busbar"
       },
       {
-        "when": "ground",
-        "model": {
-          "type": "minecraft:model",
-          "model": "quantumindustries:item/copper_busbar_gui"
-        }
-      },
-      {
-        "when": "fixed",
-        "model": {
-          "type": "minecraft:model",
-          "model": "quantumindustries:item/copper_busbar_gui"
-        }
+        "type": "minecraft:model",
+        "model": "quantumindustries:block/copper_busbar_energy"
       }
-    ],
-    "fallback": {
-      "type": "minecraft:model",
-      "model": "quantumindustries:block/copper_busbar"
-    }
+    ]
   }
 }

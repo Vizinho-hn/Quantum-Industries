@@ -120,7 +120,16 @@ ROTATIONS = {
     "penstock": (1, set()),
     "filling_pump": (1, set()),
     "grid_battery": (1, set()),
+    "copper_busbar_core": (1, set()),
+    "copper_busbar_joint": (1, set()),
+    "copper_busbar_side": (1, set()),
+    "copper_busbar": (1, set()),
+    "insulated_conduit_core": (1, set()),
+    "insulated_conduit_joint": (1, set()),
+    "insulated_conduit_side": (1, set()),
+    "insulated_conduit": (1, set()),
     "high_voltage_cable_core": (1, set()),
+    "high_voltage_cable_joint": (1, set()),
     "high_voltage_cable_side": (1, set()),
     "high_voltage_cable": (1, set()),
     "hydro_turbine": (1, {"runner"}),
@@ -366,7 +375,8 @@ class WorkshopVisuals(unittest.TestCase):
     def test_motion_clearance(self):
         for path, moving in PROJECTS.items():
             name = Path(path).name
-            if name not in ROTATIONS:
+            # Cables never move. test_cable_connections.py checks their overlapping boxes in every shape.
+            if name not in ROTATIONS or name.startswith(("copper_busbar", "insulated_conduit", "high_voltage_cable")):
                 continue
             with self.subTest(name=name):
                 data, owners = project_data(path)

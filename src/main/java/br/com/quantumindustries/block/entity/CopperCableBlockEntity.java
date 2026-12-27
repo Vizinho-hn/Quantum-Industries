@@ -144,6 +144,15 @@ public final class CopperCableBlockEntity extends BlockEntity implements EnergyI
             clearQesTelemetry();
             sync();
         }
+        if (level instanceof ServerLevel server) light(server);
+    }
+    /** Keeps the light on for a second, so an irregular source does not make the whole line blink. */
+    private void light(ServerLevel server) {
+        var state = getBlockState();
+        if (!state.hasProperty(CopperCableBlock.LIT)) return;
+        boolean lit = lastFlow != Long.MIN_VALUE && server.getGameTime() - lastFlow <= 20;
+        if (state.getValue(CopperCableBlock.LIT) != lit)
+            server.setBlock(worldPosition, state.setValue(CopperCableBlock.LIT, lit), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
     private void sync() {
         setChanged();

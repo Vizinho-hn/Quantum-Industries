@@ -12,7 +12,9 @@ allprojects {
             def press = providers.gradleProperty('pressPreview').getOrElse('false')
             def sawmill = providers.gradleProperty('sawmillPreview').getOrElse('false')
             def lot = providers.gradleProperty('lotPreview').getOrElse('')
-            systemProperty 'quantumindustries.furnacePreview', lot || 'true' in [smelter, press, sawmill] ? 'false' : 'true'
+            def cables = providers.gradleProperty('cablePreview').getOrElse('false')
+            systemProperty 'quantumindustries.cablePreview', cables
+            systemProperty 'quantumindustries.furnacePreview', lot || 'true' in [smelter, press, sawmill, cables] ? 'false' : 'true'
             systemProperty 'quantumindustries.lotPreview', lot
             systemProperty 'quantumindustries.pressPreview', press
             systemProperty 'quantumindustries.sawmillPreview', sawmill

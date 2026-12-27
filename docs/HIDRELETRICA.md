@@ -77,7 +77,7 @@ A represa rende 16 vezes mais que na primeira versão. Os quatro reatores rendem
 
 ## Projetos e teste
 
-Os modelos ficam em `design/industrial`: `water_intake`, `penstock_core`, `penstock_side`, `penstock`, `hydro_turbine`, `hydro_generator`, `filling_pump`, `high_voltage_cable_core`, `high_voltage_cable_side`, `high_voltage_cable` e `grid_battery`. As faixas acesas da bateria são os modelos `grid_battery_1` a `grid_battery_4`.
+Os modelos ficam em `design/industrial`: `water_intake`, `penstock_core`, `penstock_side`, `penstock`, `hydro_turbine`, `hydro_generator`, `filling_pump`, `high_voltage_cable_core`, `high_voltage_cable_joint`, `high_voltage_cable_side`, `high_voltage_cable` e `grid_battery`. As faixas acesas da bateria são os modelos `grid_battery_1` a `grid_battery_4`.
 
 O cenário `-PproductionPreview=hydro` monta uma barragem e confere no servidor o balanço de água e de energia, a chuva, duas turbinas no mesmo lago, a saída bloqueada, o gerador cheio e a leitura do save. Também confere a linha de alta tensão, a recusa de um vale aberto, o enchimento completo e a conta da reposição da reserva.
 
