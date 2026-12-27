@@ -181,6 +181,12 @@ public final class ElectricSawmillVerification {
               new net.minecraft.world.phys.AABB(p).inflate(3))) old.discard();
       l.setBlock(p, ModBlocks.ELECTRIC_SAWMILL.get().defaultBlockState(), 3);
       var s = (ElectricSawmillBlockEntity) l.getBlockEntity(p);
+      s.tick();
+      for (var side : net.minecraft.core.Direction.values())
+        check(
+            l.getBlockState(p).getValue(br.com.quantumindustries.logistics.PortedMachine.PORTS.get(side))
+                == (side != net.minecraft.core.Direction.NORTH),
+            "a sawmill from an older world shows its open sides, and never the front: " + side);
       var user = new FakePlayer(l, new GameProfile(UUID.randomUUID(), "ElectricSawQA"));
       user.setPos(8, 110, 9);
       var craft =

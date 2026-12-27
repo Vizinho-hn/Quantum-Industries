@@ -10,8 +10,10 @@ allprojects {
             gameDirectory = root
             def smelter = providers.gradleProperty('smelterPreview').getOrElse('false')
             def press = providers.gradleProperty('pressPreview').getOrElse('false')
-            systemProperty 'quantumindustries.furnacePreview', 'true' in [smelter, press] ? 'false' : 'true'
+            def sawmill = providers.gradleProperty('sawmillPreview').getOrElse('false')
+            systemProperty 'quantumindustries.furnacePreview', 'true' in [smelter, press, sawmill] ? 'false' : 'true'
             systemProperty 'quantumindustries.pressPreview', press
+            systemProperty 'quantumindustries.sawmillPreview', sawmill
             systemProperty 'quantumindustries.smelterPreview', smelter
             systemProperty 'quantumindustries.furnacePanelOnly', providers.gradleProperty('furnacePanelOnly').getOrElse('false')
             systemProperty 'quantumindustries.furnaceGogglesOnly', providers.gradleProperty('furnaceGogglesOnly').getOrElse('false')

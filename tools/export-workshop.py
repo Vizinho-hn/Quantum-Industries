@@ -138,7 +138,7 @@ PROJECTS = {
     "industrial/electromagnetic_generator": ("rotor",),
     "industrial/electric_motor": ("rotor",),
     "industrial/motor_governor": ("arm", "weight_left", "weight_right", "lamp_0", "lamp_1", "lamp_2", "lamp_3"),
-    "models/electric_sawmill": ("rotor", "carriage"),
+    "models/electric_sawmill": ("sash",),
     "mechanical/electric_alloy_smelter": ("agitator",),
     "mechanical/electromechanical_press": ("ram",),
     "mechanical/wire_drawing_bench": ("feed", "takeup"),
@@ -159,10 +159,10 @@ ASSEMBLIES = {
     "mechanical/metal_stock": (("bar", "heap", "sheet"), ((0, 16), (0, 16), (0, 16))),
 }
 # Static baked parts use Minecraft's animation clock while the machine is running.
-LIT_TEXTURES = {"electric_sawmill", "electric_furnace", "electric_alloy_smelter", "wire_drawing_bench"}
+LIT_TEXTURES = {"electric_furnace", "electric_alloy_smelter", "wire_drawing_bench"}
 # Blocks that draw a port only on the sides opened by the player. Each "port_<side>" group becomes
 # its own model, and "lid_<side>" fills the same place while that side is closed.
-PORTED = {"electric_furnace", "electric_alloy_smelter", "electromechanical_press"}
+PORTED = {"electric_furnace", "electric_alloy_smelter", "electromechanical_press", "electric_sawmill"}
 # Ports that show the bath have a second model with the running texture.
 GLOWING_PORTS = {"electric_alloy_smelter"}
 SIDES = ("north", "east", "south", "west")

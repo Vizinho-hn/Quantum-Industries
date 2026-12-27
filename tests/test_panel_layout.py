@@ -12,7 +12,9 @@ MENUS = ROOT / "src/main/java/br/com/quantumindustries/menu"
 SHEETS = ROOT / "src/main/resources/assets/quantumindustries/textures/gui/panel"
 PANELS = {"ElectricFurnaceMenu": ("blueprint", ("INPUT", "OUTPUT", "HEATER")),
           "MachineProcessingMenu": ("blueprint", ("METAL_A", "METAL_B", "OUTPUT")),
-          "PressMenu": ("blueprint", ("INPUT", "OUTPUT"))}
+          "PressMenu": ("blueprint", ("INPUT", "OUTPUT")),
+          # Each place is a square of four slots.
+          "ElectricSawmillMenu": ("blueprint", ("INPUT", "OUTPUT"), 2)}
 
 
 def layout(menu):
@@ -27,9 +29,10 @@ def overlaps(a, b):
 
 class PanelLayout(unittest.TestCase):
     def panels(self):
-        for menu, (sheet, own) in PANELS.items():
+        for menu, (sheet, own, *square) in PANELS.items():
             c = layout(menu)
-            slots = [(c[f"{name}_X"], c[f"{name}_Y"]) for name in own]
+            square = range(*square or (1,))
+            slots = [(c[f"{name}_X"] + 18 * i, c[f"{name}_Y"] + 18 * j) for name in own for i in square for j in square]
             slots += [(c["INVENTORY_X"] + 18 * i, c["INVENTORY_Y"] + 18 * j) for j in range(3) for i in range(9)]
             slots += [(c["INVENTORY_X"] + 18 * i, c["HOTBAR_Y"]) for i in range(9)]
             areas = {name[:-2]: (c[name], c[name[:-1] + "Y"], c[name[:-1] + "W"], c.get(name[:-1] + "H", 9))

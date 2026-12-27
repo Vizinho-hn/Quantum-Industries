@@ -2,6 +2,7 @@ package br.com.quantumindustries.block;
 
 import br.com.quantumindustries.block.entity.ElectricSawmillBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.logistics.PortedMachine;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -27,14 +28,16 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 
-public final class ElectricSawmillBlock extends BaseEntityBlock {
+public final class ElectricSawmillBlock extends BaseEntityBlock implements PortedMachine {
   public ElectricSawmillBlock(Properties properties) {
     super(properties);
-    registerDefaultState(
+    var closed =
         stateDefinition
             .any()
             .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH)
-            .setValue(BlockStateProperties.LIT, false));
+            .setValue(BlockStateProperties.LIT, false);
+    for (var port : PORTS.values()) closed = closed.setValue(port, false);
+    registerDefaultState(closed);
   }
 
   @Override
@@ -50,6 +53,7 @@ public final class ElectricSawmillBlock extends BaseEntityBlock {
   @Override
   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
     builder.add(BlockStateProperties.HORIZONTAL_FACING, BlockStateProperties.LIT);
+    PORTS.values().forEach(builder::add);
   }
 
   @Override
@@ -63,7 +67,7 @@ public final class ElectricSawmillBlock extends BaseEntityBlock {
             new net.minecraft.core.particles.ItemParticleOption(
                 ParticleTypes.ITEM, input.getItem()),
             pos.getX() + .5,
-            pos.getY() + .65,
+            pos.getY() + .4,
             pos.getZ() + .5,
             .02,
             .015,
@@ -101,7 +105,10 @@ public final class ElectricSawmillBlock extends BaseEntityBlock {
       ItemStack stack) {
     super.setPlacedBy(level, pos, state, placer, stack);
     if (placer instanceof Player player
-        && level.getBlockEntity(pos) instanceof ElectricSawmillBlockEntity saw) saw.bind(player);
+        && level.getBlockEntity(pos) instanceof ElectricSawmillBlockEntity saw) {
+      saw.bind(player);
+      saw.faces().close();
+    }
   }
 
   @Override
@@ -113,7 +120,10 @@ public final class ElectricSawmillBlock extends BaseEntityBlock {
       Player player,
       InteractionHand hand,
       BlockHitResult hit) {
-    return InteractionResult.TRY_WITH_EMPTY_HAND;
+    // The wrench works on the side it touches instead of opening the panel.
+    return stack.is(br.com.quantumindustries.ModItems.CONFIGURATION_WRENCH.get())
+        ? InteractionResult.PASS
+        : InteractionResult.TRY_WITH_EMPTY_HAND;
   }
 
   @Override

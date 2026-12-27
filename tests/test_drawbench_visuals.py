@@ -266,7 +266,47 @@ class PressVisuals(PortedVisuals, DrawbenchVisuals):
                               and all(b["from"][i] < coil["to"][i] and b["to"][i] > coil["from"][i] for i in (0, 1))], coil["name"])
 
 
-class SawmillVisuals(DrawbenchVisuals):
+class SawmillVisuals(PortedVisuals, DrawbenchVisuals):
     folder = "models"
     name = "electric_sawmill"
-    moving = {"rotor", "carriage"}
+    moving = {"sash"}
+    lights = ("false",)
+    copper = ("port_", "core_", "sleeve_")
+    contacts = {(0, 0): "port_west", (0, 16): "port_east", (1, 0): "port_down", (1, 16): "port_up", (2, 16): "port_south"}
+    client = ROOT / "src/client/java/br/com/quantumindustries/client/render"
+
+    def test_the_cut_follows_the_model(self):
+        """The log lies on the rollers, and the gaps between its boards are the blades."""
+        renderer = (self.client / "ElectricSawmillRenderer.java").read_text(encoding="utf-8")
+        timber = (self.client / "TimberStock.java").read_text(encoding="utf-8")
+        stroke = float(re.search(r"SASH_STROKE = ([\d.]+)", (self.client / "ProcessAssembly.java").read_text(encoding="utf-8"))[1])
+        bed, cut, waiting, done = (float(re.search(name + r" = ([\d.]+)f?", renderer)[1]) for name in ("BED", "BLADES", "WAITING", "DONE"))
+        left, width, height, length = (float(re.search(name + r" = ([\d.]+)f?", timber)[1]) for name in ("LEFT", "WIDTH", "HEIGHT", "LENGTH"))
+        body = re.search(r"BOARDS = \{(.*)\};", timber)[1]
+        edges = [float(n) for n in re.findall(r"[\d.]+", body)]
+        blades = sorted(self.named("blade"), key=lambda b: b["from"][0])
+        self.assertEqual([(b["from"][0], b["to"][0]) for b in blades], list(zip(edges[1:-1:2], edges[2::2])))
+        self.assertEqual((edges[0], edges[-1]), (left, left + width))
+        for blade in blades:
+            self.assertEqual((blade["from"][2] + blade["to"][2]) / 2, cut)
+            self.assertTrue(blade["from"][1] + stroke <= bed and blade["to"][1] >= bed + height)
+        self.assertEqual(max(b["to"][1] for b in self.named("roller")), bed)
+        # Nothing but the blades and their teeth stands in the way of the log.
+        for lift in (0, stroke):
+            for box in self.opened:
+                if box["name"].startswith(("blade", "tooth")):
+                    continue
+                y = lift if box["name"] in self.sash() else 0
+                inside = (box["from"][0] < left + width and box["to"][0] > left and box["from"][1] + y < bed + height
+                          and box["to"][1] + y > bed and box["from"][2] < waiting + length and box["to"][2] > done)
+                self.assertFalse(inside, (box["name"], lift))
+
+    def sash(self):
+        return {e["name"] for e in self.parts if self.group[e["uuid"]] == "sash"}
+
+    def test_the_blades_are_seen_from_the_front(self):
+        for blade in self.named("blade"):
+            x = (blade["from"][0] + blade["to"][0]) / 2
+            for y in (5, 6, 7, 8):
+                self.assertFalse([b["name"] for b in self.frame["elements"] if b["to"][2] <= blade["from"][2]
+                                  and b["from"][0] < x < b["to"][0] and b["from"][1] < y < b["to"][1]], (x, y))

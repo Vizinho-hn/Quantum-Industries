@@ -142,7 +142,7 @@ ROTATIONS = {
     "electric_motor": (0, {"rotor"}),
     "motor_governor": (2, {"arm", "weight_left", "weight_right"}),
     "electromagnetic_generator": (0, {"rotor"}),
-    "electric_sawmill": (0, {"rotor"}),
+    "electric_sawmill": (1, set()),
     "electric_alloy_smelter": (1, {"agitator"}),
     "electric_furnace": (1, {"fan"}),
     "wire_drawing_bench": (2, {"feed", "takeup"}),
@@ -178,7 +178,7 @@ def transform(box, owner, name, phase):
     if name == "motor_governor" and group.startswith("weight_"):
         center[0] += (.8 if group == "weight_right" else -.8) * phase
     if group in rotors:
-        turns = phase * {"steam_boiler": .5, "electric_sawmill": 4, "lead_acid_accumulator": 130 / 360}.get(name, 1)
+        turns = phase * {"steam_boiler": .5, "lead_acid_accumulator": 130 / 360}.get(name, 1)
         if name == "screw_press":
             turns = .5 * (1 - math.cos(phase * math.tau))
         if name == "origin_beacon" and group == "planetary":
@@ -191,6 +191,8 @@ def transform(box, owner, name, phase):
         dx, dy = center[i] - pivot[i], center[j] - pivot[j]
         center[i] = pivot[i] + dx * math.cos(delta) - dy * math.sin(delta)
         center[j] = pivot[j] + dx * math.sin(delta) + dy * math.cos(delta)
+    elif group == "sash":
+        center[1] += .75 * (1 - math.cos(math.tau * phase))
     elif group in ("crosshead", "crankpin"):
         center[1] += 1.5 * (math.cos(math.tau * phase) - 1)
         if group == "crankpin":
@@ -251,8 +253,6 @@ def transform(box, owner, name, phase):
         center[1] += phase * 2
     elif group == "tread":
         center[1] -= phase * .5
-    elif group == "carriage":
-        center[2] += 8 * min(phase / .8, (1 - phase) / .2)
     # The maximum height covers every possible level of water and flame.
     return (center[axis], ext[axis], center[i], center[j], ext[i], ext[j], theta)
 
@@ -397,7 +397,7 @@ class WorkshopVisuals(unittest.TestCase):
                          or groups[i]["name"].split("_")[1] != groups[j]["name"].split("_")[1]]
                 dynamic = [(i, j) for i, j in pairs if groups[i] != groups[j] and
                            any(groups[k]["name"] in moving for k in (i, j))]
-                steps = 288 if name == "electric_sawmill" else 72
+                steps = 72
                 for step in range(steps + 1):
                     poses = [transform(box, group, name, step / steps) for box, group in zip(boxes, groups)]
                     for index, (z, d, x, y, w, h, angle) in enumerate(poses):

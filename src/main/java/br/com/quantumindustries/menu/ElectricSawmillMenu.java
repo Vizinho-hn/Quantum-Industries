@@ -11,6 +11,21 @@ import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 
 public final class ElectricSawmillMenu extends PortConfigurationMenu {
+  /** Places of the panel, shared by the slots and the drawing. Inputs and outputs are squares of four slots. */
+  public static final class Layout {
+    public static final int WIDTH = 180, HEIGHT = 180, TAB_WIDTH = 22;
+    public static final int INPUT_X = 33, INPUT_Y = 35, OUTPUT_X = 127, OUTPUT_Y = 35;
+    public static final int INVENTORY_X = 10, INVENTORY_Y = 95, HOTBAR_Y = 153;
+    public static final int TITLE_X = 9, TITLE_Y = 8, TITLE_W = 162;
+    public static final int STATUS_X = 68, STATUS_Y = 83, STATUS_W = 103;
+    public static final int PROGRESS_X = 73, PROGRESS_Y = 43, PROGRESS_W = 50, PROGRESS_H = 18;
+    public static final int RESULT_X = 30, RESULT_Y = 23, RESULT_W = 136;
+    public static final int ENERGY_X = 9, ENERGY_Y = 22, ENERGY_W = 11, ENERGY_H = 44;
+    public static final int RATE_X = 9, RATE_Y = 72, RATE_W = 60;
+
+    private Layout() {}
+  }
+
   private final ContainerLevelAccess access;
   private final ContainerData data;
   private final ElectricSawmillBlockEntity bound;
@@ -25,7 +40,7 @@ public final class ElectricSawmillMenu extends PortConfigurationMenu {
     Container items = saw == null ? new SimpleContainer(8) : saw.inventory();
     data =
         saw == null
-            ? new SimpleContainerData(6)
+            ? new SimpleContainerData(5)
             : new ContainerData() {
               public int get(int i) {
                 return switch (i) {
@@ -33,22 +48,24 @@ public final class ElectricSawmillMenu extends PortConfigurationMenu {
                   case 1 -> saw.progress();
                   case 2 -> saw.activeSlot();
                   case 3 -> saw.working() ? 1 : 0;
-                  case 4 -> saw.stateCode();
-                  case 5 -> saw.transportFlags();
-                  default -> 0;
+                  default -> saw.stateCode();
                 };
               }
 
               public void set(int i, int v) {}
 
               public int getCount() {
-                return 6;
+                return 5;
               }
             };
     for (int i = 0; i < 8; i++) {
       final int slot = i;
       addSlot(
-          new Slot(items, i, (i < 4 ? 48 : 301) + (i % 2) * 20, 62 + (i % 4 / 2) * 19) {
+          new Slot(
+              items,
+              i,
+              (i < 4 ? Layout.INPUT_X : Layout.OUTPUT_X) + i % 2 * 18,
+              Layout.INPUT_Y + i % 4 / 2 * 18) {
                 @Override public boolean isActive() { return !showingFaces; }
 
             public boolean mayPlace(ItemStack stack) {
@@ -62,18 +79,18 @@ public final class ElectricSawmillMenu extends PortConfigurationMenu {
             }
           });
     }
-    for (int r = 0; r < 3; r++)
-      for (int c = 0; c < 9; c++) addSlot(new Slot(inv, 9 + r * 9 + c, 128 + c * 18, 200 + r * 18));
-    for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c, 128 + c * 18, 258));
+    for (int i = 0; i < 36; i++)
+      addSlot(
+          carried(
+              inv,
+              (i + 9) % 36,
+              Layout.INVENTORY_X + i % 9 * 18,
+              i < 27 ? Layout.INVENTORY_Y + i / 9 * 18 : Layout.HOTBAR_Y));
     addDataSlots(data);
   }
 
   public int stateCode() {
     return data.get(4);
-  }
-
-  public int transportFlags() {
-    return data.get(5);
   }
 
   public int activeSlot() {

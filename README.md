@@ -166,6 +166,8 @@ Veja a [montagem e os projetos editáveis da linha](docs/OFICINA_BIOCOMBUSTIVEL.
 
 A Serraria Elétrica (`electric_sawmill`) alterna entre quatro entradas e possui quatro saídas. Cada tora rende **8 tábuas e 1 polpa de madeira em 40 ticks** e consome **120 FE** (3 FE/t). A reserva armazena 1.200 FE e recebe até 64 FE por tick. A receita usa a Serraria Mecânica, uma engrenagem de bronze, uma bobina de cobre e outros componentes da oficina.
 
+A tora entra pelos roletes de trás, atravessa quatro lâminas e sai pela frente já separada em tábuas. A frente é a área de trabalho e não recebe itens nem cabos. Os outros cinco lados começam fechados e se abrem pela tela ou com a Chave de Configuração. Em mundos antigos eles continuam abertos, e um tubo ou cabo ligado na frente precisa mudar de lado. O painel azul mostra as quatro entradas, as quatro saídas, a energia e o motivo da parada.
+
 O JEI mostra as duas saídas. Um tubo ligado ao topo da Cuba de Biomassa pode retirar só a polpa. Sem retirar nada, 24 toras de carvalho enchem as quatro saídas com 192 tábuas e 24 polpas. Tanto no mundo quanto na simulação da Estação de Engenharia, a serraria para antes de cobrar energia pelo próximo corte.
 
 [Arquitetura, reprodução e evidências](docs/ELECTRIC_SAWMILL.md).

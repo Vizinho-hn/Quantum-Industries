@@ -187,6 +187,10 @@ final class GogglesReadings {
                 rows.add(work(press, press.progress(), color));
                 glance = 1;
             }
+            case ElectricSawmillBlockEntity saw -> {
+                rows.add(work(saw, saw.progress(), color));
+                glance = 1;
+            }
             case LoadRelayBlockEntity relay -> rows.add(Row.text(relay.inspectDetail(), TEXT));
             case CreativeEnergySourceBlockEntity source -> {
                 rows.add(Row.text(source.inspectDetail(), TEXT));

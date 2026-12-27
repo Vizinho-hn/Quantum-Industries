@@ -10,7 +10,7 @@ Base: main 95cea1b. Registro de telas em ClientMenus e de menus em ModMenuTypes.
 | Britador | MachineProcessingScreen / Menu | Contêiner de britagem | Insumo, produto, manivela, shift-click e progresso | Família de processo com acionamento |
 | Fundidora de ligas | ElectricAlloySmelterScreen / MachineProcessingMenu | Contêiner de câmara de fundição | Dois metais, liga, energia e causas de pausa | Refeita em `PanelScreen`, com planta azul e conexões em 3D |
 | Fornalha elétrica | ElectricFurnaceScreen / Menu | Contêiner térmico | Receita, inventário, calor, energia e causas de pausa | Refeita em `PanelScreen`, com planta azul e conexões em 3D |
-| Serraria elétrica | ElectricSawmillScreen / Menu | Contêiner industrial | Quatro entradas, quatro saídas e reservas em curso | Processo com as duas grades 2×2 |
+| Serraria elétrica | ElectricSawmillScreen / Menu | Contêiner industrial | Quatro entradas, quatro saídas e reservas em curso | Refeita em `PanelScreen`, com as duas grades 2×2 na planta azul |
 | Analisador da rede | ElectricalNetworkAnalyzerScreen / Menu | Painel de medição | Histórico, tendência e limites da rede | Família energética |
 | Bancada empírica | EmpiricalAssayBenchScreen / Menu, AssayPictureRenderer | Instrumento científico | Quatro ensaios, amostras, ferramentas e prévia | Preservar superfícies de ensaio e legibilidade |
 | Analisadores de pesquisa | ResearchTableScreen / Menu | ResearchTheme por tier | Árvore, base, receitas e relatórios | Preservar caderno, persistência e navegação |

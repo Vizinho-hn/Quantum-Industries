@@ -299,16 +299,8 @@ public enum ProcessAssembly {
                 pose.popPose();
             }
             case MOTOR, GENERATOR -> rotate(pose, parts.bone("rotor"), Axis.XP, turns, submit);
-            case SAWMILL -> {
-                rotate(pose, parts.bone("rotor"), Axis.XP, turns, submit);
-                // Four revolutions per cut. Short return stroke over the last fifth of the cycle.
-                float t = Math.clamp(turns / 4f, 0, 1);
-                float advance = Math.min(t / .8f, (1 - t) / .2f);
-                pose.pushPose();
-                pose.translate(0, 0, 8 * advance / 16f);
-                submit.accept(parts.bone("carriage"));
-                pose.popPose();
-            }
+            // Eight strokes per cut. The frame is drawn at the lowest point.
+            case SAWMILL -> slide(pose, parts.bone("sash"), SASH_STROKE / 2 * (float) (1 - Math.cos(turns * 4 * Math.PI)), submit);
             // The needle starts at -65 degrees in the project. Its travel spans 130 degrees.
             case ACCUMULATOR -> rotate(pose, parts.bone("needle"), Axis.ZP,
                     Math.clamp(turns, 0f, 1f) * (130f / 360f), submit);
@@ -322,6 +314,8 @@ public enum ProcessAssembly {
     /** A short dwell at bottom dead centre puts the impact at half the real cycle. */
     /** Way of the ram, in sixteenths of a block. It stops one sheet above the anvil. */
     static final float PRESS_STROKE = 2.5f;
+    /** Way of the blades of the sawmill, in the same unit. */
+    static final float SASH_STROKE = 1.5f;
 
     static float stroke(float phase) {
         float t = Math.clamp((.5f - Math.abs(phase - .5f)) / .45f, 0, 1);

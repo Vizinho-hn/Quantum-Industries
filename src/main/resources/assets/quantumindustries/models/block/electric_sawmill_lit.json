@@ -1,6 +1,0 @@
-{
-  "parent": "quantumindustries:block/electric_sawmill",
-  "textures": {
-    "atlas": "quantumindustries:block/electric_sawmill_running"
-  }
-}
