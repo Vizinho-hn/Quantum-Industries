@@ -307,6 +307,8 @@ final class GogglesReadings {
             case WireDrawingBenchBlockEntity bench -> WireDrawingBenchBlockEntity.MAX_RECEIVE;
             case BellowsEjectorBlockEntity ejector -> BellowsEjectorBlockEntity.MAX_RECEIVE;
             case PeristalticPumpBlockEntity pump -> PeristalticPumpBlockEntity.MAX_RECEIVE;
+            case PumpMotorBlockEntity motor -> PeristalticPumpBlockEntity.MAX_RECEIVE;
+            case SubmersiblePumpBlockEntity pump -> SubmersiblePumpBlockEntity.MAX_RECEIVE;
             case ManualDynamoBlockEntity dynamo -> ManualDynamoBlockEntity.MAX_EXTRACT;
             case LoadRelayBlockEntity relay -> LoadRelayBlockEntity.TRANSFER;
             case VoltaicPileBlockEntity pile -> VoltaicCharge.MAX_OUTPUT;

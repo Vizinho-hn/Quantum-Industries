@@ -1,5 +1,6 @@
 package br.com.quantumindustries.block.entity;
 
+import br.com.quantumindustries.block.PeristalticPumpBlock;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.energy.MachineEnergyPort;
 import br.com.quantumindustries.energy.TransferBudget;
@@ -27,7 +28,7 @@ import net.neoforged.neoforge.transfer.fluid.FluidStacksResourceHandler;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
-/** Fixed rear inlet and front discharge; one transfer of up to 50 mB per operation. */
+/** Fixed rear inlet and top discharge; one transfer of up to 50 mB per operation. */
 public final class PeristalticPumpBlockEntity extends BlockEntity implements EnergyInspectable, MachineStatusInspectable {
     private static final int CAPACITY=240,FE_PER_TICK=1,MAX_RATE=50;
     public static final int MAX_RECEIVE = 32;
@@ -136,17 +137,19 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
         if (!(level instanceof ServerLevel server) || powered && energy() < FE_PER_TICK) return false;
         long time = server.getGameTime();
         if (!powered && time - lastManual < 10) return false;
-        Direction output = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
+        Direction front = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
+        // Pumps of older worlds have no motor in front and still push that way while nothing takes liquid on top.
+        Direction output = getBlockState().getValue(PeristalticPumpBlock.FORMED) || FluidTransfer.handler(server, worldPosition.above(), Direction.DOWN) != null ? Direction.UP : front;
         BlockPos outlet = worldPosition.relative(output);
-        BlockPos inlet = worldPosition.relative(output.getOpposite());
+        BlockPos inlet = worldPosition.relative(front.getOpposite());
         if (inletBuffer.getAmountAsInt(0) == 0) drainedSource = null;
         boolean inletLoaded = server.hasChunkAt(inlet);
         boolean outletLoaded = server.hasChunkAt(outlet);
         BlockEntity inletEntity = inletLoaded ? server.getBlockEntity(inlet) : null;
         boolean rearPipeConnected = inletEntity instanceof FluidPipeBlockEntity first
-                && first.connectionMode(output).allowsOutput();
+                && first.connectionMode(front).allowsOutput();
         var line = inletLoaded && (rearPipeConnected || !(inletEntity instanceof FluidPipeBlockEntity))
-                ? PumpSuction.inspect(server, inlet, output, outlet, drainedSource)
+                ? PumpSuction.inspect(server, inlet, front, outlet, drainedSource)
                 : new PumpSuction.Line(null, false, PumpSuction.Fault.NONE, null);
         if (line.fault() != PumpSuction.Fault.NONE) {
             if (line.fault() == PumpSuction.Fault.AIR || line.fault() == PumpSuction.Fault.BYPASS) {
@@ -194,8 +197,8 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
             }
         }
         if (moved == 0 && line.source() == null && inletLoaded && !(inletEntity instanceof PeristalticPumpBlockEntity)) {
-            var source = FluidTransfer.handler(server, inlet, output);
-            moved = transferFrom(server, inlet, output, source, target);
+            var source = FluidTransfer.handler(server, inlet, front);
+            moved = transferFrom(server, inlet, front, source, target);
         }
         if (moved == 0) {
             BlockPos bottomPos = worldPosition.below();
@@ -222,7 +225,7 @@ public final class PeristalticPumpBlockEntity extends BlockEntity implements Ene
         } else lastManual = time;
         if (outletLoaded && server.getBlockEntity(outlet) instanceof FluidPipeBlockEntity pipe) {
             pipe.showTransfer(pipe.tank().getResource(0), moved, output.getOpposite(), null);
-            pipe.pressurize(20);
+            pipe.pressurize(20, MAX_RATE, output.getOpposite());
         }
         rotorMb = (rotorMb + moved) % MB_PER_TURN;
         strokeMb = moved;

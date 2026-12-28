@@ -180,7 +180,8 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
                     || assembly == ProcessAssembly.ORIGIN_BEACON || assembly == ProcessAssembly.RESONANCE_PYLON
                     || assembly == ProcessAssembly.QUANTUM_COMPUTER
                     || assembly == ProcessAssembly.EJECTOR
-                    || assembly == ProcessAssembly.ACCUMULATOR || assembly == ProcessAssembly.PUMP
+                    || assembly == ProcessAssembly.ACCUMULATOR || assembly == ProcessAssembly.PUMP || assembly == ProcessAssembly.LONG_PUMP
+                    || assembly == ProcessAssembly.SUBMERSIBLE_PUMP
                     || assembly == ProcessAssembly.VAT || assembly == ProcessAssembly.BIOFUEL
                     || assembly == ProcessAssembly.PIEZO || assembly == ProcessAssembly.RELAY
                     ? MachinePose.IDLE : new MachinePose(false, angle / 360, 0);

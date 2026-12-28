@@ -13,7 +13,7 @@
 Where **Era I** portrays an empirical artisan workshop built from dark aged oak, hand-forged wrought iron, aged bronze, and leather, **Era II** represents the leap into **early industrial electromechanical, thermal, galvanic, and chemical engineering**:
 
 - **Material Shift:** Structural frames transition from timber joinery to **heavy sand-cast iron and riveted gunmetal steel**; conductors upgrade from bare hand-hammered wires to **brushed industrial copper busbars, machined brass fittings, glazed porcelain insulators, and vulcanized ebonite switchboards**; furnaces and reactors employ **kilned refractory firebrick, constantan resistance windings, lead tank linings, and thick borosilicate chemical glass**.
-- **Mechanical & Electrical Plausibility:** Every machine exposes its working principle cleanly within the `16×16×16` Minecraft voxel grid—dies, rams, busbar lugs, solenoid coils, peristaltic pump rollers, chemical sight-glasses, or pneumatic pressure bellows—without floating fragments or decorative sci-fi clutter.
+- **Mechanical & Electrical Plausibility:** Every machine exposes its working principle cleanly within the `16×16×16` Minecraft voxel grid—dies, rams, busbar lugs, solenoid coils, pump impellers and motor fans, chemical sight-glasses, or pneumatic pressure bellows—without floating fragments or decorative sci-fi clutter.
 - **Readable Silhouette Contrast:** Players can immediately distinguish an Era I artisan bench/kiln from an Era II cast-iron/porcelain/brass machine at medium distance, while retaining cohesive Minecraft voxel proportions and crisp nearest-neighbor pixel art.
 
 ---
@@ -85,7 +85,8 @@ Based on `ResearchCatalog.java` (`era == 2` studies), `ModBlocks.java`, `ModItem
 | `electric_alloy_smelter` | 3 vanilla boxes (`blast_furnace_*`, `iron_block`, `copper_block`) | **Remodel completely** | 20-cube riveted steel & firebrick electric resistance furnace with glowing constantan coil window & porcelain busbars |
 | `load_relay` | Shared industrial atlas | **Workshop, 64×64** | Twin copper solenoids and porcelain contacts. The bridge rises on low charge. The redstone flag is independent. |
 | `piezo_switch` | Shared industrial atlas | **Workshop, 64×64** | The iron tread travels half a unit on a committed pulse, inside the original 14×2×14 footprint. |
-| `peristaltic_pump` | Fixed drum | **Workshop, 64×64** | The exposed rollers track delivered mB. Brass rings mark suction and copper marks discharge. |
+| `peristaltic_pump` | Fixed drum | **Workshop, 64×64 and 128×128** | Two blocks: cast volute and blue finned motor. The fan tracks delivered mB. A blue ring marks suction and copper marks the top discharge. The one-block model is for the icon and for pumps of older worlds. |
+| `submersible_pump` | New | **Workshop, 64×64** | Aluminium bells around an intake screen, copper outlet on top. The impeller turns behind the screen while water moves. |
 | `biomass_vat` | Earlier 128×128 study | **Workshop, 64×64** | Top feed and front residue tray. The agitator stops between batches. |
 | `biofuel_generator` | Earlier 128×128 study | **Workshop, 64×64** | A shaft, front rotor and narrow glass gauge show production and remaining fuel. |
 | `settling_vat` | 6 vanilla boxes (`iron_block`, `glass`) | **Remodel completely** | 18-cube riveted cast-iron & lead-lined decantation tank with thick translucent borosilicate sight-glass & reagent level |

@@ -104,7 +104,7 @@ public final class FluidPipeSightRenderer implements BlockEntityRenderer<FluidPi
         float low = .36f, high = .64f;
         float bottom = state.amount > 0 ? low : .42f;
         float h = low + .02f + (high - low - .02f) * state.amount / FluidPipeBlockEntity.CAPACITY;
-        if (state.throughFlow > 0) h = Math.max(h, .49f + .06f * state.throughFlow / FluidPipeBlockEntity.MAX_RATE);
+        if (state.throughFlow > 0) h = Math.max(h, .49f + .06f * Math.min(1f, state.throughFlow / (float) FluidPipeBlockEntity.MAX_RATE));
         float top = h;
         int light = state.lava ? 0xf000f0 : state.lightCoords;
         int arms = state.amount <= 0 ? bit(state.inlet) | bit(state.outlet) : state.connections;

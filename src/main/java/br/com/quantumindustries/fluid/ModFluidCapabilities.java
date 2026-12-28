@@ -47,6 +47,8 @@ public final class ModFluidCapabilities {
                 BiofuelMachineBlockEntity::itemPort);
         event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.FILLING_PUMP_ENTITY.get(),
                 (pump, side) -> br.com.quantumindustries.energy.EnergyPorts.connects(pump.getBlockState(), side) ? pump.energyPort() : null);
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.SUBMERSIBLE_PUMP_ENTITY.get(),
+                (pump, side) -> br.com.quantumindustries.energy.EnergyPorts.connects(pump.getBlockState(), side) ? pump.energyPort() : null);
         event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.HYDRO_GENERATOR_ENTITY.get(),
                 (generator, side) -> side == null || side.getAxis().isHorizontal() ? generator.energyPort() : null);
         registerEnergy(event, ModBlocks.THERMAL_GENERATOR_ENTITY.get(), ThermalGeneratorBlockEntity::energyPort);
@@ -61,7 +63,10 @@ public final class ModFluidCapabilities {
         registerEnergy(event, ModBlocks.WIRE_DRAWING_BENCH_ENTITY.get(), WireDrawingBenchBlockEntity::energyPort);
         registerEnergy(event, ModBlocks.ELECTRIC_ALLOY_SMELTER_ENTITY.get(), ElectricAlloySmelterBlockEntity::energyPort);
         registerEnergy(event, ModBlocks.BELLOWS_EJECTOR_ENTITY.get(), BellowsEjectorBlockEntity::energyPort);
-        registerEnergy(event, ModBlocks.PERISTALTIC_PUMP_ENTITY.get(), PeristalticPumpBlockEntity::energyPort);
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.PERISTALTIC_PUMP_ENTITY.get(),
+                (pump, side) -> br.com.quantumindustries.energy.EnergyPorts.connects(pump.getBlockState(), side) ? pump.energyPort() : null);
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.PUMP_MOTOR_ENTITY.get(),
+                (motor, side) -> br.com.quantumindustries.energy.EnergyPorts.connects(motor.getBlockState(), side) ? motor.energyPort() : null);
         registerEnergy(event, ModBlocks.ELECTRIC_SAWMILL_ENTITY.get(), ElectricSawmillBlockEntity::energyPort);
         registerEnergy(event, ModBlocks.ELECTRIC_FURNACE_ENTITY.get(), ElectricFurnaceBlockEntity::energyPort);
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.GRAVITATIONAL_SORTER_ENTITY.get(),

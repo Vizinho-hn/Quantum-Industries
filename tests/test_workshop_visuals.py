@@ -169,7 +169,6 @@ ROTATIONS = {
     "conveyor_drum": (0, {"drum"}),
     "load_relay": (2, set()),
     "piezo_switch": (2, set()),
-    "peristaltic_pump": (0, {"rollers"}),
     "biofuel_generator": (2, {"impeller"}),
     "biomass_vat": (1, {"agitator"}),
     "motor_governor": (2, {"arm", "weight_left", "weight_right"}),
@@ -317,7 +316,8 @@ class WorkshopVisuals(unittest.TestCase):
 
     def test_inventory_contains_all_idle_parts(self):
         for path, moving in PROJECTS.items():
-            if not moving or path in ("industrial/steam_engine_head", "industrial/motor_governor"):
+            if not moving or path in ("industrial/steam_engine_head", "industrial/motor_governor",
+                                         "industrial/peristaltic_pump_long"):
                 continue
             with self.subTest(path=path):
                 name = Path(path).name
@@ -333,7 +333,9 @@ class WorkshopVisuals(unittest.TestCase):
 
     def test_supply_line_pivots_and_one_copy_of_each_part(self):
         pivots = {
-            "industrial/peristaltic_pump": ("rollers", [0, 6.5, 0]),
+            "industrial/peristaltic_pump": ("fan", [0, 8, -7]),
+            "industrial/peristaltic_pump_long": ("fan", [0, 8, -22]),
+            "industrial/submersible_pump": ("impeller", [0, 7.5, 0]),
             "mechanical/biomass_vat": ("agitator", [0, 8, .5]),
             "mechanical/biofuel_generator": ("impeller", [1.5, 7, 7]),
         }

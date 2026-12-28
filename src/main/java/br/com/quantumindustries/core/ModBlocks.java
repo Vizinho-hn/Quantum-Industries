@@ -647,6 +647,15 @@ public class ModBlocks {
     public static final DeferredBlock<br.com.quantumindustries.block.PeristalticPumpBlock> PERISTALTIC_PUMP =
             BLOCKS.registerBlock("peristaltic_pump",br.com.quantumindustries.block.PeristalticPumpBlock::new,
                     p->p.strength(2.5F).noOcclusion());
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.PumpMotorBlockEntity>> PUMP_MOTOR_ENTITY =
+            BLOCK_ENTITIES.register("pump_motor", () -> new BlockEntityType<>(
+                    br.com.quantumindustries.block.entity.PumpMotorBlockEntity::new, Set.of(PERISTALTIC_PUMP.get()), false));
+    public static final DeferredBlock<br.com.quantumindustries.block.SubmersiblePumpBlock> SUBMERSIBLE_PUMP =
+            BLOCKS.registerBlock("submersible_pump", br.com.quantumindustries.block.SubmersiblePumpBlock::new,
+                    p -> p.strength(2.5F).noOcclusion().sound(SoundType.METAL));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.SubmersiblePumpBlockEntity>> SUBMERSIBLE_PUMP_ENTITY =
+            BLOCK_ENTITIES.register("submersible_pump", () -> new BlockEntityType<>(
+                    br.com.quantumindustries.block.entity.SubmersiblePumpBlockEntity::new, Set.of(SUBMERSIBLE_PUMP.get()), false));
     public static final DeferredBlock<br.com.quantumindustries.block.SettlingVatBlock> SETTLING_VAT =
             BLOCKS.registerBlock("settling_vat",br.com.quantumindustries.block.SettlingVatBlock::new,
                     p->p.strength(3.0F).noOcclusion());

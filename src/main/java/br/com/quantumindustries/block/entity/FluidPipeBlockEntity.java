@@ -30,7 +30,8 @@ import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 /** 250 mB segment; passive lines only flow level/down, pressure propagates uphill. */
 public final class FluidPipeBlockEntity extends BlockEntity implements FluidInspectable, ConfigurableConduit {
-    public static final int CAPACITY=250, MAX_RATE=50;
+    /** The base rate, and the most that a pressurized line carries when its pump delivers more. */
+    public static final int CAPACITY=250, MAX_RATE=50, PRESSURE_RATE=200;
     private final FluidStacksResourceHandler tank=new FluidStacksResourceHandler(1,CAPACITY) {
         @Override public boolean isValid(int slot, FluidResource fluid) {
             return (refractory() || !FluidTransfer.isLava(fluid)) && super.isValid(slot, fluid);
@@ -42,18 +43,20 @@ public final class FluidPipeBlockEntity extends BlockEntity implements FluidInsp
             FluidPipeBlockEntity.this.changed();
         }
     };
-    private int pressureTicks, lastFlow;
+    private int pressureTicks, lastFlow, pressureRate = MAX_RATE;
     private long lastFlowTime=-1;
     private VisualFlow visualFlow;
     private long visualFlowTime;
     private final ConnectionModes connections = new ConnectionModes();
     public FluidPipeBlockEntity(BlockPos pos,BlockState state){super(ModBlocks.FLUID_PIPE_ENTITY.get(),pos,state);}
     private Direction flowDirection;
+    /** The liquid does not turn back to where the pressure comes from, or long lines would only slosh. */
+    private Direction pressureSide;
     public Direction flowDirection() { return lastFlow > 0 ? flowDirection : null; }
     public record VisualFlow(FluidResource fluid, int amount, Optional<Direction> inlet, Optional<Direction> outlet) {
         private static final Codec<VisualFlow> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 FluidResource.CODEC.fieldOf("fluid").forGetter(VisualFlow::fluid),
-                Codec.intRange(1, MAX_RATE).fieldOf("amount").forGetter(VisualFlow::amount),
+                Codec.intRange(1, PRESSURE_RATE).fieldOf("amount").forGetter(VisualFlow::amount),
                 Direction.CODEC.optionalFieldOf("inlet").forGetter(VisualFlow::inlet),
                 Direction.CODEC.optionalFieldOf("outlet").forGetter(VisualFlow::outlet)
         ).apply(instance, VisualFlow::new));
@@ -99,7 +102,13 @@ public final class FluidPipeBlockEntity extends BlockEntity implements FluidInsp
     public net.neoforged.neoforge.transfer.ResourceHandler<FluidResource> sidedTank(Direction side) {
         return side == null ? tank : new SidedPipeHandler(tank, connections, side);
     }
-    public void pressurize(int ticks){pressureTicks=Math.max(pressureTicks,ticks);changed();}
+    /** The line keeps the best rate it received until it loses pressure. The side is where the pressure comes from. */
+    public void pressurize(int ticks, int rate, Direction side) {
+        pressureTicks = Math.max(pressureTicks, ticks);
+        pressureRate = Math.clamp(rate, pressureRate, PRESSURE_RATE);
+        pressureSide = side;
+        changed();
+    }
     @Override public int storedFluid(){return tank.getAmountAsInt(0);}
     @Override public int fluidCapacity(){return CAPACITY;}
     @Override public Component fluidTitle(){
@@ -108,7 +117,11 @@ public final class FluidPipeBlockEntity extends BlockEntity implements FluidInsp
     @Override public Component fluidDetail(){return Component.translatable("message.quantumindustries.fluid.line",lastFlow,pressureTicks);}
     public void tick(){
         if(!(level instanceof ServerLevel server))return;
-        if(pressureTicks>0 && --pressureTicks==0)changed();
+        if (pressureTicks > 0 && --pressureTicks == 0) {
+            pressureRate = MAX_RATE;
+            pressureSide = null;
+            changed();
+        }
         pullFromNeighbor(server);
         if (storedFluid() > 0) pushToNeighbor(server);
         long time = server.getGameTime();
@@ -123,7 +136,7 @@ public final class FluidPipeBlockEntity extends BlockEntity implements FluidInsp
     }
     private void pushToNeighbor(ServerLevel server) {
         for(Direction dir: new Direction[]{Direction.DOWN,Direction.NORTH,Direction.SOUTH,Direction.EAST,Direction.WEST,Direction.UP}){
-            if (!connectionMode(dir).allowsOutput()) continue;
+            if (!connectionMode(dir).allowsOutput() || dir == pressureSide) continue;
             if(dir==Direction.UP&&pressureTicks<=0)continue;
             BlockPos next=worldPosition.relative(dir);
             if(!server.hasChunkAt(next))continue;
@@ -132,7 +145,7 @@ public final class FluidPipeBlockEntity extends BlockEntity implements FluidInsp
                     && storedFluid()<=other.storedFluid()+15)continue;
             var target=FluidTransfer.handler(server,next,dir.getOpposite());
             var fluid = tank.getResource(0);
-            int moved=FluidTransfer.move(tank,target,MAX_RATE);
+            int moved=FluidTransfer.move(tank,target,pressureRate);
             if(moved<=0)continue;
             lastFlow=moved;lastFlowTime=server.getGameTime();flowDirection=dir;
             Direction entry = visualFlow != null && visualFlow.fluid().equals(fluid)
@@ -140,7 +153,7 @@ public final class FluidPipeBlockEntity extends BlockEntity implements FluidInsp
             showTransfer(fluid, moved, entry == dir ? null : entry, dir);
             if (neighbor instanceof FluidPipeBlockEntity pipe) {
                 pipe.showTransfer(fluid, moved, dir.getOpposite(), null);
-                if (pressureTicks > 0) pipe.pressurize(20);
+                if (pressureTicks > 0) pipe.pressurize(20, pressureRate, dir.getOpposite());
             }
             syncVisuals();
             return;
@@ -166,14 +179,15 @@ public final class FluidPipeBlockEntity extends BlockEntity implements FluidInsp
     private void changed(){setChanged();syncVisuals();}
     private void syncVisuals(){if(level!=null)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),Block.UPDATE_CLIENTS);}
     @Override protected void saveAdditional(ValueOutput out){
-        super.saveAdditional(out);tank.serialize(out);out.putInt("pressure_ticks",pressureTicks);
+        super.saveAdditional(out);tank.serialize(out);out.putInt("pressure_ticks",pressureTicks);out.putInt("pressure_rate",pressureRate);
         connections.save(out);
     }
     @Override protected void loadAdditional(ValueInput in){
         super.loadAdditional(in);tank.deserialize(in);
         connections.load(in);
         pressureTicks=Math.clamp(in.getIntOr("pressure_ticks",0),0,20);
-        lastFlow=Math.clamp(in.getIntOr("visual_flow",0),0,MAX_RATE);
+        pressureRate = Math.clamp(in.getIntOr("pressure_rate", MAX_RATE), MAX_RATE, PRESSURE_RATE);
+        lastFlow=Math.clamp(in.getIntOr("visual_flow",0),0,PRESSURE_RATE);
         int face=in.getIntOr("flow_direction",-1);
         flowDirection=face<0?null:Direction.from3DDataValue(face);
         visualFlow = in.read("transfer_visual", VisualFlow.CODEC).orElse(null);

@@ -84,6 +84,7 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         event.registerBlockEntityRenderer(ModBlocks.PIEZO_SWITCH_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.LEAD_ACID_ACCUMULATOR_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.PERISTALTIC_PUMP_ENTITY.get(), MachineWorkpieceRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.SUBMERSIBLE_PUMP_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.COMBUSTION_GENERATOR_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.ELECTRIC_FURNACE_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.MANUAL_GRAIN_MILL_ENTITY.get(), MachineWorkpieceRenderer::new);
@@ -157,7 +158,8 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         }
         if (state.assembly == ProcessAssembly.EJECTOR
                 || state.assembly == ProcessAssembly.RELAY || state.assembly == ProcessAssembly.PIEZO
-                || state.assembly == ProcessAssembly.ACCUMULATOR || state.assembly == ProcessAssembly.PUMP
+                || state.assembly == ProcessAssembly.ACCUMULATOR || state.assembly == ProcessAssembly.PUMP || state.assembly == ProcessAssembly.LONG_PUMP
+                || state.assembly == ProcessAssembly.SUBMERSIBLE_PUMP
                 || state.assembly == ProcessAssembly.FURNACE
                 || state.assembly == ProcessAssembly.THERMAL || state.assembly == ProcessAssembly.COMBUSTION) {
             MachinePose snapshot = MachinePose.capture(entity, partialTick);
@@ -240,6 +242,7 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
     @Override public AABB getRenderBoundingBox(T entity) {
         if (entity instanceof AtomicBank)
             return new AABB(entity.getBlockPos()).inflate(1, 0, 1).expandTowards(0, 1, 0);
+        if (entity instanceof br.com.quantumindustries.block.entity.PeristalticPumpBlockEntity) return new AABB(entity.getBlockPos()).inflate(1, 0, 1);
         return BlockEntityRenderer.super.getRenderBoundingBox(entity);
     }
 

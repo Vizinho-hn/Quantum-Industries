@@ -425,6 +425,7 @@ public class ModItems {
     public static final DeferredItem<BlockItem> REFRACTORY_PIPE = ITEMS.registerSimpleBlockItem(ModBlocks.REFRACTORY_PIPE);
     public static final DeferredItem<BlockItem> CLOSED_REFRACTORY_PIPE = ITEMS.registerSimpleBlockItem(ModBlocks.CLOSED_REFRACTORY_PIPE);
     public static final DeferredItem<BlockItem> PERISTALTIC_PUMP = ITEMS.registerSimpleBlockItem(ModBlocks.PERISTALTIC_PUMP);
+    public static final DeferredItem<BlockItem> SUBMERSIBLE_PUMP = ITEMS.registerSimpleBlockItem(ModBlocks.SUBMERSIBLE_PUMP);
     public static final DeferredItem<BlockItem> SETTLING_VAT = ITEMS.registerSimpleBlockItem(ModBlocks.SETTLING_VAT);
     public static final DeferredItem<Item> GALVANIC_ELECTROLYTE = ITEMS.registerItem("galvanic_electrolyte",
             properties -> new br.com.quantumindustries.item.ComponentMaterialItem(Component.translatable("tooltip.quantumindustries.galvanic_electrolyte.title"),

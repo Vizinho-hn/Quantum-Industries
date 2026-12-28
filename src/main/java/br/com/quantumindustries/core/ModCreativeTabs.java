@@ -304,6 +304,7 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.CLOSED_REFRACTORY_PIPE.get());
                     output.accept(ModItems.REFRACTORY_PIPE.get());
                     output.accept(ModItems.PERISTALTIC_PUMP.get());
+                    output.accept(ModItems.SUBMERSIBLE_PUMP.get());
                     output.accept(ModItems.SETTLING_VAT.get());
                     output.accept(ModItems.GALVANIC_ELECTROLYTE.get());
                     output.accept(ModItems.PIGMENT_SEDIMENT.get());

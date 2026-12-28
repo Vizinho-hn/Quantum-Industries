@@ -379,6 +379,7 @@ public final class GuidebookCatalog {
         machine("voltaic_pile", "galvanic_storage", 2, () -> br.com.quantumindustries.item.VoltaicPileItem.withEnergy(
                 br.com.quantumindustries.energy.VoltaicCharge.CAPACITY)),
         machine("peristaltic_pump", "peristaltic_mechanics", 2, () -> new ItemStack(ModItems.PERISTALTIC_PUMP.get())),
+        machine("submersible_pump", "peristaltic_mechanics", 2, () -> new ItemStack(ModItems.SUBMERSIBLE_PUMP.get())),
         machine("piezo_switch", "piezoelectricity", 2, () -> new ItemStack(ModItems.PIEZO_SWITCH.get())),
         machine("bellows_ejector", "pneumatic_transport", 2, () -> new ItemStack(ModItems.BELLOWS_EJECTOR.get())),
         machine("gravitational_sorter", "pneumatic_transport", 2, () -> new ItemStack(ModItems.GRAVITATIONAL_SORTER.get())),

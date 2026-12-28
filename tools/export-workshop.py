@@ -178,7 +178,9 @@ PROJECTS = {
     "industrial/load_relay": ("bridge",),
     "industrial/piezo_switch": ("tread",),
     "industrial/lead_acid_accumulator": ("level",),
-    "industrial/peristaltic_pump": ("rollers",),
+    "industrial/peristaltic_pump": ("fan",),
+    "industrial/peristaltic_pump_long": ("fan",),
+    "industrial/submersible_pump": ("impeller",),
     "mechanical/biofuel_generator": ("impeller",),
     "mechanical/biomass_vat": ("agitator",),
     "industrial/steam_boiler_head": (),
@@ -217,8 +219,9 @@ ASSEMBLIES = {
     # Turns under the belt of the conveyor.
     "mechanical/conveyor_drum": (("drum",), ((0, 16),) * 3),
 }
-# Tilted by 45 degrees, the ramp of the conveyor is longer than a block.
-TILTED = {"mechanical/mechanical_conveyor_ramp": ((0, 16), (-4, 16), (-4, 24))}
+# Models longer than a block: the ramp of the conveyor, tilted by 45 degrees, and the pump with its motor in front.
+LONG = {"mechanical/mechanical_conveyor_ramp": ((0, 16), (-4, 16), (-4, 24)),
+        "industrial/peristaltic_pump_long": ((0, 16), (0, 16), (-16, 16))}
 # Assemblies that are a whole machine also have an item.
 ASSEMBLY_ITEMS = {"jaw_crusher_compact": "jaw_crusher"}
 # Static baked parts use Minecraft's animation clock while the machine is running.
@@ -322,7 +325,7 @@ def export(project, animated):
         if group["name"] in animated:
             bones[group["name"]] = {"name": group["name"], "pivot": local(group["origin"]), "cubes": []}
     full, fixed, alarm, parts = [], [], [], {}
-    bounds = ASSEMBLIES[project][1] if project in ASSEMBLIES else TILTED.get(project, ((0, 16),) * 3)
+    bounds = ASSEMBLIES[project][1] if project in ASSEMBLIES else LONG.get(project, ((0, 16),) * 3)
     for e in model["elements"]:
         if (e["type"] != "cube" or e["uuid"] not in membership
                 or set(e["faces"]) != {"north", "east", "south", "west", "up", "down"}
@@ -389,7 +392,7 @@ def export(project, animated):
     if name in LIT_TEXTURES:
         yield f"models/block/{name}_lit.json", encode({
             "parent": f"quantumindustries:block/{name}", "textures": {"atlas": atlas + "_running"}})
-    if animated and name not in ("steam_engine_head", "motor_governor"):
+    if animated and name not in ("steam_engine_head", "motor_governor", "peristaltic_pump_long"):
         # Inventory, JEI and the Codex have no block entity to draw the moving assembly.
         yield f"models/item/{name}.json", encode(dict(common, elements=full))
         yield f"items/{name}.json", encode({

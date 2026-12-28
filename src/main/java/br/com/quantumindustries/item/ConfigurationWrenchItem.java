@@ -1,6 +1,7 @@
 package br.com.quantumindustries.item;
 
 import br.com.quantumindustries.block.MechanicalConveyorBlock;
+import br.com.quantumindustries.block.PeristalticPumpBlock;
 import br.com.quantumindustries.logistics.ConfigurableConduit;
 import br.com.quantumindustries.logistics.ConnectionMode;
 import br.com.quantumindustries.logistics.ConnectionTarget;
@@ -106,6 +107,14 @@ public final class ConfigurationWrenchItem extends Item {
         }
         if (state.hasProperty(br.com.quantumindustries.block.JawCrusherBlock.FORMED)
                 && state.getValue(br.com.quantumindustries.block.JawCrusherBlock.FORMED)) return InteractionResult.PASS;
+        if (state.getBlock() instanceof PeristalticPumpBlock
+                && (state.getValue(PeristalticPumpBlock.FORMED) || state.getValue(PeristalticPumpBlock.MOTOR))) {
+            if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer operator)) return InteractionResult.SUCCESS;
+            BlockState turned = PeristalticPumpBlock.turn(server, pos, state, player.isShiftKeyDown());
+            if (turned == null) return InteractionResult.PASS;
+            operator.sendOverlayMessage(Component.translatable("gui.quantumindustries.wrench.rotated", rotationLabel(turned)));
+            return InteractionResult.SUCCESS;
+        }
         if (!isRotatableModBlock(state)) return InteractionResult.PASS;
         BlockState rotated = rotateState(state, player.isShiftKeyDown());
         if (rotated == null || rotated == state) return InteractionResult.PASS;

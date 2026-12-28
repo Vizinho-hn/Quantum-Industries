@@ -1,20 +1,60 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,formed=false,motor=false": {
       "model": "quantumindustries:block/peristaltic_pump",
       "y": 0
     },
-    "facing=south": {
+    "facing=north,formed=false,motor=true": {
+      "model": "quantumindustries:block/peristaltic_pump_motor"
+    },
+    "facing=north,formed=true,motor=false": {
+      "model": "quantumindustries:block/peristaltic_pump_long",
+      "y": 0
+    },
+    "facing=north,formed=true,motor=true": {
+      "model": "quantumindustries:block/peristaltic_pump_motor"
+    },
+    "facing=south,formed=false,motor=false": {
       "model": "quantumindustries:block/peristaltic_pump",
       "y": 180
     },
-    "facing=west": {
+    "facing=south,formed=false,motor=true": {
+      "model": "quantumindustries:block/peristaltic_pump_motor"
+    },
+    "facing=south,formed=true,motor=false": {
+      "model": "quantumindustries:block/peristaltic_pump_long",
+      "y": 180
+    },
+    "facing=south,formed=true,motor=true": {
+      "model": "quantumindustries:block/peristaltic_pump_motor"
+    },
+    "facing=west,formed=false,motor=false": {
       "model": "quantumindustries:block/peristaltic_pump",
       "y": 270
     },
-    "facing=east": {
+    "facing=west,formed=false,motor=true": {
+      "model": "quantumindustries:block/peristaltic_pump_motor"
+    },
+    "facing=west,formed=true,motor=false": {
+      "model": "quantumindustries:block/peristaltic_pump_long",
+      "y": 270
+    },
+    "facing=west,formed=true,motor=true": {
+      "model": "quantumindustries:block/peristaltic_pump_motor"
+    },
+    "facing=east,formed=false,motor=false": {
       "model": "quantumindustries:block/peristaltic_pump",
       "y": 90
+    },
+    "facing=east,formed=false,motor=true": {
+      "model": "quantumindustries:block/peristaltic_pump_motor"
+    },
+    "facing=east,formed=true,motor=false": {
+      "model": "quantumindustries:block/peristaltic_pump_long",
+      "y": 90
+    },
+    "facing=east,formed=true,motor=true": {
+      "model": "quantumindustries:block/peristaltic_pump_motor"
     }
   }
 }

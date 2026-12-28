@@ -122,7 +122,7 @@ public final class FluidPipeBlock extends BaseEntityBlock implements SimpleWater
             End end = End.CLOSED;
             if (connected && neighborState.getBlock() instanceof PeristalticPumpBlock) {
                 Direction discharge = neighborState.getValue(BlockStateProperties.HORIZONTAL_FACING);
-                boolean receivesFromPump = direction.getOpposite() == discharge;
+                boolean receivesFromPump = direction == Direction.DOWN || direction.getOpposite() == discharge;
                 if (receivesFromPump ? ownMode.allowsInput() : ownMode.allowsOutput()) {
                     end = direction.getAxis().isHorizontal() ? End.REDUCED : End.FULL;
                 }
@@ -147,9 +147,11 @@ public final class FluidPipeBlock extends BaseEntityBlock implements SimpleWater
                 && (state.getFluidState().is(net.minecraft.tags.FluidTags.WATER)
                 || state.getFluidState().is(net.minecraft.tags.FluidTags.LAVA))) return true;
         if (state.getBlock() instanceof PeristalticPumpBlock) {
-            return fromSide == Direction.DOWN
+            if (state.getValue(PeristalticPumpBlock.MOTOR)) return false;
+            return fromSide.getAxis().isVertical()
                     || fromSide.getAxis() == state.getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis();
         }
+        if (state.getBlock() instanceof SubmersiblePumpBlock) return fromSide == Direction.UP;
         if (state.getBlock() instanceof IndustrialConversionBlock conversion && conversion.kind() == IndustrialConversionBlock.Kind.BOILER)
             return fromSide != IndustrialConversionBlock.facing(state);
         if (state.getBlock() instanceof BiofuelMachineBlock) {

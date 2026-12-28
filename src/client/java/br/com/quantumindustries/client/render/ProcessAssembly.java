@@ -56,6 +56,8 @@ public enum ProcessAssembly {
     PIEZO("piezo_switch"),
     ACCUMULATOR("lead_acid_accumulator"),
     PUMP("peristaltic_pump"),
+    LONG_PUMP("peristaltic_pump_long"),
+    SUBMERSIBLE_PUMP("submersible_pump"),
     VAT("biomass_vat"),
     BIOFUEL("biofuel_generator"),
     COMBUSTION("combustion_generator"),
@@ -118,7 +120,9 @@ public enum ProcessAssembly {
         if (state.is(ModBlocks.LOAD_RELAY.get())) return RELAY;
         if (state.is(ModBlocks.PIEZO_SWITCH.get())) return PIEZO;
         if (state.is(ModBlocks.LEAD_ACID_ACCUMULATOR.get())) return ACCUMULATOR;
-        if (state.is(ModBlocks.PERISTALTIC_PUMP.get())) return PUMP;
+        if (state.is(ModBlocks.PERISTALTIC_PUMP.get()))
+            return state.getValue(br.com.quantumindustries.block.PeristalticPumpBlock.FORMED) ? LONG_PUMP : PUMP;
+        if (state.is(ModBlocks.SUBMERSIBLE_PUMP.get())) return SUBMERSIBLE_PUMP;
         if (state.is(ModBlocks.BIOMASS_VAT.get())) return VAT;
         if (state.is(ModBlocks.BIOFUEL_GENERATOR.get())) return BIOFUEL;
         if (state.is(ModBlocks.ELECTROMECHANICAL_PRESS.get())) return PRESS;
@@ -304,7 +308,8 @@ public enum ProcessAssembly {
             case SAWMILL -> slide(pose, parts.bone("sash"), SASH_STROKE / 2 * (float) (1 - Math.cos(turns * 4 * Math.PI)), submit);
             // The turns are the charge, shown as the height of the light.
             case ACCUMULATOR -> { if (turns > 0) rise(pose, parts.bone("level"), 3.5f, Math.min(turns, 1), submit); }
-            case PUMP -> rotate(pose, parts.bone("rollers"), Axis.XP, turns, submit);
+            case PUMP, LONG_PUMP -> rotate(pose, parts.bone("fan"), Axis.ZP, turns, submit);
+            case SUBMERSIBLE_PUMP -> rotate(pose, parts.bone("impeller"), Axis.YP, turns, submit);
             case BIOFUEL -> rotate(pose, parts.bone("impeller"), Axis.ZP, turns, submit);
             case VAT, SMELTER -> rotate(pose, parts.bone("agitator"), Axis.YP, turns, submit);
             case FURNACE -> rotate(pose, parts.bone("fan"), Axis.YP, turns, submit);

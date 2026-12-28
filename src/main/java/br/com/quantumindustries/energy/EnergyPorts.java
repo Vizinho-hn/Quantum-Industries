@@ -28,6 +28,11 @@ public final class EnergyPorts {
             return face == null || face.getAxis().isHorizontal();
         if (state.getBlock() instanceof br.com.quantumindustries.hydro.FillingPumpBlock)
             return face == null || face.getAxis() != state.getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis();
+        if (state.getBlock() instanceof br.com.quantumindustries.block.SubmersiblePumpBlock) return face != Direction.UP;
+        if (state.getBlock() instanceof br.com.quantumindustries.block.PeristalticPumpBlock)
+            return state.getValue(br.com.quantumindustries.block.PeristalticPumpBlock.MOTOR)
+                    ? face != state.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite()
+                    : !state.getValue(br.com.quantumindustries.block.PeristalticPumpBlock.FORMED);
         if (state.getBlock() instanceof ManualDynamoBlock) {
             return face == state.getValue(BlockStateProperties.HORIZONTAL_FACING).getCounterClockWise();
         }
