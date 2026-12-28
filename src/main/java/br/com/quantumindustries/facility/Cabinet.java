@@ -402,7 +402,9 @@ public final class Cabinet extends Facility {
         out.putInt("dispatches", dispatches);
     }
     @Override protected void loadAdditional(ValueInput in) {
-        legacySize = in.getBooleanOr("legacy_size", in.getBooleanOr("attached", false));
+        boolean legacy = in.getBooleanOr("legacy_size", in.getBooleanOr("attached", false));
+        if (legacy != legacySize) invalidatePlan();
+        legacySize = legacy;
         super.loadAdditional(in);
         attached = in.getBooleanOr("attached", false);
         primed = in.getBooleanOr("bath_primed", false);

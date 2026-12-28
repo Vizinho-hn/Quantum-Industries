@@ -58,6 +58,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
     public static final class Frame extends BlockEntityRenderState {
         final List<ConstructionRenderer.Lift> lifts = new ArrayList<>();
         final List<Ghost> ghosts = new ArrayList<>();
+        private Ghost guide;
         final ItemStackRenderState specimen = new ItemStackRenderState();
         final ItemStackRenderState trolley = new ItemStackRenderState();
         final List<Pallet> pallets = new ArrayList<>();
@@ -88,6 +89,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             ModelFeatureRenderer.CrumblingOverlay overlay) {
         BlockEntityRenderer.super.extractRenderState(machine, f, partial, camera, overlay);
         f.ghosts.clear();
+        f.guide = null;
         f.lifts.clear();
         f.specimen.clear();
         f.trolley.clear();
@@ -186,6 +188,13 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             }
         }
         if (machine.crew().size() > 0) ConstructionRenderer.extract(machine, f, items, partial);
+        var marked = AssemblyGuide.target(machine);
+        if (marked != null && level.hasChunkAt(marked.pos()) && !net.minecraft.client.Minecraft.getInstance().options.hideGui) {
+            var center = Vec3.atCenterOf(marked.pos().subtract(machine.getBlockPos()));
+            var face = marked.face() == null ? Vec3.ZERO : Vec3.atLowerCornerOf(marked.face().getUnitVec3i());
+            f.guide = new Ghost(center, face, AssemblyGuide.ink(machine), true);
+            f.ghosts.add(f.guide);
+        }
         if (!machine.projected()) return;
         var peer = machine instanceof Synchrotron ring && !ring.docked() ? ring.trapPosition()
                 : machine instanceof PositronTrap trap && !trap.paired() ? trap.ringPosition() : null;
@@ -195,7 +204,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             f.ghosts.add(new Ghost(center, arrow, 0x5af1e2, true));
         }
         for (var cell : machine.plan().cells()) {
-            if (cell.layer() != machine.layer()) continue;
+            if (cell.layer() != machine.layer() || (f.guide != null && cell.equals(marked))) continue;
             var fault = cell.test(level);
             if (fault == Blueprint.Fault.UNLOADED || fault == Blueprint.Fault.BORDER) continue;
             if (fault == Blueprint.Fault.OK && (!cell.optional() || !level.isEmptyBlock(cell.pos()))) continue;
@@ -463,7 +472,13 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         int pulse = (int) (36 * Math.cos(f.time * Math.TAU / 36));
         for (var mark : f.ghosts) {
             var center = mark.pos;
-            double r = mark.color == 0xff4f31 ? .516 : .454;
+            double r = mark == f.guide ? .53 : mark.color == 0xff4f31 ? .516 : .454;
+            if (mark == f.guide) {
+                var point = center.add(0, .84 + .06 * Math.sin(f.time * Math.TAU / 32), 0);
+                ring(mesh, point, .26, mark.color, .032);
+                mesh.beam(point.add(0, -.20, 0), point.add(0, .19, 0), .04, 0xfff4df, 248);
+                mesh.sparkle(point.add(0, .20, 0), .12, mark.color);
+            }
             double w = mark.first ? .045 : .024;
             int alpha = (mark.first ? 218 : 145) + pulse;
             for (double i : new double[]{-r, r}) for (double j : new double[]{-r, r}) {
@@ -651,6 +666,12 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         }
     }
     @Override public AABB getRenderBoundingBox(Facility machine) {
+        var bounds = machineBounds(machine);
+        var mark = AssemblyGuide.target(machine);
+        return mark == null ? bounds : bounds.minmax(new AABB(mark.pos()).inflate(1));
+    }
+
+    private AABB machineBounds(Facility machine) {
         var box = new AABB(machine.getBlockPos());
         if (machine.crew().size() > 0) {
             var plan = machine.plan();

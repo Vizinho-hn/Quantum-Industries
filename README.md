@@ -4,7 +4,13 @@
 
 ## Do grão às estrelas
 
-[Baixar o JAR desta edição](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/quantumindustries-0.1.0.jar) · [Guia de produção e vídeos](docs/DO_GRAO_AS_ESTRELAS.md)
+[Atualização das megaestruturas](docs/ALTERACOES_MEGAESTRUTURAS.md) · [Guia de montagem](docs/DO_GRAO_AS_ESTRELAS.md#montagem-das-megaestruturas) · [Maquetes para uso offline](docs/maquetes.html)
+
+Na planta, marque um encaixe e siga a seta até ele no mundo. Para construir com drones, coloque a Doca de Montagem sob o console. Para planejar fora do jogo, baixe o arquivo HTML e abra no navegador.
+
+Para gerar o JAR com estas mudanças, use Java 25 e execute `./gradlew build` na raiz do projeto. O arquivo fica em `build/libs/`.
+
+[JAR da edição anterior (Ciência)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/quantumindustries-0.1.0.jar) · [Guia de produção e vídeos](docs/DO_GRAO_AS_ESTRELAS.md)
 
 Moa sementes no Moinho de Pedra e extraia graxa com a Prensa Mecânica de Fuso. As duas máquinas funcionam à mão ou por eixo. O Ejetor Mecânico comprime o fole quando um pacote chega ao tubo.
 

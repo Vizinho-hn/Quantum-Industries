@@ -1,9 +1,9 @@
 package br.com.quantumindustries.client.gui;
 
+import br.com.quantumindustries.client.facility.AssemblyGuide;
 import br.com.quantumindustries.client.facility.BlueprintRenderer;
 import br.com.quantumindustries.facility.Blueprint;
 import br.com.quantumindustries.facility.Facility;
-import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
@@ -93,13 +93,21 @@ final class BlueprintLens extends AbstractWidget {
     Blueprint.Cell selected() {
         return pin < 0 ? null : plan.cells().get(pin);
     }
+    private Blueprint.Cell candidate() { return locate ? core.problem() : selected(); }
+    boolean canMark() { return candidate() != null || AssemblyGuide.target(core) != null; }
+    boolean marked() {
+        var mark = AssemblyGuide.target(core);
+        return mark != null && (candidate() == null || mark.equals(candidate()));
+    }
+    void mark() { AssemblyGuide.toggle(core, candidate()); }
+
     Component selectionStatus() {
         var cell = selected();
         var level = core.getLevel();
         if (cell == null || level == null) return Component.empty();
         var fault = cell == core.problem() ? core.fault() : cell.test(level);
         if (fault != Blueprint.Fault.OK)
-            return Facility.tr("fault." + fault.name().toLowerCase(Locale.ROOT), cell.block().getName(), cell.pos().toShortString());
+            return Facility.faultMessage(cell, fault);
         return tr(cell.optional() && level.isEmptyBlock(cell.pos()) ? "model.optional" : "model.built")
                 .copy().append(" • ").append(cell.block().getName()).append(" • " + cell.pos().toShortString());
     }
@@ -156,6 +164,7 @@ final class BlueprintLens extends AbstractWidget {
             case GLFW.GLFW_KEY_PAGE_DOWN -> slice(-1);
             case GLFW.GLFW_KEY_SPACE -> toggle();
             case GLFW.GLFW_KEY_F -> isolate();
+            case GLFW.GLFW_KEY_M -> mark();
             case GLFW.GLFW_KEY_HOME -> reset();
             default -> { return false; }
         }

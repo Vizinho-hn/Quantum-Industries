@@ -195,8 +195,51 @@ Abra **Planta → Maquete 3D** ou a aba com o cubo nos reatores. A maquete repre
 - **Obra** distingue as peças instaladas em verde, as ausentes em âmbar e as incorretas em vermelho. Durante a montagem, a vista acompanha o andar ativo. Um corte manual suspende o acompanhamento. Use **Restaurar** para voltar.
 - Clique na linha de uma peça em **Materiais** para realçar só as posições dela na maquete. O contador mostra quantas já foram instaladas e quantas faltam. Use **Restaurar** para rever o conjunto.
 - **Localizar** corta até a primeira pendência indicada pelo console e destaca o ponto. Confira a coordenada, o bloco esperado e a orientação antes de corrigir a montagem.
-- **Um andar** deixa visível só a camada selecionada. Clique em um cubo para consultar o nome, as coordenadas e a orientação, se houver. Se já marcou a peça, **Um andar** abre a camada dela. Clique de novo na peça ou no fundo para tirar a marca. Em reatores, passe o mouse sobre as coordenadas para conferir o estado do encaixe.
-- Com a maquete em foco, use as setas para girar, Page Up e Page Down para percorrer os andares, F para isolar uma camada, espaço para mudar de modo e Home para restaurar.
+- **Um andar** deixa visível só a camada selecionada. Clique em um cubo para consultar nome, posição e orientação. Selecione uma peça antes de ativar **Um andar** para abrir a camada dela. Clique de novo na peça ou no fundo para desfazer a seleção. Em reatores, passe o mouse sobre as coordenadas para conferir o encaixe.
+- Com a maquete em foco, use as setas para girar, Page Up e Page Down para percorrer os andares, **F** para isolar uma camada, **M** para alternar a marca no mundo, espaço para mudar de modo e Home para restaurar a vista.
+
+### Como encontrar um encaixe no mundo
+
+1. Na maquete, selecione uma peça ou use **Localizar** para ir à primeira pendência. Aperte **Marcar** e feche o console. Na **Planta 2D**, basta clicar no quadrado da peça. O norte fica no alto, as setas indicam a orientação e as hachuras indicam onde deixar espaço livre.
+2. Siga o indicador na borda da tela até aparecer a mira. Leia a distância e, se houver, a face exigida. A seta no contorno mostra para onde a peça deve apontar. Na imagem, a Entrada de Carga deve ficar voltada para o sul.
+3. Corrija a posição em vermelho ou instale a peça que falta em ciano. Ao resolver a pendência, a marca fica verde por cerca de um segundo e meio e se apaga. Quando os drones estão em serviço, eles também podem concluir o encaixe.
+
+![Entrada de Carga a cinco blocos, voltada para o sul](qa/expansao/marca-na-obra.jpg)
+
+**Exemplo de obstrução.** A Câmara de Calibração exige um vão vazio. Se houver ouro ali, o console pede para liberar o vão e os drones aguardam. Remova o ouro se quiser liberar o espaço. Não é preciso fornecer um item para preencher o vão.
+
+| Obra aguardando | Espaço liberado |
+| --- | --- |
+| ![A marca vermelha aponta o bloco de ouro](qa/expansao/vao-obstruido.jpg) | ![A marca verde confirma que o vão ficou livre](qa/expansao/vao-livre.jpg) |
+
+Cada jogador mantém uma única marca por vez, por até dois minutos de jogo. Para removê-la antes, use **Desmarcar** ou clique novamente no mesmo quadrado em 2D. **F1** oculta a indicação junto com a interface. Sair do mundo, morrer, mudar de dimensão, retirar ou descarregar o console ou trocar a planta encerra a indicação. Marcar uma posição mantém o projetor, o andar compartilhado e a fila dos drones como estão.
+
+### Planejamento fora do jogo
+
+Baixe o arquivo [maquetes.html](maquetes.html) e abra-o no navegador. No GitHub, use o botão para baixar o arquivo bruto. As 39 configurações das 15 máquinas já estão no arquivo. O visor funciona sem servidor e sem abrir o mundo.
+
+- Escolha o tamanho e a **Frente do console**. A posição do console é a referência das coordenadas. Gire a vista para observar a planta sem mudar a orientação escolhida.
+- Use **De cima** para abrir o mapa com o norte no alto e **Um andar** para isolar a camada. A lista de materiais permite localizar todas as ocorrências de uma peça.
+- Com X, Y e Z em zero, as posições são relativas ao console. Informe as coordenadas dele no mundo para obter as posições absolutas.
+- **Lista de materiais** gera um TXT com pilhas e sobras. **Posições CSV** inclui faces, peças opcionais e vãos. Os arquivos cobrem a planta inteira, mesmo se estiver vendo um único andar. O visor mostra a necessidade total do projeto, sem descontar o estoque da doca ou blocos já instalados.
+
+![Maquete offline do Cérebro de Matriosca com a lista de materiais](qa/expansao/maquetes-offline.jpg)
+
+<details>
+<summary>Como conferir ou atualizar as plantas do visor</summary>
+
+Use um mundo descartável do Minecraft 26.1.2 como origem e diretórios de teste separados. A cena de cliente salva cada planta em coordenadas relativas, sem dados de jogadores.
+
+```bash
+./gradlew --no-configuration-cache -I tests/biofuel-preview.init.gradle runClient \
+  -PproductionPreview=blueprints -PbiofuelPreviewDir=build/qa-plantas \
+  -PbiofuelSeed=/caminho/do/mundo-descartavel
+python3 tools/export-maquetes.py build/qa-plantas/assembly-plans --check
+```
+
+Para substituir os dados do HTML após alterar um projeto, repita o comando Python sem `--check` e revise a diferença. A cena `assembly-guide` verifica a entrega com marca ativa, o vão bloqueado e a retomada. A cena `megastructures` mostra os quadros de Invar sozinhos e em conjunto.
+
+</details>
 
 ## Computação em paralelo
 

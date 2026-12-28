@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -118,6 +119,8 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
         return (clock % 7200) + (running() && level != null && level.isClientSide()
                 ? Math.clamp(level.getGameTime() - lastSend + partial, 0, 10) : 0);
     }
+    /** A layout change also invalidates any client-side selection of a cell in that layout. */
+    protected final void invalidatePlan() { plan = null; }
     public Blueprint plan() {
         if (plan == null || orientation != front()) {
             orientation = front();
@@ -159,7 +162,11 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
     @Override public Component statusTitle() { return getBlockState().getBlock().getName(); }
     @Override public Component statusDetail() {
         var error = problem();
-        if (error == null) return condition.text();
+        return error == null ? condition.text() : faultMessage(error, fault);
+    }
+    public static Component faultMessage(Blueprint.Cell error, Blueprint.Fault fault) {
+        if (fault == Blueprint.Fault.OCCUPIED && error.block() == Blocks.AIR)
+            return tr("fault.clearance", error.pos().toShortString());
         return tr("fault." + fault.name().toLowerCase(Locale.ROOT),
                 error.block().getName(), error.pos().toShortString());
     }
@@ -231,7 +238,7 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
                 int next = tier + (action == Action.LARGER ? 1 : -1);
                 if (locked() || next < 0 || next >= tiers()) return false;
                 tier = next;
-                plan = null;
+                invalidatePlan();
                 layer = 0;
             }
             case PROJECT -> projected = !projected;
@@ -360,12 +367,15 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
     }
     @Override protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
-        plan = null;
+        // Progress packets carry a full display tag even when the drawing has not changed.
+        boolean display = in.getBooleanOr("display", false);
+        int nextTier = Math.clamp(in.getIntOr("tier", 0), 0, tiers() - 1);
+        if (!display || nextTier != tier) invalidatePlan();
         survey = null;
         wait = 0;
         enabled = in.getBooleanOr("enabled", false);
         projected = in.getBooleanOr("projected", false);
-        tier = Math.clamp(in.getIntOr("tier", 0), 0, tiers() - 1);
+        tier = nextTier;
         layer = Math.clamp(in.getIntOr("layer", 0), 0, plan().height() - 1);
         mode = Math.clamp(in.getIntOr("mode", 0), 0, settings() - 1);
         progress = Math.max(0, in.getIntOr("progress", 0));
@@ -374,7 +384,6 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
         cost = Math.max(0, in.getLongOr("cost", 0));
         used = Math.max(0, in.getLongOr("used", 0));
         clock = in.getLongOr("clock", 0);
-        boolean display = in.getBooleanOr("display", false);
         crew.load(in, display);
         if (!display) {
             owner = in.read("owner", UUIDUtil.CODEC).orElse(null);

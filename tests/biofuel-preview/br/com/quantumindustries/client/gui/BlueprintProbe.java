@@ -18,6 +18,36 @@ public final class BlueprintProbe {
     public static Blueprint.Cell selected(Minecraft game) { return widget(game).selected(); }
     public static boolean single(Minecraft game) { return widget(game).single(); }
 
+    public static void verifyFloors(Facility core) {
+        var map = AssemblyMap.fit(core, 76, 118, 124, 31);
+        int i = 0;
+        for (int y = 0; y < core.plan().height(); y++) {
+            for (var cell : map.layer(y)) {
+                if (cell.layer() != y || core.plan().cells().get(i++) != cell)
+                    throw new AssertionError("Wrong layer for " + cell);
+            }
+        }
+        if (i != core.plan().cells().size()) throw new AssertionError("Missing floor cells");
+    }
+
+    /** Use the outermost footprint, independently of the grid hit test. */
+    public static Point floor(Minecraft game, Facility core) {
+        boolean reactor = game.screen instanceof ReactorScreen;
+        int cx = (game.screen.width - (reactor ? VisorScreen.W : QuiMachineScreen.W)) / 2 + (reactor ? 59 : 76);
+        int cy = (game.screen.height - (reactor ? 188 : QuiMachineScreen.H)) / 2 + (reactor ? 70 : 118);
+        var cells = core.plan().cells();
+        var positions = java.util.stream.Stream.concat(java.util.stream.Stream.of(core.getBlockPos()),
+                cells.stream().map(Blueprint.Cell::pos)).toList();
+        var xs = positions.stream().mapToInt(p -> p.getX()).summaryStatistics();
+        var zs = positions.stream().mapToInt(p -> p.getZ()).summaryStatistics();
+        int width = xs.getMax() - xs.getMin() + 1, depth = zs.getMax() - zs.getMin() + 1;
+        int step = Math.min(reactor ? 17 : 31, (reactor ? 88 : 124) / Math.max(width, depth));
+        var target = cells.stream().filter(c -> c.layer() == core.layer() && c.block() != Blocks.AIR)
+                .max(java.util.Comparator.comparingDouble(c -> c.pos().distSqr(core.getBlockPos()))).orElseThrow();
+        return new Point(cx - width * step / 2 + (target.pos().getX() - xs.getMin() + .5) * step,
+                cy - depth * step / 2 + (target.pos().getZ() - zs.getMin() + .5) * step, target);
+    }
+
     public static Point aim(Minecraft game, Facility core) {
         var view = widget(game);
         if (!view.single()) throw new AssertionError("Single floor mode not active");

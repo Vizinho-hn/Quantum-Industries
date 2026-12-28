@@ -14,10 +14,10 @@ import static br.com.quantumindustries.qa.SupplyLinePreview.camera;
 
 /** Compare a single block, a repeated surface, the four horizontal directions and the inventory at a fixed scale. */
 final class MegastructurePreview extends FactoryScene<MegastructurePreview.View> {
-    enum View { DOCK, COIL, POLE, BLANKET, FUSION, TOGETHER, BUS, LOOP, LINKS, TRUSS, COLLECTOR, RECEIVER, RADIATOR, PROCESSOR, BRAIN, ORBIT, GIRDER, DIRECTIONS, INVENTORY }
+    enum View { FRAME, JOINT, LATTICE, DOCK, COIL, POLE, BLANKET, FUSION, TOGETHER, BUS, LOOP, LINKS, TRUSS, COLLECTOR, RECEIVER, RADIATOR, PROCESSOR, BRAIN, ORBIT, GIRDER, DIRECTIONS, INVENTORY }
 
     MegastructurePreview() { super(View.values()); }
-    @Override protected String result() { return "Tokamak and orbital blocks, orientations, seams and item models"; }
+    @Override protected String result() { return "Invar frames, tokamak and orbital blocks, orientations, seams and item models"; }
     @Override protected int duration(View v) { return 25; }
     @Override protected boolean screen(View v) { return v == View.INVENTORY; }
 
@@ -29,6 +29,17 @@ final class MegastructurePreview extends FactoryScene<MegastructurePreview.View>
         for (int x = -5; x <= 5; x++) for (int y = 0; y < 3; y++)
             place(level, ORIGIN.offset(x, y, 0), Blocks.AIR);
         switch (v) {
+            case JOINT, LATTICE -> {
+                for (int x = -2; x <= 2; x++) for (int y = 0; y < 3; y++) {
+                    var at = ORIGIN.offset(x, y, 0);
+                    var facing = Direction.from2DDataValue((x + y + 4) & 3);
+                    level.setBlockAndUpdate(at, ModBlocks.INVAR_FRAME.get().defaultBlockState()
+                            .setValue(BlockStateProperties.HORIZONTAL_FACING, facing));
+                    check(level.getBlockState(at).getValue(BlockStateProperties.HORIZONTAL_FACING) == facing, "frame rotation");
+                }
+                if (v == View.JOINT) camera(player, ORIGIN.above(), 1.46, 180, 0, .15);
+                else camera(player, ORIGIN.above(), 4.75, 160, 13, .44);
+            }
             case TOGETHER, ORBIT -> {
                 var row = v == View.TOGETHER ? fusion : end;
                 for (int i = 0; i < row.length; i++) place(level, ORIGIN.offset((i-2)*2, 0, 0), row[i]);
@@ -69,6 +80,7 @@ final class MegastructurePreview extends FactoryScene<MegastructurePreview.View>
                 player.getInventory().setItem(9, new ItemStack(ModBlocks.LIGHT_BUS.get()));
                 player.getInventory().setItem(10, new ItemStack(ModBlocks.HEAT_LOOP.get()));
                 player.getInventory().setItem(11, new ItemStack(ModBlocks.CONSTRUCTION_DOCK.get()));
+                player.getInventory().setItem(12, new ItemStack(ModBlocks.INVAR_FRAME.get()));
                 menu(player);
                 place(level, ORIGIN, ModBlocks.ORBITAL_TRUSS.get());
                 place(level, ORIGIN.east(), Blocks.CRAFTING_TABLE);
@@ -76,6 +88,7 @@ final class MegastructurePreview extends FactoryScene<MegastructurePreview.View>
             }
             default -> {
                 Block block = switch (v) {
+                    case FRAME -> ModBlocks.INVAR_FRAME.get();
                     case DOCK -> ModBlocks.CONSTRUCTION_DOCK.get();
                     case COIL -> ModBlocks.TOROIDAL_COIL.get();
                     case POLE -> ModBlocks.TOKAMAK_SOLENOID.get();
