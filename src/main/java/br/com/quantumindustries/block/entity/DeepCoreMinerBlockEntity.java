@@ -2,8 +2,14 @@ package br.com.quantumindustries.block.entity;
 
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.energy.MachineEnergyPort;
+import br.com.quantumindustries.energy.TransferBudget;
+import br.com.quantumindustries.fluid.WaterInlet;
+import br.com.quantumindustries.logistics.ConnectionMode;
 import br.com.quantumindustries.logistics.MachineItemSlot;
+import br.com.quantumindustries.production.ProductionPort;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,7 +43,7 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 /** Heavy electrically powered deep-core drill rig cooled by water. */
 public final class DeepCoreMinerBlockEntity extends BlockEntity
-        implements EnergyInspectable, MachineStatusInspectable {
+        implements ProductionPort, EnergyInspectable, MachineStatusInspectable {
     public static final int CAPACITY = 16000;
     public static final int FE_PER_TICK = 64;
     public static final int RECEIVE_RATE = 256;
@@ -49,6 +55,8 @@ public final class DeepCoreMinerBlockEntity extends BlockEntity
     private record OreEntry(Item item, int weight) {}
 
     private final SimpleEnergyHandler battery = new SimpleEnergyHandler(CAPACITY, RECEIVE_RATE, FE_PER_TICK);
+    private final MachineEnergyPort energyPort = new MachineEnergyPort(
+            this, battery, () -> true, () -> false, new TransferBudget(RECEIVE_RATE), this::markDirty);
     private final FluidStacksResourceHandler waterTank = new FluidStacksResourceHandler(1, WATER_CAPACITY) {
         @Override
         public boolean isValid(int slot, FluidResource resource) {
@@ -60,6 +68,7 @@ public final class DeepCoreMinerBlockEntity extends BlockEntity
             if (level instanceof ServerLevel) markDirty();
         }
     };
+    private final WaterInlet waterInlet = new WaterInlet(this, waterTank);
     private final SimpleContainer output = new SimpleContainer(OUTPUT_SLOTS) {
         @Override
         public void setChanged() {
@@ -103,15 +112,7 @@ public final class DeepCoreMinerBlockEntity extends BlockEntity
 
     @Override
     public int receiveEnergy(int maxReceive) {
-        if (!(level instanceof ServerLevel) || maxReceive <= 0) return 0;
-        try (var tx = Transaction.openRoot()) {
-            int accepted = battery.insert(maxReceive, tx);
-            if (accepted > 0) {
-                tx.commit();
-                markDirty();
-            }
-            return accepted;
-        }
+        return energyPort.receiveNow(maxReceive);
     }
 
     @Override
@@ -120,15 +121,57 @@ public final class DeepCoreMinerBlockEntity extends BlockEntity
     }
 
     public EnergyHandler electric(Direction side) {
-        return battery;
+        return energyPort;
     }
 
-    public FluidStacksResourceHandler fluid(Direction side) {
-        return waterTank;
+    public ResourceHandler<FluidResource> fluid(Direction side) {
+        return waterInlet;
     }
 
     public ResourceHandler<ItemResource> items(Direction side) {
         return itemPort;
+    }
+
+    @Override
+    public ConnectionMode itemMode(Direction face) {
+        return ConnectionMode.PUSH;
+    }
+
+    @Override
+    public boolean canSupply(ItemStack stack) {
+        return false;
+    }
+
+    @Override
+    public boolean supply(ItemStack stack) {
+        return false;
+    }
+
+    @Override
+    public ItemStack product() {
+        for (int i = 0; i < OUTPUT_SLOTS; i++) {
+            if (!output.getItem(i).isEmpty()) return output.getItem(i).copy();
+        }
+        return ItemStack.EMPTY;
+    }
+
+    @Override
+    public ItemStack takeProduct(int limit) {
+        return takeMatching(limit, stack -> true);
+    }
+
+    /** Looks past an ore the destination refuses, so it cannot hold back the other slots. */
+    @Override
+    public ItemStack takeMatching(int limit, Predicate<ItemStack> accepted) {
+        if (!(level instanceof ServerLevel) || isRemoved() || limit <= 0) return ItemStack.EMPTY;
+        for (int i = 0; i < OUTPUT_SLOTS; i++) {
+            ItemStack stack = output.getItem(i);
+            if (stack.isEmpty() || !accepted.test(stack.copyWithCount(Math.min(limit, stack.getCount())))) continue;
+            ItemStack taken = output.removeItem(i, limit);
+            changed();
+            return taken;
+        }
+        return ItemStack.EMPTY;
     }
 
     public int water() {

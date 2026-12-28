@@ -4,7 +4,10 @@ import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.energy.MachineEnergyPort;
 import br.com.quantumindustries.energy.TransferBudget;
+import br.com.quantumindustries.fluid.WaterInlet;
+import br.com.quantumindustries.logistics.ConnectionMode;
 import br.com.quantumindustries.logistics.MachineItemSlot;
+import br.com.quantumindustries.production.ProductionPort;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -36,7 +39,8 @@ import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 /** Automated hydroponic chamber: consumes FE + water (+ optional phosphate fertilizer for 2x yield) to grow crops. */
-public final class HydroponicChamberBlockEntity extends BlockEntity implements EnergyInspectable, MachineStatusInspectable {
+public final class HydroponicChamberBlockEntity extends BlockEntity
+        implements ProductionPort, EnergyInspectable, MachineStatusInspectable {
     public static final int CAPACITY = 4800;
     public static final int FE_PER_TICK = 12;
     public static final int RECEIVE_RATE = 128;
@@ -73,6 +77,8 @@ public final class HydroponicChamberBlockEntity extends BlockEntity implements E
             if (level instanceof ServerLevel) markDirty();
         }
     };
+
+    private final WaterInlet waterInlet = new WaterInlet(this, tank);
 
     private ItemStack seed = ItemStack.EMPTY;
     private ItemStack fertilizer = ItemStack.EMPTY;
@@ -116,12 +122,53 @@ public final class HydroponicChamberBlockEntity extends BlockEntity implements E
         return energyPort;
     }
 
-    public FluidStacksResourceHandler fluid(Direction side) {
-        return tank;
+    public ResourceHandler<FluidResource> fluid(Direction side) {
+        return waterInlet;
     }
 
     public ResourceHandler<ItemResource> items(Direction side) {
         return itemHandler;
+    }
+
+    @Override
+    public ConnectionMode itemMode(Direction face) {
+        return ConnectionMode.AUTO;
+    }
+
+    @Override
+    public boolean canSupply(ItemStack stack) {
+        return level instanceof ServerLevel && !isRemoved() && isFertilizer(stack) && fertilizerRoom(stack) > 0;
+    }
+
+    @Override
+    public boolean supply(ItemStack stack) {
+        if (!canSupply(stack)) return false;
+        int moved = Math.min(stack.getCount(), fertilizerRoom(stack));
+        if (fertilizer.isEmpty()) fertilizer = stack.copyWithCount(moved);
+        else fertilizer.grow(moved);
+        stack.shrink(moved);
+        changed();
+        return true;
+    }
+
+    private int fertilizerRoom(ItemStack stack) {
+        int max = Math.min(64, stack.getMaxStackSize());
+        if (fertilizer.isEmpty()) return max;
+        return ItemStack.isSameItemSameComponents(fertilizer, stack) ? max - fertilizer.getCount() : 0;
+    }
+
+    @Override
+    public ItemStack product() {
+        return output.copy();
+    }
+
+    @Override
+    public ItemStack takeProduct(int limit) {
+        if (!(level instanceof ServerLevel) || isRemoved() || output.isEmpty() || limit <= 0) return ItemStack.EMPTY;
+        ItemStack taken = output.split(limit);
+        if (output.isEmpty()) output = ItemStack.EMPTY;
+        changed();
+        return taken;
     }
 
     @Override

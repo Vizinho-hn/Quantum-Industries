@@ -191,7 +191,8 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
     public int coolant() { return type == CRYOGENIC_INLET ? gas + CYLINDER * feed.getCount() : 0; }
     public boolean available(int amount) {
         if (!usable() || type != CRYOGENIC_INLET || amount < 0 || amount > PIPED_GAS_CAPACITY) return false;
-        return gas >= amount || feed.is(ModItems.NITROGEN_CYLINDER.get()) && fits(new ItemStack(ModItems.EMPTY_CYLINDER.get()));
+        // A payment opens at most one cylinder.
+        return gas >= amount || gas + CYLINDER >= amount && feed.is(ModItems.NITROGEN_CYLINDER.get()) && fits(new ItemStack(ModItems.EMPTY_CYLINDER.get()));
     }
     public int receiveGas(br.com.quantumindustries.gas.IndustrialGas resource, int offer, Direction face, int sourceKpa) {
         if (!usable() || type != CRYOGENIC_INLET || resource != br.com.quantumindustries.gas.IndustrialGas.NITROGEN
@@ -294,7 +295,7 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
         if (feed.getCount() > inputLimit()) feed.setCount(inputLimit());
         product = type.output() ? in.read("out", ItemStack.CODEC).orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
         store.set(Math.clamp(in.getIntOr("energy", 0), 0, capacity()));
-        gas = type == CRYOGENIC_INLET ? Math.clamp(in.getIntOr("gas", 0), 0, CYLINDER - 1) : 0;
+        gas = type == CRYOGENIC_INLET ? Math.clamp(in.getIntOr("gas", 0), 0, PIPED_GAS_CAPACITY) : 0;
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registry) {
         var tag = saveCustomOnly(registry);

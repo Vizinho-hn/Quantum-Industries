@@ -63,6 +63,15 @@ public final class ModFluidCapabilities {
         registerEnergy(event, ModBlocks.PERISTALTIC_PUMP_ENTITY.get(), PeristalticPumpBlockEntity::energyPort);
         registerEnergy(event, ModBlocks.ELECTRIC_SAWMILL_ENTITY.get(), ElectricSawmillBlockEntity::energyPort);
         registerEnergy(event, ModBlocks.ELECTRIC_FURNACE_ENTITY.get(), ElectricFurnaceBlockEntity::energyPort);
+        registerEnergy(event, ModBlocks.DEEP_CORE_MINER_ENTITY.get(), be -> be.electric(null));
+        registerEnergy(event, ModBlocks.HYDROPONIC_CHAMBER_ENTITY.get(), be -> be.electric(null));
+        registerEnergy(event, ModBlocks.SLAG_REPROCESSOR_ENTITY.get(), be -> be.electric(null));
+        event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.DEEP_CORE_MINER_ENTITY.get(), DeepCoreMinerBlockEntity::items);
+        event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.HYDROPONIC_CHAMBER_ENTITY.get(), HydroponicChamberBlockEntity::items);
+        event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.SLAG_REPROCESSOR_ENTITY.get(), SlagReprocessorBlockEntity::items);
+        event.registerBlockEntity(Capabilities.Fluid.BLOCK, ModBlocks.DEEP_CORE_MINER_ENTITY.get(), DeepCoreMinerBlockEntity::fluid);
+        event.registerBlockEntity(Capabilities.Fluid.BLOCK, ModBlocks.HYDROPONIC_CHAMBER_ENTITY.get(), HydroponicChamberBlockEntity::fluid);
+        event.registerBlockEntity(Capabilities.Fluid.BLOCK, ModBlocks.COOLING_TOWER_ENTITY.get(), CoolingTowerBlockEntity::fluid);
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.GRAVITATIONAL_SORTER_ENTITY.get(),
                 (be, side) -> be.itemPort());
         event.registerBlock(Capabilities.Item.BLOCK, (level, pos, state, be, side) -> {

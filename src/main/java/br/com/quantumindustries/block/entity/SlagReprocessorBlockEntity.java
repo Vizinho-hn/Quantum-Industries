@@ -4,7 +4,9 @@ import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.energy.MachineEnergyPort;
 import br.com.quantumindustries.energy.TransferBudget;
+import br.com.quantumindustries.logistics.ConnectionMode;
 import br.com.quantumindustries.logistics.MachineItemSlot;
+import br.com.quantumindustries.production.ProductionPort;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,7 +32,8 @@ import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 /** Heavy industrial slag reprocessor: consumes FE to recycle industrial waste into usable materials. */
-public final class SlagReprocessorBlockEntity extends BlockEntity implements EnergyInspectable, MachineStatusInspectable {
+public final class SlagReprocessorBlockEntity extends BlockEntity
+        implements ProductionPort, EnergyInspectable, MachineStatusInspectable {
     public static final int CAPACITY = 6400;
     public static final int FE_PER_TICK = 24;
     public static final int RECEIVE_RATE = 128;
@@ -93,6 +96,47 @@ public final class SlagReprocessorBlockEntity extends BlockEntity implements Ene
 
     public ResourceHandler<ItemResource> items(Direction side) {
         return itemHandler;
+    }
+
+    @Override
+    public ConnectionMode itemMode(Direction face) {
+        return ConnectionMode.AUTO;
+    }
+
+    @Override
+    public boolean canSupply(ItemStack stack) {
+        return level instanceof ServerLevel && !isRemoved() && isValidWaste(stack) && inputRoom(stack) > 0;
+    }
+
+    @Override
+    public boolean supply(ItemStack stack) {
+        if (!canSupply(stack)) return false;
+        int moved = Math.min(stack.getCount(), inputRoom(stack));
+        if (input.isEmpty()) input = stack.copyWithCount(moved);
+        else input.grow(moved);
+        stack.shrink(moved);
+        changed();
+        return true;
+    }
+
+    private int inputRoom(ItemStack stack) {
+        int max = Math.min(64, stack.getMaxStackSize());
+        if (input.isEmpty()) return max;
+        return ItemStack.isSameItemSameComponents(input, stack) ? max - input.getCount() : 0;
+    }
+
+    @Override
+    public ItemStack product() {
+        return output.copy();
+    }
+
+    @Override
+    public ItemStack takeProduct(int limit) {
+        if (!(level instanceof ServerLevel) || isRemoved() || output.isEmpty() || limit <= 0) return ItemStack.EMPTY;
+        ItemStack taken = output.split(limit);
+        if (output.isEmpty()) output = ItemStack.EMPTY;
+        changed();
+        return taken;
     }
 
     @Override

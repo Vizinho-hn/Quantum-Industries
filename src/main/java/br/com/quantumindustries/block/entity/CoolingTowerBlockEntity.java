@@ -1,6 +1,7 @@
 package br.com.quantumindustries.block.entity;
 
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.fluid.WaterInlet;
 import br.com.quantumindustries.thermal.ThermalBody;
 import br.com.quantumindustries.thermal.ThermalInspectable;
 import br.com.quantumindustries.thermal.ThermalNetwork;
@@ -21,6 +22,7 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.fluid.FluidStacksResourceHandler;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
@@ -70,14 +72,16 @@ public final class CoolingTowerBlockEntity extends BlockEntity
         }
     };
 
+    private final WaterInlet waterInlet = new WaterInlet(this, waterTank);
+
     private boolean evaporativeActive;
 
     public CoolingTowerBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.COOLING_TOWER_ENTITY.get(), pos, state);
     }
 
-    public FluidStacksResourceHandler fluid(Direction side) {
-        return waterTank;
+    public ResourceHandler<FluidResource> fluid(Direction side) {
+        return waterInlet;
     }
 
     public boolean addWaterBucket() {
