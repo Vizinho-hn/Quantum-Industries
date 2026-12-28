@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -26,6 +27,10 @@ public final class BellowsEjectorBlockEntity extends BlockEntity implements Ener
     public static final int MAX_RECEIVE = 32;
     private final SimpleEnergyHandler battery = new SimpleEnergyHandler(CAPACITY, MAX_RECEIVE, PULSE_FE);
     private long lastPulse = -10;
+    /** Time the item is seen in the glass barrel. The tube only shows it afterwards. */
+    public static final int PASSAGE_TICKS = 3;
+    /** Item of the last puff. Only sent to the clients, never saved. */
+    private ItemStack blown = ItemStack.EMPTY;
     private final TransferBudget transferBudget = new TransferBudget(MAX_RECEIVE);
     private final MachineEnergyPort energyPort =
         new MachineEnergyPort(this, battery, () -> true, () -> false, transferBudget, this::changed);
@@ -52,6 +57,13 @@ public final class BellowsEjectorBlockEntity extends BlockEntity implements Ener
         return t * t * (3 - 2 * t);
     }
 
+    public ItemStack blown() { return blown; }
+
+    /** Way of the item through the glass, from 0 at the inlet to 1 at the nozzle. */
+    public float passage(float partialTick) {
+        return level == null ? 1 : Math.clamp((level.getGameTime() - lastPulse + partialTick) / PASSAGE_TICKS, 0f, 1f);
+    }
+
     public boolean pulse(int count, boolean powered) {
         if (!(level instanceof ServerLevel server) || server.getGameTime()-lastPulse<10
                 || (powered && energy()<PULSE_FE)) return false;
@@ -63,6 +75,7 @@ public final class BellowsEjectorBlockEntity extends BlockEntity implements Ener
         ItemStack extracted = ItemRouting.extractMatching(server, from, count,
                 candidate -> !ItemRouting.route(server, to, output.getOpposite(), candidate, 0).rejected());
         if (extracted.isEmpty()) return false;
+        ItemStack shown = extracted.copyWithCount(1);
         if (!tube.accept(extracted, output.getOpposite())) {
             ItemRouting.restoreExtraction(server, from, output, worldPosition, extracted);
             return false;
@@ -71,6 +84,7 @@ public final class BellowsEjectorBlockEntity extends BlockEntity implements Ener
             try(var tx=Transaction.openRoot()){battery.extract(PULSE_FE,tx);tx.commit();}
         }
         lastPulse=server.getGameTime();
+        blown=shown;
         changed();
         return true;
     }
@@ -86,7 +100,12 @@ public final class BellowsEjectorBlockEntity extends BlockEntity implements Ener
     @Override protected void loadAdditional(ValueInput in){
         super.loadAdditional(in);battery.set(Math.clamp(in.getIntOr("stored_fe",0),0,CAPACITY));
         lastPulse=in.getLongOr("last_pulse",-10);
+        blown=in.read("blown",ItemStack.CODEC).orElse(ItemStack.EMPTY);
     }
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registry){return saveCustomOnly(registry);}
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registry){
+        var tag=saveCustomOnly(registry);
+        if(!blown.isEmpty())tag.store("blown",ItemStack.CODEC,registry.createSerializationContext(NbtOps.INSTANCE),blown);
+        return tag;
+    }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
 }

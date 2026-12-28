@@ -51,6 +51,7 @@ public enum ProcessAssembly {
     STONE_MILL("stone_mill"),
     SCREW_PRESS("screw_press"),
     EJECTOR("bellows_ejector"),
+    CONVEYOR("conveyor_drum"),
     RELAY("load_relay"),
     PIEZO("piezo_switch"),
     ACCUMULATOR("lead_acid_accumulator"),
@@ -113,6 +114,7 @@ public enum ProcessAssembly {
         if (state.is(ModBlocks.STONE_MILL.get())) return STONE_MILL;
         if (state.is(ModBlocks.SCREW_PRESS.get())) return SCREW_PRESS;
         if (state.is(ModBlocks.BELLOWS_EJECTOR.get())) return EJECTOR;
+        if (state.is(ModBlocks.MECHANICAL_CONVEYOR.get())) return CONVEYOR;
         if (state.is(ModBlocks.LOAD_RELAY.get())) return RELAY;
         if (state.is(ModBlocks.PIEZO_SWITCH.get())) return PIEZO;
         if (state.is(ModBlocks.LEAD_ACID_ACCUMULATOR.get())) return ACCUMULATOR;
@@ -274,16 +276,15 @@ public enum ProcessAssembly {
                 pose.popPose();
             }
             case EJECTOR -> {
-                // Compress the leather against the fixed nozzle. The rear sleeve extends by the
-                // same distance, keeping both ends in contact throughout the four-unit stroke.
-                float travel = 4 * Math.clamp(turns, 0f, 1f);
-                stretchZ(pose, parts.bone("folds"), 1 - travel / 8, submit);
-                pose.pushPose();
-                pose.translate(0, 0, -travel / 16);
-                submit.accept(parts.bone("piston"));
-                pose.popPose();
-                stretchZ(pose, parts.bone("ramrod"), 1 + travel / 1.5f, submit);
+                // Both bellows close on the glass barrel. The leather is three units tall at rest.
+                float travel = 2 * Math.clamp(turns, 0f, 1f);
+                slide(pose, parts.bone("plate_top"), -travel, submit);
+                slide(pose, parts.bone("plate_low"), travel, submit);
+                rise(pose, parts.bone("folds_top"), 11.5f, 1 - travel / 3, submit);
+                rise(pose, parts.bone("folds_low"), 4.5f, 1 - travel / 3, submit);
             }
+            // The top of the drum follows the belt, towards the front of the block.
+            case CONVEYOR -> rotate(pose, parts.bone("drum"), Axis.XP, -turns, submit);
             case PRESS -> slide(pose, parts.bone("ram"), -PRESS_STROKE * stroke(turns), submit);
             case RELAY -> slide(pose, parts.bone("bridge"), 2 * turns, submit);
             case PIEZO -> slide(pose, parts.bone("tread"), -.5f * turns, submit);
@@ -334,15 +335,6 @@ public enum ProcessAssembly {
 
     static float screwTravel(float phase) {
         return (float) (1.5 * (1 - Math.cos(phase * Math.TAU)));
-    }
-
-    private static void stretchZ(PoseStack pose, CompiledBone bone, float scale, Consumer<CompiledBone> draw) {
-        pose.pushPose();
-        pose.translate(0, 0, bone.pivotZ());
-        pose.scale(1, 1, scale);
-        pose.translate(0, 0, -bone.pivotZ());
-        draw.accept(bone);
-        pose.popPose();
     }
 
     /** Stretches a part upwards from its floor, given in sixteenths of a block. */

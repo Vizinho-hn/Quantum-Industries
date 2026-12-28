@@ -48,7 +48,8 @@ Workshop machines in [the active export list](../tools/export-workshop.py) use e
 
 - **Coordinate Bounds:** Static machine blocks stay within `[0, 16]` on `X/Y/Z` (with `piezo_switch` matching `Block.box(1, 0, 1, 15, 2, 15)` / subtle low-profile actuator plate `y <= 2.8`).
 - **Pipe & Pneumatic Tube Coupling Alignment (`[4, 4]..[12, 12]`):**
-  - `fluid_pipe`, `peristaltic_pump`, `settling_vat`, `bellows_ejector`, and `gravitational_sorter` place their inlet/outlet flanged collars centered at `(8, 8)` within `[4, 4]..[12, 12]` around the pipes, which are 6 px wide (`[5, 5]..[11, 11]`).
+  - `bellows_ejector` and `gravitational_sorter` have flush copper rings of the same 6 px as the tubes (`[5, 5]..[11, 11]`).
+  - `peristaltic_pump` and `settling_vat` place their inlet/outlet flanged collars centered at `(8, 8)` within `[4, 4]..[12, 12]` around the pipes, which are 6 px wide (`[5, 5]..[11, 11]`).
 - **Electrical Busbar Alignment (`[5.25, 5.25]..[10.75, 10.75]`):**
   - `electric_alloy_smelter`, `electromechanical_press`, `load_relay`, `peristaltic_pump`, and `piezo_switch` expose copper terminal lugs/porcelain bushings aligned around the standard conduit axis so `copper_busbar` and `insulated_conduit` connect visually without floating ends.
 - **Joint Anti-Z-Fighting:** Overlapping collars, rivets, and dielectric rings are staggered by `0.05–0.2` units so no two cuboids share coplanar overlapping faces.
@@ -88,8 +89,8 @@ Based on `ResearchCatalog.java` (`era == 2` studies), `ModBlocks.java`, `ModItem
 | `biomass_vat` | Earlier 128×128 study | **Workshop, 64×64** | Top feed and front residue tray. The agitator stops between batches. |
 | `biofuel_generator` | Earlier 128×128 study | **Workshop, 64×64** | A shaft, front rotor and narrow glass gauge show production and remaining fuel. |
 | `settling_vat` | 6 vanilla boxes (`iron_block`, `glass`) | **Remodel completely** | 18-cube riveted cast-iron & lead-lined decantation tank with thick translucent borosilicate sight-glass & reagent level |
-| `bellows_ejector` | 3 vanilla boxes (`iron_block`, `copper_block`) | **Remodel completely** | 16-cube pneumatic impulse chamber with pleated copper-leather bellows dome & `[4..12]` tube collars |
-| `gravitational_sorter` | 6 vanilla boxes (`oak_planks`, `iron_bars`) | **Remodel completely** | 18-cube dark industrial oak & cast-iron manifold with sight window, brass counterweight beam & `[4..12]` tube collars |
+| `bellows_ejector` | 3 vanilla boxes (`iron_block`, `copper_block`) | **Workshop, 64×64** | Glass barrel between two pleated leather bellows in an iron frame; both bellows close on each pulse and the item crosses the glass |
+| `gravitational_sorter` | 6 vanilla boxes (`oak_planks`, `iron_bars`) | **Workshop, 64×64** | Open oak box with a sieve of iron bars tilted by 30°; the held item slides down the sieve |
 | `fluid_pipe`, `closed_refractory_pipe` | Multipart pipe, `64×64` | **Workshop, 64×64** | Same 6 px frame as the glass pipes, closed with copper or dark iron plates; the contents stay hidden |
 | `voltaic_pile` | Custom `64×64` atlas for each charge stage | **Primary cell** | Exposed copper and zinc discs with electrolyte separators, brass rods, dark wood base and fixed output underneath |
 | `lead_acid_accumulator` | Early lead-plate battery | **Workshop, 64×64** | Brass rim, electrolyte windows, polarity markings and a 130° needle linked to stored FE. |

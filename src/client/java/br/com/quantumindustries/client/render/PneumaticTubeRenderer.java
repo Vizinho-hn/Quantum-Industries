@@ -1,5 +1,6 @@
 package br.com.quantumindustries.client.render;
 
+import br.com.quantumindustries.block.entity.BellowsEjectorBlockEntity;
 import br.com.quantumindustries.block.entity.PneumaticTubeBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -38,8 +39,12 @@ public final class PneumaticTubeRenderer implements BlockEntityRenderer<Pneumati
         state.item.clear();
         if(tube.packet().isEmpty()||tube.getLevel()==null)return;
         state.inlet=tube.inlet();
-        state.fraction=Math.clamp((tube.getLevel().getGameTime()-tube.enteredAt()+partialTick)
-                /PneumaticTubeBlockEntity.HOP_TICKS,0f,1f);
+        // The ejector shows the item in its own glass first, so it never appears twice.
+        int barrel=tube.getLevel().getBlockEntity(tube.getBlockPos().relative(tube.inlet())) instanceof BellowsEjectorBlockEntity
+                ?BellowsEjectorBlockEntity.PASSAGE_TICKS:0;
+        float ticks=tube.getLevel().getGameTime()-tube.enteredAt()+partialTick-barrel;
+        if(barrel>0&&ticks<0)return;
+        state.fraction=Math.clamp(ticks/(PneumaticTubeBlockEntity.HOP_TICKS-barrel),0f,1f);
         models.updateForTopItem(state.item,tube.packet().copyWithCount(1),ItemDisplayContext.FIXED,tube.getLevel(),null,0);
     }
     @Override public void submit(State state,PoseStack pose,SubmitNodeCollector collector,CameraRenderState camera){

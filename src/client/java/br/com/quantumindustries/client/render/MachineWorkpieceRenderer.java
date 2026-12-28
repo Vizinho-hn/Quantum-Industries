@@ -1,6 +1,8 @@
 package br.com.quantumindustries.client.render;
 
 import br.com.quantumindustries.block.entity.BellowsBrazierBlockEntity;
+import br.com.quantumindustries.block.entity.BellowsEjectorBlockEntity;
+import br.com.quantumindustries.block.entity.GravitationalSorterBlockEntity;
 import br.com.quantumindustries.block.entity.BellowsAlloyKilnBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricAlloySmelterBlockEntity;
 import br.com.quantumindustries.block.entity.ManualGrainMillBlockEntity;
@@ -64,7 +66,8 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         long gameTime;
         boolean kiln, pouring, mill;
         ProcessAssembly assembly;
-        float turns, progress;
+        float turns, progress, travel;
+        boolean sieve, aside;
         float runnerAngle;
         float compression, heat, melt, ripple;
     }
@@ -76,6 +79,7 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         event.registerBlockEntityRenderer(ModBlocks.PLANT_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.MILLWORK_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.BELLOWS_EJECTOR_ENTITY.get(), MachineWorkpieceRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.GRAVITATIONAL_SORTER_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.LOAD_RELAY_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.PIEZO_SWITCH_ENTITY.get(), MachineWorkpieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.LEAD_ACID_ACCUMULATOR_ENTITY.get(), MachineWorkpieceRenderer::new);
@@ -107,6 +111,7 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         state.ready.clear();
         state.working = false;
         state.linked = false;
+        state.sieve = false;
         state.kiln = false;
         state.mill = false;
         state.assembly = ProcessAssembly.of(entity.getBlockState());
@@ -158,6 +163,17 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
             MachinePose snapshot = MachinePose.capture(entity, partialTick);
             state.turns = snapshot.turns();
             state.progress = snapshot.fill();
+            if (entity instanceof BellowsEjectorBlockEntity ejector && ejector.passage(partialTick) < 1) {
+                resolve(state.item, ejector.blown(), level);
+                state.travel = ejector.passage(partialTick);
+            }
+            return;
+        }
+        if (entity instanceof GravitationalSorterBlockEntity sorter) {
+            state.sieve = true;
+            state.aside = sorter.aside();
+            state.travel = sorter.slide(partialTick);
+            resolve(state.item, sorter.packet(), level);
             return;
         }
         ItemStack shown = ItemStack.EMPTY;
@@ -234,6 +250,11 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         pose.translate(-.5f, 0, -.5f);
         if (state.assembly != null) state.assembly.submit(pose, state.turns, state.progress, collector, state.lightCoords);
         if (state.linked) submitLink(state, pose, collector);
+        if (state.assembly == ProcessAssembly.EJECTOR || state.sieve) {
+            if (!state.item.isEmpty()) submitPassing(state, pose, collector);
+            pose.popPose();
+            return;
+        }
         if (state.assembly == ProcessAssembly.STONE_MILL || state.assembly == ProcessAssembly.SCREW_PRESS) {
             boolean press = state.assembly == ProcessAssembly.SCREW_PRESS;
             float stock = press ? 4.78f : 15.3f;
@@ -277,6 +298,25 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         submitItem(state.item, pose, collector, state.lightCoords, state.x, state.y + jitter, state.z, state.scale);
         submitItem(state.second, pose, collector, state.lightCoords, 6.35f / 16, 9.55f / 16, 7.5f / 16, .14f);
         submitItem(state.ingot, pose, collector, state.lightCoords, 4 / 16f, 1.75f / 16, 1.5f / 16, .18f);
+        pose.popPose();
+    }
+
+    /** The item crosses the barrel of the ejector or slides down the sieve of the sorter. */
+    private static void submitPassing(State state, PoseStack pose, SubmitNodeCollector collector) {
+        boolean solid = state.item.usesBlockLight();
+        pose.pushPose();
+        if (state.sieve) {
+            // Same tilt and pivot as the sieve. The light items drift towards the side outlet.
+            pose.translate(.5, 10.5 / 16, .5);
+            pose.mulPose(Axis.XP.rotationDegrees(-30));
+            pose.translate(state.aside ? 3 * state.travel / 16 : 0, (solid ? 2 : .8f) / 16, (4.5 - 8.5 * state.travel) / 16);
+            if (!solid) pose.mulPose(Axis.XP.rotationDegrees(90));
+        } else {
+            pose.translate(.5, .5, 1 - state.travel);
+            pose.mulPose(Axis.YP.rotationDegrees(90));
+        }
+        pose.scale(.38f, .38f, .38f);
+        state.item.submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
         pose.popPose();
     }
 

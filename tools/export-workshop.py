@@ -161,7 +161,20 @@ PROJECTS = {
     "industrial/high_voltage_cable": (),
     "industrial/hydro_turbine": ("runner",),
     "industrial/hydro_generator": ("rotor",),
-    "industrial/bellows_ejector": ("folds", "piston", "ramrod"),
+    "industrial/bellows_ejector": ("folds_top", "folds_low", "plate_top", "plate_low"),
+    "mechanical/gravitational_sorter": (),
+    "mechanical/mechanical_conveyor": (),
+    "mechanical/mechanical_conveyor_run": (),
+    "mechanical/mechanical_conveyor_front": (),
+    "mechanical/mechanical_conveyor_back": (),
+    "mechanical/mechanical_conveyor_front_join": (),
+    "mechanical/mechanical_conveyor_back_join": (),
+    "mechanical/mechanical_conveyor_idle_left": (),
+    "mechanical/mechanical_conveyor_idle_right": (),
+    "mechanical/mechanical_conveyor_drive_left": (),
+    "mechanical/mechanical_conveyor_drive_right": (),
+    "mechanical/mechanical_conveyor_feet": (),
+    "mechanical/mechanical_conveyor_ramp": (),
     "industrial/load_relay": ("bridge",),
     "industrial/piezo_switch": ("tread",),
     "industrial/lead_acid_accumulator": ("level",),
@@ -201,7 +214,11 @@ ASSEMBLIES = {
     "mechanical/jaw_crusher_compact": (("frame", "rotor", "roller"), ((0, 16), (0, 16), (0, 16))),
     # Metal lying in a machine. The renderer gives it the colour of the item.
     "mechanical/metal_stock": (("bar", "heap", "sheet"), ((0, 16), (0, 16), (0, 16))),
+    # Turns under the belt of the conveyor.
+    "mechanical/conveyor_drum": (("drum",), ((0, 16),) * 3),
 }
+# Tilted by 45 degrees, the ramp of the conveyor is longer than a block.
+TILTED = {"mechanical/mechanical_conveyor_ramp": ((0, 16), (-4, 16), (-4, 24))}
 # Assemblies that are a whole machine also have an item.
 ASSEMBLY_ITEMS = {"jaw_crusher_compact": "jaw_crusher"}
 # Static baked parts use Minecraft's animation clock while the machine is running.
@@ -305,7 +322,7 @@ def export(project, animated):
         if group["name"] in animated:
             bones[group["name"]] = {"name": group["name"], "pivot": local(group["origin"]), "cubes": []}
     full, fixed, alarm, parts = [], [], [], {}
-    bounds = ASSEMBLIES[project][1] if project in ASSEMBLIES else ((0, 16),) * 3
+    bounds = ASSEMBLIES[project][1] if project in ASSEMBLIES else TILTED.get(project, ((0, 16),) * 3)
     for e in model["elements"]:
         if (e["type"] != "cube" or e["uuid"] not in membership
                 or set(e["faces"]) != {"north", "east", "south", "west", "up", "down"}

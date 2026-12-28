@@ -164,7 +164,9 @@ ROTATIONS = {
     "hydro_turbine": (1, {"runner"}),
     "hydro_generator": (1, {"rotor"}),
     "screw_press": (1, {"tommy_bar"}),
-    "bellows_ejector": (2, set()),
+    "bellows_ejector": (1, set()),
+    "gravitational_sorter": (0, set()),
+    "conveyor_drum": (0, {"drum"}),
     "load_relay": (2, set()),
     "piezo_switch": (2, set()),
     "peristaltic_pump": (0, {"rollers"}),
@@ -264,13 +266,13 @@ def transform(box, owner, name, phase):
             ext[1] *= scale
         else:
             center[1] -= travel
-    elif group in ("folds", "ramrod"):
-        pivot = owner["origin"][2]
-        scale = 1 - .5 * phase if group == "folds" else 1 + 4 * phase / 1.5
-        center[2] = pivot + (center[2] - pivot) * scale
-        ext[2] *= scale
-    elif group == "piston":
-        center[2] -= phase * 4
+    elif group in ("folds_top", "folds_low"):
+        pivot = owner["origin"][1]
+        scale = 1 - 2 * phase / 3
+        center[1] = pivot + (center[1] - pivot) * scale
+        ext[1] *= scale
+    elif group in ("plate_top", "plate_low"):
+        center[1] += (-2 if group == "plate_top" else 2) * phase
     elif name == "load_relay" and group == "bridge":
         center[1] += phase * 2
     elif group == "tread":
