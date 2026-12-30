@@ -290,7 +290,7 @@ public enum ProcessAssembly {
             // The top of the drum follows the belt, towards the front of the block.
             case CONVEYOR -> rotate(pose, parts.bone("drum"), Axis.XP, -turns, submit);
             case PRESS -> slide(pose, parts.bone("ram"), -PRESS_STROKE * stroke(turns), submit);
-            case RELAY -> slide(pose, parts.bone("bridge"), 2 * turns, submit);
+            case RELAY -> rotate(pose, parts.bone("bridge"), Axis.XP, turns * RELAY_LIFT / 360, submit);
             case PIEZO -> slide(pose, parts.bone("tread"), -.5f * turns, submit);
             case DRAWBENCH -> {
                 for (var part : new String[]{"feed", "feed_coil", "takeup", "takeup_coil"})
@@ -350,6 +350,9 @@ public enum ProcessAssembly {
         draw.accept(bone);
         pose.popPose();
     }
+
+    /** Degrees between the contacts of the relay when the spring lifts the arm. */
+    private static final float RELAY_LIFT = 11;
 
     private static void slide(PoseStack pose, CompiledBone bone, float units, Consumer<CompiledBone> draw) {
         pose.pushPose();

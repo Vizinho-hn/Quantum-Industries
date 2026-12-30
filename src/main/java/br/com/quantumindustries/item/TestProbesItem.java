@@ -29,7 +29,7 @@ public class TestProbesItem extends Item {
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
-        BlockPos pos = context.getClickedPos();
+        BlockPos pos = br.com.quantumindustries.block.entity.MachinePartBlockEntity.target(level, context.getClickedPos());
         Player player = context.getPlayer();
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer serverPlayer)) {
             return InteractionResult.SUCCESS;

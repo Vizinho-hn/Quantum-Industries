@@ -74,6 +74,7 @@ public final class ConnectionVerification {
                 setup();
                 verifyGravityAndPressure();
                 verifyPumpBottomIntake();
+                verifyLargeMachines();
                 verifyLongPressurizedLines();
                 verifySubmersiblePump();
                 verifyPumpWithMotor();
@@ -415,6 +416,40 @@ public final class ConnectionVerification {
         }
         for (var cell : new BlockPos[] {pos.above(), pos.below(), pos.below().west(), pos.below().north()})
             level.setBlock(cell, Blocks.AIR.defaultBlockState(), 3);
+    }
+
+    /** The wrench turns a large machine from any of its blocks, and a player in creative takes it away without drops. */
+    private static void verifyLargeMachines() {
+        var pos = new BlockPos(8, 110, 8);
+        var front = net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
+        for (var block : new net.minecraft.world.level.block.Block[] {ModBlocks.FILLING_PUMP.get(), ModBlocks.HYDRO_TURBINE.get(), ModBlocks.HYDRO_GENERATOR.get()}) {
+            var machine = (br.com.quantumindustries.block.MultiCell) block;
+            var state = block.defaultBlockState().setValue(
+                    (net.minecraft.world.level.block.state.properties.BooleanProperty) block.getStateDefinition().getProperty("formed"), true);
+            level.setBlock(pos, state, 3);
+            block.setPlacedBy(level, pos, state, player, ItemStack.EMPTY);
+            var entity = level.getBlockEntity(pos);
+            var cells = machine.cells(pos, state);
+            var corner = cells.getLast();
+            check(cells.size() == (block == ModBlocks.FILLING_PUMP.get() ? 2 : 9), block + " cells " + cells.size());
+            for (var cell : cells) check(level.getBlockState(cell).is(block)
+                    && br.com.quantumindustries.block.entity.MachinePartBlockEntity.target(level, cell).equals(pos), block + " has no part at " + cell);
+            if (state.hasProperty(front)) {
+                click(corner, Direction.UP, false);
+                for (var cell : cells) check(level.getBlockState(cell).is(block) && level.getBlockState(cell).getValue(front) == Direction.EAST, block + " did not turn at " + cell);
+                check(level.getBlockEntity(pos) == entity, block + " lost its data in the turn");
+            }
+            player.gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.CREATIVE);
+            player.setPos(pos.getX() + .5, pos.getY() + 2, pos.getZ() + .5);
+            // Some tools do not break blocks in creative mode.
+            var tool = player.getMainHandItem();
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            check(player.gameMode.destroyBlock(corner), block + " did not break");
+            player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+            player.gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+            for (var cell : cells) check(level.getBlockState(cell).isAir(), block + " left a part at " + cell);
+            check(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(4)).isEmpty(), block + " dropped in creative");
+        }
     }
 
     /** The flow does not turn back in a long line, whichever way it runs and whichever end ticks first. */

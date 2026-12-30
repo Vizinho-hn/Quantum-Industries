@@ -31,12 +31,12 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-/** A lake of 16 by 13 blocks behind a wall, with the turbine nine blocks below the intake. */
+/** A lake of 16 by 13 blocks behind a wall, with the turbine nine blocks below the intake. The one-block machines of older worlds are in the deep plant. */
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class HydroPreview extends FactoryScene<HydroPreview.View> {
-    enum View { BUILD, VALLEY, TURBINE, INTAKE, PIPE, PANEL, DIAGNOSTICS, PORTS, MANUAL, BALANCE, DRAIN, PUMP, PUMP_PANEL, RAIN, SHARED, BLOCKED, FULL, RELOAD, OPEN_VALLEY, GUARDED, BREACH, FILLING, FLOODED, RESERVE, HEIGHTS, DEEPER, ITEM }
+    enum View { BUILD, VALLEY, TURBINE, INTAKE, PIPE, PIPE_TOP, PANEL, DIAGNOSTICS, PORTS, MANUAL, BALANCE, DRAIN, PUMP, PUMP_PANEL, RAIN, SHARED, BLOCKED, FULL, RELOAD, OPEN_VALLEY, GUARDED, BREACH, FILLING, FLOODED, RESERVE, HEIGHTS, DEEPER, ITEM }
     private static final HydroPreview RUN = "hydro".equals(System.getProperty("quantumindustries.productionPreview")) ? new HydroPreview() : null;
-    private static final BlockPos INTAKE = SupplyLinePreview.ORIGIN.above(80), WHEEL = INTAKE.offset(2, -9, 0);
+    private static final BlockPos INTAKE = SupplyLinePreview.ORIGIN.above(80), WHEEL = INTAKE.offset(3, -9, 0);
     private static final BlockPos SECOND = INTAKE.offset(0, 0, -4), SECOND_WHEEL = WHEEL.offset(0, 0, -4);
     private static final int LENGTH = 16, HALF = 6, DEPTH = 8, AREA = LENGTH * (2 * HALF + 1);
     private static final BlockPos PUMP = INTAKE.offset(-6, 0, 34), RIVER = PUMP.offset(1, -5, 0), GATE = PUMP.offset(-10, 0, 0), RACK = PUMP.offset(-10, -3, 0);
@@ -91,21 +91,53 @@ public final class HydroPreview extends FactoryScene<HydroPreview.View> {
     private static void put(ServerLevel level, BlockPos pos, Block block, Direction front) {
         var state = block.defaultBlockState();
         if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, front);
-        level.setBlockAndUpdate(pos, state);
+        level.setBlockAndUpdate(pos, Block.updateFromNeighbourShapes(state, level, pos));
     }
     private static void fill(ServerLevel level, int x, int y, int z, int X, int Y, int Z, Block block) {
         for (var pos : BlockPos.betweenClosed(INTAKE.offset(x, y, z), INTAKE.offset(X, Y, Z))) level.setBlock(pos, block.defaultBlockState(), 2);
     }
     /** Pipes join their neighbours by themselves, exactly as when a player places them. */
-    private static void plant(ServerLevel level, BlockPos intake) {
+    private void plant(ServerPlayer player, ServerLevel level, BlockPos intake) {
         put(level, intake, ModBlocks.WATER_INTAKE.get(), Direction.WEST);
         for (int y = 0; y >= -9; y--) put(level, intake.offset(1, y, 0), ModBlocks.PENSTOCK.get(), Direction.EAST);
-        put(level, intake.offset(2, -9, 0), ModBlocks.HYDRO_TURBINE.get(), Direction.EAST);
-        put(level, intake.offset(2, -8, 0), ModBlocks.HYDRO_GENERATOR.get(), Direction.EAST);
+        var turbine = intake.offset(3, -9, 0);
+        use(player, ModItems.HYDRO_TURBINE.get(), intake.offset(1, -9, 0), Direction.EAST);
+        check(level.getBlockEntity(turbine) instanceof HydroTurbineBlockEntity machine && machine.front() == Direction.EAST && blocks(level, turbine) == 9,
+                "the turbine did not take its nine blocks: " + blocks(level, turbine));
+        // Any corner of the turbine will do.
+        use(player, ModItems.HYDRO_GENERATOR.get(), turbine.offset(1, 0, -1), Direction.UP);
+        check(level.getBlockEntity(turbine.above()) instanceof HydroGeneratorBlockEntity && blocks(level, turbine.above()) == 9, "the generator missed the turbine");
+    }
+    /** What a player does with the item in the hand. */
+    private void use(ServerPlayer player, net.minecraft.world.item.BlockItem item, BlockPos against, Direction face) {
+        player.setGameMode(GameType.CREATIVE);
+        player.teleportTo(against.getX() + .5, against.getY() + 4, against.getZ() + .5);
+        var hit = new net.minecraft.world.phys.BlockHitResult(against.getCenter().relative(face, .5), face, against, false);
+        var result = item.place(new net.minecraft.world.item.context.BlockPlaceContext(player, net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(item), hit));
+        check(result.consumesAction(), "could not place " + item);
+    }
+    private static int blocks(ServerLevel level, BlockPos middle) {
+        int found = 0;
+        for (var pos : BlockPos.betweenClosed(middle.offset(-1, 0, -1), middle.offset(1, 0, 1)))
+            if (level.getBlockState(pos).is(level.getBlockState(middle).getBlock()) && !level.getBlockState(pos).isAir()) found++;
+        return found;
+    }
+    /** Broken anywhere, a large machine leaves one item and no block behind. */
+    private void dismantle(ServerLevel level, BlockPos middle, BlockPos broken, net.minecraft.world.item.Item item) {
+        level.destroyBlock(broken, true);
+        int dropped = 0;
+        var around = new net.minecraft.world.phys.AABB(middle).inflate(3);
+        for (var drop : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, around, entity -> entity.getItem().is(item))) {
+            dropped += drop.getItem().getCount();
+            drop.discard();
+        }
+        int left = 0;
+        for (var pos : BlockPos.betweenClosed(middle.offset(-1, 0, -1), middle.offset(1, 0, 1))) if (!level.getBlockState(pos).isAir()) left++;
+        check(dropped == 1 && left == 0, item + " left " + left + " blocks and dropped " + dropped);
     }
     private static void cables(ServerLevel level, boolean present) {
         var line = new java.util.ArrayList<BlockPos>();
-        for (int z = 1; z <= 5; z++) {
+        for (int z = 2; z <= 6; z++) {
             level.setBlock(WHEEL.offset(0, 0, z), Blocks.STONE_BRICKS.defaultBlockState(), 3);
             line.add(WHEEL.offset(0, 1, z));
         }
@@ -119,10 +151,10 @@ public final class HydroPreview extends FactoryScene<HydroPreview.View> {
     /** Eight batteries of 256 FE/t each take the full 2,048 FE/t of one turbine. */
     private static java.util.List<BlockPos> cells() {
         var all = new java.util.ArrayList<BlockPos>();
-        for (int z = 1; z <= 5; z++) all.add(WHEEL.offset(-1, 1, z));
-        all.add(WHEEL.offset(0, 1, 6));
-        all.add(WHEEL.offset(1, 1, 4));
+        for (int z = 2; z <= 6; z++) all.add(WHEEL.offset(-1, 1, z));
+        all.add(WHEEL.offset(0, 1, 7));
         all.add(WHEEL.offset(1, 1, 5));
+        all.add(WHEEL.offset(1, 1, 6));
         return all;
     }
     private static final BlockPos[] SUPPLY = { PUMP.offset(0, 1, 3), PUMP.offset(0, 2, 1), PUMP.offset(0, 2, 2) };
@@ -160,7 +192,7 @@ public final class HydroPreview extends FactoryScene<HydroPreview.View> {
                 fill(level, 0, -9, -11, 0, DEPTH, 11, Blocks.STONE_BRICKS);
                 fill(level, 0, DEPTH + 1, -11, 0, DEPTH + 1, 11, Blocks.STONE_BRICK_WALL);
                 fill(level, 3, -10, -5, 18, -10, 1, Blocks.WATER);
-                plant(level, INTAKE);
+                plant(player, level, INTAKE);
                 cables(level, true);
                 for (var pos : cells()) {
                     level.setBlockAndUpdate(pos.below(), Blocks.STONE_BRICKS.defaultBlockState());
@@ -170,13 +202,14 @@ public final class HydroPreview extends FactoryScene<HydroPreview.View> {
                 film(player, INTAKE.offset(-8, 4, 0), 20, 205, 32, 0);
             }
             case VALLEY -> film(player, INTAKE.offset(-2, -1, 0), 23, 52, 34, 0);
-            case TURBINE -> film(player, WHEEL, 2.9, 62, 20, .7);
+            case TURBINE -> film(player, WHEEL, 5.2, 62, 24, .7);
             case INTAKE -> film(player, INTAKE.west(), 3.2, 240, 12, .4);
             case PIPE -> film(player, INTAKE.offset(1, -5, 0), 5, 40, 8, .5);
+            case PIPE_TOP -> film(player, INTAKE.offset(1, 0, 0), 3.4, 40, 30, .5);
             case PANEL -> {
                 player.setGameMode(GameType.SURVIVAL);
                 CabinetPreview.stand(player, WHEEL);
-                click(player, WHEEL.above());
+                click(player, WHEEL.offset(1, 1, 1));
                 check(player.containerMenu instanceof br.com.quantumindustries.hydro.HydroMenu, "a click on the generator opens the panel");
             }
             case BALANCE -> {
@@ -191,12 +224,12 @@ public final class HydroPreview extends FactoryScene<HydroPreview.View> {
             }
             case PUMP -> {
                 // A redstone signal is enough. The FE arrives through the same cables.
-                level.setBlockAndUpdate(WHEEL.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+                level.setBlockAndUpdate(WHEEL.offset(-1, -1, 1), Blocks.REDSTONE_BLOCK.defaultBlockState());
                 level(level, .3);
-                film(player, WHEEL, 2.9, 62, 20, .7);
+                film(player, WHEEL, 5.2, 62, 24, .7);
             }
             case PUMP_PANEL -> {
-                level.setBlockAndUpdate(WHEEL.below(), Blocks.GRASS_BLOCK.defaultBlockState());
+                level.setBlockAndUpdate(WHEEL.offset(-1, -1, 1), Blocks.GRASS_BLOCK.defaultBlockState());
                 player.setGameMode(GameType.SURVIVAL);
                 CabinetPreview.stand(player, WHEEL);
                 click(player, WHEEL);
@@ -211,17 +244,19 @@ public final class HydroPreview extends FactoryScene<HydroPreview.View> {
             case SHARED -> {
                 level.getServer().setWeatherParameters(24000, 0, false, false);
                 water = lake(level).stored();
-                plant(level, SECOND);
+                plant(player, level, SECOND);
                 // The worst moment for the old intake to measure again is together with the new one.
                 reload(level, INTAKE);
                 film(player, INTAKE.offset(1, -5, -2), 12, 65, 16, 0);
             }
             case BLOCKED -> {
                 level.setBlockAndUpdate(SECOND, Blocks.STONE_BRICKS.defaultBlockState());
-                level.setBlockAndUpdate(WHEEL.east(), Blocks.STONE.defaultBlockState());
+                dismantle(level, SECOND_WHEEL.above(), SECOND_WHEEL.offset(1, 1, 1), ModItems.HYDRO_GENERATOR.get());
+                dismantle(level, SECOND_WHEEL, SECOND_WHEEL.offset(-1, 0, 0), ModItems.HYDRO_TURBINE.get());
+                level.setBlockAndUpdate(WHEEL.east(2), Blocks.STONE.defaultBlockState());
             }
             case FULL -> {
-                level.setBlockAndUpdate(WHEEL.east(), Blocks.AIR.defaultBlockState());
+                level.setBlockAndUpdate(WHEEL.east(2), Blocks.AIR.defaultBlockState());
                 cables(level, false);
             }
             case RELOAD -> {
@@ -238,10 +273,12 @@ public final class HydroPreview extends FactoryScene<HydroPreview.View> {
                 box(level, PUMP.offset(-8, -4, -3), PUMP.offset(-6, -4, 2), Blocks.SHORT_GRASS);
                 box(level, PUMP.offset(-11, 0, 0), GATE, Blocks.AIR);
                 box(level, PUMP.offset(1, -5, -3), PUMP.offset(6, -5, 3), Blocks.WATER);
-                put(level, PUMP, ModBlocks.FILLING_PUMP.get(), Direction.WEST);
                 for (int y = 0; y >= -4; y--) put(level, PUMP.offset(1, y, 0), ModBlocks.PENSTOCK.get(), Direction.EAST);
+                level.setBlockAndUpdate(PUMP, Blocks.AIR.defaultBlockState());
+                use(player, ModItems.FILLING_PUMP.get(), PUMP.offset(1, 0, 0), Direction.WEST);
+                check(level.getBlockState(PUMP.above()).is(ModBlocks.FILLING_PUMP.get()) && pump(level).front() == Direction.WEST, "the pump has no motor");
                 for (var pos : SUPPLY) put(level, pos, ModBlocks.LEAD_ACID_ACCUMULATOR.get(), Direction.EAST);
-                wire(level, PUMP.above(), PUMP.offset(0, 1, 1), PUMP.offset(0, 1, 2));
+                wire(level, PUMP.offset(0, 1, 1), PUMP.offset(0, 1, 2));
                 film(player, PUMP.offset(-3, -1, 0), 15, 118, 36, 0);
             }
             case GUARDED -> {

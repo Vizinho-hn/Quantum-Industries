@@ -8,12 +8,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SIDES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EDGES = {"west": (0, 0), "east": (0, 16), "down": (1, 0), "up": (1, 16), "south": (2, 16)}
+WIDE = ((-16, 32), (0, 16), (-16, 32))
 BACK, WIRE = {"south": (2, 16)}, {"west": (0, 0)}
 STEPS = 16
 # Throw of the crank and length of the rods, as in ConversionMachineRenderer.
 CRANK, ROD = 1.5, 4.5
 # Turning groups with their axis and speed. A shaft ends on the east side of the block.
 # Loose groups are drawn apart: flames, liquids, wire and modules of one slot.
+# A group that tips goes from rest to an angle in degrees. Bounds are given for machines of several blocks.
 MACHINES = {
     "mechanical/jaw_crusher_compact": {"turn": {"rotor": (0, 1), "roller": (0, -1)}, "shaft": "rotor"},
     "mechanical/wire_drawing_bench": {"turn": dict.fromkeys(("feed", "feed_coil", "takeup", "takeup_coil"), (2, 1)),
@@ -30,6 +32,15 @@ MACHINES = {
     "industrial/steam_engine_head": {"turn": {"governor": (1, 1)}},
     "industrial/electric_motor": {"turn": {"rotor": (0, 1)}, "shaft": "rotor", "ports": WIRE},
     "industrial/electromagnetic_generator": {"turn": {"rotor": (0, 1)}, "shaft": "rotor", "ports": WIRE},
+    "industrial/load_relay": {"loose": {"alarm"}, "tip": {"bridge": (0, 11)}},
+    "industrial/industrial_circuit_switch": {},
+    "industrial/industrial_circuit_switch_closed": {},
+    "industrial/penstock": {},
+    "industrial/penstock_side": {},
+    "industrial/penstock_core": {},
+    "industrial/filling_pump_tall": {"bounds": ((0, 16), (0, 32), (0, 16))},
+    "industrial/hydro_turbine_large": {"turn": {"runner": (1, 1)}, "bounds": WIDE},
+    "industrial/hydro_generator_large": {"turn": {"rotor": (1, 1)}, "bounds": WIDE},
 }
 
 
@@ -114,26 +125,33 @@ class TiltedMachines(unittest.TestCase):
                 self.assertLessEqual(sum(bool(n) for n in box.get("rotation") or ()), 1, (path, box["name"]))
                 for side, (i, j) in SIDES.items():
                     u, v, U, V = box["faces"][side]["uv"]
-                    self.assertEqual((abs(U - u), abs(V - v)), (2 * size[i], 2 * size[j]), (path, box["name"], side))
+                    # A large machine has parts of a quarter of a unit, which round to the next pixel.
+                    slack = .75 if "bounds" in MACHINES[path] else 0
+                    for drawn, wanted in ((abs(U - u), 2 * size[i]), (abs(V - v), 2 * size[j])):
+                        self.assertLessEqual(abs(drawn - wanted), slack, (path, box["name"], side))
 
     def test_working_parts_have_room(self):
         for path, rules in MACHINES.items():
             with self.subTest(path=path):
                 model, owner, pivots = load(path)
                 turn, loose, rods = rules.get("turn", {}), rules.get("loose", set()), rules.get("rods", {})
-                self.assertLessEqual(set(turn) | loose | set(rods), set(pivots))
+                tip = rules.get("tip", {})
+                self.assertLessEqual(set(turn) | loose | set(rods) | set(tip), set(pivots))
                 parts = [Part.read(e, owner[e["uuid"]]) for e in model["elements"]]
-                still = [p for p in parts if p.group not in turn and p.group not in loose and p.group not in rods]
+                still = [p for p in parts if p.group not in turn and p.group not in loose and p.group not in rods and p.group not in tip]
                 for part in parts:
                     for axis in range(3):
                         way = [int(axis == i) for i in range(3)]
-                        self.assertLessEqual(abs(part.centre[axis] - 8) + part.reach(way), 8.01, part.name)
+                        low, high = rules.get("bounds", ((0, 16),) * 3)[axis]
+                        self.assertLessEqual(abs(part.centre[axis] - (low + high) / 2) + part.reach(way), (high - low) / 2 + .01, part.name)
                 for a, b in itertools.combinations([p for p in still if not p.tilted], 2):
-                    self.assertFalse(a.hits(b, 1e-4), (a.name, b.name))
+                    # The casings of a large machine go through each other.
+                    self.assertFalse("bounds" not in rules and a.hits(b, 1e-4), (a.name, b.name))
                 for step in range(STEPS):
                     angle = math.tau * step / STEPS
                     moved = [p.turned(pivots[p.group], turn[p.group][0], turn[p.group][1] * angle) for p in parts if p.group in turn]
                     moved += [swing(p, pivots[p.group], angle + rods[p.group]) for p in parts if p.group in rods]
+                    moved += [p.turned(pivots[p.group], tip[p.group][0], math.radians(tip[p.group][1]) * step / (STEPS - 1)) for p in parts if p.group in tip]
                     for a in moved:
                         for b in still:
                             self.assertFalse(a.hits(b, .02), (step, a.name, b.name))

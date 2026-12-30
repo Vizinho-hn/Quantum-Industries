@@ -50,7 +50,14 @@ public final class ModFluidCapabilities {
         event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.SUBMERSIBLE_PUMP_ENTITY.get(),
                 (pump, side) -> br.com.quantumindustries.energy.EnergyPorts.connects(pump.getBlockState(), side) ? pump.energyPort() : null);
         event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.HYDRO_GENERATOR_ENTITY.get(),
-                (generator, side) -> side == null || side.getAxis().isHorizontal() ? generator.energyPort() : null);
+                (generator, side) -> br.com.quantumindustries.energy.EnergyPorts.connects(generator.getBlockState(), side) ? generator.energyPort() : null);
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.MACHINE_PART_ENTITY.get(), (part, side) ->
+                !br.com.quantumindustries.energy.EnergyPorts.connects(part.getBlockState(), side) ? null
+                        : switch (part.machine()) {
+                            case br.com.quantumindustries.hydro.HydroGeneratorBlockEntity generator -> generator.energyPort();
+                            case br.com.quantumindustries.hydro.FillingPumpBlockEntity pump -> pump.energyPort();
+                            case null, default -> null;
+                        });
         registerEnergy(event, ModBlocks.THERMAL_GENERATOR_ENTITY.get(), ThermalGeneratorBlockEntity::energyPort);
         registerEnergy(event, ModBlocks.ROTARY_CONVERSION_ENTITY.get(), RotaryConversionBlockEntity::energyPort);
         registerEnergy(event, ModBlocks.PIEZO_SWITCH_ENTITY.get(), PiezoSwitchBlockEntity::energyPort);

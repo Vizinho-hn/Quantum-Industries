@@ -5,8 +5,10 @@
 1. Feche um vale com qualquer bloco e encha o lago com fontes de água, na mão ou com a [Bomba de Enchimento](#bomba-de-enchimento).
 2. Coloque a Tomada d'Água no pé da barragem. A grade se vira para a água.
 3. Desça o Conduto Forçado da parte de trás da tomada até a parte de trás da turbina.
-4. Coloque o Gerador Hidrelétrico em cima da turbina e ligue cabos em qualquer um dos quatro lados.
+4. Coloque o Gerador Hidrelétrico em cima da turbina e ligue cabos no meio de qualquer um dos quatro lados.
 5. Deixe livre a frente da turbina, por onde a água sai.
+
+A turbina ocupa 3 × 3 blocos e o gerador cobre os mesmos 3 × 3 em cima dela. Com um conduto ao lado, a turbina já se encaixa nele. Quebrar qualquer parte devolve a máquina inteira. As de um bloco só, de mundos antigos, continuam funcionando.
 
 O trajeto do conduto pode ter até 128 blocos e deve passar abaixo do nível do lago.
 
@@ -31,7 +33,7 @@ Use a sobra da Turbina Eólica, dos painéis ou do biocombustível para encher o
 
 ## Bomba de Enchimento
 
-Coloque a bomba na borda do vale, na altura que a água deve alcançar, com o bocal virado para dentro. Leve um Conduto Forçado da parte de trás até um rio, lago ou mar. A bomba também funciona com as costas encostadas na água.
+Coloque a bomba na borda do vale, na altura que a água deve alcançar, com o bocal virado para dentro. Leve um Conduto Forçado da parte de trás até um rio, lago ou mar. A bomba também funciona com as costas encostadas na água. Ela tem dois blocos de altura, e os cabos ligam nas laterais do corpo ou do motor.
 
 - Ela mede o vale antes de despejar. Se houver uma abertura até a altura dela, nada é despejado. A medição se repete durante o enchimento, e a bomba para se um muro for aberto. O limite é o mesmo da tomada: 32 blocos na horizontal e 8.192 no total.
 - Cada bloco de água custa 250 FE. O ritmo é de até 2 blocos por tick, do fundo para cima.
@@ -77,8 +79,8 @@ A represa rende 16 vezes mais que na primeira versão. Os quatro reatores rendem
 
 ## Projetos e teste
 
-Os modelos ficam em `design/industrial`: `water_intake`, `penstock_core`, `penstock_side`, `penstock`, `hydro_turbine`, `hydro_generator`, `filling_pump`, `high_voltage_cable_core`, `high_voltage_cable_joint`, `high_voltage_cable_side`, `high_voltage_cable` e `grid_battery`. As faixas acesas da bateria são os modelos `grid_battery_1` a `grid_battery_4`.
+Os modelos ficam em `design/industrial`: `water_intake`, `penstock_core`, `penstock_side`, `penstock`, `hydro_turbine_large`, `hydro_generator_large`, `filling_pump_tall`, `high_voltage_cable_core`, `high_voltage_cable_joint`, `high_voltage_cable_side`, `high_voltage_cable` e `grid_battery`. As faixas acesas da bateria são os modelos `grid_battery_1` a `grid_battery_4`. Os modelos `hydro_turbine`, `hydro_generator` e `filling_pump` são os de um bloco só e aparecem apenas em mundos antigos.
 
-O cenário `-PproductionPreview=hydro` monta uma barragem e confere no servidor o balanço de água e de energia, a chuva, duas turbinas no mesmo lago, a saída bloqueada, o gerador cheio e a leitura do save. Também confere a linha de alta tensão, a recusa de um vale aberto, o enchimento completo e a conta da reposição da reserva.
+O cenário `-PproductionPreview=hydro` monta uma barragem e confere no servidor o balanço de água e de energia, a chuva, duas turbinas no mesmo lago, a saída bloqueada, o gerador cheio e a leitura do save. Também confere a montagem e a retirada das máquinas de vários blocos, a linha de alta tensão, a recusa de um vale aberto, o enchimento completo e a conta da reposição da reserva.
 
 O cenário `-PproductionPreview=battery` liga oito saídas de reator a oito baterias e confere a vazão, a conservação, a divisão da carga, o conjunto cheio, o save e a carga levada no item.

@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "quantumindustries:block/filling_pump"
+    "model": "quantumindustries:item/filling_pump"
   }
 }

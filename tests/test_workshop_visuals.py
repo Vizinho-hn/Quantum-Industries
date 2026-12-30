@@ -116,9 +116,6 @@ ROTATIONS = {
     "stone_mill": (1, {"runner"}),
     "mechanical_harvester": (1, {"hub"}),
     "water_intake": (1, set()),
-    "penstock_core": (1, set()),
-    "penstock_side": (1, set()),
-    "penstock": (1, set()),
     "filling_pump": (1, set()),
     "grid_battery": (1, set()),
     "fluid_pipe": (1, set()),
@@ -167,7 +164,6 @@ ROTATIONS = {
     "bellows_ejector": (1, set()),
     "gravitational_sorter": (0, set()),
     "conveyor_drum": (0, {"drum"}),
-    "load_relay": (2, set()),
     "piezo_switch": (2, set()),
     "biofuel_generator": (2, {"impeller"}),
     "biomass_vat": (1, {"agitator"}),
@@ -272,8 +268,6 @@ def transform(box, owner, name, phase):
         ext[1] *= scale
     elif group in ("plate_top", "plate_low"):
         center[1] += (-2 if group == "plate_top" else 2) * phase
-    elif name == "load_relay" and group == "bridge":
-        center[1] += phase * 2
     elif group == "tread":
         center[1] -= phase * .5
     # The maximum height covers every possible level of water and flame.
@@ -316,16 +310,15 @@ class WorkshopVisuals(unittest.TestCase):
 
     def test_inventory_contains_all_idle_parts(self):
         for path, moving in PROJECTS.items():
-            if not moving or path in ("industrial/steam_engine_head", "industrial/motor_governor",
-                                         "industrial/peristaltic_pump_long"):
+            name = Path(path).name
+            if name not in EXPORTER["ITEM_OF"] and (not moving or name in EXPORTER["WITHOUT_ITEM"]):
                 continue
             with self.subTest(path=path):
-                name = Path(path).name
                 source, owners = project_data(path)
                 hidden = EXPORTER["ACTIVE_ONLY"].get(path, set())
                 idle = [box["name"] for box in source["elements"] if owners[box["uuid"]]["name"] not in hidden
                         and not (name in EXPORTER["PORTED"] and owners[box["uuid"]]["name"].startswith("port_"))]
-                target = json.loads((ASSETS / f"items/{name}.json").read_text())["model"]["model"]
+                target = json.loads((ASSETS / f"items/{EXPORTER['ITEM_OF'].get(name, name)}.json").read_text())["model"]["model"]
                 self.assertTrue(target.startswith("quantumindustries:"))
                 item = json.loads((ASSETS / ("models/" + target.split(":")[1] + ".json")).read_text())
                 self.assertCountEqual([e["name"] for e in item["elements"]], idle)

@@ -118,6 +118,7 @@ PROJECTS = {
     "industrial/penstock_side": (),
     "industrial/penstock": (),
     "industrial/filling_pump": (),
+    "industrial/filling_pump_tall": (),
     "industrial/grid_battery": (),
     "mechanical/fluid_pipe": (),
     "mechanical/fluid_pipe_core": (),
@@ -161,6 +162,10 @@ PROJECTS = {
     "industrial/high_voltage_cable": (),
     "industrial/hydro_turbine": ("runner",),
     "industrial/hydro_generator": ("rotor",),
+    "industrial/hydro_turbine_large": ("runner",),
+    "industrial/hydro_generator_large": ("rotor",),
+    "industrial/industrial_circuit_switch": (),
+    "industrial/industrial_circuit_switch_closed": (),
     "industrial/bellows_ejector": ("folds_top", "folds_low", "plate_top", "plate_low"),
     "mechanical/gravitational_sorter": (),
     "mechanical/mechanical_conveyor": (),
@@ -219,9 +224,16 @@ ASSEMBLIES = {
     # Turns under the belt of the conveyor.
     "mechanical/conveyor_drum": (("drum",), ((0, 16),) * 3),
 }
-# Models longer than a block: the ramp of the conveyor, tilted by 45 degrees, and the pump with its motor in front.
+# Models longer than a block: the ramp of the conveyor, tilted by 45 degrees, and the machines that take several blocks.
 LONG = {"mechanical/mechanical_conveyor_ramp": ((0, 16), (-4, 16), (-4, 24)),
-        "industrial/peristaltic_pump_long": ((0, 16), (0, 16), (-16, 16))}
+        "industrial/peristaltic_pump_long": ((0, 16), (0, 16), (-16, 16)),
+        "industrial/filling_pump_tall": ((0, 16), (0, 32), (0, 16)),
+        "industrial/hydro_turbine_large": ((-16, 32), (0, 16), (-16, 32)),
+        "industrial/hydro_generator_large": ((-16, 32), (0, 16), (-16, 32))}
+# The item shows the whole machine. The model of a single block stays for older worlds.
+ITEM_OF = {"filling_pump_tall": "filling_pump", "hydro_turbine_large": "hydro_turbine",
+           "hydro_generator_large": "hydro_generator"}
+WITHOUT_ITEM = {"steam_engine_head", "motor_governor", "peristaltic_pump_long", *ITEM_OF.values()}
 # Assemblies that are a whole machine also have an item.
 ASSEMBLY_ITEMS = {"jaw_crusher_compact": "jaw_crusher"}
 # Static baked parts use Minecraft's animation clock while the machine is running.
@@ -324,7 +336,7 @@ def export(project, animated):
             membership[child] = group["name"]
         if group["name"] in animated:
             bones[group["name"]] = {"name": group["name"], "pivot": local(group["origin"]), "cubes": []}
-    full, fixed, alarm, parts = [], [], [], {}
+    full, fixed, alarm, parts, levels = [], [], [], {}, {}
     bounds = ASSEMBLIES[project][1] if project in ASSEMBLIES else LONG.get(project, ((0, 16),) * 3)
     for e in model["elements"]:
         if (e["type"] != "cube" or e["uuid"] not in membership
@@ -358,6 +370,8 @@ def export(project, animated):
             full.append(box)
         if group_name in bones:
             bones[group_name]["cubes"].append(moving_cube(e))
+        elif name == "grid_battery" and group_name.startswith("level_"):
+            levels.setdefault(group_name[6:], []).append(box)
         elif name == "load_relay" and group_name == "alarm":
             alarm.append(box)
         elif not part:
@@ -377,6 +391,9 @@ def export(project, animated):
     if glazed:
         common["textures"]["glass"] = {"sprite": atlas + "_glass", "force_translucent": True}
         common["ambientocclusion"] = False
+    if project in LONG and "large" in name:
+        # Smooth lighting would look only at the block in the middle and darken the outer walls.
+        common["ambientocclusion"] = False
     yield f"models/{folder}/{name}.json", encode(dict(common, elements=fixed))
     for part, boxes in sorted(parts.items()):
         yield f"models/block/{name}_{part}.json", encode(dict(common, elements=boxes))
@@ -389,14 +406,17 @@ def export(project, animated):
         if not alarm:
             raise ValueError(f"{project}: missing redstone flag")
         yield f"models/block/{name}_powered.json", encode(dict(common, elements=fixed + alarm))
+    for level, boxes in sorted(levels.items()):
+        yield f"models/block/{name}_{level}.json", encode(dict(common, elements=boxes))
     if name in LIT_TEXTURES:
         yield f"models/block/{name}_lit.json", encode({
             "parent": f"quantumindustries:block/{name}", "textures": {"atlas": atlas + "_running"}})
-    if animated and name not in ("steam_engine_head", "motor_governor", "peristaltic_pump_long"):
+    if name in ITEM_OF or animated and name not in WITHOUT_ITEM:
+        item = ITEM_OF.get(name, name)
         # Inventory, JEI and the Codex have no block entity to draw the moving assembly.
-        yield f"models/item/{name}.json", encode(dict(common, elements=full))
-        yield f"items/{name}.json", encode({
-            "model": {"type": "minecraft:model", "model": f"quantumindustries:item/{name}"}})
+        yield f"models/item/{item}.json", encode(dict(common, elements=full))
+        yield f"items/{item}.json", encode({
+            "model": {"type": "minecraft:model", "model": f"quantumindustries:item/{item}"}})
     if animated:
         yield f"geckolib/models/block/{name}.geo.json", geometry_bytes(name, side_px, bones)
 

@@ -1,5 +1,6 @@
 package br.com.quantumindustries.hydro;
 
+import br.com.quantumindustries.block.PeristalticPumpBlock;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,8 +51,10 @@ public final class PenstockBlock extends Block {
     /** Does the neighbour accept a pipe on the face that looks back at us? */
     private static boolean joins(BlockState neighbor, Direction from) {
         return neighbor.getBlock() instanceof PenstockBlock
-                || (neighbor.getBlock() instanceof WaterIntakeBlock || neighbor.getBlock() instanceof HydroTurbineBlock
-                        || neighbor.getBlock() instanceof FillingPumpBlock)
+                || (neighbor.getBlock() instanceof WaterIntakeBlock
+                        || neighbor.getBlock() instanceof HydroTurbineBlock
+                        && (!neighbor.getValue(Footprint.FORMED) || Footprint.edge(neighbor, from))
+                        || neighbor.getBlock() instanceof FillingPumpBlock && !neighbor.getValue(PeristalticPumpBlock.MOTOR))
                 && neighbor.getValue(HORIZONTAL_FACING) == from.getOpposite();
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
@@ -70,6 +73,9 @@ public final class PenstockBlock extends Block {
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         int mask = 0;
         for (var d : Direction.values()) if (state.getValue(SIDES.get(d))) mask |= 1 << d.get3DDataValue();
+        // A loose end goes straight to the edge of the block. A single pipe lies from north to south.
+        if (mask == 0) mask = 1 << Direction.NORTH.get3DDataValue();
+        if (Integer.bitCount(mask) == 1) mask |= 1 << Direction.from3DDataValue(Integer.numberOfTrailingZeros(mask)).getOpposite().get3DDataValue();
         return SHAPES[mask];
     }
     @Override protected BlockState rotate(BlockState state, Rotation rotation) {

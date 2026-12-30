@@ -64,7 +64,9 @@ public final class HydroGeneratorBlockEntity extends BlockEntity implements Ener
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;
         if (server.getGameTime() - spun > 1) speed = 0;
-        sent = pumping() ? 0 : ConversionPower.distributeMeasured(server, worldPosition, this::energy, this::extractEnergy, budget);
+        sent = 0;
+        if (!pumping()) for (var outlet : HydroGeneratorBlock.outlets(worldPosition, getBlockState()))
+            sent += ConversionPower.distributeMeasured(server, outlet, this::energy, this::extractEnergy, budget);
         if (server.getGameTime() % HydroTurbineBlockEntity.SYNC == 0)
             server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }

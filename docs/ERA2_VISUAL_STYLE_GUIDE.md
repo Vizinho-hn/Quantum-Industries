@@ -83,7 +83,12 @@ Based on `ResearchCatalog.java` (`era == 2` studies), `ModBlocks.java`, `ModItem
 | `wire_drawing_bench` | 3 vanilla boxes (`oak_planks`, `iron_block`, `copper_block`) | **Remodel completely** | 18-cube oiled timber & cast-iron drawbench with hardened die plate, wire payoff spool & tension capstan |
 | `electromechanical_press` | 11 vanilla boxes (`anvil`, `iron_block`, `copper_block`, `gold_block`) | **Remodel completely** | 20-cube heavy twin-column cast-iron stamping press with overhead copper solenoid & corrugated steel ram |
 | `electric_alloy_smelter` | 3 vanilla boxes (`blast_furnace_*`, `iron_block`, `copper_block`) | **Remodel completely** | 20-cube riveted steel & firebrick electric resistance furnace with glowing constantan coil window & porcelain busbars |
-| `load_relay` | Shared industrial atlas | **Workshop, 64×64** | Twin copper solenoids and porcelain contacts. The bridge rises on low charge. The redstone flag is independent. |
+| `load_relay` | Shared industrial atlas | **Workshop, 128×128** | Open relay: one copper coil, a spring and an iron arm that lifts from the contacts on low charge. The red lamp on the hinge is the redstone signal. |
+| `industrial_circuit_switch` | Vanilla boxes | **Workshop, 128×128** | Steel box with a window on the copper bars and a red lever: up is open, down is closed with a green lamp. |
+| `grid_battery` | Workshop, 64×64 | **Workshop, 64×64** | Rack with four battery drawers, each with its charge light. |
+| `filling_pump` | Workshop, 64×64 | **Workshop, 128×128** | Two blocks: green casing with an orange outlet and a blue inlet, grey finned motor on top. |
+| `penstock` | Riveted boxes, 64×64 | **Workshop, 64×64** | Smooth round green pipe, 12 px wide, with a grey ring at each joint. Bends and branches are a plain box. |
+| `hydro_turbine`, `hydro_generator` | Workshop, 64×64 | **Workshop, 128×128** | 3×3 concrete base with a dark outlet arch, and a low round generator with a yellow stripe above it. |
 | `piezo_switch` | Shared industrial atlas | **Workshop, 64×64** | The iron tread travels half a unit on a committed pulse, inside the original 14×2×14 footprint. |
 | `peristaltic_pump` | Fixed drum | **Workshop, 64×64 and 128×128** | Two blocks: cast volute and blue finned motor. The fan tracks delivered mB. A blue ring marks suction and copper marks the top discharge. The one-block model is for the icon and for pumps of older worlds. |
 | `submersible_pump` | New | **Workshop, 64×64** | Aluminium bells around an intake screen, copper outlet on top. The impeller turns behind the screen while water moves. |

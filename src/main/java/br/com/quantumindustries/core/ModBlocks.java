@@ -98,6 +98,9 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.hydro.HydroGeneratorBlockEntity>> HYDRO_GENERATOR_ENTITY =
             BLOCK_ENTITIES.register("hydro_generator", () -> new BlockEntityType<>(br.com.quantumindustries.hydro.HydroGeneratorBlockEntity::new,
                     Set.of(HYDRO_GENERATOR.get()), false));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.MachinePartBlockEntity>> MACHINE_PART_ENTITY =
+            BLOCK_ENTITIES.register("machine_part", () -> new BlockEntityType<>(br.com.quantumindustries.block.entity.MachinePartBlockEntity::new,
+                    Set.of(HYDRO_TURBINE.get(), HYDRO_GENERATOR.get(), FILLING_PUMP.get()), false));
 
     private static DeferredBlock<PlantBlock> plant(String name) {
         return BLOCKS.registerBlock(name, PlantBlock::new, p -> p.strength(3.5f).sound(SoundType.METAL).noOcclusion());
@@ -710,7 +713,7 @@ public class ModBlocks {
             CreativeEnergySourceBlock::new, properties -> properties.strength(2.5F).noOcclusion().lightLevel(state -> 8));
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<ThermalGeneratorBlockEntity>> THERMAL_GENERATOR_ENTITY = BLOCK_ENTITIES.register("thermal_generator", () -> new BlockEntityType<>(ThermalGeneratorBlockEntity::new, Set.of(THERMAL_GENERATOR.get()), false));
     public static final DeferredBlock<br.com.quantumindustries.block.GridBatteryBlock> GRID_BATTERY = BLOCKS.registerBlock("grid_battery",
-            br.com.quantumindustries.block.GridBatteryBlock::new, p -> p.strength(4f, 12f).sound(SoundType.METAL)
+            br.com.quantumindustries.block.GridBatteryBlock::new, p -> p.strength(4f, 12f).noOcclusion().sound(SoundType.METAL)
                     .lightLevel(state -> 2 * state.getValue(br.com.quantumindustries.block.GridBatteryBlock.CHARGE)));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.GridBatteryBlockEntity>> GRID_BATTERY_ENTITY =
             BLOCK_ENTITIES.register("grid_battery", () -> new BlockEntityType<>(br.com.quantumindustries.block.entity.GridBatteryBlockEntity::new,
