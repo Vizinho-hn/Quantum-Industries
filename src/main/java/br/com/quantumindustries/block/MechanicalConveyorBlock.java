@@ -39,10 +39,8 @@ public final class MechanicalConveyorBlock extends BaseEntityBlock {
     private static final BooleanProperty LEFT_DRIVE = BooleanProperty.create("left_drive");
     private static final BooleanProperty RIGHT_DRIVE = BooleanProperty.create("right_drive");
     public static final BooleanProperty RAMP = BooleanProperty.create("ramp");
-    public static final BooleanProperty GROUNDED = BooleanProperty.create("grounded");
     public static final int SURFACE_Y = 12;
     private static final VoxelShape SHAPE = Block.box(0, 4, 0, 16, SURFACE_Y, 16);
-    private static final VoxelShape GROUNDED_SHAPE = Block.box(0, 0, 0, 16, SURFACE_Y, 16);
 
     private static final Map<Direction, VoxelShape> RAMPS = new EnumMap<>(Direction.class);
     static {
@@ -65,12 +63,12 @@ public final class MechanicalConveyorBlock extends BaseEntityBlock {
         registerDefaultState(stateDefinition.any().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH)
                 .setValue(FRONT_JOINED, false).setValue(BACK_JOINED, false)
                 .setValue(LEFT_DRIVE, false).setValue(RIGHT_DRIVE, false)
-                .setValue(RAMP, false).setValue(GROUNDED, false));
+                .setValue(RAMP, false));
     }
     @Override protected MapCodec<? extends BaseEntityBlock> codec() { return simpleCodec(MechanicalConveyorBlock::new); }
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(BlockStateProperties.HORIZONTAL_FACING, FRONT_JOINED, BACK_JOINED, LEFT_DRIVE, RIGHT_DRIVE, RAMP, GROUNDED);
+        builder.add(BlockStateProperties.HORIZONTAL_FACING, FRONT_JOINED, BACK_JOINED, LEFT_DRIVE, RIGHT_DRIVE, RAMP);
     }
 
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
@@ -85,14 +83,11 @@ public final class MechanicalConveyorBlock extends BaseEntityBlock {
 
     public static BlockState withJoins(Level level, BlockPos pos, BlockState state) {
         Direction facing = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
-        BlockPos below = pos.below();
-        boolean grounded = level.hasChunkAt(below) && level.getBlockState(below).isFaceSturdy(level, below, Direction.UP);
         boolean ramp = isRamp(state);
         return state.setValue(FRONT_JOINED, connectedBelt(level, pos, state, facing) != null)
                 .setValue(BACK_JOINED, connectedBelt(level, pos, state, facing.getOpposite()) != null)
                 .setValue(LEFT_DRIVE, !ramp && hasDriveNeighbor(level, pos, facing.getCounterClockWise()))
-                .setValue(RIGHT_DRIVE, !ramp && hasDriveNeighbor(level, pos, facing.getClockWise()))
-                .setValue(GROUNDED, grounded);
+                .setValue(RIGHT_DRIVE, !ramp && hasDriveNeighbor(level, pos, facing.getClockWise()));
     }
 
     private static boolean hasDriveNeighbor(Level level, BlockPos pos, Direction side) {
@@ -105,6 +100,10 @@ public final class MechanicalConveyorBlock extends BaseEntityBlock {
 
     public static boolean isRamp(BlockState state) {
         return state.hasProperty(RAMP) && state.getValue(RAMP);
+    }
+
+    public static boolean isDriven(BlockState state) {
+        return state.hasProperty(LEFT_DRIVE) && (state.getValue(LEFT_DRIVE) || state.getValue(RIGHT_DRIVE));
     }
 
     private static int endOffset(BlockState state, Direction end) {
@@ -131,7 +130,7 @@ public final class MechanicalConveyorBlock extends BaseEntityBlock {
 
     @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         if (isRamp(state)) return RAMPS.get(state.getValue(BlockStateProperties.HORIZONTAL_FACING));
-        return state.hasProperty(GROUNDED) && state.getValue(GROUNDED) ? GROUNDED_SHAPE : SHAPE;
+        return SHAPE;
     }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new MechanicalConveyorBlockEntity(pos, state); }
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {

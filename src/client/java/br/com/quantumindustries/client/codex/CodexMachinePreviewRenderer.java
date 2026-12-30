@@ -5,7 +5,6 @@ import br.com.quantumindustries.block.SteamHeadBlock;
 import br.com.quantumindustries.client.render.MachinePose;
 import br.com.quantumindustries.client.renderer.BiofuelTankRenderer;
 import br.com.quantumindustries.block.EmpiricalAssayBenchBlock;
-import br.com.quantumindustries.block.MechanicalConveyorBlock;
 import br.com.quantumindustries.client.kinetic.QksBlockEntityRenderer;
 import br.com.quantumindustries.client.kinetic.QksCompiledModel;
 import br.com.quantumindustries.client.render.ConversionMachineRenderer;
@@ -282,9 +281,6 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
             BlockState foot = base.setValue(BlockStateProperties.BED_PART, BedPart.FOOT);
             BlockState head = base.setValue(BlockStateProperties.BED_PART, BedPart.HEAD);
             return List.of(new PlacedState(foot, 0f, 0f, 0f), new PlacedState(head, -1f, 0f, 0f));
-        }
-        if (block instanceof MechanicalConveyorBlock) {
-            base = base.setValue(MechanicalConveyorBlock.GROUNDED, true);
         }
         return List.of(new PlacedState(base, 0f, 0f, 0f));
     }

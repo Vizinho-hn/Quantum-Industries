@@ -12,26 +12,6 @@
     {
       "when": {
         "facing": "north",
-        "ramp": "false",
-        "left_drive": "false"
-      },
-      "apply": {
-        "model": "quantumindustries:block/mechanical_conveyor_idle_left"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "ramp": "false",
-        "right_drive": "false"
-      },
-      "apply": {
-        "model": "quantumindustries:block/mechanical_conveyor_idle_right"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
         "left_drive": "true"
       },
       "apply": {
@@ -109,28 +89,6 @@
     {
       "when": {
         "facing": "east",
-        "ramp": "false",
-        "left_drive": "false"
-      },
-      "apply": {
-        "model": "quantumindustries:block/mechanical_conveyor_idle_left",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "ramp": "false",
-        "right_drive": "false"
-      },
-      "apply": {
-        "model": "quantumindustries:block/mechanical_conveyor_idle_right",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
         "left_drive": "true"
       },
       "apply": {
@@ -209,28 +167,6 @@
       },
       "apply": {
         "model": "quantumindustries:block/mechanical_conveyor_run",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "ramp": "false",
-        "left_drive": "false"
-      },
-      "apply": {
-        "model": "quantumindustries:block/mechanical_conveyor_idle_left",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "ramp": "false",
-        "right_drive": "false"
-      },
-      "apply": {
-        "model": "quantumindustries:block/mechanical_conveyor_idle_right",
         "y": 180
       }
     },
@@ -321,28 +257,6 @@
     {
       "when": {
         "facing": "west",
-        "ramp": "false",
-        "left_drive": "false"
-      },
-      "apply": {
-        "model": "quantumindustries:block/mechanical_conveyor_idle_left",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "ramp": "false",
-        "right_drive": "false"
-      },
-      "apply": {
-        "model": "quantumindustries:block/mechanical_conveyor_idle_right",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
         "left_drive": "true"
       },
       "apply": {
@@ -411,49 +325,6 @@
       },
       "apply": {
         "model": "quantumindustries:block/mechanical_conveyor_ramp",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "ramp": "false",
-        "grounded": "true"
-      },
-      "apply": {
-        "model": "quantumindustries:block/mechanical_conveyor_feet"
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "ramp": "false",
-        "grounded": "true"
-      },
-      "apply": {
-        "model": "quantumindustries:block/mechanical_conveyor_feet",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "ramp": "false",
-        "grounded": "true"
-      },
-      "apply": {
-        "model": "quantumindustries:block/mechanical_conveyor_feet",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "ramp": "false",
-        "grounded": "true"
-      },
-      "apply": {
-        "model": "quantumindustries:block/mechanical_conveyor_feet",
         "y": 270
       }
     }

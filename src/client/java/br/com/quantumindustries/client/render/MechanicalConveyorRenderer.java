@@ -38,8 +38,8 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
     // The texture holds two copies of one block of leather, so the UV window never splits the mesh.
     private static final float UV_LENGTH = .5f;
     /** Half the width of the leather, and the plane of its end above each drum. */
-    private static final float HALF_WIDTH = 6 / 16f, END = .5f - .48f / 16;
-    private static final float ROLLER_LOW = 6 / 16f, ROLLER_HIGH = 11 / 16f;
+    private static final float HALF_WIDTH = 7 / 16f, END = .5f - .48f / 16;
+    private static final float ROLLER_LOW = 5.5f / 16, ROLLER_HIGH = 10.5f / 16;
     private static final float SURFACE_HEIGHT = MechanicalConveyorBlock.SURFACE_Y / 16f;
     private static final float BELT_HEIGHT = SURFACE_HEIGHT + .001f;
     public static final float ITEM_SCALE = .42f;
@@ -86,7 +86,7 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
         float leatherOffset, turns;
         boolean flat;
         double supportOffset;
-        boolean frontExposed, backExposed, ramp;
+        boolean frontExposed, backExposed, driven, ramp;
         int previousGrade;
     }
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
@@ -114,6 +114,7 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
         state.previousGrade = 0;
         state.frontExposed = exposed(belt, state.facing);
         state.backExposed = exposed(belt, state.facing.getOpposite());
+        state.driven = MechanicalConveyorBlock.isDriven(belt.getBlockState());
         var packet = belt.packet();
         if (packet.isEmpty()) {
             var motion = cargoMotions.get(belt);
@@ -150,7 +151,8 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
             leatherVertex(consumer, transform, state, to, 1, 1, start + to * UV_LENGTH);
             leatherVertex(consumer, transform, state, to, -1, 0, start + to * UV_LENGTH);
         });
-        submitDrums(state, pose, collector);
+        // A drum turns at each end and at the shaft. Between them there is only leather.
+        if (!state.ramp && (state.frontExposed || state.backExposed || state.driven)) submitDrum(state, pose, collector);
         if (!state.ramp && (state.frontExposed || state.backExposed)) submitRollers(state, pose, collector);
         if (state.item.isEmpty()) return;
         pose.pushPose();
@@ -166,24 +168,12 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
         state.item.submit(pose,collector,state.lightCoords,OverlayTexture.NO_OVERLAY,0);
         pose.popPose();
     }
-    private static void submitDrums(State state, PoseStack pose, SubmitNodeCollector collector) {
+    private static void submitDrum(State state, PoseStack pose, SubmitNodeCollector collector) {
         pose.pushPose();
         pose.translate(.5, 0, .5);
         pose.mulPose(Axis.YP.rotationDegrees(180 - state.facing.toYRot()));
         pose.translate(-.5, 0, -.5);
-        if (!state.ramp) ProcessAssembly.CONVEYOR.submit(pose, state.turns, collector, state.lightCoords);
-        else for (float along : new float[] { 5.17f, 16.5f }) {
-            // The ramp keeps the heights of the level belt, seen at 45 degrees.
-            float size = (float) Math.sqrt(.5);
-            pose.pushPose();
-            pose.translate(.5, 4 / 16f, .5);
-            pose.mulPose(Axis.XP.rotationDegrees(45));
-            pose.translate(0, -4 * size / 16, (along - 8) / 16);
-            pose.scale(1, size, size);
-            pose.translate(-.5, -.5, -.5);
-            ProcessAssembly.CONVEYOR.submit(pose, state.turns, collector, state.lightCoords);
-            pose.popPose();
-        }
+        ProcessAssembly.CONVEYOR.submit(pose, state.turns, collector, state.lightCoords);
         pose.popPose();
     }
 
