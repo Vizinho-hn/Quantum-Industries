@@ -114,6 +114,7 @@ PROJECTS = {
     "mechanical/stone_mill": ("runner",),
     "mechanical/mechanical_harvester": ("hub",),
     "industrial/water_intake": (),
+    "industrial/solar_panel": (),
     "industrial/penstock_core": (),
     "industrial/penstock_side": (),
     "industrial/penstock": (),
