@@ -31,6 +31,7 @@ public class QuantumIndustries {
         modEventBus.addListener(br.com.quantumindustries.item.personal.PersonalEquipmentAction::register);
         modEventBus.addListener(br.com.quantumindustries.item.personal.PhaseAction::register);
         modEventBus.addListener(br.com.quantumindustries.item.personal.SwarmAction::register);
+        modEventBus.addListener(br.com.quantumindustries.item.personal.CamouflageAction::register);
         modEventBus.addListener(br.com.quantumindustries.item.personal.TerminalAction::register);
         modEventBus.addListener(br.com.quantumindustries.facility.ChunkKeeper::register);
         modEventBus.addListener(this::commonSetup);

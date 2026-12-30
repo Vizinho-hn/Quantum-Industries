@@ -4,6 +4,7 @@ import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.QuantumIndustries;
 import br.com.quantumindustries.item.personal.QuantumArmor;
 import br.com.quantumindustries.item.personal.SuitAdaptation;
+import br.com.quantumindustries.item.personal.SuitAdaptation.Piece;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.WeakHashMap;
@@ -41,6 +42,8 @@ public final class NanoSuitModel {
     private static final PlayerModel WIDE = hands(false), SLIM = hands(true);
     private static final ContextKey<SuitLook.Blend> LOOK = new ContextKey<>(
             Identifier.fromNamespaceAndPath(QuantumIndustries.MODID, "suit_look"));
+    private static final ContextKey<SuitGear> GEAR = new ContextKey<>(
+            Identifier.fromNamespaceAndPath(QuantumIndustries.MODID, "suit_gear"));
     private record Lean(float value, float time) {}
     private static final WeakHashMap<LivingEntity, Lean> LEANS = new WeakHashMap<>();
     private static SuitRelief wide, slim;
@@ -61,14 +64,18 @@ public final class NanoSuitModel {
         boolean narrow = skin.model() == PlayerModelType.SLIM;
         var look = SuitLook.blend(avatar, state.partialTick, narrow);
         state.setRenderData(LOOK, look);
-        // The fabric under the plates follows once the change has covered the torso.
-        state.skin = new PlayerSkin(look.at(9).suit(narrow).skin(), skin.cape(), skin.elytra(), skin.model(), skin.secure());
+        var gear = SuitGear.worn(avatar, state.partialTick, look);
+        state.setRenderData(GEAR, gear);
+        if (gear != null && gear.of(Piece.CORE) > 0) state.showCape = false;
         // The coolant keeps the flames off the plates.
         if (SuitLook.cooled(avatar)) state.displayFireAnimation = false;
         pose(avatar, state);
+        state.headEquipment = state.chestEquipment = state.legsEquipment = state.feetEquipment = ItemStack.EMPTY;
+        // The fabric under the plates follows once the change has covered the torso.
+        if (look.at(9) == SuitLook.HIDDEN) return;
+        state.skin = new PlayerSkin(look.at(9).suit(narrow).skin(), skin.cape(), skin.elytra(), skin.model(), skin.secure());
         state.showHat = state.showJacket = state.showExtraEars = state.showCape = false;
         state.showLeftPants = state.showRightPants = state.showLeftSleeve = state.showRightSleeve = false;
-        state.headEquipment = state.chestEquipment = state.legsEquipment = state.feetEquipment = ItemStack.EMPTY;
     }
 
     /** The legs hang still while the core holds the wearer. The thrusters pitch the whole body forward. */
@@ -90,7 +97,11 @@ public final class NanoSuitModel {
     }
     /** Colors of a complete suit, or null when the avatar wears something else. */
     static SuitLook.Blend look(AvatarRenderState state) { return state.getRenderData(LOOK); }
-    static void clear(AvatarRenderState state) { state.setRenderData(LOOK, null); }
+    static void clear(AvatarRenderState state) { 
+        state.setRenderData(LOOK, null);
+        state.setRenderData(GEAR, null);
+    }
+    static SuitGear gear(AvatarRenderState state) { return state.getRenderData(GEAR); }
     static SuitRelief relief(boolean narrow) { return narrow ? slim : wide; }
     static void reload() {
         try {
@@ -107,9 +118,19 @@ public final class NanoSuitModel {
         if (player.isInvisible() || player.isSpectator() || !QuantumArmor.complete(player)) return;
         boolean narrow = player.getSkin().model() == PlayerModelType.SLIM;
         boolean right = event.getArm() == HumanoidArm.RIGHT;
-        var look = SuitLook.blend(player, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false), narrow);
+        float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        var look = SuitLook.blend(player, partial, narrow);
         var hands = narrow ? SLIM : WIDE;
         var arm = right ? hands.rightArm : hands.leftArm;
+        if (look.at(9) == SuitLook.HIDDEN) {
+            // The player's own arm is drawn as usual, inside the gauntlet.
+            var gear = SuitGear.worn(player, partial, look);
+            var shells = relief(narrow);
+            if (gear != null) shells.submit(right ? shells.rightGauntlet : shells.leftGauntlet, arm, gear,
+                    right ? Piece.RIGHT_GAUNTLET : Piece.LEFT_GAUNTLET, event.getPoseStack(),
+                    event.getSubmitNodeCollector(), event.getPackedLight(), OverlayTexture.NO_OVERLAY);
+            return;
+        }
         event.getSubmitNodeCollector().submitModelPart(arm, event.getPoseStack(),
                 RenderTypes.entityTranslucent(look.at(9).suit(narrow).color()), event.getPackedLight(),
                 OverlayTexture.NO_OVERLAY, null);

@@ -38,7 +38,7 @@ public final class SwarmRenderer extends RenderLayer<AvatarRenderState, PlayerMo
     private static final ContextKey<Flight> FLIGHT = new ContextKey<>(Identifier.fromNamespaceAndPath(QuantumIndustries.MODID, "suit_flight"));
     private record Flight(float time, boolean thrust) {}
     private record Deployment(Mode mode, int count, float start, float recall) {}
-    private record Swarm(Deployment flight, float time, float shield) {}
+    private record Swarm(Deployment flight, float time, float shield, int guard) {}
     private record Port(Vec3 center, Vec3 normal) {}
 
     private SwarmRenderer(AvatarRenderer<?> parent) { super(parent); }
@@ -67,6 +67,17 @@ public final class SwarmRenderer extends RenderLayer<AvatarRenderState, PlayerMo
                 var lift = SuitAdaptation.lift(avatar.getItemBySlot(EquipmentSlot.CHEST));
                 if (lift != SuitAdaptation.Lift.NONE) state.setRenderData(FLIGHT,
                         new Flight(avatar.tickCount + state.partialTick, lift == SuitAdaptation.Lift.THRUST));
+                if (NanoSuitModel.look(state).to() == SuitLook.HIDDEN) {
+                    // Only the side being hit is covered.
+                    FLIGHTS.remove(avatar);
+                    var plate = avatar.getItemBySlot(EquipmentSlot.CHEST);
+                    var info = NaniteSwarm.read(plate);
+                    float time = avatar.tickCount + state.partialTick;
+                    float elapsed = avatar.level().getGameTime() - info.started() + state.partialTick;
+                    if (elapsed >= 0 && elapsed < 18 && info.effect() == Mode.BARRIER) state.setRenderData(KEY,
+                            new Swarm(new Deployment(Mode.OFF, 0, time, Float.POSITIVE_INFINITY), time, elapsed, SuitAdaptation.guard(plate)));
+                    return;
+                }
                 if (avatar.isSwimming() || avatar.isFallFlying() || avatar.isSleeping()) {
                     FLIGHTS.remove(avatar);
                     return;
@@ -93,7 +104,7 @@ public final class SwarmRenderer extends RenderLayer<AvatarRenderState, PlayerMo
                     FLIGHTS.put(avatar, flight);
                 }
                 if (flight != null) state.setRenderData(KEY, new Swarm(flight, time,
-                        pulse && mode == Mode.BARRIER ? elapsed : -1));
+                        pulse && mode == Mode.BARRIER ? elapsed : -1, 0));
             }
         });
     }
@@ -113,7 +124,7 @@ public final class SwarmRenderer extends RenderLayer<AvatarRenderState, PlayerMo
             var mesh = new BeamMesh(matrix, out);
             emit(mesh, right, -1, swarm);
             emit(mesh, left, 1, swarm);
-            if (swarm.shield >= 0) shield(mesh, swarm.shield);
+            if (swarm.shield >= 0) shield(mesh, swarm.shield, swarm.guard);
         });
     }
 
@@ -234,14 +245,23 @@ public final class SwarmRenderer extends RenderLayer<AvatarRenderState, PlayerMo
     }
 
     /** Hexagonal cells wrapped around the wearer. They open from the front and fade together. */
-    private static void shield(BeamMesh mesh, float elapsed) {
+    private static void shield(BeamMesh mesh, float elapsed, int guard) {
+        // Model space points down, with the front at negative Z and the right hand at negative X.
+        double bearing = Math.toRadians((guard - 1) * 45 - 180);
+        var aim = guard == 0 ? null : guard == 9 ? new Vec3(0, 1, 0) : guard == 10 ? new Vec3(0, -1, 0)
+                : new Vec3(-Math.sin(bearing), 0, -Math.cos(bearing));
         double fade = Math.sin(Math.PI * Math.min(1, (elapsed+1) / 18));
         int columns = 12;
         double size = Math.TAU / columns / Math.sqrt(3);
         for (int row=-3; row<=3; row++) for (int i=0; i<columns; i++) {
             double across = Math.TAU * (i + (row & 1) * .5) / columns, up = row * size * 1.5;
             double turn = Math.abs(Math.IEEEremainder(across, Math.TAU));
-            double s = fade * ease((elapsed+1) / 3 - turn * .55);
+            double s = fade * ease((elapsed+1) / 3 - (aim == null ? turn * .55 : 0));
+            if (aim != null) {
+                double tilt = Math.clamp(up * .8, -1.5, 1.5);
+                var cell = new Vec3(Math.sin(across)*Math.cos(tilt), -Math.sin(tilt), -Math.cos(across)*Math.cos(tilt));
+                s *= ease((cell.dot(aim) - .45) / .3);
+            }
             if (s < .02) continue;
             for (int side=0; side<6; side++) {
                 // Neighbors share edges, so each cell only draws three of them.

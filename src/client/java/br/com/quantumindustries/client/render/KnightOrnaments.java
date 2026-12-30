@@ -1,5 +1,6 @@
 package br.com.quantumindustries.client.render;
 
+import br.com.quantumindustries.item.personal.SuitAdaptation.Piece;
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.QuantumIndustries;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -124,18 +125,35 @@ public final class KnightOrnaments extends RenderLayer<AvatarRenderState, Player
                 attach(LEFT_FIN, model.leftLeg, SuitLook.WATER.core, .3f, 1, pose, collector, light, overlay);
             }
         }
-        if (suit != null || state.chestEquipment.is(ModItems.QUANTUM_CHESTPLATE))
+        var gear = NanoSuitModel.gear(state);
+        if (gear != null) {
+            var shells = NanoSuitModel.relief(gear.narrow());
+            shells.submit(model, gear, pose, collector, light, overlay);
+            // On the bare back the core sits on the clothes. Over the chest plate it sits on the plate.
+            float rest = .3f + .3f * gear.of(Piece.CHEST);
+            grow(FLOWER, model.body, gear.tone().core, rest, 4.7f, gear.of(Piece.CORE), pose, collector, light, overlay);
+            grow(BOTTLES, model.body, SuitLook.WATER.core, rest, 10, gear.of(Piece.TANKS), pose, collector, light, overlay);
+            grow(CREST, model.head, gear.tone().core, 0, -4, gear.of(Piece.HELMET) * 1.15f, pose, collector, light, overlay);
+            grow(RIGHT_FIN, model.rightLeg, SuitLook.WATER.core, .3f, 6, gear.of(Piece.FINS), pose, collector, light, overlay);
+            grow(LEFT_FIN, model.leftLeg, SuitLook.WATER.core, .3f, 6, gear.of(Piece.FINS), pose, collector, light, overlay);
+        }
+        if (suit != null ? suit.at(5) != SuitLook.HIDDEN : state.chestEquipment.is(ModItems.QUANTUM_CHESTPLATE))
             attach(FLOWER, model.body, back, suit != null ? .3f : .43f, 1, pose, collector, light, overlay);
-        if (suit != null || state.headEquipment.is(ModItems.QUANTUM_HELMET))
+        if (suit != null ? suit.at(12) != SuitLook.HIDDEN : state.headEquipment.is(ModItems.QUANTUM_HELMET))
             attach(CREST, model.head, crown, 0, suit != null ? 1.075f : 1.13f, pose, collector, light, overlay);
     }
 
     private static void attach(ModelPart part, ModelPart joint, SuitLook.Texture texture, float back, float scale, PoseStack pose,
                                SubmitNodeCollector collector, int light, int overlay) {
+        grow(part, joint, texture, back, -4, scale, pose, collector, light, overlay);
+    }
+    /** Scales around the given height of the joint. */
+    private static void grow(ModelPart part, ModelPart joint, SuitLook.Texture texture, float back, float middle, float scale, PoseStack pose,
+                             SubmitNodeCollector collector, int light, int overlay) {
+        if (scale <= 0) return;
         pose.pushPose();
         joint.translateAndRotate(pose);
-        // Start from the raised plates. The crest grows around the middle of the head.
-        pose.translate(0, (scale-1)*4/16, back/16);
+        pose.translate(0, (1-scale)*middle/16, back/16);
         pose.scale(scale, scale, scale);
         collector.submitModelPart(part, pose, RenderTypes.entityCutout(texture.color()), light, overlay, null);
         collector.order(1).submitModelPart(part, pose, RenderTypes.eyes(texture.glow()), FULL_LIGHT, OverlayTexture.NO_OVERLAY, null);

@@ -19,6 +19,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.component.CustomData;
 import br.com.quantumindustries.item.personal.SuitAdaptation;
 import br.com.quantumindustries.item.personal.SuitAdaptation.Need;
+import br.com.quantumindustries.item.personal.SuitAdaptation.Piece;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.item.ItemStack;
@@ -35,7 +36,7 @@ import static br.com.quantumindustries.qa.SupplyLinePreview.camera;
 /** The four looks side by side, then the real player in water, in lava and hit by a zombie. */
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class AdaptPreview extends FactoryScene<AdaptPreview.Shot> {
-    enum Shot { LOOKS, LOOKS_BACK, LIFT, LIFT_BACK, WATER_BACK, SHIFT, NORMAL, WATER, SWIM, WATER_HAND, HEAT, HEAT_BACK, SHIELD, SHIELD_HAND, HOVER, HOVER_BACK, THRUST, THRUST_BACK, THRUST_HAND, LANDED, END }
+    enum Shot { LOOKS, LOOKS_BACK, LIFT, LIFT_BACK, WATER_BACK, SHIFT, PIECES, PIECES_BACK, NORMAL, CAMO, CAMO_HAND, AMBUSH, AMBUSH_HAND, CAMO_FLY, CAMO_FLY_BACK, CAMO_THRUST, SHOWN, WATER, SWIM, WATER_HAND, HEAT, HEAT_BACK, SHIELD, SHIELD_HAND, HOVER, HOVER_BACK, THRUST, THRUST_BACK, THRUST_HAND, LANDED, END }
     private static final AdaptPreview RUN = "adapt".equals(System.getProperty("quantumindustries.productionPreview"))
             ? new AdaptPreview() : null;
     private static final BlockPos SITE = ORIGIN.above(24), POOL = SITE.south(9);
@@ -54,10 +55,10 @@ public final class AdaptPreview extends FactoryScene<AdaptPreview.Shot> {
         game.options.keyUp.setDown(RUN.view == Shot.SWIM || RUN.fast());
         game.options.keySprint.setDown(RUN.view == Shot.SWIM || RUN.fast());
     }
-    private boolean fast() { return view == Shot.THRUST || view == Shot.THRUST_BACK || view == Shot.THRUST_HAND; }
-    private boolean aloft() { return fast() || view == Shot.HOVER || view == Shot.HOVER_BACK; }
+    private boolean fast() { return view == Shot.THRUST || view == Shot.THRUST_BACK || view == Shot.THRUST_HAND || view == Shot.CAMO_THRUST; }
+    private boolean aloft() { return fast() || view == Shot.CAMO_FLY || view == Shot.CAMO_FLY_BACK || view == Shot.HOVER || view == Shot.HOVER_BACK; }
     @Override protected int duration(Shot v) {
-        return switch (v) { case SHIFT -> 5; case SHIELD, SHIELD_HAND -> 9; case SWIM -> 14; case THRUST, THRUST_BACK, THRUST_HAND -> 16; default -> 30; };
+        return switch (v) { case SHIFT -> 5; case SHIELD, SHIELD_HAND -> 9; case SWIM -> 14; case THRUST, THRUST_BACK, THRUST_HAND, CAMO_THRUST -> 16; default -> 30; };
     }
     @Override protected String result() { return "Four looks, water, lava and shield on the real player"; }
 
@@ -93,6 +94,17 @@ public final class AdaptPreview extends FactoryScene<AdaptPreview.Shot> {
             wear(models[i], plate(i % 3));
         }
     }
+    private net.minecraft.world.entity.Mob hunter;
+    private static void camo(LivingEntity actor, Need need, SuitAdaptation.Lift lift, Piece... pieces) {
+        CustomData.update(DataComponents.CUSTOM_DATA, actor.getItemBySlot(EquipmentSlot.CHEST), tag -> {
+            tag.putInt("suit_camouflage", 1);
+            tag.putInt("suit_need", need.ordinal());
+            tag.putInt("suit_lift", lift.ordinal());
+            int mask = 0;
+            for (var piece : pieces) mask |= 1 << piece.ordinal();
+            tag.putInt("suit_pieces", mask);
+        });
+    }
     private void pulse(ServerLevel level) {
         CustomData.update(DataComponents.CUSTOM_DATA, models[3].getItemBySlot(EquipmentSlot.CHEST), tag -> {
             tag.putString("nano_effect", "BARRIER");
@@ -122,8 +134,8 @@ public final class AdaptPreview extends FactoryScene<AdaptPreview.Shot> {
                 display(level, v == Shot.LIFT ? 60 : 140);
                 for (int i = 0; i < 4; i++) {
                     int lift = i == 0 ? 1 : 2;
-                    if (i == 1 || i == 3) { models[i].snapTo(SITE.getX(), SITE.getY() - 30, SITE.getZ()); continue; }
                     models[i].setNoGravity(true);
+                    if (i == 1 || i == 3) { models[i].snapTo(SITE.getX(), SITE.getY() + 40, SITE.getZ()); continue; }
                     models[i].setPos(SITE.getX() + .5 + (i == 0 ? -1.1 : 1.1), SITE.getY() + .8, SITE.getZ() + .5);
                     CustomData.update(DataComponents.CUSTOM_DATA, models[i].getItemBySlot(EquipmentSlot.CHEST), tag -> {
                         tag.putInt("suit_need", 3);
@@ -135,6 +147,30 @@ public final class AdaptPreview extends FactoryScene<AdaptPreview.Shot> {
             case WATER_BACK -> {
                 display(level, 150);
                 camera(p, SITE.west(), 1.9, 180, 4, .9);
+            }
+            case PIECES, PIECES_BACK -> {
+                display(level, v == Shot.PIECES ? 0 : 180);
+                for (var model : models) wear(model, plate(0));
+                camo(models[0], Need.FLIGHT, SuitAdaptation.Lift.FIELD, Piece.CORE, Piece.BOOTS);
+                camo(models[1], Need.WATER, SuitAdaptation.Lift.NONE, Piece.HELMET, Piece.TANKS, Piece.BOOTS, Piece.FINS);
+                camo(models[2], Need.NONE, SuitAdaptation.Lift.NONE, Piece.CHEST);
+                camo(models[3], Need.NONE, SuitAdaptation.Lift.NONE, Piece.RIGHT_GAUNTLET);
+                camera(p, SITE, 3.1, 180, 2, 1);
+            }
+            case CAMO -> SuitAdaptation.camouflage(p);
+            case AMBUSH -> {
+                var husk = EntityType.HUSK.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                husk.setPos(p.position().add(-3, 0, 1));
+                husk.setNoAi(true);
+                husk.setTarget(p);
+                level.addFreshEntity(husk);
+                hunter = husk;
+            }
+            case SHOWN -> {
+                p.getAbilities().flying = false;
+                p.onUpdateAbilities();
+                stand(p, SITE, 0, 5);
+                SuitAdaptation.camouflage(p);
             }
             case SHIFT -> {
                 for (int i = 0; i < 4; i++) wear(models[i], plate(i == 0 ? 1 : i == 1 ? 2 : 0));
@@ -168,11 +204,12 @@ public final class AdaptPreview extends FactoryScene<AdaptPreview.Shot> {
                 check(p.getHealth() == p.getMaxHealth(), "health in lava " + p.getHealth());
                 stand(p, SITE, 0, 5);
             }
-            case HOVER, HOVER_BACK -> {
+            case HOVER, HOVER_BACK, CAMO_FLY, CAMO_FLY_BACK -> {
+                hunter.discard();
                 stand(p, SITE.south(2).above(2), 0, 5);
                 start = null;
             }
-            case THRUST, THRUST_BACK, THRUST_HAND -> {
+            case THRUST, THRUST_BACK, THRUST_HAND, CAMO_THRUST -> {
                 // The hall is short, so the thrusters run above it.
                 stand(p, SITE.above(60).north(20), 0, v == Shot.THRUST_HAND ? 10 : 0);
                 start = p.position();
@@ -190,10 +227,15 @@ public final class AdaptPreview extends FactoryScene<AdaptPreview.Shot> {
     private net.minecraft.world.phys.Vec3 start;
     @Override protected void tick(Shot v, ServerPlayer p, ServerLevel level) {
         elapsed = age;
+        if ((v == Shot.AMBUSH || v == Shot.AMBUSH_HAND) && age == 22) {
+            CustomData.update(DataComponents.CUSTOM_DATA, p.getItemBySlot(EquipmentSlot.CHEST), tag -> tag.remove("nano_shield"));
+            p.hurtServer(level, p.damageSources().mobAttack(hunter), 8);
+            check(p.getHealth() == p.getMaxHealth(), "guard");
+        }
         // The shield is short, so it is renewed for the photograph.
         if ((v == Shot.LOOKS || v == Shot.LOOKS_BACK) && age % 6 == 0) pulse(level);
         if ((v == Shot.SHIELD || v == Shot.SHIELD_HAND) && age == 2) {
-            if (v == Shot.SHIELD_HAND) CustomData.update(DataComponents.CUSTOM_DATA, p.getItemBySlot(EquipmentSlot.CHEST), tag -> tag.remove("nano_shield"));
+            CustomData.update(DataComponents.CUSTOM_DATA, p.getItemBySlot(EquipmentSlot.CHEST), tag -> tag.remove("nano_shield"));
             var zombie = EntityType.HUSK.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
             zombie.setPos(p.position().add(0, 0, 2));
             int before = NaniteSwarm.read(p.getItemBySlot(EquipmentSlot.CHEST)).units();
@@ -207,6 +249,12 @@ public final class AdaptPreview extends FactoryScene<AdaptPreview.Shot> {
         if (v == Shot.LANDED && age == 28) check(p.onGround() && p.getHealth() == p.getMaxHealth(), "landing " + p.position() + " " + p.getHealth());
         if (age != 12) return;
         switch (v) {
+            case CAMO, CAMO_HAND -> check(SuitAdaptation.hidden(p.getItemBySlot(EquipmentSlot.CHEST)), "camouflage");
+            case AMBUSH, AMBUSH_HAND -> check(SuitAdaptation.pieces(p.getItemBySlot(EquipmentSlot.CHEST)) == 1 << Piece.RIGHT_GAUNTLET.ordinal(), "gauntlet");
+            case CAMO_FLY, CAMO_FLY_BACK -> check(SuitAdaptation.wears(p.getItemBySlot(EquipmentSlot.CHEST), Piece.CORE)
+                    && !SuitAdaptation.wears(p.getItemBySlot(EquipmentSlot.CHEST), Piece.HELMET), "core and boots");
+            case CAMO_THRUST -> check(SuitAdaptation.wears(p.getItemBySlot(EquipmentSlot.CHEST), Piece.LEFT_GAUNTLET), "gauntlets for the thrusters");
+            case SHOWN -> check(SuitAdaptation.pieces(p.getItemBySlot(EquipmentSlot.CHEST)) == SuitAdaptation.WHOLE, "assembled");
             case NORMAL -> check(active(p) == Need.NONE, "dry");
             case WATER, SWIM, WATER_HAND -> check(active(p) == Need.WATER && p.getAirSupply() == p.getMaxAirSupply(), "diving");
             case HEAT, HEAT_BACK -> check(active(p) == Need.HEAT, "heat");
@@ -217,11 +265,11 @@ public final class AdaptPreview extends FactoryScene<AdaptPreview.Shot> {
         System.out.println("SUIT_ADAPT " + v + " active=" + active(p) + " water=" + SuitAdaptation.reserve(p.getItemBySlot(EquipmentSlot.CHEST), Need.WATER)
                 + " heat=" + SuitAdaptation.reserve(p.getItemBySlot(EquipmentSlot.CHEST), Need.HEAT) + " flight=" + SuitAdaptation.reserve(p.getItemBySlot(EquipmentSlot.CHEST), Need.FLIGHT) + " pos=" + p.position() + " health=" + p.getHealth());
     }
-    @Override protected boolean screen(Shot v) { return v == Shot.WATER_HAND || v == Shot.SHIELD_HAND || v == Shot.THRUST_HAND; }
+    @Override protected boolean screen(Shot v) { return v == Shot.WATER_HAND || v == Shot.SHIELD_HAND || v == Shot.THRUST_HAND || v == Shot.CAMO_HAND || v == Shot.AMBUSH_HAND; }
     @Override protected boolean interact(Shot v, Minecraft game) {
         game.options.setCameraType(switch (v) {
-            case NORMAL, WATER, SWIM, HEAT, SHIELD, HOVER, THRUST, LANDED -> CameraType.THIRD_PERSON_FRONT;
-            case HEAT_BACK, HOVER_BACK, THRUST_BACK -> CameraType.THIRD_PERSON_BACK;
+            case NORMAL, CAMO, AMBUSH, CAMO_FLY, SHOWN, WATER, SWIM, HEAT, SHIELD, HOVER, THRUST, LANDED -> CameraType.THIRD_PERSON_FRONT;
+            case HEAT_BACK, CAMO_FLY_BACK, CAMO_THRUST, HOVER_BACK, THRUST_BACK -> CameraType.THIRD_PERSON_BACK;
             default -> CameraType.FIRST_PERSON;
         });
         return true;

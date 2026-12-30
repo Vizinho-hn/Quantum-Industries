@@ -15,14 +15,19 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -45,6 +50,8 @@ public final class SuitAdaptation {
     /** Weight is cancelled by the core on the back. Sprinting in the air adds the thrusters. */
     public enum Lift { NONE, FIELD, THRUST }
     private static final String LIFT = "suit_lift", LANDING = "suit_landing";
+    private static final String CAMOUFLAGE = "suit_camouflage", AWAKE = "suit_awake", PIECES = "suit_pieces", GUARD = "suit_guard";
+    private static final int CALM = 30, REACH = 6;
     private static final float HOVER = .05f, FAST = .1f;
     private static final int THRUST_COST = 3;
     private static final Identifier FIELD = Identifier.fromNamespaceAndPath(QuantumIndustries.MODID, "suit_field");
@@ -52,6 +59,116 @@ public final class SuitAdaptation {
     private static final int HOLD = 30, LOW = 15;
     private static final Identifier SWIM = Identifier.fromNamespaceAndPath(QuantumIndustries.MODID, "suit_swim");
     private SuitAdaptation() {}
+
+    /** Parts that a camouflaged suit can assemble alone. */
+    public enum Piece { HELMET, CHEST, CORE, RIGHT_GAUNTLET, LEFT_GAUNTLET, BOOTS, TANKS, FINS }
+    /** Every plate, including the ones that never appear alone. */
+    public static final int WHOLE = -1;
+
+    /** What is out of hiding, one bit for each piece. The protection itself never stops. */
+    public static int pieces(ItemStack plate) {
+        var tag = PhaseDrive.tag(plate);
+        return tag.getIntOr(CAMOUFLAGE, 0) == 0 ? WHOLE : tag.getIntOr(PIECES, 0);
+    }
+    public static boolean wears(ItemStack plate, Piece piece) { return (pieces(plate) & bit(piece)) != 0; }
+    public static boolean hidden(ItemStack plate) { return pieces(plate) == 0; }
+    /** Where the last hit came from: 0 unknown, 1 to 8 around the wearer from the back, 9 below and 10 above. */
+    public static int guard(ItemStack plate) { return Math.clamp(PhaseDrive.tag(plate).getIntOr(GUARD, 0), 0, 10); }
+    private static int bit(Piece... pieces) {
+        int mask = 0;
+        for (var piece : pieces) mask |= 1 << piece.ordinal();
+        return mask;
+    }
+    public static void camouflage(ServerPlayer user) {
+        if (!PhaseDrive.available(user)) return;
+        if (!enabled(user)) { user.sendOverlayMessage(PhaseDrive.tr("incomplete")); return; }
+        var plate = user.getItemBySlot(EquipmentSlot.CHEST);
+        boolean on = PhaseDrive.tag(plate).getIntOr(CAMOUFLAGE, 0) == 0;
+        put(plate, CAMOUFLAGE, on ? 1 : 0);
+        put(plate, PIECES, 0);
+        put(plate, GUARD, 0);
+        user.getPersistentData().remove(AWAKE);
+        user.sendOverlayMessage(tr(on ? "hidden" : "shown"));
+        deploy(user, on ? .8f : 1.5f);
+    }
+    private static void deploy(ServerPlayer user, float pitch) {
+        user.level().playSound(null, user.blockPosition(), SoundEvents.ARMOR_EQUIP_NETHERITE.value(), SoundSource.PLAYERS, .8f, pitch);
+    }
+    /** A hidden suit assembles only what the moment asks for, and each piece folds away on its own. */
+    private static void assemble(ServerPlayer user, ItemStack plate) {
+        if (PhaseDrive.tag(plate).getIntOr(CAMOUFLAGE, 0) == 0) return;
+        int needed = switch (active(plate)) {
+            case HEAT -> WHOLE;
+            case WATER -> bit(Piece.HELMET, Piece.TANKS) | (user.isSwimming() ? bit(Piece.BOOTS, Piece.FINS) : 0);
+            default -> 0;
+        };
+        needed |= switch (lift(plate)) {
+            case FIELD -> bit(Piece.CORE, Piece.BOOTS);
+            case THRUST -> bit(Piece.CORE, Piece.BOOTS, Piece.RIGHT_GAUNTLET, Piece.LEFT_GAUNTLET);
+            case NONE -> user.fallDistance > 4 ? bit(Piece.BOOTS) : 0;
+        };
+        if (user.tickCount % 2 == 0) needed |= threats(user);
+        hold(user, plate, needed);
+    }
+    private static void hold(ServerPlayer user, ItemStack plate, int needed) {
+        long now = user.level().getGameTime();
+        var data = user.getPersistentData();
+        var until = data.getLongArray(AWAKE).filter(it -> it.length == Piece.values().length + 1)
+                .orElseGet(() -> new long[Piece.values().length + 1]);
+        int mask = 0;
+        // The last entry keeps the whole suit.
+        for (int i = 0; i < until.length; i++) {
+            boolean whole = i == until.length - 1;
+            if (whole ? needed == WHOLE : (needed & 1 << i) != 0) until[i] = now + CALM;
+            if (now < until[i] && until[i] - now <= CALM) mask |= whole ? WHOLE : 1 << i;
+        }
+        if (needed != 0) data.putLongArray(AWAKE, until);
+        if ((mask & ~pieces(plate)) != 0) deploy(user, 1.5f);
+        put(plate, PIECES, mask);
+    }
+    /** Which pieces are about to be hit. */
+    private static int threats(ServerPlayer user) {
+        var level = user.level();
+        var box = user.getBoundingBox();
+        int mask = 0;
+        for (var mob : level.getEntitiesOfClass(Mob.class, box.inflate(REACH), it -> it.isAlive() && it.getTarget() == user)) {
+            // A blast hits the whole body.
+            if (mob instanceof Creeper) return WHOLE;
+            mask |= bit(mob.getY() > user.getEyeY() ? Piece.HELMET : mob.getBbHeight() < 1 ? Piece.BOOTS : side(user, mob.position()));
+        }
+        for (var shot : level.getEntitiesOfClass(Projectile.class, box.inflate(14), it -> it.getOwner() != user
+                && it.getDeltaMovement().lengthSqr() > .04)) {
+            var way = shot.getDeltaMovement();
+            double ticks = box.getCenter().subtract(shot.position()).dot(way) / way.lengthSqr();
+            var near = shot.position().add(way.scale(ticks));
+            if (ticks <= 0 || !box.inflate(1).contains(near)) continue;
+            double height = (near.y - user.getY()) / user.getBbHeight();
+            mask |= bit(height > .78 ? Piece.HELMET : height < .28 ? Piece.BOOTS : side(user, shot.position()));
+        }
+        // With little health left there is no room for a mistake.
+        return mask != 0 && user.getHealth() <= user.getMaxHealth() * .3f ? WHOLE : mask;
+    }
+    /** Degrees from the front of the wearer, positive to the right. */
+    private static float bearing(ServerPlayer user, Vec3 from) {
+        return Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(user.getX() - from.x, from.z - user.getZ())) - user.getYRot());
+    }
+    private static Piece side(ServerPlayer user, Vec3 from) {
+        float turn = bearing(user, from);
+        return Math.abs(turn) < 45 || Math.abs(turn) > 135 ? Piece.CHEST : turn > 0 ? Piece.RIGHT_GAUNTLET : Piece.LEFT_GAUNTLET;
+    }
+    /** The piece that takes a hit comes out even when nothing announced it. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void parry(LivingIncomingDamageEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer user) || !enabled(user) || event.getSource().is(DamageTypeTags.IS_FIRE)) return;
+        var plate = user.getItemBySlot(EquipmentSlot.CHEST);
+        if (PhaseDrive.tag(plate).getIntOr(CAMOUFLAGE, 0) == 0) return;
+        var from = event.getSource().getSourcePosition();
+        boolean fall = event.getSource().is(DamageTypeTags.IS_FALL);
+        boolean above = from != null && from.y > user.getEyeY() + .5;
+        put(plate, GUARD, fall ? 9 : from == null ? 0 : above ? 10 : 1 + Math.floorMod(Math.round((bearing(user, from) + 180) / 45), 8));
+        hold(user, plate, event.getSource().is(DamageTypeTags.IS_EXPLOSION) ? WHOLE
+                : bit(fall ? Piece.BOOTS : from == null ? Piece.CHEST : above ? Piece.HELMET : side(user, from)));
+    }
 
     /** What the suit is protecting its wearer from. Synchronized with the chestplate. */
     public static Need active(ItemStack plate) {
@@ -71,6 +188,7 @@ public final class SuitAdaptation {
     static void describe(ItemStack plate, Consumer<Component> lines) {
         lines.accept(tr("reserve", reserve(plate, Need.WATER), reserve(plate, Need.HEAT), reserve(plate, Need.FLIGHT)));
         lines.accept(tr("fly"));
+        lines.accept(tr("camouflage", Component.keybind("key.quantumindustries.camouflage")));
         lines.accept(tr("source"));
     }
     private static boolean enabled(ServerPlayer user) {
@@ -148,6 +266,7 @@ public final class SuitAdaptation {
         boolean aloft = fly(user, plate);
         begin(user, plate, cooled ? Need.HEAT : wet ? Need.WATER : aloft ? Need.FLIGHT : Need.NONE);
         swim(user, wet && !cooled);
+        assemble(user, plate);
         if (cooled) {
             if (user.isOnFire() && !user.isInLava()) user.clearFire();
             if (user.tickCount % 20 == 0) {
@@ -223,6 +342,7 @@ public final class SuitAdaptation {
         if (!supplied(user, plate, Need.HEAT)) return;
         user.getPersistentData().putLong(UNTIL, user.level().getGameTime() + HOLD);
         begin(user, plate, Need.HEAT);
+        assemble(user, plate);
         event.setCanceled(true);
     }
 

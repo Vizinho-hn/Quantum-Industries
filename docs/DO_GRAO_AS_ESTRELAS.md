@@ -817,6 +817,19 @@ Com as quatro peças e o vínculo do terminal, o traje reage sozinho e busca o q
 | Queda | O campo anula o impacto. Quem cai para fora do mundo é lançado para cima, já voando. | Nenhum, com reserva de voo. |
 | Ataque | Luzes brancas e um escudo de hexágonos. A absorção é a da [Barreira](#nanitas-no-traje). | Quatro nanitas. Com 64 ou menos, o traje busca outra cápsula. |
 
+**H liga a camuflagem.** As nanitas encolhem até sumir e a sua skin aparece, na terceira pessoa e na mão. A proteção continua valendo, e só se monta a peça que a situação pede:
+
+| Situação | O que aparece |
+| --- | --- |
+| Voar | Núcleo nas costas e botas. Os propulsores acrescentam as manoplas. |
+| Monstro mirando em você a até 6 blocos | O peitoral para a frente e as costas, a manopla do lado do ataque, o capacete para quem vem de cima ou as botas para bichos baixos. |
+| Projétil a caminho | A peça que ele vai atingir. |
+| Água | Capacete e cilindros. Ao nadar, também as botas com nadadeiras. |
+| Queda de mais de quatro blocos | Botas. |
+| Fogo, lava, explosão, creeper por perto ou ataque com até 30% da vida | O traje inteiro. |
+
+O escudo cobre só o lado do golpe. Cada peça some 1,5 segundo depois de deixar de ser necessária. Os monstros continuam enxergando você normalmente.
+
 A reserva fica no peitoral e continua valendo com a câmara desligada ou fora de alcance. Outra dimensão segue a regra do terminal e exige a Matriosca. Poções de respiração e de resistência ao fogo poupam a reserva. As nanitas entram no abastecimento automático depois da primeira cápsula, e o modo **Desligado** suspende a busca. Se o nitrogênio acabar no ar, o pouso seguinte ainda é protegido. O dano do vazio e o comando administrativo de morte passam pelo traje.
 
 Nenhuma tecnologia conhecida anula a gravidade, e o núcleo é ficção de Minecraft. Os propulsores têm base real: a mochila espacial MMU da NASA se movia com jatos de nitrogênio frio.

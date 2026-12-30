@@ -12,7 +12,9 @@ import net.minecraft.world.entity.LivingEntity;
 
 /** The colors the nanites are giving the suit right now. A change spreads from the chest. */
 enum SuitLook {
-    NORMAL(""), WATER("_water"), HEAT("_heat"), SHIELD("_shield");
+    NORMAL(""), WATER("_water"), HEAT("_heat"), SHIELD("_shield"),
+    /** Folded away. The avatar keeps its own skin. */
+    HIDDEN("");
     private static final float TICKS = 12, REACH = 28;
     private static final int PULSE = 18;
     private static final WeakHashMap<LivingEntity, Shift> SHIFTS = new WeakHashMap<>();
@@ -39,6 +41,9 @@ enum SuitLook {
     }
 
     private static SuitLook wanted(LivingEntity actor) {
+        return SuitAdaptation.pieces(actor.getItemBySlot(EquipmentSlot.CHEST)) == SuitAdaptation.WHOLE ? tone(actor) : HIDDEN;
+    }
+    static SuitLook tone(LivingEntity actor) {
         var plate = actor.getItemBySlot(EquipmentSlot.CHEST);
         var swarm = NaniteSwarm.read(plate);
         long age = actor.level().getGameTime() - swarm.started();
@@ -55,8 +60,11 @@ enum SuitLook {
         if (shift == null) SHIFTS.put(actor, shift = new Shift(look, look, time));
         else if (shift.to != look) SHIFTS.put(actor, shift = new Shift(shift.to, look, time));
         // A hit has to light up at once.
-        float speed = look == SHIELD ? 3 : 1;
+        float speed = look == SHIELD ? 3 : shift.from == HIDDEN ? 2 : 1;
         return new Blend(shift.from, shift.to, Math.max(0, time - shift.since) * speed * REACH / TICKS, narrow);
     }
-    static void forget(LivingEntity actor) { SHIFTS.remove(actor); }
+    static void forget(LivingEntity actor) {
+        SHIFTS.remove(actor);
+        SuitGear.forget(actor);
+    }
 }

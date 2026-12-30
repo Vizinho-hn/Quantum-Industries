@@ -7,6 +7,7 @@ import br.com.quantumindustries.facility.ServiceHatch;
 import br.com.quantumindustries.facility.SuitTerminal;
 import br.com.quantumindustries.item.personal.NaniteSwarm;
 import br.com.quantumindustries.item.personal.SuitAdaptation;
+import br.com.quantumindustries.item.personal.SuitAdaptation.Piece;
 import br.com.quantumindustries.item.personal.SuitAdaptation.Need;
 import br.com.quantumindustries.orders.QuantumComputer;
 import br.com.quantumindustries.orders.RequestPart;
@@ -15,6 +16,8 @@ import br.com.quantumindustries.production.Station;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -105,6 +108,30 @@ final class QuantumRestart extends RestartScene {
         var swim = user.getAttribute(NeoForgeMod.SWIM_SPEED);
         double pace = swim.getValue();
         check(cpu.serves(user), "link for supplies");
+        check(!SuitAdaptation.hidden(plate()), "visible at first");
+        SuitAdaptation.camouflage(user);
+        dip(Blocks.AIR, 4);
+        check(SuitAdaptation.hidden(plate()), "camouflage");
+        var hunter = EntityType.HUSK.create(level, EntitySpawnReason.COMMAND);
+        hunter.setPos(user.position().add(6, 0, 0));
+        level.addFreshEntity(hunter);
+        dip(Blocks.AIR, 8);
+        check(SuitAdaptation.hidden(plate()), "a calm monster is no danger");
+        hunter.setTarget(user);
+        dip(Blocks.AIR, 12);
+        check(hunter.getTarget() == user && SuitAdaptation.pieces(plate()) == 1 << Piece.LEFT_GAUNTLET.ordinal(), "only the side under attack");
+        user.getPersistentData().remove("suit_awake");
+        hunter.setPos(user.position().add(0, 0, 4));
+        dip(Blocks.AIR, 14);
+        check(SuitAdaptation.pieces(plate()) == 1 << Piece.CHEST.ordinal(), "the chest faces the front");
+        user.getPersistentData().remove("suit_awake");
+        hunter.setPos(user.position().add(0, 0, 12));
+        dip(Blocks.AIR, 14);
+        check(SuitAdaptation.hidden(plate()), "too far to hit");
+        hunter.discard();
+        user.getPersistentData().remove("suit_awake");
+        dip(Blocks.AIR, 16);
+        check(SuitAdaptation.hidden(plate()), "calm again");
         dip(Blocks.WATER, 1);
         check(SuitAdaptation.active(plate()) == Need.NONE && left(Need.WATER) == 0, "no cylinder in stock");
         check(cpu.supply(new ItemStack(ModItems.OXYGEN_CYLINDER.get(), 3))
@@ -116,7 +143,7 @@ final class QuantumRestart extends RestartScene {
         user.setAirSupply(20);
         dip(Blocks.WATER, 20);
         check(SuitAdaptation.active(plate()) == Need.WATER && left(Need.WATER) == 59, "one cylinder, one second " + left(Need.WATER));
-        check(user.getAirSupply() == user.getMaxAirSupply() && swim.getValue() == pace * 1.5, "air and speed");
+        check(SuitAdaptation.pieces(plate()) == (1 << Piece.HELMET.ordinal() | 1 << Piece.TANKS.ordinal()) && user.getAirSupply() == user.getMaxAirSupply() && swim.getValue() == pace * 1.5, "air and speed");
         dip(Blocks.WATER, 21);
         dip(Blocks.WATER, 22);
         check(left(Need.WATER) == 119 && stock(ModItems.OXYGEN_CYLINDER.get()) == 1
@@ -124,8 +151,11 @@ final class QuantumRestart extends RestartScene {
         dip(Blocks.AIR, 40);
         check(SuitAdaptation.active(plate()) == Need.NONE && left(Need.WATER) == 119 && swim.getValue() == pace, "dry");
 
+        user.getPersistentData().remove("suit_awake");
+        dip(Blocks.AIR, 23);
+        check(SuitAdaptation.hidden(plate()), "hidden after the dive");
         user.hurtServer(level, user.damageSources().lava(), 4);
-        check(user.getHealth() == user.getMaxHealth() && left(Need.HEAT) == 30
+        check(SuitAdaptation.pieces(plate()) == SuitAdaptation.WHOLE && user.getHealth() == user.getMaxHealth() && left(Need.HEAT) == 30
                 && SuitAdaptation.active(plate()) == Need.HEAT, "coolant " + left(Need.HEAT));
         dip(Blocks.LAVA, 60);
         check(user.getHealth() == user.getMaxHealth() && left(Need.HEAT) == 29

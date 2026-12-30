@@ -1,5 +1,6 @@
 package br.com.quantumindustries.client.render;
 
+import br.com.quantumindustries.item.personal.SuitAdaptation.Piece;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -20,8 +21,11 @@ import org.joml.Vector3f;
  */
 final class SuitRelief {
     private record Quad(Vector3f[] corners, float[] u, float[] v, Vector3f normal, float distance) {}
-    record Limb(List<Quad> quads, List<Quad> lights) {}
+    record Limb(List<Quad> quads, List<Quad> lights, float near, float far) {}
     final Limb head, body, rightArm, leftArm, rightLeg, leftLeg;
+    /** Closed pieces that fit over the player's own skin and its outer layer. */
+    final Limb helmet, chest, rightGauntlet, leftGauntlet, rightBoot, leftBoot;
+    private static final float OVER_HAT = .56f, OVER_SLEEVE = .32f, ELBOW = 4, SHIN = 6.5f;
 
     SuitRelief(String name, boolean slim) throws IOException {
         int arm = slim ? 3 : 4;
@@ -33,7 +37,29 @@ final class SuitRelief {
             leftArm = new Box(new Vector3f(5,2,0),map,32,48,-1,-2,-2,arm,12,4).build();
             rightLeg = new Box(new Vector3f(-1.9f,12,0),map,0,16,-2,0,-2,4,12,4).build();
             leftLeg = new Box(new Vector3f(1.9f,12,0),map,16,48,-2,0,-2,4,12,4).build();
+            helmet = new Box(new Vector3f(),map,0,0,-4,-8,-4,8,8,8,OVER_HAT,-8).build();
+            chest = new Box(new Vector3f(),map,16,16,-4,0,-2,8,12,4,OVER_SLEEVE,0).build();
+            rightGauntlet = new Box(new Vector3f(-5,2,0),map,40,16,1-arm,-2,-2,arm,12,4,OVER_SLEEVE,ELBOW).build();
+            leftGauntlet = new Box(new Vector3f(5,2,0),map,32,48,-1,-2,-2,arm,12,4,OVER_SLEEVE,ELBOW).build();
+            rightBoot = new Box(new Vector3f(-1.9f,12,0),map,0,16,-2,0,-2,4,12,4,OVER_SLEEVE,SHIN).build();
+            leftBoot = new Box(new Vector3f(1.9f,12,0),map,16,48,-2,0,-2,4,12,4,OVER_SLEEVE,SHIN).build();
         }
+    }
+
+    void submit(PlayerModel model, SuitGear gear, PoseStack pose, SubmitNodeCollector out, int light, int overlay) {
+        submit(helmet, model.head, gear, Piece.HELMET, pose, out, light, overlay);
+        submit(chest, model.body, gear, Piece.CHEST, pose, out, light, overlay);
+        submit(rightGauntlet, model.rightArm, gear, Piece.RIGHT_GAUNTLET, pose, out, light, overlay);
+        submit(leftGauntlet, model.leftArm, gear, Piece.LEFT_GAUNTLET, pose, out, light, overlay);
+        submit(rightBoot, model.rightLeg, gear, Piece.BOOTS, pose, out, light, overlay);
+        submit(leftBoot, model.leftLeg, gear, Piece.BOOTS, pose, out, light, overlay);
+    }
+
+    /** A piece grows from its end closest to the chest. */
+    void submit(Limb limb, ModelPart joint, SuitGear gear, Piece piece, PoseStack pose, SubmitNodeCollector out, int light, int overlay) {
+        float grown = gear.of(piece);
+        if (grown > 0) submit(limb, joint, new SuitLook.Blend(SuitLook.HIDDEN, gear.tone(),
+                grown >= 1 ? Float.MAX_VALUE : limb.near + (limb.far - limb.near) * grown, gear.narrow()), pose, out, light, overlay);
     }
 
     void submit(PlayerModel model, SuitLook.Blend look, PoseStack pose, SubmitNodeCollector out, int light, int overlay) {
@@ -54,6 +80,7 @@ final class SuitRelief {
     }
 
     private static void layer(Limb limb, SuitLook.Blend look, SuitLook part, PoseStack pose, SubmitNodeCollector out, int light, int overlay) {
+        if (part == SuitLook.HIDDEN) return;
         var texture = part.suit(look.narrow());
         out.submitCustomGeometry(pose, RenderTypes.entityCutout(texture.color()),
                 (matrix, to) -> emit(limb.quads, look, part, matrix, to, light, overlay));
@@ -85,9 +112,18 @@ final class SuitRelief {
         private final List<Quad> quads = new ArrayList<>(), lights = new ArrayList<>();
 
         private final Vector3f joint;
+        // Extra height of every cell, the highest point that keeps any, and the longest side of a shared quad.
+        private final float lift, top;
+        private final int span;
 
         Box(Vector3f joint, NativeImage map, int u, int v, float x, float y, float z, int w, int h, int d) {
+            this(joint,map,u,v,x,y,z,w,h,d,0,y);
+        }
+        Box(Vector3f joint, NativeImage map, int u, int v, float x, float y, float z, int w, int h, int d, float over, float cut) {
             this.joint = joint;
+            lift = over*2;
+            top = cut*2;
+            span = over > 0 ? 3 : Integer.MAX_VALUE;
             // Work in half pixels, the size of a painted cell.
             x*=2; y*=2; z*=2; u*=2; v*=2; w*=2; h*=2; d*=2;
             var right = new Vector3f(1,0,0);
@@ -109,8 +145,9 @@ final class SuitRelief {
             var lit = new boolean[h][w];
             for (int y=0; y<h; y++) for (int x=0; x<w; x++) {
                 int pixel = map.getPixel(u+x,v+y);
-                height[y][x] = (pixel>>16 & 255) / 50f;
-                lit[y][x] = (pixel & 255) != 0;
+                boolean cut = origin.y + across.y*(x+.5f) + down.y*(y+.5f) < top;
+                height[y][x] = cut ? 0 : (pixel>>16 & 255) / 50f + lift;
+                lit[y][x] = !cut && (pixel & 255) != 0;
             }
             faces.add(new Face(origin,across,down,normal,u,v,w,h,height,lit));
         }
@@ -120,7 +157,12 @@ final class SuitRelief {
                 for (int y=0; y<f.h; y++) for (int x=0; x<f.w; x++) cell(f,x,y);
                 plates(f);
             }
-            return new Limb(List.copyOf(quads),List.copyOf(lights));
+            float near = Float.MAX_VALUE, far = 0;
+            for (var quad : quads) {
+                near = Math.min(near, quad.distance);
+                far = Math.max(far, quad.distance);
+            }
+            return new Limb(List.copyOf(quads),List.copyOf(lights),near,far);
         }
 
         /** Cells of one height away from the corners share a single quad. */
@@ -129,8 +171,8 @@ final class SuitRelief {
             for (int y=1; y<f.h-1; y++) for (int x=1; x<f.w-1; x++) {
                 if (done[y][x] || f.height[y][x] == 0) continue;
                 int w=1, h=1;
-                while (same(f,done,x,y,x+w,y)) w++;
-                grow: while (true) {
+                while (w<span && same(f,done,x,y,x+w,y)) w++;
+                grow: while (h<span) {
                     for (int i=0; i<w; i++) if (!same(f,done,x,y,x+i,y+h)) break grow;
                     h++;
                 }
