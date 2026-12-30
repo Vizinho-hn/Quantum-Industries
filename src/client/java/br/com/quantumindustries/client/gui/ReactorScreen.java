@@ -222,7 +222,7 @@ public final class ReactorScreen extends VisorScreen<FacilityMenu> {
                     else if (target.optional()) name.append(" • ").append(tr("model.optional"));
                     fitted(g, name, leftPos + W / 2, topPos + 119, VIEW_W, BLUE);
                     fitted(g, Component.literal(target.pos().toShortString()), leftPos + W / 2, topPos + 129, VIEW_W, INK);
-                    if (onReading(mx, my)) tooltip(g, mx, my, model.selectionStatus(), tr("model.unpin"));
+                    if (onReading(mx, my)) tooltip(g, mx, my, model.selectionStatus(), tr("model.unpin"), tr("model.zoom"));
                     break;
                 }
                 if (model.filter() != null) {
@@ -239,7 +239,7 @@ public final class ReactorScreen extends VisorScreen<FacilityMenu> {
                     if (onReading(mx, my)) tooltip(g, mx, my, m.statusDetail());
                 } else {
                     reading(g, model.heightLabel().copy().append("   •   " + m.matched() + "/" + m.plan().required()), BLUE);
-                    if (onReading(mx, my) || modelHome.isHovered()) tooltip(g, mx, my, tr("model.help"), tr("model.keys"));
+                    if (onReading(mx, my) || modelHome.isHovered()) tooltip(g, mx, my, tr("model.help"), tr("model.keys"), tr("model.zoom"));
                 }
                 progress(g, 135, m.matched() / (double)Math.max(1, m.plan().required()), GREEN);
             }

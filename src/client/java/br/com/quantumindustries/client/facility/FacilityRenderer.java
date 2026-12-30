@@ -36,6 +36,7 @@ import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -59,6 +60,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         final List<ConstructionRenderer.Lift> lifts = new ArrayList<>();
         final List<Ghost> ghosts = new ArrayList<>();
         private Ghost guide;
+        private List<BakedQuad> preview = List.of();
         final ItemStackRenderState specimen = new ItemStackRenderState();
         final ItemStackRenderState trolley = new ItemStackRenderState();
         final List<Pallet> pallets = new ArrayList<>();
@@ -67,7 +69,8 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         float facing, motion, time;
         int tier, heat, load, step;
         int builtPercent;
-        boolean active, ring, detector, trap, turbine;
+        boolean active, ring, detector, trap;
+        SteamGallery.Reading steam;
         int trains;
         int confined, reserve, panels, meridians, orbits, online;
         boolean brainBuilt, stellar;
@@ -78,6 +81,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         int echoes, presses, filled;
         boolean nano, wind;
         FusionRenderer.State fusion;
+        TokamakJacket jacket;
         OperatingCurve curve;
     }
     public FacilityRenderer(BlockEntityRendererProvider.Context context) { items = context.itemModelResolver(); }
@@ -90,6 +94,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         BlockEntityRenderer.super.extractRenderState(machine, f, partial, camera, overlay);
         f.ghosts.clear();
         f.guide = null;
+        f.preview = List.of();
         f.lifts.clear();
         f.specimen.clear();
         f.trolley.clear();
@@ -125,9 +130,14 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             f.online = brain.grid().online();
             f.meridians = brain.activeMask();
         }
-        f.fusion = machine instanceof FusionPlant plant && plant.complete()
-                ? FusionRenderer.state(plant, partial) : null;
-        f.turbine = machine instanceof FissionPlant && machine.complete();
+        if (machine instanceof FusionPlant plant && plant.complete()) {
+            f.fusion = FusionRenderer.state(plant, partial);
+            f.jacket = TokamakJacket.of(plant);
+        } else {
+            f.fusion = null;
+            f.jacket = null;
+        }
+        f.steam = machine instanceof FissionPlant reactor && machine.complete() ? SteamGallery.Reading.of(reactor) : null;
         f.trains = machine instanceof GeothermalPlant && machine.complete() ? 1 + machine.tier() : 0;
         f.fraction = machine.statusProgress();
         f.presses = f.filled = 0;
@@ -194,6 +204,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             var face = marked.face() == null ? Vec3.ZERO : Vec3.atLowerCornerOf(marked.face().getUnitVec3i());
             f.guide = new Ghost(center, face, AssemblyGuide.ink(machine), true);
             f.ghosts.add(f.guide);
+            if (!marked.state().isAir() && level.isEmptyBlock(marked.pos())) f.preview = BlueprintBlocks.get(marked.state());
         }
         if (!machine.projected()) return;
         var peer = machine instanceof Synchrotron ring && !ring.docked() ? ring.trapPosition()
@@ -219,6 +230,20 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         }
     }
     @Override public void submit(Frame f, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (!f.preview.isEmpty()) {
+            // A full-sized block would hide the orientation arrow and suggest the player can stand on it.
+            var center = f.guide.pos;
+            var preview = f.preview;
+            pose.pushPose();
+            pose.translate(center.x, center.y, center.z);
+            pose.scale(.82f, .82f, .82f);
+            pose.translate(-.5, -.5, -.5);
+            collector.submitCustomGeometry(pose, RenderTypes.translucentMovingBlock(), (matrix, out) -> {
+                var light = BlueprintBlocks.light(0x9082e6ff);
+                for (var quad : preview) out.putBakedQuad(matrix, quad, light);
+            });
+            pose.popPose();
+        }
         if (!f.ghosts.isEmpty()) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                 (matrix, out) -> shadows(new BeamMesh(matrix, out), f));
         if (!f.lifts.isEmpty()) ConstructionRenderer.submit(f, pose, collector);
@@ -238,7 +263,8 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             scope(pose, collector, f);
             pose.popPose();
         }
-        if (f.turbine) {
+        if (f.steam != null) {
+            f.steam.submit(pose, collector, f.lightCoords, f.time, f.motion);
             pose.pushPose();
             pose.translate(0, 2 + f.tier, 1);
             ProcessAssembly.TURBINE_STAGE.submit(pose, f.motion / 22, f.active ? 1 : 0, collector,
@@ -275,9 +301,11 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             }
             pose.popPose();
         }
-        if (f.fusion != null && f.fusion.field() > 0) {
-            collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
-                    (matrix, out) -> FusionRenderer.draw(matrix, out, f.fusion));
+        if (f.fusion != null) {
+            f.jacket.submit(pose, collector, f.lightCoords, f.fusion);
+            if (f.fusion.field() > 0)
+                collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
+                        (matrix, out) -> FusionRenderer.draw(matrix, out, f.fusion));
         } else if (f.assembly == ProcessAssembly.RECONSTRUCTION_CHAMBER) {
             if (f.active || f.echoes != 0 || f.returnFlash > 0)
                 collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
@@ -677,6 +705,11 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             var plan = machine.plan();
             int reach = Math.max(plan.depth(), plan.width()) + 2;
             return box.inflate(reach, 1, reach).expandTowards(0, plan.height() + 4, 0);
+        }
+        if (machine instanceof FusionPlant && machine.complete()) {
+            int r = machine.plan().width() / 2;
+            return new AABB(machine.getBlockPos().relative(machine.front().getOpposite(), r))
+                    .inflate(r + 1, 0, r + 1).expandTowards(0, machine.plan().height(), 0);
         }
         if (machine instanceof MatrioshkaBrain && machine.complete())
             return box.inflate(17, 1, 17).expandTowards(0, 27, 0);

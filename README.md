@@ -6,7 +6,9 @@
 
 [Atualização das megaestruturas](docs/ALTERACOES_MEGAESTRUTURAS.md) · [Guia de montagem](docs/DO_GRAO_AS_ESTRELAS.md#montagem-das-megaestruturas) · [Maquetes para uso offline](docs/maquetes.html)
 
-Na planta, marque um encaixe e siga a seta até ele no mundo. Para construir com drones, coloque a Doca de Montagem sob o console. Para planejar fora do jogo, baixe o arquivo HTML e abra no navegador.
+Na **Maquete 3D**, escolha uma peça e aperte **Z** para ampliar, **M** para marcar a posição ou **G** para seguir as pendências do console. Para construir com drones, coloque a Doca de Montagem sob o console. Para planejar fora do jogo, baixe o arquivo HTML e abra no navegador.
+
+O Tokamak de Fusão mostra a carga do campo nos arcos de cobre. Na Central de Fissão, o ponteiro indica o rendimento e as luzes vermelhas avisam quando é preciso rearmar a máquina.
 
 Para gerar o JAR com estas mudanças, use Java 25 e execute `./gradlew build` na raiz do projeto. O arquivo fica em `build/libs/`.
 

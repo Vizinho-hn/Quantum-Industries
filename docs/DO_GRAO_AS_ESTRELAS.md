@@ -190,15 +190,20 @@ Mantenha os dois postos e o caminho carregados. Faltou energia ou algo bloqueou 
 
 ![Vista completa do Cérebro de Matriosca na aba Planta](qa/expansao/maquete-3d.jpg)
 
-Abra **Planta → Maquete 3D** ou a aba com o cubo nos reatores. A maquete representa cada posição da planta por um cubo. Arraste para girar, role ou use **−** e **+** para cortar andares. A mudança de câmera vale só para você.
+Abra **Planta → Maquete 3D** ou a aba com o cubo nos reatores. A maquete mostra os modelos dos blocos previstos para cada posição. Use **V** ou o botão no canto superior esquerdo para alternar entre as texturas e o diagrama por cores. Arraste para girar, role ou use **−** e **+** para cortar andares. A mudança de câmera vale só para você.
 
 - **Obra** distingue as peças instaladas em verde, as ausentes em âmbar e as incorretas em vermelho. Durante a montagem, a vista acompanha o andar ativo. Um corte manual suspende o acompanhamento. Use **Restaurar** para voltar.
 - Clique na linha de uma peça em **Materiais** para realçar só as posições dela na maquete. O contador mostra quantas já foram instaladas e quantas faltam. Use **Restaurar** para rever o conjunto.
 - **Localizar** corta até a primeira pendência indicada pelo console e destaca o ponto. Confira a coordenada, o bloco esperado e a orientação antes de corrigir a montagem.
 - **Um andar** deixa visível só a camada selecionada. Clique em um cubo para consultar nome, posição e orientação. Selecione uma peça antes de ativar **Um andar** para abrir a camada dela. Clique de novo na peça ou no fundo para desfazer a seleção. Em reatores, passe o mouse sobre as coordenadas para conferir o encaixe.
+- Selecione uma peça e use **Z** ou clique no fator de ampliação para percorrer **1×, 2×, 4× e 8×**. Use `[` e `]` para avançar entre peças do mesmo tipo. O corte acompanha a peça selecionada.
 - Com a maquete em foco, use as setas para girar, Page Up e Page Down para percorrer os andares, **F** para isolar uma camada, **M** para alternar a marca no mundo, espaço para mudar de modo e Home para restaurar a vista.
 
 ### Como encontrar um encaixe no mundo
+
+**Para seguir a sequência inteira**, use **Guiar** ou pressione **G** na Maquete 3D e feche a tela. Quando o encaixe está vazio, aparece uma prévia da peça. Uma porta invertida recebe a instrução de giro. O guia só muda de alvo quando o console comunica a próxima pendência. Ao concluir a obra, a marca fica verde e desaparece. Para parar antes, abra a maquete e pressione **G** de novo.
+
+**Para marcar uma única posição**, siga estes passos.
 
 1. Na maquete, selecione uma peça ou use **Localizar** para ir à primeira pendência. Aperte **Marcar** e feche o console. Na **Planta 2D**, basta clicar no quadrado da peça. O norte fica no alto, as setas indicam a orientação e as hachuras indicam onde deixar espaço livre.
 2. Siga o indicador na borda da tela até aparecer a mira. Leia a distância e, se houver, a face exigida. A seta no contorno mostra para onde a peça deve apontar. Na imagem, a Entrada de Carga deve ficar voltada para o sul.
@@ -212,13 +217,14 @@ Abra **Planta → Maquete 3D** ou a aba com o cubo nos reatores. A maquete repre
 | --- | --- |
 | ![A marca vermelha aponta o bloco de ouro](qa/expansao/vao-obstruido.jpg) | ![A marca verde confirma que o vão ficou livre](qa/expansao/vao-livre.jpg) |
 
-Cada jogador mantém uma única marca por vez, por até dois minutos de jogo. Para removê-la antes, use **Desmarcar** ou clique novamente no mesmo quadrado em 2D. **F1** oculta a indicação junto com a interface. Sair do mundo, morrer, mudar de dimensão, retirar ou descarregar o console ou trocar a planta encerra a indicação. Marcar uma posição mantém o projetor, o andar compartilhado e a fila dos drones como estão.
+Cada jogador mantém uma única marca por vez, por até dois minutos de jogo em cada posição. Para removê-la antes, use **Desmarcar** ou clique novamente no mesmo quadrado em 2D. **F1** oculta a indicação junto com a interface. Sair do mundo, morrer, mudar de dimensão, retirar ou descarregar o console ou trocar a planta encerra a indicação. Marcar uma posição mantém o projetor, o andar compartilhado e a fila dos drones como estão.
 
 ### Planejamento fora do jogo
 
 Baixe o arquivo [maquetes.html](maquetes.html) e abra-o no navegador. No GitHub, use o botão para baixar o arquivo bruto. As 39 configurações das 15 máquinas já estão no arquivo. O visor funciona sem servidor e sem abrir o mundo.
 
 - Escolha o tamanho e a **Frente do console**. A posição do console é a referência das coordenadas. Gire a vista para observar a planta sem mudar a orientação escolhida.
+- **Texturas** ou **V** alterna os modelos do mod em repouso e o diagrama por cores. Os blocos do jogo base aparecem em cores simples. Clique numa peça e use **Z** para ampliar. Use as setas do contador ou `[` e `]` para percorrer as posições dela.
 - Use **De cima** para abrir o mapa com o norte no alto e **Um andar** para isolar a camada. A lista de materiais permite localizar todas as ocorrências de uma peça.
 - Com X, Y e Z em zero, as posições são relativas ao console. Informe as coordenadas dele no mundo para obter as posições absolutas.
 - **Lista de materiais** gera um TXT com pilhas e sobras. **Posições CSV** inclui faces, peças opcionais e vãos. Os arquivos cobrem a planta inteira, mesmo se estiver vendo um único andar. O visor mostra a necessidade total do projeto, sem descontar o estoque da doca ou blocos já instalados.
@@ -545,6 +551,8 @@ Reproduza a cena com `-PproductionPreview=trap` e a queda de energia através de
 ## Do calor à eletricidade
 
 [Ver a central funcionando no Minecraft](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/fissao.mp4)
+
+Com a estrutura completa, quatro linhas de vapor chegam à tampa. Quando a turbina gira, acompanhe o rendimento no ponteiro da fachada. Se as duas luzes piscarem em vermelho, confira o sinal de redstone e o estado da central antes do rearme.
 
 **Se já tem um Reator de Núcleo**, finalize a carga, pare o equipamento e retire os itens das portas. Guarde as peças de ametista para o ciclo de ressonância. Use o console antigo como ingrediente da Central de Fissão. Reaproveite as paredes, os vidros e as portas na mesma escala. Substitua o centro por um Vaso de Fissão. A planta indica onde colocar o Gerador de Vapor, a Turbina com Alternador e o Condensador atrás da janela. A planta mostra também quais aletas de resfriamento são opcionais.
 
@@ -953,7 +961,7 @@ O cenário de interrupção é `bash tools/verify-expansion.sh isotope --offline
 - De frente para o console, conecte, da esquerda para a direita, **FE de partida, deutério, console, hélio-3 e N₂**.
 - Nas laterais, ligue as saídas de FE a consumidores ou acumuladores. Uma porta transfere até 131.072 FE/t. A vazão dos cabos e dos consumidores pode ser menor, e o Cabo de Alta Tensão leva a potência inteira das oito portas. Use ramais independentes e veja a reserva na aba **Plasma**.
 - Atrás, recolha o cilindro de hélio-4 e o cilindro vazio. As posições seguem as colunas das entradas de deutério e hélio-3, respectivamente. Recolha também os cilindros vazios da porta de nitrogênio.
-- Confira os espaços livres da planta, ligue o reator e observe os arcos. Durante a partida, a luz é azul. Quando o anel fica rosa, a central está produzindo. As cores ajudam a acompanhar o ciclo de longe.
+- Confira os espaços livres da planta, ligue o reator e observe os arcos. Durante a partida, a luz é azul. Quando o anel fica rosa, a central está produzindo. Nos oito arcos de cobre, observe também as faixas de carga. Elas avançam em âmbar durante a partida e ficam azuis com o campo cheio em espera ou verde-água em geração.
 
 ### Energia por par de cilindros
 

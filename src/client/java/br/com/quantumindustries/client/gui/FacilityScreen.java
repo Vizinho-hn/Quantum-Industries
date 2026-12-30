@@ -446,6 +446,11 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             fitted(g, tr("model.count", row.built, row.total), 246, 128, 126, .97f, GOOD);
             fitted(g, tr("model.toPlace", row.total - row.built), 246, 145, 126, .95f, ACCENT);
             bar(g, 246, 163, 124, 5, row.built, row.total, GOOD);
+        } else if (model.textured()) {
+            fitted(g, tr("model.blocks"), 246, 105, 124, 1f, COLD);
+            fitted(g, tr("model.change"), 246, 124, 125, .96f, TEXT);
+            fitted(g, tr("model.magnify"), 246, 142, 125, .96f, TEXT);
+            fitted(g, tr("model.navigate"), 246, 160, 125, .96f, TEXT);
         } else {
             String[] keys = model.work() ? new String[]{"built", "missing", "wrong", "drone", "origin"}
                     : new String[]{"base", "copper", "sinks", "ports", "origin"};

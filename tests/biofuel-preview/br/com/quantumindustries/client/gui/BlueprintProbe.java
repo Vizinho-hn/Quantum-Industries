@@ -16,6 +16,20 @@ public final class BlueprintProbe {
     }
 
     public static Blueprint.Cell selected(Minecraft game) { return widget(game).selected(); }
+    public static boolean textured(Minecraft game) { return widget(game).textured(); }
+    public static int zoom(Minecraft game) { return widget(game).zoom(); }
+    public static Point center(Minecraft game) {
+        var view = widget(game);
+        return new Point(view.getX() + view.getWidth() * .5, view.pictureY() + view.pictureHeight() * .5, view.selected());
+    }
+    public static Point guide(Minecraft game) {
+        var view = widget(game);
+        return new Point(view.getX() + 60, view.getY() + 8, null);
+    }
+    public static Point tool(Minecraft game, boolean zoom) {
+        var view = widget(game);
+        return new Point(zoom ? view.getRight() - 11 : view.getX() + 11, view.getY() + 8, null);
+    }
     public static boolean single(Minecraft game) { return widget(game).single(); }
 
     public static void verifyFloors(Facility core) {
@@ -71,9 +85,9 @@ public final class BlueprintProbe {
         if (target == null) throw new AssertionError("No required parts on level " + view.cut());
         double yaw = Math.toRadians(core.front().toYRot() - 32), tilt = Math.toRadians(54);
         double dx = target.pos().getX() - x, dz = target.pos().getZ() - z;
-        double fit = .48 * Math.min(view.getWidth() / radius, view.getHeight() / (radius * Math.sin(tilt) + .6 * Math.cos(tilt)));
+        double fit = .48 * Math.min(view.getWidth() / radius, view.pictureHeight() / (radius * Math.sin(tilt) + .6 * Math.cos(tilt)));
         double u = fit * (dx * Math.cos(yaw) + dz * Math.sin(yaw));
         double v = fit * (dz * Math.cos(yaw) - dx * Math.sin(yaw)) * Math.sin(tilt);
-        return new Point(view.getX() + .5 * view.getWidth() + u, view.getY() + .5 * view.getHeight() + v, target);
+        return new Point(view.getX() + .5 * view.getWidth() + u, view.pictureY() + .5 * view.pictureHeight() + v, target);
     }
 }

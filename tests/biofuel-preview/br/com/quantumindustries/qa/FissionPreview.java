@@ -35,7 +35,7 @@ import static br.com.quantumindustries.qa.SupplyLinePreview.camera;
 
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class FissionPreview extends FactoryScene<FissionPreview.View> {
-    enum View { PLANTS, VESSEL, PLAN, PARTS, BASIC, HEAT, COLD, CYCLE, ROTOR, TRIP, RESUME, ACTIVE, AXLE, DONE, VAULT, LAB, LIMIT }
+    enum View { PLANTS, COMPACT, VESSEL, ROOF, PLAN, PARTS, BASIC, HEAT, COLD, CYCLE, ROTOR, TRIP, ALARM, RESUME, ACTIVE, AXLE, DONE, VAULT, LAB, LIMIT }
     private static final FissionPreview RUN = "fission".equals(System.getProperty("quantumindustries.productionPreview"))
             ? new FissionPreview() : null;
     private volatile boolean shot;
@@ -56,7 +56,7 @@ public final class FissionPreview extends FactoryScene<FissionPreview.View> {
 
     @Override protected boolean screen(View v) {
         return switch (v) {
-            case PLANTS, VESSEL, ACTIVE, ROTOR, AXLE, VAULT -> false;
+            case PLANTS, COMPACT, VESSEL, ROOF, ALARM, ACTIVE, ROTOR, AXLE, VAULT -> false;
             default -> true;
         };
     }
@@ -98,6 +98,8 @@ public final class FissionPreview extends FactoryScene<FissionPreview.View> {
         shot = false;
         switch (v) {
             case PLANTS -> setup(p, level);
+            case COMPACT -> camera(p, FOCUS.west(13), 9.3, 150, 17, 2.2);
+            case ROOF -> camera(p, FOCUS, 13.8, 133, 43, 4.4);
             case PLAN, DONE -> stand(p, BASE);
             case BASIC -> check(feed.supply(new ItemStack(ModItems.FUEL_BUNDLE.get())), "assembly");
             case COLD -> check(plant.plan().build(p, 8, true, 4) == 4, "extra cooling");
@@ -106,7 +108,14 @@ public final class FissionPreview extends FactoryScene<FissionPreview.View> {
                 stand(p, BASE);
                 level.setBlockAndUpdate(BASE.south(), Blocks.REDSTONE_BLOCK.defaultBlockState());
             }
-            case RESUME -> level.removeBlock(BASE.south(), false);
+            case ALARM -> {
+                close(p);
+                camera(p, FOCUS, 14, 161, 16, 4);
+            }
+            case RESUME -> {
+                stand(p, BASE);
+                level.removeBlock(BASE.south(), false);
+            }
             case VAULT -> {
                 close(p);
                 camera(p, cask.getBlockPos(), 1.75, 147, 14, .76);
@@ -120,13 +129,15 @@ public final class FissionPreview extends FactoryScene<FissionPreview.View> {
     }
     @Override protected void tick(View v, ServerPlayer p, ServerLevel level) {
         delivered += outlet.extractEnergy(ServiceHatch.OUTLET_RATE);
-        if (age == 9 && (v == View.PLAN || v == View.TRIP || v == View.DONE)) click(p, BASE);
+        if (age == 9 && (v == View.PLAN || v == View.TRIP || v == View.RESUME || v == View.DONE)) click(p, BASE);
         if (v == View.VESSEL) camera(p, FOCUS, 14.1, 140f + age * .36f, 18, 3.7);
         if (v == View.ROTOR) camera(p, BASE, 1.6, 174f + age * .17f, 3, 4.52);
         if (v == View.ACTIVE) camera(p, FOCUS, 13.8, 192f + age * .23f, 16, 3.82);
         if (v == View.AXLE) camera(p, BASE, 2.4, 183, 2, 4.44);
         shot = switch (v) {
             case PLANTS -> age > 53;
+            case COMPACT, ROOF -> age > 36;
+            case ALARM -> age > 46 && plant.needsReset() && !plant.running() && plant.trips() == 1;
             case VESSEL -> age > 64;
             case BASIC -> age > 22 && plant.efficiency() == 65 && plant.progress() > 0;
             case HEAT -> age > 26 && plant.efficiency() == 90;

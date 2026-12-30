@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Refresh the standalone viewer from the blueprints test scene, without a Minecraft save."""
 import argparse
+from base64 import b64encode
 from collections import Counter
 import json
 from pathlib import Path
+import re
 
 ROOT = Path(__file__).resolve().parents[1]
 VIEWER = ROOT / "docs/maquetes.html"
-LANG = json.loads((ROOT / "src/main/resources/assets/quantumindustries/lang/pt_br.json").read_text(encoding="utf-8"))
+ASSETS = ROOT / "src/main/resources/assets/quantumindustries"
+LANG = json.loads((ASSETS / "lang/pt_br.json").read_text(encoding="utf-8"))
 DIRECTIONS = ("north", "east", "south", "west")
 VANILLA = {
     "polished_blackstone_bricks": "Tijolos de pedra-negra polida",
@@ -72,12 +75,63 @@ def version(path):
                 cells=cells, air=air, materials=materials)
 
 
+def miniatures(keys):
+    """Only our own static models. Keep vanilla pieces schematic and the PNGs byte-for-byte."""
+    files, models = {}, {}
+    for key in sorted(keys):
+        if not re.fullmatch("[a-z0-9_]+", key):
+            raise ValueError(f"Unexpected part {key}")
+        # Inventory models include the moving parts at rest. Several block models are just the base.
+        for kind in ("item", "block"):
+            path = ASSETS / f"models/{kind}/{key}.json"
+            if path.exists():
+                model = json.loads(path.read_text(encoding="utf-8"))
+                if model.get("elements"):
+                    break
+        else:
+            raise ValueError(f"No static model for {key}")
+        parts = []
+        for element in model["elements"]:
+            rot = element.get("rotation")
+            if rot:
+                if set(rot) != {"axis", "angle", "origin"}:
+                    raise ValueError(f"Unsupported rotation in {path}")
+                rot = ["xyz".index(rot["axis"]), rot["angle"], *rot["origin"]]
+            part = [*element["from"], *element["to"], rot]
+            for side in (*DIRECTIONS, "up", "down"):
+                face = element["faces"][side]
+                if set(face) != {"uv", "texture"}:
+                    raise ValueError(f"Unsupported face in {path}")
+                tex = model["textures"][face["texture"].removeprefix("#")]
+                sprite = tex["sprite"] if isinstance(tex, dict) else tex
+                if not re.fullmatch("quantumindustries:block/[a-z0-9_]+", sprite):
+                    raise ValueError(f"Only local block textures are supported. Found {sprite} in {path}")
+                part.append([files.setdefault(sprite, len(files)), *face["uv"]])
+            parts.append(part)
+        models[key] = parts
+    images = []
+    for sprite in files:
+        path = ASSETS / "textures" / (sprite.split(":")[1] + ".png")
+        if path.with_suffix(".png.mcmeta").exists():
+            raise ValueError(f"Unsupported animated texture {path}")
+        images.append(b64encode(path.read_bytes()).decode("ascii"))
+    return dict(parts=models, images=images)
+
+
+def embed(document, key, records):
+    marker = f'<script id="{key}" type="application/json">'
+    before, after = document.split(marker)
+    _, tail = after.split("</script>", 1)
+    return before + marker + "\n" + records.replace("<", r"\u003c") + "\n    </script>" + tail
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="assembly-plans directory from the blueprints scene")
     parser.add_argument("--check", action="store_true", help="fail if the embedded plans are outdated")
     args = parser.parse_args()
     rows = []
+    parts = set(STRUCTURES)
     consumed = set()
     for key in STRUCTURES:
         paths = sorted(args.directory.glob(f"{key}_[0-9].txt"))
@@ -85,20 +139,22 @@ def main():
             raise SystemExit(f"Missing or unexpected tiers for {key}")
         consumed.update(paths)
         entry = dict(id=key, title=name("quantumindustries:" + key), versions=[version(p) for p in paths])
-        rows.append(json.dumps(entry, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c"))
+        parts.update(item[5].split(":")[1] for v in entry["versions"] for item in v["materials"]
+                     if item[5].startswith("quantumindustries:"))
+        rows.append(json.dumps(entry, ensure_ascii=False, separators=(",", ":")))
     if len(consumed) != 39 or consumed != set(args.directory.glob("*.txt")):
         raise SystemExit("Unexpected drawings. Check the structure list and the viewer labels.")
     document = VIEWER.read_text(encoding="utf-8")
-    start = '<script id="plantas" type="application/json">'
-    before, after = document.split(start)
-    _, end = after.split("</script>", 1)
-    updated = before + start + "\n[\n" + ",\n".join(rows) + "\n]\n    </script>" + end
+    models = miniatures(parts)
+    assets = json.dumps(models, separators=(",", ":"))
+    updated = embed(document, "pecas", assets)
+    updated = embed(updated, "plantas", "[\n" + ",\n".join(rows) + "\n]")
     if args.check:
         if updated != document:
             raise SystemExit("Offline viewer is stale. Run the command without --check to update it.")
     else:
         VIEWER.write_text(updated, encoding="utf-8")
-    print(f"OK · {len(rows)} structures, {len(consumed)} layouts")
+    print(f"OK · {len(rows)} structures, {len(consumed)} layouts, {len(parts)} local models")
 
 
 if __name__ == "__main__":

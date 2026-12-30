@@ -155,6 +155,8 @@ ASSEMBLIES = {
     "industrial/diffraction_detector": (("sensor", "clasp", "girder"), ((0, 16),) * 3),
     "industrial/penning_coil": (("yoke", "pilot", "stay"), ((0, 16),) * 3),
     "industrial/penning_frame": (("skirt", "cleat", "bezel", "gauge"), ((0, 16),) * 3),
+    "industrial/tokamak_jacket": (("winding", "shoe", "band", "indicator", "flange", "window"), ((0, 16),) * 3),
+    "industrial/steam_gallery": (("pipe", "collar", "crown", "header", "sill", "dial", "needle", "signal", "hatch", "lock"), ((0, 16),) * 3),
     "industrial/coincidence_head": (("spine", "pickup", "crystal"), ((0, 16),) * 3),
     "industrial/matter_link": (("chassis", "field", "east", "west", "seed", "packet"),
                                ((-16, 32), (0, 32), (0, 16))),

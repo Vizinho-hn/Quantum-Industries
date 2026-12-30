@@ -1,4 +1,5 @@
 """Keep the portable assembly viewer consistent without requiring a local Minecraft save."""
+from base64 import b64decode
 from collections import Counter
 import json
 from pathlib import Path
@@ -35,6 +36,44 @@ class AssemblyViewerTest(unittest.TestCase):
                         self.assertEqual((need, extra), (counts[index, 0], counts[index, 1]))
                     self.assertEqual(drawing["blocks"], sum(n for (_, opt), n in counts.items() if not opt))
                     self.assertEqual(drawing["options"], sum(n for (_, opt), n in counts.items() if opt))
+
+    def test_all_local_blocks_embed_their_actual_textures_and_model(self):
+        html = EXPORT["VIEWER"].read_text(encoding="utf-8")
+
+        def section(key):
+            data = html.split(f'<script id="{key}" type="application/json">')[1].split("</script>")[0]
+            return json.loads(data)
+
+        plans = section("plantas")
+        assets = section("pecas")
+        expected = {p["id"] for p in plans}
+        expected.update(m[5].split(":")[1] for p in plans for v in p["versions"] for m in v["materials"]
+                        if m[5].startswith("quantumindustries:"))
+        self.assertSetEqual(set(assets["parts"]), expected)
+        self.assertEqual(assets, EXPORT["miniatures"](expected))
+        used = set()
+        for key, boxes in assets["parts"].items():
+            with self.subTest(block=key):
+                self.assertTrue(boxes)
+                for box in boxes:
+                    self.assertEqual(len(box), 13)
+                    self.assertTrue(all(0 <= x < y <= 16 for x, y in zip(box[:3], box[3:6])))
+                    if box[6] is not None:
+                        self.assertIn(box[6][0], range(3))
+                        self.assertEqual(len(box[6]), 5)
+                    for tex, u0, v0, u1, v1 in box[7:]:
+                        self.assertTrue(all(0 <= n <= 16 for n in (u0, v0, u1, v1)))
+                        used.add(tex)
+        self.assertEqual(used, set(range(len(assets["images"]))))
+        for data in assets["images"]:
+            png = b64decode(data, validate=True)
+            self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
+            self.assertEqual(png[16:24], (64).to_bytes(4, "big") * 2)
+
+    def test_rejects_keys_outside_mod_assets(self):
+        for key in ("../model", "minecraft:glass", "", "unknown_block"):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                EXPORT["miniatures"]([key])
 
     def test_four_facings_keep_service_port_and_clearance_aligned(self):
         sides = ("north", "east", "south", "west")

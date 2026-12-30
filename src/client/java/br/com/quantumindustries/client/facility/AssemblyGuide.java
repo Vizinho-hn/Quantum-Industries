@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -25,12 +26,16 @@ public final class AssemblyGuide {
     private final WeakReference<Facility> console;
     private final Blueprint.Cell cell;
     private final Blueprint plan;
+    private final boolean follow;
+    private final ItemStack icon;
     private boolean pending;
     private int remaining = LIFETIME, success;
 
-    private AssemblyGuide(Facility core, Blueprint.Cell cell) {
+    private AssemblyGuide(Facility core, Blueprint.Cell cell, boolean follow) {
         console = new WeakReference<>(core);
         this.cell = cell;
+        this.follow = follow;
+        icon = cell.block() == Blocks.AIR ? ItemStack.EMPTY : new ItemStack(cell.block());
         plan = core.plan();
         pending = !satisfied(core);
     }
@@ -44,7 +49,17 @@ public final class AssemblyGuide {
         if (cell == null) {
             if (target(core) != null) active = null;
         } else if (cell.equals(target(core))) active = null;
-        else active = new AssemblyGuide(core, cell);
+        else active = new AssemblyGuide(core, cell, false);
+    }
+
+    public static boolean following(Facility core) {
+        return target(core) != null && active.follow;
+    }
+
+    /** Follow only the issue reported by the server. No second survey, commands or extra chunk loads. */
+    public static void toggleRoute(Facility core) {
+        if (following(core)) active = null;
+        else if (core.problem() != null) active = new AssemblyGuide(core, core.problem(), true);
     }
 
     private boolean satisfied(Facility core) {
@@ -69,6 +84,20 @@ public final class AssemblyGuide {
         }
         if (game.isPaused()) return;
         if (--guide.remaining <= 0) { active = null; return; }
+        if (guide.follow) {
+            var next = core.problem();
+            if (next != null && next != guide.cell) {
+                active = new AssemblyGuide(core, next, true);
+                return;
+            }
+            if (next == null) {
+                if (!core.complete() || ++guide.success >= CONFIRM) active = null;
+                return;
+            }
+            // A locally placed block can still be invalid on the server. Wait for the next survey.
+            guide.success = 0;
+            return;
+        }
         if (!game.level.hasChunkAt(guide.cell.pos())) return;
         if (!guide.satisfied(core)) {
             guide.pending = true;
@@ -77,9 +106,15 @@ public final class AssemblyGuide {
     }
 
     static int ink(Facility core) {
-        if (active.success > 0) return 0x7ef69c;
-        var cell = active.cell;
-        var fault = cell.equals(core.problem()) ? core.fault() : cell.test(core.getLevel());
+        return active.color(active.issue(core));
+    }
+
+    private Blueprint.Fault issue(Facility core) {
+        return cell.equals(core.problem()) ? core.fault() : cell.test(core.getLevel());
+    }
+
+    private int color(Blueprint.Fault fault) {
+        if (success > 0) return 0x7ef69c;
         return switch (fault) {
             case OK, MISSING -> 0x70f1ff;
             case BORDER, UNLOADED -> 0xc2b2eb;
@@ -115,15 +150,22 @@ public final class AssemblyGuide {
             x = delta.dot(Vec3.directionFromRotation(0, camera.yRot() + 90)) >= 0 ? w : 0;
             y = h / 2;
         }
-        int color = 0xff000000 | ink(core);
+        var fault = issue(core);
+        int color = 0xff000000 | color(fault);
         int meters = (int)Math.round(center.distanceTo(game.player.position()));
         var name = success > 0 ? label("done") : cell.block() == Blocks.AIR ? label("clear") : cell.block().getName();
         var line = Component.literal(meters + " m");
-        if (cell.face() != null) line.append("  •  ").append(Component.translatable(
-                "gui.quantumindustries.qui.facility." + cell.face().getName()));
+        if (cell.face() != null) {
+            var side = Component.translatable("gui.quantumindustries.qui.facility." + cell.face().getName());
+            line.append("  •  ").append(fault == Blueprint.Fault.TURN
+                    ? Component.translatable("gui.quantumindustries.qui.model.turnTo", side) : side);
+        }
         var font = game.font;
-        String title = font.plainSubstrByWidth(name.getString(), Math.min(159, w - 50));
-        int width = Math.max(font.width(title), font.width(line)) + 12;
+        String title = font.plainSubstrByWidth(name.getString(), Math.min(159, w - 59));
+        if (follow) line.append("  •  " + core.matched() + "/" + plan.required());
+        int inset = icon.isEmpty() ? 7 : 27;
+        String status = font.plainSubstrByWidth(line.getString(), w - inset - 32);
+        int width = Math.max(font.width(title), font.width(status)) + inset + 5;
         int left = Math.clamp(x - width / 2, 13, w - width - 13);
         // Leave the highlighted block, the arrow and the tip of the guide visible at close range.
         int above = y - 45, below = y + 20;
@@ -144,8 +186,9 @@ public final class AssemblyGuide {
         if (top < 56 && left + width > w / 2 - 144 && left < w / 2 + 144) top = 56;
         WorkshopTheme.plate(g, left, top, width, 26);
         g.fill(left + 2, top + 3, left + 4, top + 23, color);
-        g.text(font, title, left + 7, top + 4, 0xfff4f3e8, false);
-        g.text(font, line, left + 7, top + 14, color, false);
+        if (!icon.isEmpty()) g.item(icon, left + 7, top + 5);
+        g.text(font, title, left + inset, top + 4, 0xfff4f3e8, false);
+        g.text(font, status, left + inset, top + 14, color, false);
         int dx = x < 9 ? -1 : x >= w - 9 ? 1 : 0;
         int dy = dx != 0 ? 0 : y < 8 ? -1 : y > h - 11 ? 1 : 0;
         if (dx != 0 || dy != 0) {

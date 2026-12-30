@@ -34,6 +34,7 @@ final class BlueprintPreview extends FactoryScene<ConsoleBlock.Type> {
     private static final BlockPos SITE = ORIGIN.above(44);
     private Facility core;
     private int pieces, stage, probes, layouts;
+    private int lastFrame = -1;
     private ConsoleBlock.Type opened;
 
     BlueprintPreview() { super(ConsoleBlock.Type.values()); }
@@ -91,6 +92,8 @@ final class BlueprintPreview extends FactoryScene<ConsoleBlock.Type> {
             return false;
         }
         if (find(game, "model.home") == null || find(game, "model.back") == null) return false;
+        if (renderedFrames() == lastFrame) return false;
+        lastFrame = renderedFrames();
         switch (++stage) {
             case 1 -> {
                 export(game.gameDirectory.toPath().resolve("plans"), shown, shown.id(), false);
@@ -112,6 +115,21 @@ final class BlueprintPreview extends FactoryScene<ConsoleBlock.Type> {
                 probes++;
             }
             case 6 -> {
+                var toggle = BlueprintProbe.tool(game, false);
+                BiofuelPanelPreview.click(game, toggle.x(), toggle.y(), false);
+                check(!BlueprintProbe.textured(game), "switch to diagram");
+                shortcut(game, GLFW.GLFW_KEY_V);
+                check(BlueprintProbe.textured(game), "switch to blocks");
+                var original = BlueprintProbe.selected(game);
+                shortcut(game, GLFW.GLFW_KEY_RIGHT_BRACKET);
+                check(BlueprintProbe.selected(game).block() == original.block(), "next part");
+                shortcut(game, GLFW.GLFW_KEY_LEFT_BRACKET);
+                check(BlueprintProbe.selected(game).equals(original), "previous part");
+                var zoom = BlueprintProbe.tool(game, true);
+                BiofuelPanelPreview.click(game, zoom.x(), zoom.y(), false);
+                check(BlueprintProbe.zoom(game) == 2, "click to magnify");
+                shortcut(game, GLFW.GLFW_KEY_Z);
+                check(BlueprintProbe.zoom(game) == 4, "Z magnify");
                 press(game, "model.mark");
                 check(BlueprintProbe.selected(game).equals(AssemblyGuide.target(shown)), "world marker");
             }
@@ -120,13 +138,25 @@ final class BlueprintPreview extends FactoryScene<ConsoleBlock.Type> {
             case 10 -> {
                 press(game, "model.unmark");
                 check(AssemblyGuide.target(shown) == null, "remove world marker");
+                var center = BlueprintProbe.center(game);
+                BiofuelPanelPreview.click(game, center.x(), center.y(), false);
+                check(BlueprintProbe.selected(game) == null, "ray at zoomed selection " + type + " " + center);
+                shortcut(game, GLFW.GLFW_KEY_Z);
+                check(BlueprintProbe.zoom(game) == 8, "8x");
+                shortcut(game, GLFW.GLFW_KEY_Z);
+                check(BlueprintProbe.zoom(game) == 1, "return to 1x");
             }
             case 12 -> {
                 press(game, "model.home");
-                check(!BlueprintProbe.single(game) && BlueprintProbe.selected(game) == null, "reset");
+                check(!BlueprintProbe.single(game) && BlueprintProbe.selected(game) == null
+                        && BlueprintProbe.textured(game) && BlueprintProbe.zoom(game) == 1, "reset");
             }
         }
         return stage > 13;
+    }
+
+    private void shortcut(Minecraft game, int key) {
+        check(game.screen.keyPressed(new KeyEvent(key, 0, 0)), "unhandled shortcut " + key);
     }
 
     private void verifyDisplay(ServerLevel level, Facility replica, ConsoleBlock.Type type) {
@@ -152,6 +182,8 @@ final class BlueprintPreview extends FactoryScene<ConsoleBlock.Type> {
     private void verifyRotations(ServerLevel level) {
         var tag = core.getUpdateTag(level.registryAccess());
         var source = core;
+        String prefix = core.id() + "_" + core.tier() + "_";
+        export(Path.of("assembly-rotations"), core, prefix + core.front().getName(), true);
         for (int turn = 1; turn < 4; turn++) {
             var state = source.getBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, source.front().getClockWise());
             var next = Facility.create(SITE, state);
@@ -168,6 +200,7 @@ final class BlueprintPreview extends FactoryScene<ConsoleBlock.Type> {
                         && to.block() == from.block() && to.optional() == from.optional()
                         && to.layer() == from.layer() && to.section() == from.section(), "misaligned quarter turn");
             }
+            export(Path.of("assembly-rotations"), next, prefix + next.front().getName(), true);
             source = next;
         }
         layouts++;

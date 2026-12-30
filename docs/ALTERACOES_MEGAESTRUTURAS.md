@@ -1,6 +1,43 @@
 # Atualização das megaestruturas
 
-Na branch `feat/observatorio-e-plasma`, a montagem ganhou um guia no mundo, o Quadro de Invar recebeu um novo modelo e as plantas passaram a funcionar também fora do jogo. Esta página reúne essas mudanças e a atualização anterior da doca, dos drones e dos detectores.
+O **Tokamak de Fusão** e a **Central de Fissão** ganharam acabamentos que mostram o estado da máquina à distância. Na maquete, dá para reconhecer as peças pelas texturas, ampliar um encaixe e pedir que o guia acompanhe a montagem até a última correção.
+
+Os acabamentos aparecem automaticamente quando a estrutura fica completa, nos três tamanhos. Quem já tem uma central montada pode continuar usando os mesmos blocos, portas e receitas. O custo de montagem, o combustível e a geração de energia permanecem iguais.
+
+## Tokamak de Fusão
+
+Oito arcos de cobre acompanham as bobinas e deixam as janelas dos monitores livres. [O modelo dos arcos](../design/industrial/tokamak_jacket.bbmodel) é editável no Blockbench e usa uma textura de 64 × 64 pixels.
+
+| Antes | Agora |
+| --- | --- |
+| ![Bobinas expostas na versão anterior](qa/expansao/tokamak-antes.jpg) | ![Oito arcos unem as bobinas do mesmo tokamak](qa/expansao/tokamak-arcos.jpg) |
+
+Observe as **faixas dos arcos**. A luz âmbar avança com a carga do campo. Com o campo cheio, a faixa fica azul em espera e verde-água durante a geração. O brilho do plasma continua visível no canal.
+
+## Central de Fissão
+
+Quatro linhas de vapor sobem até a [tampa de inspeção](qa/expansao/fissao-tampa.jpg). Junto à janela, o aro de bronze destaca a turbina. Na fachada, o ponteiro indica o rendimento do jogo enquanto a central funciona. As duas lâmpadas piscam em vermelho quando é preciso rearmar a máquina. [O modelo da galeria de vapor](../design/industrial/steam_gallery.bbmodel) também usa uma textura de 64 × 64 pixels.
+
+| Antes | Agora |
+| --- | --- |
+| ![Central antiga com o sinal de redstone ligado](qa/expansao/fissao-antes.jpg) | ![A mesma central com o indicador de rearme aceso](qa/expansao/fissao-rearme.jpg) |
+
+O livro do mod explica a leitura das faixas, do ponteiro e dos avisos de rearme em português e inglês.
+
+## Reconheça uma peça e acompanhe o reparo
+
+- **V** alterna os blocos e o esquema por cores. **Obra** mostra o que já chegou, o que falta e o que precisa de correção.
+- Selecione uma peça e pressione **Z** para ampliar até 8×. Use `[` e `]` para percorrer peças iguais, inclusive em outros andares. **F** isola o andar.
+- **Guiar** ou **G** acompanha a pendência informada pelo console. Feche a tela para ver a orientação e uma prévia da peça que falta. Se o encaixe estiver invertido, o guia informa a direção certa. Ao corrigir o problema, ele segue para o próximo ponto. Use **G** de novo para parar.
+- **Marcar** ou **M** continua servindo para acompanhar uma única posição. Os dois modos são individuais e preservam o projetor compartilhado.
+
+| Entrada invertida | Entrada corrigida |
+| --- | --- |
+| ![Gire para o sul, 14 de 16 peças](qa/expansao/guia-girar.jpg) | ![A marca passou à segunda porta, 15 de 16 peças](qa/expansao/guia-seguinte.jpg) |
+
+| Estrutura completa na maquete | Um andar com ampliação de 4× |
+| --- | --- |
+| ![Modelo do tokamak com as texturas dos blocos](qa/expansao/maquete-tokamak.jpg) | ![O monitor selecionado, voltado para leste](qa/expansao/maquete-monitor.jpg) |
 
 ## Da maquete ao bloco
 
@@ -12,9 +49,9 @@ Na **Planta 2D**, clique no quadrado de uma peça. Na **Maquete 3D**, selecione 
 | --- | --- |
 | Contorno ciano | Confira o encaixe e a seta antes de instalar a peça. |
 | Contorno vermelho | Confira a orientação ou libere o espaço indicado. Os drones preservam o bloco que está no caminho. |
-| Confirmação verde | A pendência foi resolvida. A marca desaparece em cerca de um segundo e meio. |
+| Confirmação verde | A pendência foi resolvida. No fim do percurso ou com uma marca avulsa, a confirmação dura cerca de um segundo e meio. |
 
-Cada jogador pode manter uma marca por até dois minutos. Use **Desmarcar**, clique novamente no quadrado ou pressione **M** com a maquete em foco. A marca é local. O projetor compartilhado e a fila dos drones continuam como estavam.
+Cada jogador pode manter uma marca por até dois minutos por posição. Use **Desmarcar**, clique novamente no quadrado ou pressione **M** com a maquete em foco. A marca é local. O projetor compartilhado e a fila dos drones continuam como estavam.
 
 - As duas telas de planta mostram o sentido das conexões e os espaços que precisam ficar livres. O aviso de obstrução agora pede para liberar o vão e informa as coordenadas.
 - As entregas preservam o corte e a peça selecionada. O cliente reutiliza a planta quando chegam atualizações de progresso. A tela 2D consulta só o andar visível. Uma mudança de tamanho ou orientação renova o desenho, inclusive nas versões antigas do gabinete.
@@ -30,13 +67,13 @@ As vigas ficaram mais finas e o vão central aumentou. Nos encontros de quatro q
 
 ## Planeje a construção sem abrir o jogo
 
-Baixe [maquetes.html](maquetes.html) e abra o arquivo no navegador. Escolha entre 15 estruturas e 39 configurações, gire o modelo, isole um andar ou use a vista de cima. Selecione um material para encontrar todos os encaixes dele.
+Baixe [maquetes.html](maquetes.html) e abra o arquivo no navegador. Escolha entre 15 estruturas e 39 configurações, gire o modelo, isole um andar ou use a vista de cima. Selecione um material para encontrar todos os encaixes dele. A vista com texturas usa 75 modelos do mod em repouso. Os blocos do jogo base aparecem em cores simples. Use **V** para mudar a vista, **Z** para ampliar e as setas do contador para percorrer os encaixes.
 
 - A lista TXT separa peças obrigatórias e opcionais e mostra pilhas completas e sobras.
 - O CSV informa posições, orientações e vãos. Deixe as coordenadas em zero para planejar em relação ao console ou digite a posição dele para obter coordenadas do mundo.
 - As quantidades são as do projeto inteiro. O visor funciona offline e não lê o mundo nem o estoque da doca. [Veja como conferir e atualizar as plantas](DO_GRAO_AS_ESTRELAS.md#planejamento-fora-do-jogo).
 
-![Visor offline com a planta da Matriosca](qa/expansao/maquetes-offline.jpg)
+![Visor offline com o tokamak grande e a lista de materiais](qa/expansao/maquetes-offline.jpg)
 
 ## Recursos da atualização anterior
 
@@ -76,6 +113,22 @@ O commit `32bf8388` introduziu os recursos abaixo, mantidos nesta versão.
 - Incluídos testes de seleção 3D, temporização de sinais, difração, montagem automática, pausa, obstrução e persistência após reinício do servidor.
 
 ## Verificações desta versão
+
+- O build Gradle, os 117 testes Python, a conferência dos modelos do Blockbench e a comparação do visor com as plantas do jogo passaram.
+- No cliente, o cenário do tokamak registrou duas reações com uma partida e 983.040.000 FE nas baterias. A versão anterior produziu o mesmo total. A central de fissão passou pelos três tamanhos, parada por redstone, rearme manual e entrega do combustível usado.
+- Em sobrevivência, os drones montaram o tokamak de 570 peças em 2.052 ticks e o Cérebro de Matriosca de 576 peças em 2.193 ticks. A cada etapa, o teste conferiu a soma dos blocos instalados e dos restantes na doca. Nos dois casos, a doca terminou vazia e a máquina desligada.
+- O guia passou por 19 cenas, incluindo uma porta invertida, a troca automática de alvo, a confirmação do reparo e a preservação do projetor. A maquete passou pela seleção e marcação nos 15 consoles, com 3.440 peças obrigatórias nos maiores tamanhos. O teste cobriu português a 1280 × 800 e inglês a 960 × 540.
+- Fora do jogo, o teste sem conexão conferiu 39 listas de materiais e 40.368 posições nas quatro orientações do console.
+
+No servidor dedicado, as obras das 15 estruturas chegaram ao fim após o reinício. Os testes de persistência também verificaram os dois reatores.
+
+| Cenário | Verificações antes do reinício | Verificações depois |
+| --- | ---: | ---: |
+| Montagem automática | 45 | 522 |
+| Tokamak de Fusão | 119 | 11 |
+| Central de Fissão | 79 | 14 |
+
+## Verificações anteriores
 
 - O build Gradle, os 113 testes Python e a conferência das exportações do Blockbench passaram.
 - O cliente testou a seleção em 2D e 3D nos 15 consoles, em português a 1280 × 800 e em inglês a 960 × 540. O teste do guia incluiu entrega em andamento, alvo fora de vista, obstrução, liberação e remoção automática da marca.

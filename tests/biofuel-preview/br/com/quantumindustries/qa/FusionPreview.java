@@ -34,7 +34,7 @@ import static br.com.quantumindustries.qa.SupplyLinePreview.camera;
 
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class FusionPreview extends FactoryScene<FusionPreview.View> {
-    enum View { SCALES, SMALL, SMALL_PANEL, MEDIUM_PANEL, TORUS, PLAN, BILL, CONSOLE, PEAK, COLD, INPUTS, RAMP, IGNITE, DISCHARGE, JETS, GLASS, RUN, OVERHEAD, FIELD, PROFILE, HOLD, RETURN, OUTPUT, TOTAL, BOOK, LAB, GAIN }
+    enum View { SCALES, CROWN, SMALL, SMALL_PANEL, MEDIUM_PANEL, TORUS, PLAN, BILL, CONSOLE, PEAK, COLD, INPUTS, RAMP, IGNITE, DISCHARGE, JETS, GLASS, RUN, OVERHEAD, FIELD, PROFILE, HOLD, RETURN, OUTPUT, TOTAL, BOOK, LAB, GAIN }
     private static final FusionPreview RUN = "fusion".equals(System.getProperty("quantumindustries.productionPreview"))
             ? new FusionPreview() : null;
     private volatile boolean shot;
@@ -57,7 +57,7 @@ public final class FusionPreview extends FactoryScene<FusionPreview.View> {
 
     @Override protected boolean screen(View v) {
         return switch (v) {
-            case SCALES, SMALL, TORUS, IGNITE, DISCHARGE, JETS, GLASS, RETURN -> false;
+            case SCALES, CROWN, SMALL, TORUS, IGNITE, DISCHARGE, JETS, GLASS, RETURN -> false;
             default -> true;
         };
     }
@@ -105,6 +105,7 @@ public final class FusionPreview extends FactoryScene<FusionPreview.View> {
         shot = false;
         switch (v) {
             case SCALES -> setup(p, level);
+            case CROWN -> camera(p, FOCUS, 19.5, 144, 35, 4.0);
             case SMALL -> camera(p, FOCUS.west(18), 11.3, 159, 15, 2.45);
             case SMALL_PANEL -> stand(p, SMALL_BASE);
             case MEDIUM_PANEL -> {
@@ -146,11 +147,11 @@ public final class FusionPreview extends FactoryScene<FusionPreview.View> {
         }
         if (v == View.TORUS) camera(p, FOCUS, 17, 137 + age * .72f, 24, 3.8);
         if (v == View.IGNITE) camera(p, FOCUS, 14.9, 159 + age * .26f, 12, 4.33);
-        if (v == View.DISCHARGE) camera(p, FOCUS, 14.9, 182 + age * .35f, 12, 4.33);
+        if (v == View.DISCHARGE) camera(p, FOCUS, 18.3, 166 + age * .19f, 21, 4.2);
         if (v == View.JETS) camera(p, FOCUS, 10.7, 178 - age * .43f, 4, 4.5);
         if (v == View.GLASS) camera(p, FOCUS, 5.7, 190 + age * .72f, 0, 4.5);
         shot = switch (v) {
-            case SCALES, SMALL -> age > 51;
+            case SCALES, CROWN, SMALL -> age > 51;
             case TORUS, JETS, GLASS -> age > 64;
             case PLAN -> age > 42;
             case PEAK -> reactor.curve().percent() == 92 && age > 23;
