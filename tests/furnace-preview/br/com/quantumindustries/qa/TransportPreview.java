@@ -55,6 +55,7 @@ public final class TransportPreview {
         new Shot("conveyor", Machine.CONVEYOR, 2.3, 2.1, -1.6), new Shot("conveyor-side", Machine.CONVEYOR, .5, .6, -2),
         new Shot("conveyor-end", Machine.CONVEYOR, -2.7, 1.6, -1.2),
         new Shot("ramp", Machine.RAMP, 1.5, 2.2, -2.4), new Shot("ramp-side", Machine.RAMP, .1, 1, -2.9),
+        new Shot("ramp-close", Machine.RAMP, 1.3, 1.6, -1.3), new Shot("shaft-close", Machine.CONVEYOR, 3, 1.5, 2.6),
         new Shot("item", Machine.RAMP, .1, 1, -2.9),
     };
 
