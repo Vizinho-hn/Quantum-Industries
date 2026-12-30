@@ -39,7 +39,7 @@ public final class TransportPreview {
     private static final boolean ON = Boolean.getBoolean("quantumindustries.transportPreview");
     private static final BlockPos POS = FurnacePreview.POS;
 
-    private enum Machine { PUMP, TOAD, POOL, IDLE, EJECTOR, OUT, SORTER, CONVEYOR, RAMP }
+    private enum Machine { PUMP, TOAD, POOL, IDLE, EJECTOR, OUT, SORTER, CONVEYOR, RAMP, WORKSHOP, SCALE, TABLE, PRESS, MILL, LIFT }
     /** Name of the picture, scene, and place of the camera next to the block. Same scenes stay together. */
     private record Shot(String name, Machine machine, double x, double y, double z) {}
     private static final Shot[] SHOTS = {
@@ -56,6 +56,12 @@ public final class TransportPreview {
         new Shot("conveyor-end", Machine.CONVEYOR, -2.7, 1.6, -1.2),
         new Shot("ramp", Machine.RAMP, 1.5, 2.2, -2.4), new Shot("ramp-side", Machine.RAMP, .1, 1, -2.9),
         new Shot("ramp-close", Machine.RAMP, 1.3, 1.6, -1.3), new Shot("shaft-close", Machine.CONVEYOR, 3, 1.5, 2.6),
+        new Shot("workshop", Machine.WORKSHOP, .5, 2.6, -4.6),
+        new Shot("scale", Machine.SCALE, -.8, 1.9, -1.5), new Shot("scale-back", Machine.SCALE, 1.9, 1.9, 2.4),
+        new Shot("table", Machine.TABLE, -.8, 1.9, -1.5), new Shot("table-back", Machine.TABLE, 1.9, 1.9, 2.4),
+        new Shot("press", Machine.PRESS, -.8, 1.5, -1.5), new Shot("press-back", Machine.PRESS, 1.9, 1.5, 2.4),
+        new Shot("mill", Machine.MILL, -.8, 1.9, -1.5), new Shot("mill-back", Machine.MILL, 1.9, 1.9, 2.4),
+        new Shot("lift", Machine.LIFT, -1.9, 2.2, -2.9), new Shot("lift-back", Machine.LIFT, 2.6, 2.2, 3.4),
         new Shot("item", Machine.RAMP, .1, 1, -2.9),
     };
 
@@ -107,12 +113,24 @@ public final class TransportPreview {
         FurnacePreview.clear(level);
         for (int x = -4; x <= 4; x++) for (int y = 0; y <= 2; y++) for (int z = -3; z <= 5; z++)
             level.setBlock(POS.offset(x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        if (machine.ordinal() >= Machine.WORKSHOP.ordinal()) {
+            var row = List.of(ModBlocks.BATCH_SCALE, ModBlocks.SORTING_TURNTABLE, ModBlocks.SCREW_PRESS, ModBlocks.STONE_MILL, ModBlocks.FREIGHT_LIFT);
+            for (int i = 0; i < row.size(); i++) {
+                if (machine != Machine.WORKSHOP && i != machine.ordinal() - Machine.SCALE.ordinal()) continue;
+                var at = machine == Machine.WORKSHOP ? POS.offset(4 - 2 * i, 0, 0) : POS;
+                put(level, row.get(i).get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH), at);
+                if (i == 4) for (int y = 1; y <= 2; y++) put(level, ModBlocks.LIFT_GUIDE.get().defaultBlockState()
+                        .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH), at.above(y));
+            }
+            return;
+        }
         BlockState body = switch (machine) {
             case PUMP -> ModBlocks.PERISTALTIC_PUMP.get().defaultBlockState();
             case TOAD, POOL -> ModBlocks.SUBMERSIBLE_PUMP.get().defaultBlockState();
             case IDLE, EJECTOR, OUT -> ModBlocks.BELLOWS_EJECTOR.get().defaultBlockState();
             case SORTER -> ModBlocks.GRAVITATIONAL_SORTER.get().defaultBlockState();
             case CONVEYOR, RAMP -> ModBlocks.MECHANICAL_CONVEYOR.get().defaultBlockState();
+            default -> throw new AssertionError(machine);
         };
         if (machine == Machine.TOAD || machine == Machine.POOL) {
             toad(level, body, machine == Machine.POOL);
