@@ -143,6 +143,7 @@ Estas orientações consolidam os guias visuais e as correções disponíveis na
 - No Minecraft 26.1.2, o renderizador do jogador fornece um `PlayerModel` à extensão de armadura. Em `NanoSuitModel`, o conjunto completo usa os mapas de skin `eclipse_wide` e `eclipse_slim` no estado visual do avatar e na mão em primeira pessoa. As peças avulsas usam os atlas de equipamento. Regenere os PNGs com `java tools/NanoWeave.java`. Compare a silhueta em `-PproductionPreview=nano` com `tests/biofuel-preview.init.gradle` e confira `NANO_WALK` no log do servidor. A caminhada é testada também sem gravação. Use `-PcaptureFrames=true` apenas para capturar os quadros.
 
 ## Verificação proporcional ao risco
+- Em Linux headless, use [o perfil do Quantum](.agents/skills/quantum-neoforge/references/linux-headless.md) e `./tools/quantum-headless.sh`. O perfil separa os checks locais das etapas que exigem cliente gráfico e MCPs de desktop.
 - Verificações da CI: `python3 -m unittest discover -s tests -p 'test_*.py' -v`, `bash ./gradlew --no-daemon verifyLegacyResearch`, `bash tools/verify-mechanical.sh` e `bash ./gradlew --no-daemon build` (requer JDK 25).
 - Integração de bancada em servidor isolado: `./tools/verify-assay.sh`.
 - Preview visual da bancada (Linux, Xvfb e cache configurados): `./tools/preview-assay.sh`.

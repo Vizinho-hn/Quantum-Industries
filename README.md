@@ -434,6 +434,8 @@ As versões usadas pelo projeto estão fixadas em `gradle.properties`, `build.gr
 
 ## Como rodar o projeto
 
+Em Linux sem interface gráfica, use `./tools/quantum-headless.sh` com JDK 25 e Python 3. O [guia do ambiente headless](.agents/skills/quantum-neoforge/references/linux-headless.md) explica como ativar o terminal e executar os testes separadamente.
+
 ```bash
 # Clonar e entrar
 git clone https://github.com/Vizinho-hn/Quantum-Industries.git
