@@ -121,11 +121,8 @@ final class SawmillCargoRenderer {
         return Math.clamp(travel / (CUT_LINE - HALF_LOG), 0, 1) * 90;
     }
 
-    private static double surface(double z) {
-        // The outer drums meet the belt at Y=12. Three pairs of rollers lead down to the cut bed.
-        double inset = Math.clamp(Math.min(z, 1 - z) / .25, 0, 1);
-        return (MechanicalConveyorBlock.SURFACE_Y - inset * .75) / 16 + .003;
-    }
+    // The table is level with the belt from end to end.
+    private static final double SURFACE = MechanicalConveyorBlock.SURFACE_Y / 16.0 + .003;
 
     private static void piece(ItemStackRenderState item, PoseStack pose, SubmitNodeCollector collector,
             int light, double x, double z, double width, double height, double length, double tilt) {
@@ -137,7 +134,7 @@ final class SawmillCargoRenderer {
         double halfHeight = (Math.cos(radians) * bounds.getYsize()
                 + Math.sin(radians) * bounds.getZsize()) * .5;
         pose.pushPose();
-        pose.translate(x, surface(z) + halfHeight * height * BELT_ITEM_SCALE, z);
+        pose.translate(x, SURFACE + halfHeight * height * BELT_ITEM_SCALE, z);
         pose.scale((float) width * BELT_ITEM_SCALE, (float) height * BELT_ITEM_SCALE, (float) length * BELT_ITEM_SCALE);
         if (tilt != 0) pose.mulPose(Axis.XP.rotationDegrees((float) tilt));
         pose.translate(-center.x, -center.y, -center.z);
