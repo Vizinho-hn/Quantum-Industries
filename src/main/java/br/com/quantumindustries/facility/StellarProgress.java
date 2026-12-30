@@ -34,4 +34,3 @@ public final class StellarProgress {
         if (step > read(level)) level.setData(PROGRESS, step);
     }
 }
-

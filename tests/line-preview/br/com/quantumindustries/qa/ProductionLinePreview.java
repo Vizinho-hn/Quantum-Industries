@@ -699,7 +699,7 @@ public final class ProductionLinePreview extends FactoryScene<ProductionLinePrev
             if (age == 4) LineTiming.begin();
             if (age == 12) {
                 check(desk.workAllowed() && desk.accelerated() && desk.orbitalLanes() > 0, "paired");
-                
+
                 rig.open(p);
             }
             if (age == 62 && view != View.RAW_END) quoteRaw(level,view);
