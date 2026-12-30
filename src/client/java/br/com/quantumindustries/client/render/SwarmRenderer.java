@@ -111,7 +111,7 @@ public final class SwarmRenderer extends RenderLayer<AvatarRenderState, PlayerMo
         var local = new PoseStack();
         arm.translateAndRotate(local);
         var transform = local.last().pose();
-        var center = transform.transformPosition(new Vector3f(offset, 8.625f, -2.02f).div(16));
+        var center = transform.transformPosition(new Vector3f(offset, 8.625f, -2.62f).div(16));
         var normal = transform.transformDirection(new Vector3f(0, 0, -1)).normalize();
         return new Port(new Vec3(center.x, center.y, center.z), new Vec3(normal.x, normal.y, normal.z));
     }

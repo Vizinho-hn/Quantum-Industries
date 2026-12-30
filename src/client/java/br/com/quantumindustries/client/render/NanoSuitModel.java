@@ -3,6 +3,8 @@ package br.com.quantumindustries.client.render;
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.QuantumIndustries;
 import br.com.quantumindustries.item.personal.QuantumArmor;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.player.PlayerModel;
@@ -32,6 +34,7 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 public final class NanoSuitModel {
     private static final Fabric WIDE = new Fabric("wide", false);
     private static final Fabric SLIM = new Fabric("slim", true);
+    private static SuitRelief wide, slim;
 
     private NanoSuitModel() {}
 
@@ -55,9 +58,22 @@ public final class NanoSuitModel {
     static void fit(AvatarRenderState state) {
         var skin = state.skin;
         state.skin = new PlayerSkin(fabric(skin).texture(), skin.cape(), skin.elytra(), skin.model(), skin.secure());
-        state.showHat = state.showJacket = state.showExtraEars = false;
+        state.showHat = state.showJacket = state.showExtraEars = state.showCape = false;
         state.showLeftPants = state.showRightPants = state.showLeftSleeve = state.showRightSleeve = false;
         state.headEquipment = state.chestEquipment = state.legsEquipment = state.feetEquipment = ItemStack.EMPTY;
+    }
+
+    /** Relief and lights of a complete suit, or null when the avatar wears something else. */
+    static SuitRelief relief(AvatarRenderState state) {
+        return state.skin.body() == WIDE.texture() ? wide : state.skin.body() == SLIM.texture() ? slim : null;
+    }
+    static void reload() {
+        try {
+            wide = new SuitRelief("wide", false);
+            slim = new SuitRelief("slim", true);
+        } catch (IOException error) {
+            throw new UncheckedIOException("Quantum suit relief", error);
+        }
     }
 
     @SubscribeEvent
@@ -70,6 +86,9 @@ public final class NanoSuitModel {
         event.getSubmitNodeCollector().submitModelPart(arm, event.getPoseStack(),
                 RenderTypes.entityTranslucent(fabric.texture().texturePath()), event.getPackedLight(),
                 OverlayTexture.NO_OVERLAY, null);
+        var relief = fabric == SLIM ? slim : wide;
+        relief.submit(event.getArm() == HumanoidArm.RIGHT ? relief.rightArm : relief.leftArm, arm, event.getPoseStack(),
+                event.getSubmitNodeCollector(), event.getPackedLight(), OverlayTexture.NO_OVERLAY);
         event.setCanceled(true);
     }
 
