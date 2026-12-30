@@ -37,7 +37,25 @@ Cada textura em pixel art (`PNG RGBA`, filtragem *nearest-neighbor*) deve empreg
 | **Couro Marrom Curtido** (`Tanned Leather`) | Isolamentos, correias, juntas e foles | `#2e190e` | `#4a2917` | `#693c22` | `#87502f` | `#a36842` |
 | **Vidro Artesanal** (`Crafted Glass`) | Frascos de ensaio, lentes e visores de instrumentos | `#3b5763` | `#5b808f` | `#85aebd` | `#b2d4e0` | `#dcf0f7` |
 
-### 2.2 O Que Evitar Estritamente na Era I
+### 2.2 Um Material, Uma Rampa
+
+As peças da oficina ficam lado a lado no jogo. Todas usam as mesmas rampas, tiradas da tabela acima. Modelo novo não cria a própria madeira nem o próprio ferro.
+
+| Material | Rampa única, do escuro ao claro |
+|---|---|
+| Carvalho | `#1a0f08` `#2b1a0f` `#3a2414` `#52341e` `#6b4528` `#845735` `#9c6a43` |
+| Ferro | `#111214` `#1c1e22` `#2b2e33` `#3e4249` `#545963` `#66696e` `#85898f` `#a8acb3` |
+| Latão e bronze | `#2e2212` `#4a381d` `#6b532d` `#8a6e3e` `#a68952` `#c9ad6c` |
+| Cobre | `#542110` `#7c3419` `#a84a25` `#cf6435` `#ea8554` |
+| Couro | `#2c1c12` `#44291a` `#5e3b25` `#7c5235` `#9c6f4b` |
+| Pedra | `#505358` `#666a6f` `#7a7d82` `#8e9195` `#a3a6aa` |
+
+- Corpo de carvalho com volumes grandes, cantos e cintas de ferro e um detalhe de latão.
+- Pinte a 2 pixels por unidade.
+- Fogo, tijolo, corda, vidro e papel ficam fora da regra.
+- Antes de aprovar uma peça, fotografe-a no jogo ao lado das vizinhas.
+
+### 2.3 O Que Evitar Estritamente na Era I
 - Metais azulados ou cromados de aparência futurista (`#4e5866` → `#edf4fc` em peças externas de transmissão).
 - Anéis dourados saturados (`#ffe078`) que remetem a ouro ou joalheria em vez de bronze industrial envelhecido.
 - Luzes neon, telas emissivas ou partículas tecnológicas.

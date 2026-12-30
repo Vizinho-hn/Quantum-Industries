@@ -39,7 +39,7 @@ public final class TransportPreview {
     private static final boolean ON = Boolean.getBoolean("quantumindustries.transportPreview");
     private static final BlockPos POS = FurnacePreview.POS;
 
-    private enum Machine { PUMP, TOAD, POOL, IDLE, EJECTOR, OUT, SORTER, CONVEYOR, RAMP, WORKSHOP, SCALE, TABLE, PRESS, MILL, LIFT }
+    private enum Machine { PUMP, TOAD, POOL, IDLE, EJECTOR, OUT, SORTER, CONVEYOR, RAMP, WORKSHOP, SCALE, TABLE, PRESS, MILL, LIFT, SHOP_A, SHOP_B, SHOP_C }
     /** Name of the picture, scene, and place of the camera next to the block. Same scenes stay together. */
     private record Shot(String name, Machine machine, double x, double y, double z) {}
     private static final Shot[] SHOTS = {
@@ -62,6 +62,7 @@ public final class TransportPreview {
         new Shot("press", Machine.PRESS, -.8, 1.5, -1.5), new Shot("press-back", Machine.PRESS, 1.9, 1.5, 2.4),
         new Shot("mill", Machine.MILL, -.8, 1.9, -1.5), new Shot("mill-back", Machine.MILL, 1.9, 1.9, 2.4),
         new Shot("lift", Machine.LIFT, -1.9, 2.2, -2.9), new Shot("lift-back", Machine.LIFT, 2.6, 2.2, 3.4),
+        new Shot("shop-a", Machine.SHOP_A, .5, 2.4, -3.9), new Shot("shop-b", Machine.SHOP_B, .5, 2.4, -3.9), new Shot("shop-c", Machine.SHOP_C, .5, 2.4, -3.9),
         new Shot("item", Machine.RAMP, .1, 1, -2.9),
     };
 
@@ -113,6 +114,17 @@ public final class TransportPreview {
         FurnacePreview.clear(level);
         for (int x = -4; x <= 4; x++) for (int y = 0; y <= 2; y++) for (int z = -3; z <= 5; z++)
             level.setBlock(POS.offset(x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        if (machine.ordinal() >= Machine.SHOP_A.ordinal()) {
+            // Every machine that shares the wood and the iron of the workshop, two blocks apart.
+            var row = switch (machine) {
+                case SHOP_A -> List.of(ModBlocks.MECHANICAL_SAWMILL, ModBlocks.SMALL_COGWHEEL, ModBlocks.LARGE_COGWHEEL, ModBlocks.MECHANICAL_PULLEY, ModBlocks.IRON_FLYWHEEL);
+                case SHOP_B -> List.of(ModBlocks.MAINSPRING_DRUM, ModBlocks.MANUAL_GRAIN_MILL, ModBlocks.FORMING_BENCH, ModBlocks.BELLOWS_ALLOY_KILN, ModBlocks.MANUAL_DYNAMO);
+                default -> List.of(ModBlocks.GRAVITY_WINCH, ModBlocks.MECHANICAL_HARVESTER, ModBlocks.SCREW_PRESS, ModBlocks.BELLOWS_EJECTOR, ModBlocks.GRAVITATIONAL_SORTER);
+            };
+            for (int i = 0; i < row.size(); i++) put(level, row.get(i).get().defaultBlockState()
+                    .trySetValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH).trySetValue(BlockStateProperties.AXIS, Direction.Axis.Z), POS.offset(4 - 2 * i, 0, 0));
+            return;
+        }
         if (machine.ordinal() >= Machine.WORKSHOP.ordinal()) {
             var row = List.of(ModBlocks.BATCH_SCALE, ModBlocks.SORTING_TURNTABLE, ModBlocks.SCREW_PRESS, ModBlocks.STONE_MILL, ModBlocks.FREIGHT_LIFT);
             for (int i = 0; i < row.size(); i++) {
