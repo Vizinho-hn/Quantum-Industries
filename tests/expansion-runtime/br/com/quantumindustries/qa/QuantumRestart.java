@@ -19,6 +19,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -90,6 +92,24 @@ final class QuantumRestart extends RestartScene {
     private ItemStack plate() { return user.getItemBySlot(EquipmentSlot.CHEST); }
     private int left(Need need) { return SuitAdaptation.reserve(plate(), need); }
     /** Runs one tick of the suit in the given block. The fake player does not tick by itself. */
+    private void alone(Mob threat, Vec3 offset, Piece piece, String name) {
+        user.getPersistentData().remove("suit_awake");
+        threat.setPos(user.position().add(offset));
+        dip(Blocks.AIR, 14);
+        check(SuitAdaptation.pieces(plate()) == 1 << piece.ordinal(), name + " " + SuitAdaptation.pieces(plate()));
+    }
+    /** An arrow flying straight at the wearer's front, at the given height. */
+    private void shoot(double height, Piece piece) {
+        user.getPersistentData().remove("suit_awake");
+        var arrow = EntityType.ARROW.create(level, EntitySpawnReason.COMMAND);
+        arrow.setPos(user.position().add(0, height, 8));
+        arrow.setDeltaMovement(0, 0, -2);
+        level.addFreshEntity(arrow);
+        dip(Blocks.AIR, 14);
+        arrow.discard();
+        check(SuitAdaptation.pieces(plate()) == (piece == null ? 0 : 1 << piece.ordinal()),
+                "arrow at " + height + " " + SuitAdaptation.pieces(plate()));
+    }
     private void dip(Block block, int clock) {
         var at = user.blockPosition();
         for (int y = 0; y < 2; y++) level.setBlock(at.above(y), block.defaultBlockState(), 2);
@@ -128,6 +148,30 @@ final class QuantumRestart extends RestartScene {
         hunter.setPos(user.position().add(0, 0, 12));
         dip(Blocks.AIR, 14);
         check(SuitAdaptation.hidden(plate()), "too far to hit");
+        alone(hunter, new Vec3(0, 3, 1), Piece.HELMET, "an attack from above");
+        hunter.discard();
+        var bug = EntityType.SILVERFISH.create(level, EntitySpawnReason.COMMAND);
+        level.addFreshEntity(bug);
+        bug.setTarget(user);
+        alone(bug, new Vec3(0, 0, 2), Piece.BOOTS, "a small monster");
+        bug.discard();
+        shoot(1.7, Piece.HELMET);
+        shoot(1, Piece.CHEST);
+        shoot(.2, Piece.BOOTS);
+        shoot(4, null);
+        user.getPersistentData().remove("suit_awake");
+        user.fallDistance = 5;
+        dip(Blocks.AIR, 14);
+        user.fallDistance = 0;
+        check(SuitAdaptation.pieces(plate()) == 1 << Piece.BOOTS.ordinal(), "boots before the landing");
+        var creeper = EntityType.CREEPER.create(level, EntitySpawnReason.COMMAND);
+        level.addFreshEntity(creeper);
+        creeper.setTarget(user);
+        user.getPersistentData().remove("suit_awake");
+        creeper.setPos(user.position().add(0, 0, 4));
+        dip(Blocks.AIR, 14);
+        check(SuitAdaptation.pieces(plate()) == SuitAdaptation.WHOLE, "the whole suit against a blast");
+        creeper.discard();
         hunter.discard();
         user.getPersistentData().remove("suit_awake");
         dip(Blocks.AIR, 16);

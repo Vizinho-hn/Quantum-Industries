@@ -97,7 +97,7 @@ public final class NanoSuitModel {
     }
     /** Colors of a complete suit, or null when the avatar wears something else. */
     static SuitLook.Blend look(AvatarRenderState state) { return state.getRenderData(LOOK); }
-    static void clear(AvatarRenderState state) { 
+    static void clear(AvatarRenderState state) {
         state.setRenderData(LOOK, null);
         state.setRenderData(GEAR, null);
     }
