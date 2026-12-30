@@ -79,6 +79,25 @@ public final class GasTransporterBlockEntity extends BlockEntity implements Conf
                         Math.max(0, (boiler.outletPressureKpa() - pressureKpa()) / 4));
                 int taken = boiler.takeSteam(Math.min(offer, boiler.steam()), face);
                 if (taken > 0) add(IndustrialGas.STEAM, taken, face);
+            } else if (neighbor instanceof GasTankBlockEntity tank && tank.acceptsFace(face)) {
+                if (tank.gas() != null && tank.pressureKpa() > pressureKpa() && connectionMode(side).allowsInput()) {
+                    int offer = Math.min(room(tank.gas(), side, now),
+                            Math.max(1, (tank.pressureKpa() - pressureKpa()) / 4));
+                    int taken = tank.extractGas(tank.gas(), offer, face);
+                    if (taken > 0) add(tank.gas(), taken, face);
+                } else if (amount > 0 && sent < MAX_RATE && connectionMode(side).allowsOutput()
+                        && pressureKpa() > tank.pressureKpa()) {
+                    int offer = Math.min(Math.min(amount, MAX_RATE - sent),
+                            Math.max(1, (pressureKpa() - tank.pressureKpa()) / 4));
+                    int moved = tank.insertGas(gas, offer, face);
+                    if (moved > 0) {
+                        amount -= moved;
+                        sent += moved;
+                        lastDirection = side;
+                        if (amount == 0) gas = null;
+                        setChanged();
+                    }
+                }
             } else if (amount > 0 && sent < MAX_RATE && connectionMode(side).allowsOutput()) {
                 int offer = Math.min(Math.min(amount, MAX_RATE - sent), MAX_RATE / 2);
                 int moved = 0;

@@ -100,6 +100,8 @@ public final class ModFluidCapabilities {
                 (be, side) -> be.sidedTank(side));
         event.registerBlockEntity(Capabilities.Fluid.BLOCK, ModBlocks.SETTLING_VAT_ENTITY.get(),
                 (be, side) -> be.tank());
+        event.registerBlockEntity(Capabilities.Fluid.BLOCK, ModBlocks.FLUID_TANK_ENTITY.get(),
+                (be, side) -> be.tank());
         event.registerBlockEntity(Capabilities.Fluid.BLOCK, ModBlocks.STEAM_BOILER_ENTITY.get(),
                 (be, side) -> side == be.outlet() ? null : new BoilerWaterInlet(be, side));
         event.registerBlockEntity(Capabilities.Fluid.BLOCK, ModBlocks.COMBUSTION_GENERATOR_ENTITY.get(),

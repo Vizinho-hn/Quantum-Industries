@@ -74,6 +74,9 @@ public final class GasTransporterBlock extends BaseEntityBlock {
                 if (other.getBlock() instanceof GasTransporterBlock) {
                     var mode = ConfigurableConduit.modeAt(level, neighbor, face);
                     connected = own.allowsOutput() && mode.allowsInput() || own.allowsInput() && mode.allowsOutput();
+                } else if (other.getBlock() instanceof GasTankBlock) {
+                    connected = face != other.getValue(BlockStateProperties.HORIZONTAL_FACING)
+                            && (own.allowsInput() || own.allowsOutput());
                 } else if (other.getBlock() instanceof IndustrialConversionBlock machine) {
                     var facing = IndustrialConversionBlock.facing(other);
                     connected = machine.kind() == IndustrialConversionBlock.Kind.BOILER

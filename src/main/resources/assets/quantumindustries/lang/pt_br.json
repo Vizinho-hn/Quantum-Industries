@@ -4631,5 +4631,10 @@
   "guidebook.quantumindustries.wind_turbine.paragraph_1": "O vento muda com o tempo, o lugar e o clima. Chuva e tempestade ajudam. A força cresce com o quadrado da velocidade, até 40 UM.",
   "guidebook.quantumindustries.wind_turbine.operation": "Clique na base para ver o vento e a força. Olhando para onde a turbina aponta, a saída do eixo fica à direita. Leve o eixo à Colheitadeira Mecânica ou a um alternador, que precisa de 24 FE para começar.",
   "block.quantumindustries.advanced_solar_panel": "Painel Solar Avançado",
-  "message.quantumindustries.advanced_solar_panel.status": "Rastreador Solar: %s FE/t  •  Inclinação %s°  •  Céu %s/9"
+  "message.quantumindustries.advanced_solar_panel.status": "Rastreador Solar: %s FE/t  •  Inclinação %s°  •  Céu %s/9",
+  "block.quantumindustries.fluid_tank": "Tanque de Líquido",
+  "message.quantumindustries.fluid_tank.status": "Tanque: %s (%s/%s mB)",
+  "block.quantumindustries.gas_tank": "Tanque de Gás",
+  "message.quantumindustries.gas_tank.status": "Tanque: %s (%s/%s uV  •  %s kPa)",
+  "gas.quantumindustries.steam": "Vapor"
 }

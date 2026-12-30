@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IPI",
+    "G G",
+    "IPI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "P": "quantumindustries:fluid_pipe",
+    "G": "minecraft:glass"
+  },
+  "result": {
+    "id": "quantumindustries:fluid_tank",
+    "count": 1
+  }
+}

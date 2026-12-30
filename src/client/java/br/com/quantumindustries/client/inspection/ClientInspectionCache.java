@@ -134,6 +134,7 @@ public final class ClientInspectionCache {
                 || be instanceof EnergyInspectable
                 || be instanceof ThermalInspectable
                 || be instanceof FluidInspectable
+                || be instanceof br.com.quantumindustries.block.entity.GasTankBlockEntity
                 || be instanceof PneumaticTubeBlockEntity
                 || be instanceof ConfigurableConduit;
     }

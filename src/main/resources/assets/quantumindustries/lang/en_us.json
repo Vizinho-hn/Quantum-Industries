@@ -4631,5 +4631,10 @@
   "guidebook.quantumindustries.wind_turbine.paragraph_1": "The wind changes with time, place and weather. Rain and storms help. The force grows with the square of the speed, up to 40 UM.",
   "guidebook.quantumindustries.wind_turbine.operation": "Click the base to see the wind and the force. Facing the way the turbine points, the shaft output is on the right. Take the shaft to the Mechanical Harvester or to an alternator, which needs 24 FE to start.",
   "block.quantumindustries.advanced_solar_panel": "Advanced Solar Panel",
-  "message.quantumindustries.advanced_solar_panel.status": "Solar Tracker: %s FE/t  •  Tilt %s°  •  Sky %s/9"
+  "message.quantumindustries.advanced_solar_panel.status": "Solar Tracker: %s FE/t  •  Tilt %s°  •  Sky %s/9",
+  "block.quantumindustries.fluid_tank": "Fluid Tank",
+  "message.quantumindustries.fluid_tank.status": "Tank: %s (%s/%s mB)",
+  "block.quantumindustries.gas_tank": "Gas Tank",
+  "message.quantumindustries.gas_tank.status": "Tank: %s (%s/%s uV  •  %s kPa)",
+  "gas.quantumindustries.steam": "Steam"
 }

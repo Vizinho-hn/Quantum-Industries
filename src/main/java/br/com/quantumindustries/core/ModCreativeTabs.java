@@ -328,6 +328,8 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.HYDROCHLORIC_ACID.get());
                     output.accept(ModItems.REFRACTORY_BRICK.get());
                     output.accept(ModItems.PHOSPHATE_FERTILIZER.get());
+                    output.accept(ModItems.FLUID_TANK.get());
+                    output.accept(ModItems.GAS_TANK.get());
                     output.accept(ModItems.HEATED_BRONZE_INGOT.get());
                     output.accept(ModItems.HEATED_BRASS_INGOT.get());
                     output.accept(ModItems.HEATED_STEEL_INGOT.get());

@@ -188,6 +188,8 @@
     "quantumindustries:uraninite_ore",
     "quantumindustries:voltaic_pile",
     "quantumindustries:wire_drawing_bench",
-    "quantumindustries:wolframite_ore"
+    "quantumindustries:wolframite_ore",
+    "quantumindustries:fluid_tank",
+    "quantumindustries:gas_tank"
   ]
 }

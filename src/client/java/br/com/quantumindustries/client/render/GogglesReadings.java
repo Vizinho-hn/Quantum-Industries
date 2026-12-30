@@ -58,6 +58,20 @@ final class GogglesReadings {
                     if (pipe.flowDirection() != null) rows.add(row("direction", face(pipe.flowDirection())));
                 }
             }
+            case FluidTankBlockEntity tank -> {
+                rows.add(gauge("fluid", tank.storedFluid(), tank.fluidCapacity(), "mB", POWER));
+                if (shift) {
+                    if (tank.storedFluid() > 0) rows.add(row("contents", tank.fluidContents()));
+                    rows.add(Row.text(tank.fluidDetail(), WorkshopTheme.MUTED));
+                }
+            }
+            case GasTankBlockEntity tank -> {
+                rows.add(gauge("pressure", tank.pressureKpa(), GasTankBlockEntity.MAX_KPA, "kPa", POWER));
+                if (shift) {
+                    if (tank.gas() != null) rows.add(row("temperature", tank.gas().temperatureC + " °C"));
+                    rows.add(gauge("steam", tank.amount(), GasTankBlockEntity.CAPACITY, "uV", TEXT));
+                }
+            }
             case FluidPipeBlockEntity pipe -> {
                 rows.add(gauge("fluid", pipe.storedFluid(), pipe.fluidCapacity(), "mB", POWER));
                 connection(rows, pipe, hit);
