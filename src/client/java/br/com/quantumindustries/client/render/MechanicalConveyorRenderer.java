@@ -40,6 +40,8 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
     /** Half the width of the leather, and the plane of its end above each drum. */
     private static final float HALF_WIDTH = 7 / 16f, END = .5f - .48f / 16;
     private static final float ROLLER_LOW = 5.5f / 16, ROLLER_HIGH = 10.5f / 16;
+    /** From the middle of the block to the drum of a free end. */
+    private static final float END_DRUM = 3.5f / 16;
     private static final float SURFACE_HEIGHT = MechanicalConveyorBlock.SURFACE_Y / 16f;
     private static final float BELT_HEIGHT = SURFACE_HEIGHT + .001f;
     public static final float ITEM_SCALE = .42f;
@@ -151,8 +153,12 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
             leatherVertex(consumer, transform, state, to, 1, 1, start + to * UV_LENGTH);
             leatherVertex(consumer, transform, state, to, -1, 0, start + to * UV_LENGTH);
         });
-        // A drum turns at each end and at the shaft. Between them there is only leather.
-        if (!state.ramp && (state.frontExposed || state.backExposed || state.driven)) submitDrum(state, pose, collector);
+        // The shaft turns a drum in the middle. Without a shaft, each free end has a drum inside its curve.
+        if (state.driven) submitDrum(state, 0, pose, collector);
+        else if (!state.ramp) {
+            if (state.frontExposed) submitDrum(state, -END_DRUM, pose, collector);
+            if (state.backExposed) submitDrum(state, END_DRUM, pose, collector);
+        }
         if (!state.ramp && (state.frontExposed || state.backExposed)) submitRollers(state, pose, collector);
         if (state.item.isEmpty()) return;
         pose.pushPose();
@@ -168,11 +174,11 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
         state.item.submit(pose,collector,state.lightCoords,OverlayTexture.NO_OVERLAY,0);
         pose.popPose();
     }
-    private static void submitDrum(State state, PoseStack pose, SubmitNodeCollector collector) {
+    private static void submitDrum(State state, float along, PoseStack pose, SubmitNodeCollector collector) {
         pose.pushPose();
         pose.translate(.5, 0, .5);
         pose.mulPose(Axis.YP.rotationDegrees(180 - state.facing.toYRot()));
-        pose.translate(-.5, 0, -.5);
+        pose.translate(-.5, 0, along - .5);
         ProcessAssembly.CONVEYOR.submit(pose, state.turns, collector, state.lightCoords);
         pose.popPose();
     }
