@@ -100,6 +100,8 @@ Use **V** para saltar e **Shift + V** para voltar. O [Bracelete de Fase e o Traj
 
 Com o traje completo, mire no Console de Computação e use **Shift + B** para vincular. Depois, **B** abre o [Computador Quântico à distância](docs/DO_GRAO_AS_ESTRELAS.md#computador-quântico-no-traje) para retirar itens e pedir fabricação. Outra dimensão exige a Matriosca ligada à câmara. A câmara e a Matriosca mantêm os próprios chunks carregados enquanto estiverem ligadas.
 
+O traje vinculado também [se adapta sozinho](docs/DO_GRAO_AS_ESTRELAS.md#o-traje-se-adapta). Ele gasta oxigênio do computador para respirar na água, nitrogênio contra fogo e lava e para voar, e nanitas para erguer o escudo.
+
 Com as quatro peças equipadas, a malha grafite do Traje Quântico acompanha o corpo do jogador, tanto em braços clássicos quanto finos. O visor e os pulsos têm faixas turquesa. Ao retirar uma peça, a skin original volta a aparecer sob os equipamentos restantes. As nanitas saem das faixas dos pulsos e retornam a elas quando o programa muda ou entra em espera.
 
 [![Traje Quântico e Câmara de Recriação](docs/qa/expansao/traje.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/traje.mp4)

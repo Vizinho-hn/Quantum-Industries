@@ -12,7 +12,6 @@ import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.Identifier;
 import org.joml.Vector3f;
 
 /**
@@ -20,45 +19,50 @@ import org.joml.Vector3f;
  * pixel and follows the skin layout. Red is the height in hundredths of a model pixel and blue marks the lights.
  */
 final class SuitRelief {
-    private record Quad(Vector3f[] corners, float[] u, float[] v, Vector3f normal) {}
+    private record Quad(Vector3f[] corners, float[] u, float[] v, Vector3f normal, float distance) {}
     record Limb(List<Quad> quads, List<Quad> lights) {}
     final Limb head, body, rightArm, leftArm, rightLeg, leftLeg;
-    private final Identifier color, glow;
 
     SuitRelief(String name, boolean slim) throws IOException {
-        color = KnightOrnaments.texture(name);
-        glow = KnightOrnaments.texture(name + "_glow");
         int arm = slim ? 3 : 4;
         try (var in = Minecraft.getInstance().getResourceManager().open(KnightOrnaments.texture(name + "_relief"));
              var map = NativeImage.read(in)) {
-            head = new Box(map,0,0,-4,-8,-4,8,8,8).build();
-            body = new Box(map,16,16,-4,0,-2,8,12,4).build();
-            rightArm = new Box(map,40,16,1-arm,-2,-2,arm,12,4).build();
-            leftArm = new Box(map,32,48,-1,-2,-2,arm,12,4).build();
-            rightLeg = new Box(map,0,16,-2,0,-2,4,12,4).build();
-            leftLeg = new Box(map,16,48,-2,0,-2,4,12,4).build();
+            head = new Box(new Vector3f(),map,0,0,-4,-8,-4,8,8,8).build();
+            body = new Box(new Vector3f(),map,16,16,-4,0,-2,8,12,4).build();
+            rightArm = new Box(new Vector3f(-5,2,0),map,40,16,1-arm,-2,-2,arm,12,4).build();
+            leftArm = new Box(new Vector3f(5,2,0),map,32,48,-1,-2,-2,arm,12,4).build();
+            rightLeg = new Box(new Vector3f(-1.9f,12,0),map,0,16,-2,0,-2,4,12,4).build();
+            leftLeg = new Box(new Vector3f(1.9f,12,0),map,16,48,-2,0,-2,4,12,4).build();
         }
     }
 
-    void submit(PlayerModel model, PoseStack pose, SubmitNodeCollector out, int light, int overlay) {
-        submit(head, model.head, pose, out, light, overlay);
-        submit(body, model.body, pose, out, light, overlay);
-        submit(rightArm, model.rightArm, pose, out, light, overlay);
-        submit(leftArm, model.leftArm, pose, out, light, overlay);
-        submit(rightLeg, model.rightLeg, pose, out, light, overlay);
-        submit(leftLeg, model.leftLeg, pose, out, light, overlay);
+    void submit(PlayerModel model, SuitLook.Blend look, PoseStack pose, SubmitNodeCollector out, int light, int overlay) {
+        submit(head, model.head, look, pose, out, light, overlay);
+        submit(body, model.body, look, pose, out, light, overlay);
+        submit(rightArm, model.rightArm, look, pose, out, light, overlay);
+        submit(leftArm, model.leftArm, look, pose, out, light, overlay);
+        submit(rightLeg, model.rightLeg, look, pose, out, light, overlay);
+        submit(leftLeg, model.leftLeg, look, pose, out, light, overlay);
     }
 
-    void submit(Limb limb, ModelPart joint, PoseStack pose, SubmitNodeCollector out, int light, int overlay) {
+    void submit(Limb limb, ModelPart joint, SuitLook.Blend look, PoseStack pose, SubmitNodeCollector out, int light, int overlay) {
         pose.pushPose();
         joint.translateAndRotate(pose);
-        out.submitCustomGeometry(pose, RenderTypes.entityCutout(color), (matrix, to) -> emit(limb.quads, matrix, to, light, overlay));
-        if (!limb.lights.isEmpty()) out.order(1).submitCustomGeometry(pose, RenderTypes.eyes(glow), (matrix, to) -> emit(limb.lights, matrix, to, light, OverlayTexture.NO_OVERLAY));
+        layer(limb, look, look.to(), pose, out, light, overlay);
+        if (!look.complete()) layer(limb, look, look.from(), pose, out, light, overlay);
         pose.popPose();
     }
 
-    private static void emit(List<Quad> quads, PoseStack.Pose matrix, VertexConsumer out, int light, int overlay) {
-        for (var quad : quads) for (int i=0; i<4; i++) {
+    private static void layer(Limb limb, SuitLook.Blend look, SuitLook part, PoseStack pose, SubmitNodeCollector out, int light, int overlay) {
+        var texture = part.suit(look.narrow());
+        out.submitCustomGeometry(pose, RenderTypes.entityCutout(texture.color()),
+                (matrix, to) -> emit(limb.quads, look, part, matrix, to, light, overlay));
+        if (!limb.lights.isEmpty()) out.order(1).submitCustomGeometry(pose, RenderTypes.eyes(texture.glow()),
+                (matrix, to) -> emit(limb.lights, look, part, matrix, to, light, OverlayTexture.NO_OVERLAY));
+    }
+
+    private static void emit(List<Quad> quads, SuitLook.Blend look, SuitLook part, PoseStack.Pose matrix, VertexConsumer out, int light, int overlay) {
+        for (var quad : quads) if (look.at(quad.distance) == part) for (int i=0; i<4; i++) {
             var p = quad.corners[i];
             out.addVertex(matrix, p.x, p.y, p.z).setColor(-1).setUv(quad.u[i], quad.v[i]).setOverlay(overlay)
                     .setLight(light).setNormal(matrix, quad.normal.x, quad.normal.y, quad.normal.z);
@@ -80,7 +84,10 @@ final class SuitRelief {
         private final List<Face> faces = new ArrayList<>();
         private final List<Quad> quads = new ArrayList<>(), lights = new ArrayList<>();
 
-        Box(NativeImage map, int u, int v, float x, float y, float z, int w, int h, int d) {
+        private final Vector3f joint;
+
+        Box(Vector3f joint, NativeImage map, int u, int v, float x, float y, float z, int w, int h, int d) {
+            this.joint = joint;
             // Work in half pixels, the size of a painted cell.
             x*=2; y*=2; z*=2; u*=2; v*=2; w*=2; h*=2; d*=2;
             var right = new Vector3f(1,0,0);
@@ -161,9 +168,11 @@ final class SuitRelief {
         private void quad(Face f, int x, int y, Vector3f normal, Vector3f... corners) { quad(f,x,y,1,1,normal,corners); }
 
         private void quad(Face f, int x, int y, int w, int h, Vector3f normal, Vector3f... corners) {
+            // Distance from the middle of the chest while standing, in model pixels.
+            float distance = new Vector3f(corners[0]).add(corners[2]).div(4).add(joint).sub(0,4,0).length();
             for (var corner : corners) corner.div(32);
             float u0=(f.u+x)/128f, u1=(f.u+x+w)/128f, v0=(f.v+y)/128f, v1=(f.v+y+h)/128f;
-            var quad = new Quad(corners,new float[]{u0,u0,u1,u1},new float[]{v0,v1,v1,v0},normal);
+            var quad = new Quad(corners,new float[]{u0,u0,u1,u1},new float[]{v0,v1,v1,v0},normal,distance);
             quads.add(quad);
             if (f.lit[y][x]) lights.add(quad);
         }

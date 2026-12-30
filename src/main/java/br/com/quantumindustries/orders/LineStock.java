@@ -70,6 +70,19 @@ public final class LineStock {
         return desk.serves(user) ? fetch(user, desk, item, wanted) : 0;
     }
 
+    /** Shelf, linked storage, then external networks. The caller owns every unit returned here. */
+    public static int pull(ServerPlayer user, QuantumComputer desk, Item item, int wanted, boolean external) {
+        if (!desk.serves(user)) return 0;
+        int moved = 0;
+        var sample = new ItemStack(item);
+        for (int i = QuantumComputer.SLOT_COUNT - 1; i >= 0 && moved < wanted; i--)
+            if (ItemStack.isSameItemSameComponents(desk.inventory().getItem(i), sample))
+                moved += desk.inventory().removeItem(i, wanted - moved).getCount();
+        if (moved < wanted) moved += withdraw(user, desk, item, wanted - moved);
+        if (moved < wanted && external) moved += TerminalLink.extract(user, desk, item, wanted - moved);
+        return moved;
+    }
+
     private static LineStock storage(ServerPlayer user, QuantumComputer desk) {
         if (!(desk.getLevel() instanceof ServerLevel level)) return null;
         var net = WorkshopNetwork.scan(level, desk.getBlockPos());

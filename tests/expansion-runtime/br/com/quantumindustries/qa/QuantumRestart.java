@@ -5,18 +5,25 @@ import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.facility.Cabinet;
 import br.com.quantumindustries.facility.ServiceHatch;
 import br.com.quantumindustries.facility.SuitTerminal;
+import br.com.quantumindustries.item.personal.NaniteSwarm;
+import br.com.quantumindustries.item.personal.SuitAdaptation;
+import br.com.quantumindustries.item.personal.SuitAdaptation.Need;
 import br.com.quantumindustries.orders.QuantumComputer;
 import br.com.quantumindustries.orders.RequestPart;
 import br.com.quantumindustries.production.PlantBlockEntity;
 import br.com.quantumindustries.production.Station;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import static br.com.quantumindustries.facility.Facility.Action.*;
 import static br.com.quantumindustries.facility.HatchBlock.Type.*;
@@ -77,6 +84,108 @@ final class QuantumRestart extends RestartScene {
         check(!cpu.serves(user), "missing helmet");
         user.setPos(HUB.south(2).getCenter());
     }
+    private ItemStack plate() { return user.getItemBySlot(EquipmentSlot.CHEST); }
+    private int left(Need need) { return SuitAdaptation.reserve(plate(), need); }
+    /** Runs one tick of the suit in the given block. The fake player does not tick by itself. */
+    private void dip(Block block, int clock) {
+        var at = user.blockPosition();
+        for (int y = 0; y < 2; y++) level.setBlock(at.above(y), block.defaultBlockState(), 2);
+        user.tickCount = clock;
+        user.baseTick();
+        SuitAdaptation.tick(new PlayerTickEvent.Post(user));
+        NaniteSwarm.tick(new PlayerTickEvent.Post(user));
+        for (int y = 0; y < 2; y++) level.setBlock(at.above(y), Blocks.AIR.defaultBlockState(), 2);
+    }
+    private void retry() { for (var need : Need.values()) user.getPersistentData().remove("suit_retry" + need); }
+    private void adapt() {
+        wear(((BarrelBlockEntity) level.getBlockEntity(VAULT)).getItem(0).copy());
+        user.setInvulnerable(false);
+        user.connection.markClientLoaded();
+        user.setPos(HUB.south(40).getBottomCenter());
+        var swim = user.getAttribute(NeoForgeMod.SWIM_SPEED);
+        double pace = swim.getValue();
+        check(cpu.serves(user), "link for supplies");
+        dip(Blocks.WATER, 1);
+        check(SuitAdaptation.active(plate()) == Need.NONE && left(Need.WATER) == 0, "no cylinder in stock");
+        check(cpu.supply(new ItemStack(ModItems.OXYGEN_CYLINDER.get(), 3))
+                && cpu.supply(new ItemStack(ModItems.NITROGEN_CYLINDER.get(), 2))
+                && cpu.supply(new ItemStack(ModItems.NANITE_CELL.get(), 2)), "supplies");
+        dip(Blocks.WATER, 2);
+        check(left(Need.WATER) == 0, "waits before asking again");
+        retry();
+        user.setAirSupply(20);
+        dip(Blocks.WATER, 20);
+        check(SuitAdaptation.active(plate()) == Need.WATER && left(Need.WATER) == 59, "one cylinder, one second " + left(Need.WATER));
+        check(user.getAirSupply() == user.getMaxAirSupply() && swim.getValue() == pace * 1.5, "air and speed");
+        dip(Blocks.WATER, 21);
+        dip(Blocks.WATER, 22);
+        check(left(Need.WATER) == 119 && stock(ModItems.OXYGEN_CYLINDER.get()) == 1
+                && left(Need.FLIGHT) == 120 && stock(ModItems.EMPTY_CYLINDER.get()) == 3, "never above the reserve, empties returned");
+        dip(Blocks.AIR, 40);
+        check(SuitAdaptation.active(plate()) == Need.NONE && left(Need.WATER) == 119 && swim.getValue() == pace, "dry");
+
+        user.hurtServer(level, user.damageSources().lava(), 4);
+        check(user.getHealth() == user.getMaxHealth() && left(Need.HEAT) == 30
+                && SuitAdaptation.active(plate()) == Need.HEAT, "coolant " + left(Need.HEAT));
+        dip(Blocks.LAVA, 60);
+        check(user.getHealth() == user.getMaxHealth() && left(Need.HEAT) == 29
+                && stock(ModItems.NITROGEN_CYLINDER.get()) == 0 && stock(ModItems.EMPTY_CYLINDER.get()) == 4, "lava");
+        dip(Blocks.AIR, 61);
+        check(!user.isOnFire(), "fire put out");
+
+        user.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.NANITE_CELL.get()));
+        dip(Blocks.AIR, 100);
+        check(NaniteSwarm.read(plate()).units() == 0 && stock(ModItems.NANITE_CELL.get()) == 2, "swarm not installed");
+        check(NaniteSwarm.load(user, InteractionHand.MAIN_HAND), "first capsule");
+        dip(Blocks.AIR, 101);
+        dip(Blocks.AIR, 140);
+        dip(Blocks.AIR, 180);
+        check(NaniteSwarm.read(plate()).units() == 128 && stock(ModItems.NANITE_CELL.get()) == 1, "one capsule when low");
+        var body = user.getAbilities();
+        user.getPersistentData().remove("suit_until");
+        user.setOnGround(false);
+        body.flying = true;
+        dip(Blocks.AIR, 240);
+        check(user.getAttributeValue(NeoForgeMod.CREATIVE_FLIGHT) == 1 && left(Need.FLIGHT) == 119
+                && SuitAdaptation.lift(plate()) == SuitAdaptation.Lift.FIELD && SuitAdaptation.active(plate()) == Need.FLIGHT, "gravity core");
+        user.setSprinting(true);
+        dip(Blocks.AIR, 260);
+        check(left(Need.FLIGHT) == 116 && SuitAdaptation.lift(plate()) == SuitAdaptation.Lift.THRUST
+                && body.getFlyingSpeed() == .1f, "thrusters");
+        user.setSprinting(false);
+        dip(Blocks.AIR, 261);
+        check(body.getFlyingSpeed() == .05f, "normal speed");
+        check(!user.causeFallDamage(30, 1, user.damageSources().fall()) && user.getHealth() == user.getMaxHealth()
+                && NaniteSwarm.read(plate()).units() == 128, "no fall under the field");
+        for (int i = 0; i < 116; i++) dip(Blocks.AIR, 280);
+        check(left(Need.FLIGHT) == 0 && body.flying, "last second");
+        dip(Blocks.AIR, 281);
+        check(!body.flying && user.getAttributeValue(NeoForgeMod.CREATIVE_FLIGHT) == 0
+                && SuitAdaptation.lift(plate()) == SuitAdaptation.Lift.NONE, "out of nitrogen");
+        user.hurtServer(level, user.damageSources().fall(), 30);
+        check(user.getHealth() == user.getMaxHealth() && NaniteSwarm.read(plate()).units() == 128, "covered landing");
+        user.setOnGround(true);
+        dip(Blocks.AIR, 282);
+        user.hurtServer(level, user.damageSources().fall(), 8);
+        check(user.getHealth() == user.getMaxHealth() && NaniteSwarm.read(plate()).units() == 124, "fall");
+
+        retry();
+        user.setPos(HUB.south(2).getCenter());
+        check(hub.command(user, STOP), "stop");
+        user.setPos(HUB.south(40).getBottomCenter());
+        check(!cpu.serves(user), "chamber off");
+        // The whole check runs in one game tick, so the cooling time has to be ended by hand.
+        user.getPersistentData().remove("suit_until");
+        for (int i = 0; i < 119; i++) dip(Blocks.WATER, 200);
+        check(left(Need.WATER) == 0 && stock(ModItems.OXYGEN_CYLINDER.get()) == 1, "own reserve only " + left(Need.WATER));
+        dip(Blocks.WATER, 201);
+        check(SuitAdaptation.active(plate()) == Need.NONE && swim.getValue() == pace, "reserve spent");
+        user.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+        int coolant = left(Need.HEAT);
+        user.hurtServer(level, user.damageSources().lava(), 4);
+        check(coolant > 0 && user.getHealth() < user.getMaxHealth() && left(Need.HEAT) == coolant, "incomplete suit burns");
+        user.setPos(HUB.south(2).getCenter());
+    }
     @Override protected void start() {
         user = player("Cabinetmaker");
         user.setPos(HUB.south(2).getCenter());
@@ -130,7 +239,7 @@ final class QuantumRestart extends RestartScene {
         check(stock(RequestPart.BRONZE_GEAR.item()) == 16 && stock(ModItems.PLANT_GREASE.get()) == 0
                 && stock(RequestPart.BRONZE_INGOT.item()) == 0 && lathe.inventory().isEmpty(), "sixteen gears once");
         check(lathe.energy() == 0, "25 FE across both processes " + lathe.energy());
-        check(hub.command(user, STOP), "stop");
+        adapt();
         phase = 9;
         return false;
     }

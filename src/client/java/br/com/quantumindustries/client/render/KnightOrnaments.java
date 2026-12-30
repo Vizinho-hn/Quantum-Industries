@@ -27,10 +27,10 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 public final class KnightOrnaments extends RenderLayer<AvatarRenderState, PlayerModel> {
     private static final int FULL_LIGHT = 0xF000F0;
     private static final int PETALS = 6;
-    private static final Identifier COLOR = texture("core");
-    private static final Identifier GLOW = texture("core_glow");
     private static final ModelPart FLOWER = flower();
     private static final ModelPart CREST = crest();
+    private static final ModelPart BOTTLES = bottles();
+    private static final ModelPart RIGHT_FIN = fin(-1), LEFT_FIN = fin(1);
 
     private KnightOrnaments(AvatarRenderer<?> parent) { super(parent); }
 
@@ -85,28 +85,60 @@ public final class KnightOrnaments extends RenderLayer<AvatarRenderState, Player
         return LayerDefinition.create(mesh,64,64).bakeRoot();
     }
 
+    // Two short air bottles lie under the flower while the suit is diving.
+    private static ModelPart bottles() {
+        var mesh = new MeshDefinition();
+        for (int side : new int[]{-1,1}) mesh.getRoot().addOrReplaceChild("bottle"+side, CubeListBuilder.create()
+                .texOffs(0,36).addBox(-1.5f,-1,-1,1,2,2)
+                .texOffs(8,36).addBox(-.5f,-.875f,-.875f,2,1.75f,1.75f)
+                .texOffs(0,36).addBox(1.5f,-1,-1,1,2,2), PartPose.offset(side*2.1f-.5f,10.1f,3.1f));
+        return LayerDefinition.create(mesh,64,64).bakeRoot();
+    }
+    // A stepped blade grows from each calf towards the heel, with a light along its edge.
+    private static ModelPart fin(int side) {
+        var mesh = new MeshDefinition();
+        var cubes = CubeListBuilder.create();
+        for (int i=0; i<4; i++) {
+            float depth = 1 + i*.8f;
+            cubes.texOffs(20,36).addBox(-.3f,i*1.25f,-.5f,.6f,1.25f,depth+.5f)
+                    .texOffs(30,36).addBox(-.2f,i*1.25f,depth,.4f,1.25f,.4f);
+        }
+        mesh.getRoot().addOrReplaceChild("fin", cubes, PartPose.offsetAndRotation(side*.6f,5.5f,2,0,side*.2f,0));
+        return LayerDefinition.create(mesh,64,64).bakeRoot();
+    }
+
     @Override public void submit(PoseStack pose, SubmitNodeCollector collector, int light,
                                  AvatarRenderState state, float yaw, float pitch) {
         if (state.isInvisible || state.isSpectator) return;
         var model = getParentModel();
-        var suit = NanoSuitModel.relief(state);
+        var suit = NanoSuitModel.look(state);
+        // Accessories change with the plates around them. The legs are the last to be reached.
+        var back = (suit == null ? SuitLook.NORMAL : suit.at(5)).core;
+        var crown = (suit == null ? SuitLook.NORMAL : suit.at(12)).core;
         int overlay = LivingEntityRenderer.getOverlayCoords(state, 0);
-        if (suit != null) suit.submit(model, pose, collector, light, overlay);
+        if (suit != null) {
+            NanoSuitModel.relief(suit.narrow()).submit(model, suit, pose, collector, light, overlay);
+            if (suit.at(8) == SuitLook.WATER) attach(BOTTLES, model.body, SuitLook.WATER.core, .3f, 1, pose, collector, light, overlay);
+            if (suit.at(18) == SuitLook.WATER) {
+                attach(RIGHT_FIN, model.rightLeg, SuitLook.WATER.core, .3f, 1, pose, collector, light, overlay);
+                attach(LEFT_FIN, model.leftLeg, SuitLook.WATER.core, .3f, 1, pose, collector, light, overlay);
+            }
+        }
         if (suit != null || state.chestEquipment.is(ModItems.QUANTUM_CHESTPLATE))
-            attach(FLOWER, model.body, suit != null ? .3f : .43f, 1, pose, collector, light, overlay);
+            attach(FLOWER, model.body, back, suit != null ? .3f : .43f, 1, pose, collector, light, overlay);
         if (suit != null || state.headEquipment.is(ModItems.QUANTUM_HELMET))
-            attach(CREST, model.head, 0, suit != null ? 1.075f : 1.13f, pose, collector, light, overlay);
+            attach(CREST, model.head, crown, 0, suit != null ? 1.075f : 1.13f, pose, collector, light, overlay);
     }
 
-    private static void attach(ModelPart part, ModelPart joint, float back, float scale, PoseStack pose,
+    private static void attach(ModelPart part, ModelPart joint, SuitLook.Texture texture, float back, float scale, PoseStack pose,
                                SubmitNodeCollector collector, int light, int overlay) {
         pose.pushPose();
         joint.translateAndRotate(pose);
         // Start from the raised plates. The crest grows around the middle of the head.
         pose.translate(0, (scale-1)*4/16, back/16);
         pose.scale(scale, scale, scale);
-        collector.submitModelPart(part, pose, RenderTypes.entityCutout(COLOR), light, overlay, null);
-        collector.order(1).submitModelPart(part, pose, RenderTypes.eyes(GLOW), FULL_LIGHT, OverlayTexture.NO_OVERLAY, null);
+        collector.submitModelPart(part, pose, RenderTypes.entityCutout(texture.color()), light, overlay, null);
+        collector.order(1).submitModelPart(part, pose, RenderTypes.eyes(texture.glow()), FULL_LIGHT, OverlayTexture.NO_OVERLAY, null);
         pose.popPose();
     }
 }

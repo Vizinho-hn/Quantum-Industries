@@ -9,6 +9,14 @@ public final class NanoWeave {
     private static final int CELL = 2;
     private static final int INNER = 0x141519, PLATE = 0x24262b, VISOR = 0x0e2c36, GOLD = 0xeab53f, CYAN = 0x43e6ee, EYE = 0x9ffcff;
 
+    /** The colors of one configuration. Plates keep the same shape in all of them. */
+    private record Look(String suffix, int inner, int plate, int visor, int gold, int cyan, int eye) {}
+    private static final Look[] LOOKS = {
+            new Look("",INNER,PLATE,VISOR,GOLD,CYAN,EYE),
+            new Look("_water",INNER,PLATE,0x1768ad,GOLD,0x3a8cff,0xd8f4ff),
+            new Look("_heat",0x8b919a,0xdadee4,0xe39a1f,GOLD,0xff8426,0xfff3c4),
+            new Look("_shield",INNER,PLATE,0x23707c,0xffcf62,0xe4ffff,0xffffff)};
+
     private static BufferedImage image(int w, int h) {
         return new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
     }
@@ -116,11 +124,11 @@ public final class NanoWeave {
     }
 
     /** The relief stores how far SuitRelief raises each cell, in hundredths of a model pixel, in red. Blue marks its lights. */
-    private record Suit(BufferedImage color, BufferedImage glow, BufferedImage relief) {
+    private record Suit(Look look, BufferedImage color, BufferedImage glow, BufferedImage relief) {
         void face(String[] art, int u, int v, int shade, int metal, boolean flat) {
             for (int y=0; y<art.length; y++) for (int x=0; x<art[y].length(); x++) {
                 int grain=((x*7+y*13+x*y)%5==0 ? 3 : (x+y*3)%7==0 ? -2 : 0);
-                cell(color,u*2+x,v*2+y,tint(INNER,shade+grain+(y%6==5 ? -4 : 0)));
+                cell(color,u*2+x,v*2+y,tint(look.inner,shade+grain+(y%6==5 ? -4 : 0)));
                 char k=art[y].charAt(x);
                 int height=flat ? 0 : switch (k) {
                     case 'G' -> metal;
@@ -135,13 +143,13 @@ public final class NanoWeave {
                 if (k=='.') continue;
                 boolean top=y==0 || art[y-1].charAt(x)!=k, bottom=y==art.length-1 || art[y+1].charAt(x)!=k;
                 int argb=switch (k) {
-                    case 'G' -> tint(GOLD,shade*2+(top ? 24 : 0)+(bottom ? -26 : 0)+grain*2);
-                    case 'V' -> tint(VISOR,shade+(top ? -6 : 0)+((x+y)%9==0 ? 10 : 0));
-                    case 'E' -> tint(EYE,0);
-                    case 'C' -> tint(CYAN,top ? 26 : 0);
-                    case 'a' -> tint(PLATE,shade+grain-3);
-                    case 's' -> tint(PLATE,shade+grain+(top ? 12 : 2));
-                    default -> tint(PLATE,shade+grain+(top ? 15 : bottom ? -9 : 0));
+                    case 'G' -> tint(look.gold,shade*2+(top ? 24 : 0)+(bottom ? -26 : 0)+grain*2);
+                    case 'V' -> tint(look.visor,shade+(top ? -6 : 0)+((x+y)%9==0 ? 10 : 0));
+                    case 'E' -> tint(look.eye,0);
+                    case 'C' -> tint(look.cyan,top ? 26 : 0);
+                    case 'a' -> tint(look.plate,shade+grain-3);
+                    case 's' -> tint(look.plate,shade+grain+(top ? 12 : 2));
+                    default -> tint(look.plate,shade+grain+(top ? 15 : bottom ? -9 : 0));
                 };
                 cell(color,u*2+x,v*2+y,argb);
                 if (k=='E' || k=='C') cell(glow,u*2+x,v*2+y,argb);
@@ -159,8 +167,8 @@ public final class NanoWeave {
         }
     }
 
-    private static Suit suit(int width) {
-        var s=new Suit(image(256,256),image(256,256),image(128,128));
+    private static Suit suit(int width, Look look) {
+        var s=new Suit(look,image(256,256),image(256,256),image(128,128));
         s.box(0,0,8,8,8,50,0,'k','.',TEMPLE,whole(FACE),flipped(TEMPLE),whole(NAPE));
         var flank=fill(8,24,'.');
         s.box(16,16,8,12,4,50,0,'.','.',flank,whole(CHEST),flank,whole(BACK));
@@ -192,28 +200,33 @@ public final class NanoWeave {
             }
         }
     }
-    private static void core() throws Exception {
+    private static void core(Look look) throws Exception {
         var color=image(256,256);
         var glow=image(256,256);
         // Texture origins match NanoSuitModel.ornaments.
-        block(color,glow,0,0,3,1,2,GOLD,false);
-        block(color,glow,12,0,2,1,3,GOLD,false);
-        block(color,glow,24,0,2,.35,1.25,GOLD-0x201408,false);
-        block(color,glow,48,0,1.25,.35,2,GOLD-0x201408,false);
-        block(color,glow,34,0,1.5,.25,.75,CYAN,true);
-        block(color,glow,56,0,.75,.25,1.5,CYAN,true);
-        block(color,glow,42,0,1,.5,1,CYAN,true);
-        block(color,glow,0,8,4,4,.5,GOLD-0x201408,false);
-        block(color,glow,12,8,3,3,1.5,CYAN,true);
-        block(color,glow,24,8,2,2,.5,EYE,true);
-        block(color,glow,0,16,2,1,8,PLATE,false);
-        block(color,glow,24,16,1,.5,8.25,CYAN,true);
-        block(color,glow,0,28,2,5,.5,PLATE,false);
-        block(color,glow,8,28,1,4.5,.5,CYAN,true);
-        block(color,glow,14,28,2,2.5,.5,PLATE,false);
-        block(color,glow,20,28,1,1.25,.5,CYAN,true);
-        save(color,"entity/equipment/eclipse_core");
-        save(glow,"entity/equipment/eclipse_core_glow");
+        block(color,glow,0,0,3,1,2,look.gold,false);
+        block(color,glow,12,0,2,1,3,look.gold,false);
+        block(color,glow,24,0,2,.35,1.25,look.gold-0x201408,false);
+        block(color,glow,48,0,1.25,.35,2,look.gold-0x201408,false);
+        block(color,glow,34,0,1.5,.25,.75,look.cyan,true);
+        block(color,glow,56,0,.75,.25,1.5,look.cyan,true);
+        block(color,glow,42,0,1,.5,1,look.cyan,true);
+        block(color,glow,0,8,4,4,.5,look.gold-0x201408,false);
+        block(color,glow,12,8,3,3,1.5,look.cyan,true);
+        block(color,glow,24,8,2,2,.5,look.eye,true);
+        block(color,glow,0,16,2,1,8,look.plate,false);
+        block(color,glow,24,16,1,.5,8.25,look.cyan,true);
+        block(color,glow,0,28,2,5,.5,look.plate,false);
+        block(color,glow,8,28,1,4.5,.5,look.cyan,true);
+        block(color,glow,14,28,2,2.5,.5,look.plate,false);
+        block(color,glow,20,28,1,1.25,.5,look.cyan,true);
+        // Air bottles and fins of the dive configuration.
+        block(color,glow,0,36,1,2,2,look.gold,false);
+        block(color,glow,8,36,2,1.75,1.75,look.cyan,true);
+        block(color,glow,20,36,.5,5,3,look.plate,false);
+        block(color,glow,30,36,.25,4,1,look.cyan,true);
+        save(color,"entity/equipment/eclipse_core"+look.suffix);
+        save(glow,"entity/equipment/eclipse_core"+look.suffix+"_glow");
     }
 
     private static void save(BufferedImage art, String name) throws Exception {
@@ -221,16 +234,18 @@ public final class NanoWeave {
     }
 
     public static void main(String[] args) throws Exception {
-        var wide=suit(4);
-        var slim=suit(3);
-        save(wide.color,"entity/equipment/eclipse_wide");
-        save(slim.color,"entity/equipment/eclipse_slim");
-        save(wide.glow,"entity/equipment/eclipse_wide_glow");
-        save(slim.glow,"entity/equipment/eclipse_slim_glow");
-        save(wide.relief,"entity/equipment/eclipse_wide_relief");
-        save(slim.relief,"entity/equipment/eclipse_slim_relief");
-        core();
+        for (var look : LOOKS) {
+            for (int width=3; width<=4; width++) {
+                var art=suit(width,look);
+                String name="entity/equipment/eclipse_"+(width==4 ? "wide" : "slim");
+                save(art.color,name+look.suffix);
+                save(art.glow,name+look.suffix+"_glow");
+                if (look==LOOKS[0]) save(art.relief,name+"_relief");
+            }
+            core(look);
+        }
 
+        var wide=suit(4,LOOKS[0]);
         // Partial sets and armor stands still use vanilla's mirrored 64 x 32 equipment layout.
         var armor=image(256,128);
         copy(armor,wide.color,0,0,32,16);

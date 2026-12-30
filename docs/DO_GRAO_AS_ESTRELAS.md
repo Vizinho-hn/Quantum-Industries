@@ -805,6 +805,24 @@ A previsão usa uma **cadeia de Markov**. Para cada ação, o traje conta o que 
 
 A câmara precisa estar ligada, abastecida e pronta. O servidor tenta abrir por até cinco segundos.
 
+### O traje se adapta
+
+Com as quatro peças e o vínculo do terminal, o traje reage sozinho e busca o que precisa no estoque do Computador Quântico. Os cilindros vazios voltam para o mesmo estoque. Se ele estiver cheio, ficam com você.
+
+| Situação | O que muda | Consumo |
+| --- | --- | --- |
+| Cabeça na água | Visor azul, tanques curtos nas costas e nadadeiras. Você respira, anda sem o freio da água e nada 50% mais rápido. | Um Cilindro de Oxigênio dura 60 s. O traje guarda até 120 s. |
+| Fogo ou lava | Placas claras e visor dourado. O dano de fogo é cancelado e a chama apaga ao sair da lava. | Um Cilindro de Nitrogênio dura 30 s. O traje guarda até 60 s. |
+| Voo | Pulo duplo liga o núcleo gravitacional das costas. Correr no ar acende os propulsores das botas e das mãos e dobra a velocidade. | O mesmo nitrogênio. Um cilindro dura 120 s, e os propulsores gastam três vezes mais. O traje guarda até 240 s. |
+| Queda | O campo anula o impacto. Quem cai para fora do mundo é lançado para cima, já voando. | Nenhum, com reserva de voo. |
+| Ataque | Luzes brancas e um escudo de hexágonos. A absorção é a da [Barreira](#nanitas-no-traje). | Quatro nanitas. Com 64 ou menos, o traje busca outra cápsula. |
+
+A reserva fica no peitoral e continua valendo com a câmara desligada ou fora de alcance. Outra dimensão segue a regra do terminal e exige a Matriosca. Poções de respiração e de resistência ao fogo poupam a reserva. As nanitas entram no abastecimento automático depois da primeira cápsula, e o modo **Desligado** suspende a busca. Se o nitrogênio acabar no ar, o pouso seguinte ainda é protegido. O dano do vazio e o comando administrativo de morte passam pelo traje.
+
+Nenhuma tecnologia conhecida anula a gravidade, e o núcleo é ficção de Minecraft. Os propulsores têm base real: a mochila espacial MMU da NASA se movia com jatos de nitrogênio frio.
+
+O servidor é testado por `bash tools/verify-expansion.sh quantum --offline`, e o cliente integrado usa `-PproductionPreview=adapt`.
+
 ### Área sempre carregada
 
 O Console de Computação e o Cérebro de Matriosca carregam 5 × 5 chunks em volta de si enquanto estiverem ligados. A oficina continua produzindo com você longe, em outra dimensão ou com o terminal fechado. O dono precisa estar conectado ao servidor para as máquinas ligadas por cabo, a rede ME e as velocidades reservadas. Desligar ou quebrar o console libera a área. O carregamento é salvo com o mundo e não cobra FE à parte.
@@ -861,7 +879,7 @@ Vista as quatro peças e use uma cápsula na mão. Ela precisa de espaço para t
 | --- | --- | --- |
 | Automático | Combina as três funções. A previsão da IA pode ampliar a próxima ação. | O reparo automático preserva as quatro últimas nanitas. |
 | Mineração | Quebre um minério com a ferramenta adequada. O enxame segue até sete blocos extras iguais, ligados por uma face e dentro do alcance. Agache para limitar a quebra a um bloco. | Uma nanita por bloco extra, com uso normal da ferramenta. |
-| Barreira | Intercepta um ataque direto ou projétil elegível. Absorve até 12 pontos de dano e deixa passar o excedente. | Quatro nanitas. Recarga de quatro segundos. |
+| Barreira | Intercepta um ataque direto, um projétil elegível ou uma queda que o núcleo gravitacional não freou. Absorve até 12 pontos de dano e deixa passar o excedente. | Quatro nanitas. Recarga de quatro segundos. |
 | Reparo | Pare em solo firme. A cada dois segundos o enxame recupera até oito pontos de durabilidade da peça proporcionalmente mais gasta. | Uma nanita por reparo. |
 | Desligado | Suspende os efeitos e oculta o enxame. | Nenhum. |
 

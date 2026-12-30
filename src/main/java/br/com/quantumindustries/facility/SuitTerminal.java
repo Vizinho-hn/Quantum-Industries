@@ -3,6 +3,7 @@ package br.com.quantumindustries.facility;
 import br.com.quantumindustries.item.personal.PhaseDrive;
 import br.com.quantumindustries.item.personal.QuantumArmor;
 import br.com.quantumindustries.menu.ComputerMenu;
+import br.com.quantumindustries.orders.LineStock;
 import br.com.quantumindustries.orders.QuantumComputer;
 import java.util.HashMap;
 import java.util.Map;
@@ -13,6 +14,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -83,6 +86,23 @@ public final class SuitTerminal {
         if (desk == null || desk.isRemoved()) return false;
         var rack = rack(user);
         return rack != null && rack.computer() == desk && ready(user, rack, desk, false);
+    }
+
+    /** Takes one unit from the paired computer's stock. An idle Matrioshka may need a few calls to wake up. */
+    public static boolean draw(ServerPlayer user, Item item, boolean wake) {
+        var rack = rack(user);
+        var desk = rack == null ? null : rack.computer();
+        return rack != null && ready(user, rack, desk, wake) && LineStock.pull(user, desk, item, 1, true) == 1;
+    }
+    /** Returns an empty container to the same stock, or to the wearer when nothing there can take it. */
+    public static void giveBack(ServerPlayer user, ItemStack stack) {
+        var rack = rack(user);
+        var desk = rack == null ? null : rack.computer();
+        if (desk != null && ready(user, rack, desk, false)) {
+            stack.shrink(LineStock.store(user, desk, stack));
+            if (!stack.isEmpty()) stack.shrink(desk.deposit(stack, false));
+        }
+        if (!stack.isEmpty()) user.getInventory().placeItemBackInInventory(stack);
     }
 
     @SubscribeEvent public static void tick(PlayerTickEvent.Post event) {
