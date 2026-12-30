@@ -49,7 +49,8 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
     private DiffractionPanel diffraction;
     private CoincidencePanel coincidence;
     private BlueprintLens model;
-    private Button openModel, modelBelow, modelAbove, modelSingle, modelProgress, modelFocus, modelHome, modelBack;
+    private AssemblyMap floor;
+    private Button openModel, modelBelow, modelAbove, modelSingle, modelProgress, modelFocus, modelHome, modelBack, modelMark, modelUnmark;
     private final ConstructionBill bill = new ConstructionBill();
     private final Button[] sectors = new Button[3];
 
@@ -185,11 +186,13 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             openModel = tab("model.open", null, 300, 54, 72, 16, () -> false, () -> { model.reset(); showPage(7); });
             modelBelow = tab("model.lower", "−", 14, 240, 21, 17, () -> false, () -> model.slice(-1));
             modelAbove = tab("model.higher", "+", 37, 240, 21, 17, () -> false, () -> model.slice(1));
-            modelSingle = tab("model.single", null, 60, 240, 58, 17, model::single, model::isolate);
-            modelProgress = tab("model.work", null, 120, 240, 52, 17, model::work, model::toggle);
-            modelFocus = tab("model.focus", null, 174, 240, 62, 17, model::locating, model::focus);
-            modelHome = tab("model.home", null, 238, 240, 66, 17, () -> false, model::reset);
-            modelBack = tab("model.back", null, 306, 240, 72, 17, () -> false, () -> showPage(1));
+            modelSingle = tab("model.single", null, 60, 240, 54, 17, model::single, model::isolate);
+            modelProgress = tab("model.work", null, 116, 240, 38, 17, model::work, model::toggle);
+            modelFocus = tab("model.focus", null, 156, 240, 53, 17, model::locating, model::focus);
+            modelMark = tab("model.mark", null, 211, 240, 51, 17, () -> false, model::mark);
+            modelUnmark = tab("model.unmark", null, 211, 240, 51, 17, () -> true, model::mark);
+            modelHome = tab("model.home", null, 264, 240, 56, 17, () -> false, model::reset);
+            modelBack = tab("model.back", null, 322, 240, 56, 17, () -> false, () -> showPage(1));
             // Input can arrive before the first render. Hide overlapping controls from the other pages now.
             if (minecraft.level != null) keys(menu.machine(), 0);
         }
@@ -204,6 +207,8 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, value);
     }
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
+        if (page == 1 && event.button() == 0 && menu.getCarried().isEmpty() && menu.machine() != null
+                && floorGrid(menu.machine()).click(menu.machine(), logicalX(event.x()) - leftPos, logicalY(event.y()) - topPos)) return true;
         if (page == 2 && model != null && event.button() == 0 && menu.getCarried().isEmpty()
                 && minecraft.level != null && menu.machine() != null) {
             double x = logicalX(event.x()) - leftPos - 14, y = logicalY(event.y()) - topPos - 56;
@@ -236,8 +241,12 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             openModel.visible = page == 1;
             model.visible = modelBelow.visible = modelAbove.visible = modelSingle.visible = modelProgress.visible = modelFocus.visible =
                     modelHome.visible = modelBack.visible = page == 7;
+            modelMark.visible = modelUnmark.visible = false;
             if (page == 7) {
                 model.update();
+                modelUnmark.visible = model.marked();
+                modelMark.visible = !modelUnmark.visible;
+                modelMark.active = model.canMark();
                 modelBelow.active = model.cut() > 0;
                 modelAbove.active = model.cut() + 1 < m.plan().height();
                 modelFocus.active = m.problem() != null;
@@ -361,22 +370,20 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         }
         fitted(g, tr("facility.optional", m.plan().sockets()), 16, 243, menu.docked() ? 194 : 290, 1f, COLD);
     }
+    private AssemblyMap floorGrid(Facility core) {
+        if (floor == null || floor.plan() != core.plan())
+            floor = AssemblyMap.fit(core, 76, 118, 124, 31);
+        return floor;
+    }
+
     private void map(GuiGraphicsExtractor g, Facility m, int mx, int my) {
         var plan = m.plan();
-        int minX = menu.position.getX(), minZ = menu.position.getZ(), maxX = minX, maxZ = minZ;
-        for (var cell : plan.cells()) {
-            minX = Math.min(minX, cell.pos().getX());
-            maxX = Math.max(maxX, cell.pos().getX());
-            minZ = Math.min(minZ, cell.pos().getZ());
-            maxZ = Math.max(maxZ, cell.pos().getZ());
-        }
-        int step = Math.min(31, 124 / (1 + Math.max(maxX - minX, maxZ - minZ)));
-        int x0 = 76 - step * (1 + maxX - minX) / 2, y0 = 118 - step * (1 + maxZ - minZ) / 2;
+        var grid = floorGrid(m);
+        int step = grid.step();
         box(g, 12, 54, 129, 127, 0xff0b1017);
-        for (var cell : plan.cells()) {
-            if (cell.layer() != m.layer()) continue;
+        for (var cell : grid.layer(m.layer())) {
             var p = cell.pos();
-            int x = x0 + (p.getX() - minX) * step, y = y0 + (p.getZ() - minZ) * step;
+            int x = grid.x(p), y = grid.y(p);
             var fault = cell.test(minecraft.level);
             var extra = cell.optional() && fault == Blueprint.Fault.OK && minecraft.level.isEmptyBlock(p);
             int ink = switch (fault) {
@@ -389,12 +396,14 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             if (step > 6) box(g, x + 1, y + 1, step - 3, step - 3, Stage.current().slotLight);
             if (step > 17 && cell.block() != Blocks.AIR)
                 g.item(new ItemStack(cell.block()), leftPos + x + step / 2 - 8, topPos + y + step / 2 - 8);
-            var label = cell.block().getName().copy().append(" • " + p.toShortString());
+            grid.annotate(g, m, cell, leftPos + x, topPos + y);
+            if (mx < leftPos + x || my < topPos + y || mx >= leftPos + x + step || my >= topPos + y + step) continue;
+            var label = AssemblyMap.name(cell).copy().append(" • " + p.toShortString());
             if (cell.face() != null) label.append(" • ").append(tr("facility." + cell.face().getName()));
-            hover(g, x, y, step, mx, my, label);
+            g.setComponentTooltipForNextFrame(font, java.util.List.of(label, AssemblyMap.hint(m, cell)), mx, my);
         }
         if (m.layer() == 0) {
-            int x = x0 + (menu.position.getX() - minX) * step, y = y0 + (menu.position.getZ() - minZ) * step;
+            int x = grid.x(menu.position), y = grid.y(menu.position);
             box(g, x, y, step - 1, step - 1, 0xffad83dd);
             if (step > 17) g.item(new ItemStack(m.getBlockState().getBlock()), leftPos + x + step / 2 - 8, topPos + y + step / 2 - 8);
             hover(g, x, y, step, mx, my, title);
@@ -422,8 +431,9 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         if (model.selected() != null || model.locating() && m.problem() != null) {
             var target = model.selected() != null ? model.selected() : m.problem();
             g.item(new ItemStack(target.block()), leftPos + 246, topPos + 105);
-            fitted(g, tr(model.locating() ? "model.target" : "model.pinned"), 267, 110, 101, .94f, model.locating() ? HOT : COLD);
-            fitted(g, target.block().getName(), 246, 131, 125, .96f, TEXT);
+            String heading = target.block() == Blocks.AIR ? "model.gap" : model.locating() ? "model.target" : "model.pinned";
+            fitted(g, tr(heading), 267, 110, 101, .94f, model.locating() ? HOT : COLD);
+            fitted(g, AssemblyMap.name(target), 246, 131, 125, .96f, TEXT);
             fitted(g, Component.literal(target.pos().toShortString()), 246, 147, 125, .93f, COLD);
             if (target.face() != null) fitted(g, tr("facility." + target.face().getName()), 246, 164, 125, .95f, TEXT);
             else if (target.optional()) fitted(g, tr("model.optional"), 246, 164, 125, .95f, ACCENT);
@@ -436,6 +446,11 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             fitted(g, tr("model.count", row.built, row.total), 246, 128, 126, .97f, GOOD);
             fitted(g, tr("model.toPlace", row.total - row.built), 246, 145, 126, .95f, ACCENT);
             bar(g, 246, 163, 124, 5, row.built, row.total, GOOD);
+        } else if (model.textured()) {
+            fitted(g, tr("model.blocks"), 246, 105, 124, 1f, COLD);
+            fitted(g, tr("model.change"), 246, 124, 125, .96f, TEXT);
+            fitted(g, tr("model.magnify"), 246, 142, 125, .96f, TEXT);
+            fitted(g, tr("model.navigate"), 246, 160, 125, .96f, TEXT);
         } else {
             String[] keys = model.work() ? new String[]{"built", "missing", "wrong", "drone", "origin"}
                     : new String[]{"base", "copper", "sinks", "ports", "origin"};

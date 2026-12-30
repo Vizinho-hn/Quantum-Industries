@@ -246,6 +246,12 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.PRIMITIVE_WATER_WHEEL.get());
                     output.accept(ModItems.SMALL_COGWHEEL.get());
                     output.accept(ModItems.COMPACT_GEARBOX.get());
+                    output.accept(ModItems.FREIGHT_LIFT.get());
+                    output.accept(ModItems.LIFT_GUIDE.get());
+                    output.accept(ModItems.SORTING_TURNTABLE.get());
+                    output.accept(ModItems.BATCH_SCALE.get());
+                    output.accept(ModItems.WORKSHOP_TONGS.get());
+                    output.accept(ModItems.SETTING_GAUGE.get());
                     output.accept(ModItems.MECHANICAL_CONVEYOR.get());
                     output.accept(ModItems.LARGE_COGWHEEL.get());
                     output.accept(ModItems.IRON_FLYWHEEL.get());

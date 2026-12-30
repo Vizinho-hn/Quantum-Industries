@@ -15,6 +15,12 @@ AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": 
 EPS = 1e-6
 # The machines with tilted parts are in test_tilted_machines.py.
 ROTATIONS = {
+    "freight_lift": (0, {"drum"}),
+    "lift_guide": (0, set()),
+    "workshop_tongs": (2, set()),
+    "setting_gauge": (2, set()),
+    "batch_scale": (2, {"needle"}),
+    "sorting_turntable": (1, {"carrier"}),
     "fusion_plant": (2, {"dial"}),
     "particle_converter": (1, set()),
     "tokamak_solenoid": (1, set()),
@@ -202,8 +208,23 @@ def transform(box, owner, name, phase):
         center[j] = pivot[j] + dx * math.sin(theta) + dy * math.cos(theta)
     if name == "motor_governor" and group.startswith("weight_"):
         center[0] += (.8 if group == "weight_right" else -.8) * phase
+    if name == "batch_scale":
+        if group == "pan":
+            center[1] -= 1.5 * phase
+        if group == "weight":
+            center[0] += 7.5 * phase
+        if group == "gate":
+            center[0] += 2.5 * phase
+        if group == "stop":
+            center[1] = 4 + (center[1] - 4) * (1 + phase)
+            ext[1] *= 1 + phase
+    if name == "sorting_turntable" and group == "stop":
+        center[1] = 11 + (center[1] - 11) * (1 + phase)
+        ext[1] *= 1 + phase
     if group in rotors:
         turns = phase
+        if name == "batch_scale":
+            turns = (phase - .5) * .25
         if name == "screw_press":
             turns = .5 * (1 - math.cos(phase * math.tau))
         if name == "origin_beacon" and group == "planetary":
@@ -383,15 +404,17 @@ class WorkshopVisuals(unittest.TestCase):
                         material = "#glass" if box["name"] in glass else "#atlas"
                         self.assertEqual({f["texture"] for f in box["faces"].values()}, {material}, box["name"])
 
-    DETECTORS = {
+    MODULES = {
         "industrial/diffraction_detector": {"sensor", "clasp", "girder"},
         "industrial/penning_coil": {"yoke", "pilot", "stay"},
         "industrial/penning_frame": {"skirt", "cleat", "bezel", "gauge"},
+        "industrial/tokamak_jacket": {"winding", "shoe", "band", "indicator", "flange", "window"},
+        "industrial/steam_gallery": {"pipe", "collar", "crown", "header", "sill", "dial", "needle", "signal", "hatch", "lock"},
         "industrial/coincidence_head": {"spine", "pickup", "crystal"},
     }
 
-    def test_detector_modules(self):
-        for path, groups in self.DETECTORS.items():
+    def test_multiblock_modules(self):
+        for path, groups in self.MODULES.items():
             with self.subTest(path=path):
                 model, owners = project_data(path)
                 self.assertEqual({g["name"] for g in owners.values()}, groups)
@@ -399,9 +422,35 @@ class WorkshopVisuals(unittest.TestCase):
                     overlap = [min(i, j) - max(x, y) for i, j, x, y in zip(a["to"], b["to"], a["from"], b["from"])]
                     self.assertLessEqual(min(overlap), EPS, (a["name"], b["name"]))
 
+    def test_tokamak_window_leaves_the_monitor_visible(self):
+        model, owners = project_data("industrial/tokamak_jacket")
+        frame = [box for box in model["elements"] if owners[box["uuid"]]["name"] == "window"]
+        # Project the four sides onto the monitor face at half-unit texture resolution.
+        for u, v in itertools.product(range(32), repeat=2):
+            x, y = (u + .5) / 2, (v + .5) / 2
+            covered = any(part["from"][0] <= x < part["to"][0] and part["from"][1] <= y < part["to"][1]
+                          for part in frame)
+            self.assertEqual(covered, not (3 <= x < 13 and 3 <= y < 13), (u, v))
+
+    def test_steam_gallery_mounts_and_needle_pivot(self):
+        model, owners = project_data("industrial/steam_gallery")
+        source = ROOT / "src/client/java/br/com/quantumindustries/client/facility/SteamGallery.java"
+        mounts = dict(re.findall(r'\b[A-Z]+\("([a-z]+)",\s*([\d.,\s]+)\)', source.read_text(encoding="utf-8")))
+        self.assertEqual(set(mounts), self.MODULES["industrial/steam_gallery"])
+        for name, values in mounts.items():
+            with self.subTest(part=name):
+                boxes = [b for b in model["elements"] if owners[b["uuid"]]["name"] == name]
+                low = [min(b["from"][i] for b in boxes) for i in range(3)]
+                high = [max(b["to"][i] for b in boxes) for i in range(3)]
+                size = [b - a for a, b in zip(low, high)]
+                anchor = [(a + b) / 2 for a, b in zip(low, high)]
+                if name == "needle":
+                    anchor[1] = low[1]  # Rotate at the foot of the pointer, not its midpoint.
+                self.assertEqual([float(n) for n in values.split(",")], anchor + size)
+
     def test_pixel_scale(self):
-        for path in (*PROJECTS, *self.DETECTORS):
-            if Path(path).name not in ROTATIONS and path not in self.DETECTORS:
+        for path in (*PROJECTS, *self.MODULES):
+            if Path(path).name not in ROTATIONS and path not in self.MODULES:
                 continue
             with self.subTest(path=path):
                 model, _ = project_data(path)

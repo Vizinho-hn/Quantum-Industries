@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "quantumindustries:block/sorting_turntable",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "quantumindustries:block/sorting_turntable",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "quantumindustries:block/sorting_turntable",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "quantumindustries:block/sorting_turntable",
+      "y": 270
+    }
+  }
+}

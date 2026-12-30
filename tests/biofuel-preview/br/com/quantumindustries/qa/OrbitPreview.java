@@ -47,6 +47,7 @@ public final class OrbitPreview extends FactoryScene<OrbitPreview.View> {
         case "megastructures" -> new MegastructurePreview();
         case "construction" -> new ConstructionPreview();
         case "blueprints" -> new BlueprintPreview();
+        case "assembly-guide" -> new AssemblyGuidePreview();
         case "auto-orbit" -> new AssemblySitePreview(true);
         case "auto-fusion" -> new AssemblySitePreview(false);
         case "stellar" -> new Flight();

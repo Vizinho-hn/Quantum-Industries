@@ -50,6 +50,7 @@ public final class MillworkBlock extends BaseEntityBlock {
 
     @Override protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level,
             BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.getItem() instanceof br.com.quantumindustries.item.WorkshopToolItem) return InteractionResult.PASS;
         boolean crank = stack.is(ModItems.HAND_CRANK.get());
         if (!crank && Millwork.find(state.is(ModBlocks.SCREW_PRESS.get()), stack) == null)
             return InteractionResult.TRY_WITH_EMPTY_HAND;

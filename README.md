@@ -4,9 +4,19 @@
 
 ## Do grão às estrelas
 
-[Baixar o JAR desta edição](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/quantumindustries-0.1.0.jar) · [Guia de produção e vídeos](docs/DO_GRAO_AS_ESTRELAS.md)
+[Atualização das megaestruturas](docs/ALTERACOES_MEGAESTRUTURAS.md) · [Guia de montagem](docs/DO_GRAO_AS_ESTRELAS.md#montagem-das-megaestruturas) · [Maquetes para uso offline](docs/maquetes.html)
+
+Na **Maquete 3D**, escolha uma peça e aperte **Z** para ampliar, **M** para marcar a posição ou **G** para seguir as pendências do console. Para construir com drones, coloque a Doca de Montagem sob o console. Para planejar fora do jogo, baixe o arquivo HTML e abra no navegador.
+
+O Tokamak de Fusão mostra a carga do campo nos arcos de cobre. Na Central de Fissão, o ponteiro indica o rendimento e as luzes vermelhas avisam quando é preciso rearmar a máquina.
+
+Para gerar o JAR com estas mudanças, use Java 25 e execute `./gradlew build` na raiz do projeto. O arquivo fica em `build/libs/`.
+
+[JAR da edição anterior (Ciência)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/quantumindustries-0.1.0.jar) · [Guia de produção e vídeos](docs/DO_GRAO_AS_ESTRELAS.md)
 
 Moa sementes no Moinho de Pedra e extraia graxa com a Prensa Mecânica de Fuso. As duas máquinas funcionam à mão ou por eixo. O Ejetor Mecânico comprime o fole quando um pacote chega ao tubo.
+
+Para [automatizar a oficina da Era I](docs/ERA1_MECHANICAL.md#do-moinho-à-prensa), use o Elevador de Carga para levar o farelo até uma Balança de Lotes sobre a prensa. O Gabarito copia a medida da receita. A Mesa Desviadora separa os produtos e a Tenaz permite retirar uma peça da linha.
 
 Transforme a graxa em rotores no torno e construa uma linha de separação do ar. Uma coluna de dois blocos produz oxigênio e nitrogênio. No Nether e no End, a mesma oficina processa amostras de outros céus.
 
@@ -433,6 +443,8 @@ As versões usadas pelo projeto estão fixadas em `gradle.properties`, `build.gr
 - [Referência da bancada empírica legada](docs/design/bancada-de-ensaio/README.md)
 
 ## Como rodar o projeto
+
+Em Linux sem interface gráfica, use `./tools/quantum-headless.sh` com JDK 25 e Python 3. O [guia do ambiente headless](.agents/skills/quantum-neoforge/references/linux-headless.md) explica como ativar o terminal e executar os testes separadamente.
 
 ```bash
 # Clonar e entrar

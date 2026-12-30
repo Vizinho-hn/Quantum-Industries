@@ -36,7 +36,8 @@ public final class ReactorScreen extends VisorScreen<FacilityMenu> {
     private boolean remote;
     private PlasmaLens lens;
     private BlueprintLens model;
-    private Button modelBelow, modelAbove, modelFocus, modelHome;
+    private AssemblyMap floor;
+    private Button modelBelow, modelAbove, modelFocus, modelHome, modelMark;
     private final ItemStack[] cylinders;
 
     public ReactorScreen(FacilityMenu menu, Inventory inventory, Component title) {
@@ -50,6 +51,7 @@ public final class ReactorScreen extends VisorScreen<FacilityMenu> {
 
     @Override protected void init() {
         super.init();
+        floor = null;
         remote = menu.remote();
         start = stop = lower = raise = find = smaller = larger = null;
         build = fins = dock = deploy = supply = null;
@@ -70,8 +72,10 @@ public final class ReactorScreen extends VisorScreen<FacilityMenu> {
                     VIEW_W - 4, VIEW_H - 4));
             modelBelow = option("model.lower", "−", VIEW_X, ROW, 19, 18, () -> false, () -> model.slice(-1));
             modelAbove = option("model.higher", "+", VIEW_X + 21, ROW, 19, 18, () -> false, () -> model.slice(1));
-            option("model.work", null, VIEW_X + 42, ROW, 52, 18, model::work, model::toggle);
-            modelFocus = option("model.focus", null, VIEW_X + 96, ROW, 66, 18, model::locating, model::focus);
+            option("model.work", null, VIEW_X + 42, ROW, 32, 18, model::work, model::toggle);
+            modelFocus = option("model.focus", null, VIEW_X + 76, ROW, 44, 18, model::locating, model::focus);
+            modelMark = variable("model.mark", () -> tr(model.marked() ? "model.unmark" : "model.mark"),
+                    VIEW_X + 122, ROW, 40, 18, model::marked, model::mark);
             option("model.single", null, VIEW_X, SECOND, 49, 18, model::single, model::isolate);
             modelHome = option("model.home", null, VIEW_X + 51, SECOND, 61, 18, () -> false, model::reset);
             option("model.back", null, VIEW_X + 114, SECOND, 48, 18, () -> false, () -> show(Page.PLAN));
@@ -129,6 +133,12 @@ public final class ReactorScreen extends VisorScreen<FacilityMenu> {
             modelBelow.active = model.cut() > 0;
             modelAbove.active = model.cut() + 1 < m.plan().height();
             modelFocus.active = m.problem() != null;
+            modelMark.active = model.canMark();
+            var action = tr(model.marked() ? "model.unmark" : "model.mark");
+            if (!modelMark.getMessage().equals(action)) {
+                modelMark.setMessage(action);
+                modelMark.setTooltip(net.minecraft.client.gui.components.Tooltip.create(action));
+            }
         }
         if (start != null) {
             start.visible = !m.enabled();
@@ -155,6 +165,8 @@ public final class ReactorScreen extends VisorScreen<FacilityMenu> {
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
+        if (page == Page.PLAN && event.button() == 0 && menu.getCarried().isEmpty() && menu.machine() != null
+                && floorGrid(menu.machine()).click(menu.machine(), event.x(), event.y())) return true;
         if (page == Page.LIST && event.button() == 0 && menu.getCarried().isEmpty()
                 && minecraft.level != null && menu.machine() != null) {
             double x = event.x() - leftPos - VIEW_X - 2, y = event.y() - topPos - VIEW_Y - 3;
@@ -205,12 +217,12 @@ public final class ReactorScreen extends VisorScreen<FacilityMenu> {
             case MODEL -> {
                 if (model.selected() != null) {
                     var target = model.selected();
-                    var name = target.block().getName().copy();
+                    var name = AssemblyMap.name(target).copy();
                     if (target.face() != null) name.append(" • ").append(tr("facility." + target.face().getName()));
                     else if (target.optional()) name.append(" • ").append(tr("model.optional"));
                     fitted(g, name, leftPos + W / 2, topPos + 119, VIEW_W, BLUE);
                     fitted(g, Component.literal(target.pos().toShortString()), leftPos + W / 2, topPos + 129, VIEW_W, INK);
-                    if (onReading(mx, my)) tooltip(g, mx, my, model.selectionStatus(), tr("model.unpin"));
+                    if (onReading(mx, my)) tooltip(g, mx, my, model.selectionStatus(), tr("model.unpin"), tr("model.zoom"));
                     break;
                 }
                 if (model.filter() != null) {
@@ -227,7 +239,7 @@ public final class ReactorScreen extends VisorScreen<FacilityMenu> {
                     if (onReading(mx, my)) tooltip(g, mx, my, m.statusDetail());
                 } else {
                     reading(g, model.heightLabel().copy().append("   •   " + m.matched() + "/" + m.plan().required()), BLUE);
-                    if (onReading(mx, my) || modelHome.isHovered()) tooltip(g, mx, my, tr("model.help"), tr("model.keys"));
+                    if (onReading(mx, my) || modelHome.isHovered()) tooltip(g, mx, my, tr("model.help"), tr("model.keys"), tr("model.zoom"));
                 }
                 progress(g, 135, m.matched() / (double)Math.max(1, m.plan().required()), GREEN);
             }
@@ -324,21 +336,19 @@ public final class ReactorScreen extends VisorScreen<FacilityMenu> {
     }
 
     /** One level of the structure seen from above, with what is missing in amber. */
+    private AssemblyMap floorGrid(Facility core) {
+        if (floor == null || floor.plan() != core.plan())
+            floor = AssemblyMap.fit(core, leftPos + VIEW_X + 4 + MAP / 2, topPos + VIEW_Y + 4 + MAP / 2, MAP, 17);
+        return floor;
+    }
+
     private void plan(GuiGraphicsExtractor g, Facility m, int mx, int my) {
         var plan = m.plan();
-        int minX = menu.position.getX(), minZ = menu.position.getZ(), maxX = minX, maxZ = minZ;
-        for (var cell : plan.cells()) {
-            minX = Math.min(minX, cell.pos().getX());
-            maxX = Math.max(maxX, cell.pos().getX());
-            minZ = Math.min(minZ, cell.pos().getZ());
-            maxZ = Math.max(maxZ, cell.pos().getZ());
-        }
-        int step = Math.min(17, MAP / (1 + Math.max(maxX - minX, maxZ - minZ)));
-        int left = leftPos + VIEW_X + 4 + (MAP - step * (1 + maxX - minX)) / 2, top = topPos + VIEW_Y + 4 + (MAP - step * (1 + maxZ - minZ)) / 2;
-        for (var cell : plan.cells()) {
-            if (cell.layer() != m.layer()) continue;
+        var grid = floorGrid(m);
+        int step = grid.step();
+        for (var cell : grid.layer(m.layer())) {
             var pos = cell.pos();
-            int x = left + (pos.getX() - minX) * step, y = top + (pos.getZ() - minZ) * step;
+            int x = grid.x(pos), y = grid.y(pos);
             var fault = cell.test(minecraft.level);
             int color = switch (fault) {
                 case OK -> cell.optional() && minecraft.level.isEmptyBlock(pos) ? BLUE : cell.block() == Blocks.AIR ? 0xff1a2029 : 0xff566173;
@@ -347,13 +357,14 @@ public final class ReactorScreen extends VisorScreen<FacilityMenu> {
                 default -> RED;
             };
             g.fill(x, y, x + step - 1, y + step - 1, color);
+            grid.annotate(g, m, cell, x, y);
             if (mx < x || my < y || mx >= x + step || my >= y + step) continue;
             var where = Component.literal(pos.toShortString());
             if (cell.face() != null) where.append("  ").append(tr("facility." + cell.face().getName()));
-            tooltip(g, mx, my, cell.block().getName(), where.withColor(DIM & 0xffffff));
+            tooltip(g, mx, my, AssemblyMap.name(cell), where.withColor(DIM & 0xffffff), AssemblyMap.hint(m, cell));
         }
         if (m.layer() == 0) {
-            int x = left + (menu.position.getX() - minX) * step, y = top + (menu.position.getZ() - minZ) * step;
+            int x = grid.x(menu.position), y = grid.y(menu.position);
             g.fill(x, y, x + step - 1, y + step - 1, 0xffd99866);
             if (mx >= x && my >= y && mx < x + step && my < y + step) tooltip(g, mx, my, title);
         }

@@ -100,6 +100,9 @@ public final class MechanicalConveyorBlockEntity extends RotationalBlockEntity i
     }
     private boolean permitted(BlockEntity be) {
         return vanillaInventory(be) || be instanceof MechanicalSawmillBlockEntity
+                || be instanceof br.com.quantumindustries.production.FreightLiftBlockEntity
+                || be instanceof br.com.quantumindustries.production.WorkshopFeederBlockEntity
+                || be instanceof br.com.quantumindustries.production.MillworkBlockEntity
                 || be instanceof JawCrusherBlockEntity
                 || be instanceof SteamBoilerBlockEntity
                 || be instanceof PneumaticTubeBlockEntity;

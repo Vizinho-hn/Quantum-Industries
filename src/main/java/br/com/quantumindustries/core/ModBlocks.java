@@ -1,5 +1,10 @@
 package br.com.quantumindustries.core;
 
+import br.com.quantumindustries.production.FreightLiftBlock;
+import br.com.quantumindustries.production.FreightLiftBlockEntity;
+import br.com.quantumindustries.production.LiftGuideBlock;
+import br.com.quantumindustries.production.WorkshopFeederBlock;
+import br.com.quantumindustries.production.WorkshopFeederBlockEntity;
 import br.com.quantumindustries.block.ElectromechanicalPressBlock;
 import br.com.quantumindustries.block.VoltaicPileBlock;
 import br.com.quantumindustries.block.CreativeEnergySourceBlock;
@@ -70,6 +75,20 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MillworkBlockEntity>> MILLWORK_ENTITY =
             BLOCK_ENTITIES.register("millwork", () -> new BlockEntityType<>(MillworkBlockEntity::new,
                     Set.of(STONE_MILL.get(), SCREW_PRESS.get()), false));
+    public static final DeferredBlock<FreightLiftBlock> FREIGHT_LIFT = BLOCKS.registerBlock("freight_lift",
+            FreightLiftBlock::new, p -> p.strength(3).noOcclusion().sound(SoundType.WOOD));
+    public static final DeferredBlock<LiftGuideBlock> LIFT_GUIDE = BLOCKS.registerBlock("lift_guide",
+            LiftGuideBlock::new, p -> p.strength(2).noOcclusion().sound(SoundType.WOOD));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FreightLiftBlockEntity>> FREIGHT_LIFT_ENTITY =
+            BLOCK_ENTITIES.register("freight_lift", () -> new BlockEntityType<>(FreightLiftBlockEntity::new,
+                    Set.of(FREIGHT_LIFT.get()), false));
+    public static final DeferredBlock<WorkshopFeederBlock> SORTING_TURNTABLE = BLOCKS.registerBlock("sorting_turntable",
+            WorkshopFeederBlock::new, p -> p.strength(2.5f).noOcclusion().sound(SoundType.WOOD));
+    public static final DeferredBlock<WorkshopFeederBlock> BATCH_SCALE = BLOCKS.registerBlock("batch_scale",
+            WorkshopFeederBlock::new, p -> p.strength(2.5f).noOcclusion().sound(SoundType.WOOD));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WorkshopFeederBlockEntity>> WORKSHOP_FEEDER_ENTITY =
+            BLOCK_ENTITIES.register("workshop_feeder", () -> new BlockEntityType<>(WorkshopFeederBlockEntity::new,
+                    Set.of(SORTING_TURNTABLE.get(), BATCH_SCALE.get()), false));
     public static final DeferredBlock<HarvesterBlock> MECHANICAL_HARVESTER = BLOCKS.registerBlock("mechanical_harvester",
             HarvesterBlock::new, p -> p.strength(2.5f).noOcclusion().sound(SoundType.WOOD));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HarvesterBlockEntity>> HARVESTER_ENTITY =

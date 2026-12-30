@@ -29,7 +29,7 @@ Instruções para agentes de programação (incluindo Codex). Este arquivo compl
 
 ## Regras de implementação
 
-- [Montagem das megaestruturas](docs/DO_GRAO_AS_ESTRELAS.md#montagem-das-megaestruturas). Mantenha o corte da maquete no cliente. `Facility.layer()` dirige o projetor e a equipe no servidor. Reutilize a leitura da planta por tick em vez de percorrê-la a cada quadro.
+- [Montagem das megaestruturas](docs/DO_GRAO_AS_ESTRELAS.md#montagem-das-megaestruturas). Mantenha o corte da maquete no cliente. `Facility.layer()` dirige o projetor e a equipe no servidor. Reutilize a leitura da planta por tick em vez de percorrê-la a cada quadro. Se um novo parâmetro mudar a geometria, invalide a planta com `invalidatePlan()` antes de ler o andar. Confira o [visor offline](docs/DO_GRAO_AS_ESTRELAS.md#planejamento-fora-do-jogo) com a cena `blueprints`. Na maquete, calcule o recorte com os limites da interface. O destino de renderização já aplica a escala gráfica. Verifique a seleção com zoom nas duas resoluções da cena.
 - [Traje Quântico](docs/DO_GRAO_AS_ESTRELAS.md#do-bracelete-ao-traje-quântico). Um retorno entre dimensões pode substituir a Block Entity da base. Confira o vínculo na instância atual e só debite o resgate após confirmar a chegada. O teste com jogador conectado é `-PproductionPreview=phase`.
 
 - Nos painéis da oficina, sincronize os slots ocultos com `hideMachineSlots`. Valide Shift + clique com a aba aberta no cliente e no servidor. Os projetos, pivôs, visores e cenários de teste da cadeia de biocombustível estão em [Oficina de biocombustível](docs/OFICINA_BIOCOMBUSTIVEL.md).
@@ -143,6 +143,7 @@ Estas orientações consolidam os guias visuais e as correções disponíveis na
 - No Minecraft 26.1.2, o renderizador do jogador fornece um `PlayerModel` à extensão de armadura. Em `NanoSuitModel`, o conjunto completo usa os mapas de skin `eclipse_wide` e `eclipse_slim` no estado visual do avatar e na mão em primeira pessoa. As peças avulsas usam os atlas de equipamento. `SuitRelief` levanta as placas a partir de `eclipse_{wide,slim}_relief`, e `KnightOrnaments` prende a flor das costas e a crista às articulações. `SuitLook` escolhe as cores de água, calor e escudo pelo estado que `SuitAdaptation` e `NaniteSwarm` gravam no peitoral, conferido em `-PproductionPreview=adapt`. Regenere os PNGs com `java tools/NanoWeave.java`. Compare a silhueta em `-PproductionPreview=nano` com `tests/biofuel-preview.init.gradle` e confira `NANO_WALK` no log do servidor. A caminhada é testada também sem gravação. Use `-PcaptureFrames=true` apenas para capturar os quadros.
 
 ## Verificação proporcional ao risco
+- Em Linux headless, use [o perfil do Quantum](.agents/skills/quantum-neoforge/references/linux-headless.md) e `./tools/quantum-headless.sh`. O perfil separa os checks locais das etapas que exigem cliente gráfico e MCPs de desktop.
 - Verificações da CI: `python3 -m unittest discover -s tests -p 'test_*.py' -v`, `bash ./gradlew --no-daemon verifyLegacyResearch`, `bash tools/verify-mechanical.sh` e `bash ./gradlew --no-daemon build` (requer JDK 25).
 - Integração de bancada em servidor isolado: `./tools/verify-assay.sh`.
 - Preview visual da bancada (Linux, Xvfb e cache configurados): `./tools/preview-assay.sh`.

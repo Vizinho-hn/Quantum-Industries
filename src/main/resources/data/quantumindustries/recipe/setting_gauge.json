@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "  N",
+    " C ",
+    "SP "
+  ],
+  "key": {
+    "N": "minecraft:iron_nugget",
+    "S": "minecraft:stick",
+    "P": "#minecraft:planks",
+    "C": "quantumindustries:copper_sheet"
+  },
+  "result": {
+    "id": "quantumindustries:setting_gauge",
+    "count": 1
+  }
+}
