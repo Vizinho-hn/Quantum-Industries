@@ -2,6 +2,21 @@
 
 Fabrique os componentes e monte a transmissão para iniciar a oficina. Consulte os ingredientes pelo Códice Quantum Industries, pelo JEI ou pelo livro de receitas. Os estudos são opcionais. Veja [pesquisa e progressão](RESEARCH_SYSTEM.md).
 
+## Do moinho à prensa
+
+Uma linha de graxa vegetal pode trabalhar em dois andares. Deixe a saída do moinho e a frente do elevador apontadas na mesma direção.
+
+1. Encoste a parte de trás do **Elevador de Carga** na saída do Moinho de Pedra. Coloque uma **Guia de Elevação** sobre o elevador.
+2. Na frente da guia, instale a **Balança de Lotes**. Coloque a Prensa Mecânica de Fuso logo abaixo da balança. Ligue os eixos do moinho, do elevador e da prensa.
+3. Segure o **Gabarito de Oficina** na mão principal e o farelo na outra. Agache e use o gabarito na prensa vazia. Solte o agachamento e aplique a medida na balança vazia. Ela aguarda três porções antes de alimentar a prensa.
+4. Entregue sementes ao moinho. O elevador recolhe o farelo, sobe e descarrega pela frente da última guia. Se a saída estiver cheia, a plataforma espera com a carga.
+
+O elevador leva até quatro peças por viagem e aceita até doze guias alinhadas. A carga e a altura aumentam a força necessária. Um sinal de redstone freia o elevador. A balança aceita lotes de 1 a 16 peças e fornece sinal 15 ao comparador quando completa o lote.
+
+Para separar a produção, alimente uma **Mesa Desviadora** por cima ou por trás. Por padrão, ela alterna a saída entre a frente e a lateral. Use uma amostra para mandar apenas aquele tipo de item pela lateral. A amostra fica na mão. Uma saída bloqueada segura a peça até liberar o caminho.
+
+Use a **Tenaz de Oficina** para retirar a carga. Para inserir uma peça, segure a tenaz na mão principal, coloque o item na outra mão e use a ferramenta enquanto estiver agachado.
+
 ## Auditoria histórica da primeira entrega
 
 Base: `main` em `680a9b3` (Minecraft 26.1.2, NeoForge 26.1.2.125, Java 25).

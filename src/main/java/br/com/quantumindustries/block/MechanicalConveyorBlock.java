@@ -144,6 +144,7 @@ public final class MechanicalConveyorBlock extends BaseEntityBlock {
     @Override protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
         if (stack.isEmpty()) return InteractionResult.TRY_WITH_EMPTY_HAND;
+        if (stack.getItem() instanceof br.com.quantumindustries.item.WorkshopToolItem) return InteractionResult.PASS;
         if (stack.is(ModItems.CONFIGURATION_WRENCH.get())) return InteractionResult.PASS;
         if (player instanceof ServerPlayer operator && level.getBlockEntity(pos) instanceof MechanicalConveyorBlockEntity conveyor) {
             if (!conveyor.insertManual(operator, stack)) operator.sendOverlayMessage(conveyor.status());

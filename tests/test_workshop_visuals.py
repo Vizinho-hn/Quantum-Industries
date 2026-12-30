@@ -14,6 +14,12 @@ PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
 ROTATIONS = {
+    "freight_lift": (0, {"drum"}),
+    "lift_guide": (0, set()),
+    "workshop_tongs": (2, set()),
+    "setting_gauge": (2, set()),
+    "batch_scale": (2, {"needle"}),
+    "sorting_turntable": (1, {"carrier"}),
     "fusion_plant": (2, {"dial"}),
     "particle_converter": (1, set()),
     "tokamak_solenoid": (1, set()),
@@ -178,8 +184,23 @@ def transform(box, owner, name, phase):
         center[j] = pivot[j] + dx * math.sin(theta) + dy * math.cos(theta)
     if name == "motor_governor" and group.startswith("weight_"):
         center[0] += (.8 if group == "weight_right" else -.8) * phase
+    if name == "batch_scale":
+        if group == "pan":
+            center[1] -= 1.5 * phase
+        if group == "weight":
+            center[0] += 7.5 * phase
+        if group == "gate":
+            center[0] += 2.5 * phase
+        if group == "stop":
+            center[1] = 4 + (center[1] - 4) * (1 + phase)
+            ext[1] *= 1 + phase
+    if name == "sorting_turntable" and group == "stop":
+        center[1] = 11 + (center[1] - 11) * (1 + phase)
+        ext[1] *= 1 + phase
     if group in rotors:
         turns = phase * {"steam_boiler": .5, "electric_sawmill": 4, "lead_acid_accumulator": 130 / 360}.get(name, 1)
+        if name == "batch_scale":
+            turns = (phase - .5) * .25
         if name == "screw_press":
             turns = .5 * (1 - math.cos(phase * math.tau))
         if name == "origin_beacon" and group == "planetary":

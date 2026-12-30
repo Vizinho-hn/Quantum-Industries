@@ -45,6 +45,20 @@ public class ModItems {
     public static final DeferredItem<Item> ORGANIC_RESIDUE = ITEMS.registerSimpleItem("organic_residue");
     public static final DeferredItem<BlockItem> THERMAL_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.THERMAL_GENERATOR);
     public static final DeferredItem<BlockItem> COMBUSTION_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.COMBUSTION_GENERATOR);
+    public static final DeferredItem<BlockItem> FREIGHT_LIFT = workshopItem(ModBlocks.FREIGHT_LIFT);
+    public static final DeferredItem<BlockItem> LIFT_GUIDE = workshopItem(ModBlocks.LIFT_GUIDE);
+    public static final DeferredItem<BlockItem> SORTING_TURNTABLE = workshopItem(ModBlocks.SORTING_TURNTABLE);
+    public static final DeferredItem<BlockItem> BATCH_SCALE = workshopItem(ModBlocks.BATCH_SCALE);
+    private static DeferredItem<BlockItem> workshopItem(net.neoforged.neoforge.registries.DeferredBlock<?> block) {
+        String id = block.getId().getPath();
+        return ITEMS.registerItem(id, properties -> new br.com.quantumindustries.item.WorkshopBlockItem(
+                block.get(), id, properties.useBlockDescriptionPrefix()));
+    }
+
+    public static final DeferredItem<Item> WORKSHOP_TONGS = ITEMS.registerItem("workshop_tongs",
+            p -> new br.com.quantumindustries.item.WorkshopToolItem(p, false));
+    public static final DeferredItem<Item> SETTING_GAUGE = ITEMS.registerItem("setting_gauge",
+            p -> new br.com.quantumindustries.item.WorkshopToolItem(p, true));
     public static final DeferredItem<BlockItem> MECHANICAL_CONVEYOR = ITEMS.registerSimpleBlockItem(ModBlocks.MECHANICAL_CONVEYOR);
     public static final DeferredItem<BlockItem> COMPACT_GEARBOX = ITEMS.registerSimpleBlockItem(ModBlocks.COMPACT_GEARBOX);
     public static final DeferredItem<BlockItem> ELECTRICAL_NETWORK_ANALYZER = ITEMS.registerSimpleBlockItem(ModBlocks.ELECTRICAL_NETWORK_ANALYZER);

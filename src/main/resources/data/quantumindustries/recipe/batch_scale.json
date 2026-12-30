@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SWS",
+    "CBC",
+    "PTP"
+  ],
+  "key": {
+    "S": "minecraft:stick",
+    "P": "#minecraft:planks",
+    "B": "minecraft:barrel",
+    "C": "quantumindustries:copper_sheet",
+    "W": "quantumindustries:brass_weights",
+    "T": "minecraft:tripwire_hook"
+  },
+  "result": {
+    "id": "quantumindustries:batch_scale",
+    "count": 1
+  }
+}

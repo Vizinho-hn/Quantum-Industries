@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:sorting_turntable",
+    "quantumindustries:batch_scale",
+    "quantumindustries:freight_lift",
+    "quantumindustries:lift_guide",
     "quantumindustries:screw_press",
     "quantumindustries:bellows_ejector",
     "quantumindustries:empirical_assay_bench",
