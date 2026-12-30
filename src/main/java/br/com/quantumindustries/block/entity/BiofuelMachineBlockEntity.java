@@ -41,9 +41,13 @@ public final class BiofuelMachineBlockEntity extends BlockEntity implements Flui
     public static final int TANK_CAPACITY = 2000;
     public static final int BATCH_MB = 250;
     public static final int BATCH_TICKS = 100;
-    public static final int FE_PER_MB = 6;
+    public static final int FE_PER_MB = 24;
     public static final int ENERGY_CAPACITY = 2400;
     public static final int TRANSFER = 32;
+
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> BIOMASS = net.minecraft.tags.TagKey.create(
+            net.minecraft.core.registries.Registries.ITEM,
+            net.minecraft.resources.Identifier.fromNamespaceAndPath("quantumindustries", "biomass"));
 
     private final SimpleContainer inventory = new SimpleContainer(2);
     private ItemStack batchIngredient = ItemStack.EMPTY;
@@ -119,8 +123,7 @@ public final class BiofuelMachineBlockEntity extends BlockEntity implements Flui
     public MachineEnergyPort energyPort() { return energyPort; }
 
     public static boolean acceptsBiomass(ItemStack stack) {
-        return stack.is(ModItems.WOOD_PULP.get()) || stack.is(Items.WHEAT_SEEDS)
-                || stack.is(Items.BEETROOT_SEEDS) || stack.is(Items.PUMPKIN_SEEDS) || stack.is(Items.MELON_SEEDS);
+        return stack.is(BIOMASS);
     }
 
     public boolean canInsertBiomass(ItemStack stack, Direction side) {

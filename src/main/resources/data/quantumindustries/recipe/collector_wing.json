@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "TCT",
+    "BBB"
+  ],
+  "key": {
+    "B": "minecraft:blue_stained_glass_pane",
+    "C": "quantumindustries:copper_wire",
+    "T": "quantumindustries:orbital_truss"
+  },
+  "result": {
+    "id": "quantumindustries:collector_wing",
+    "count": 8
+  }
+}

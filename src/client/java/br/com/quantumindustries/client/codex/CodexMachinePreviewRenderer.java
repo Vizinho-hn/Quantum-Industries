@@ -77,6 +77,8 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
             Map.entry("large_cogwheel", new QksSpec("large_cogwheel", tex("large_cogwheel"))),
             Map.entry("iron_flywheel", new QksSpec("iron_flywheel", tex("iron_flywheel_a"))),
             Map.entry("mechanical_pulley", new QksSpec("mechanical_pulley", tex("mechanical_pulley"))),
+            Map.entry("jaw_crusher", new QksSpec("jaw_crusher_compact", tex("jaw_crusher_a"))),
+            Map.entry("wind_turbine", new QksSpec("wind_turbine", tex("wind_turbine"))),
             Map.entry("mainspring_drum", new QksSpec("mainspring_drum", tex("mainspring_drum")))
     );
     private static final List<PlacedState> PILOT_SUPPORTS = pilotSupports();
@@ -162,6 +164,18 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
                     || assembly == ProcessAssembly.DISPATCH_YARD
                     || assembly == ProcessAssembly.CORE_REACTOR
                     || assembly == ProcessAssembly.CRYSTAL_REACTOR
+                    || assembly == ProcessAssembly.GEOTHERMAL_PLANT
+                    || assembly == ProcessAssembly.SORPTION_COLUMN
+                    || assembly == ProcessAssembly.SYNCHROTRON
+                    || assembly == ProcessAssembly.POSITRON_TRAP
+                    || assembly == ProcessAssembly.FISSION_PLANT
+                    || assembly == ProcessAssembly.TURBINE_STAGE
+                    || assembly == ProcessAssembly.MATRIOSHKA_BRAIN
+                    || assembly == ProcessAssembly.RECONSTRUCTION_CHAMBER
+                    || assembly == ProcessAssembly.PRECISION_LINE
+                    || assembly == ProcessAssembly.BONDING_HEAD
+                    || assembly == ProcessAssembly.ISOTOPE_CASCADE
+                    || assembly == ProcessAssembly.FUSION_PLANT
                     || assembly == ProcessAssembly.RETURN_STATION || assembly == ProcessAssembly.RETURN_ANTENNA
                     || assembly == ProcessAssembly.ORIGIN_BEACON || assembly == ProcessAssembly.RESONANCE_PYLON
                     || assembly == ProcessAssembly.QUANTUM_COMPUTER

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "PWP",
+    "PPP"
+  ],
+  "key": {
+    "P": "quantumindustries:panel_blank",
+    "W": "quantumindustries:pulse_witness"
+  },
+  "result": {
+    "id": "quantumindustries:panel_pack",
+    "count": 1
+  }
+}

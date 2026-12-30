@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AWG",
+    "SPS",
+    "FAF"
+  ],
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "W": "quantumindustries:copper_wire",
+    "G": "minecraft:gold_nugget",
+    "S": "quantumindustries:invar_sheet",
+    "P": "quantumindustries:polished_lens",
+    "F": "quantumindustries:iron_sheet"
+  },
+  "result": {
+    "id": "quantumindustries:acoustic_probe",
+    "count": 2
+  }
+}

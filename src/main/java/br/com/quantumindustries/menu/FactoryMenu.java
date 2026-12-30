@@ -1,6 +1,7 @@
 package br.com.quantumindustries.menu;
 
 import br.com.quantumindustries.core.ModMenuTypes;
+import br.com.quantumindustries.facility.SuitTerminal;
 import br.com.quantumindustries.orders.FactoryReport;
 import br.com.quantumindustries.orders.FactorySurvey;
 import br.com.quantumindustries.orders.QuantumComputer;
@@ -11,6 +12,7 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /** This menu has no movable slots and accepts no client-supplied target position. */
@@ -22,15 +24,21 @@ public final class FactoryMenu extends PortConfigurationMenu {
     private long next;
 
     public FactoryMenu(int id, Inventory inv, BlockPos pos) {
+        this(id, inv, pos, inv.player.level() instanceof ServerLevel world && world.hasChunkAt(pos)
+                && world.getBlockEntity(pos) instanceof QuantumComputer computer ? computer : null);
+    }
+    FactoryMenu(int id, Inventory inv, QuantumComputer desk) { this(id, inv, desk.getBlockPos(), desk); }
+    private FactoryMenu(int id, Inventory inv, BlockPos pos, QuantumComputer desk) {
         super(ModMenuTypes.FACTORY_MENU.get(), id, pos);
         viewer = inv.player;
-        desk = viewer.level() instanceof ServerLevel world && world.hasChunkAt(pos)
-                && world.getBlockEntity(pos) instanceof QuantumComputer computer ? computer : null;
+        this.desk = desk;
     }
     @Override public boolean stillValid(Player player) {
-        return viewer == player && canUseMachine(player, desk) && (player.level().isClientSide()
-                || player instanceof ServerPlayer user && desk.canUse(user));
+        return viewer == player && (player.level().isClientSide() || desk != null
+                && player instanceof ServerPlayer user && (canUseMachine(player, desk) && desk.canUse(user)
+                || SuitTerminal.allows(user, desk)));
     }
+    @Override protected Block machineBlock(Player player) { return desk.getBlockState().getBlock(); }
     public FactoryReport report() { return report; }
     public void accept(FactoryReport update) {
         if (viewer.level().isClientSide() && update.menuId() == containerId && position.equals(update.origin()))
@@ -52,7 +60,7 @@ public final class FactoryMenu extends PortConfigurationMenu {
         if (!(player instanceof ServerPlayer user) || player.containerMenu != this || !stillValid(player)) return false;
         if (action == OPEN_CODEX) return super.clickMenuButton(player, action);
         if (action != BACK || !getCarried().isEmpty()) return false;
-        user.openMenu(new SimpleMenuProvider((id, inv, operator) -> new ComputerMenu(id, inv, position),
+        user.openMenu(new SimpleMenuProvider((id, inv, operator) -> new ComputerMenu(id, inv, desk),
                 desk.statusTitle()), position);
         return true;
     }

@@ -34,7 +34,8 @@ public final class YardPreview extends FactoryScene<YardPreview.View> {
     enum View { BRIDGES, YARD, ROUTES, PROGRAM, CONTROL, PICK, MOVE, STOCK, DRAW, REPLACE, READY }
     private static final YardPreview RUN = "yard".equals(System.getProperty("quantumindustries.productionPreview"))
             ? new YardPreview() : null;
-    private static final BlockPos BASE = ORIGIN.above(17), HUB = BASE.east(7), CPU = HUB.north(10);
+    private static final BlockPos BASE = ORIGIN.above(17), HUB = BASE.east(7), CORE = HUB.north(13).above();
+    private ChamberRig rig;
     private DispatchYard yard;
     private ServiceHatch battery;
     private PlantBlockEntity lathe;
@@ -68,7 +69,7 @@ public final class YardPreview extends FactoryScene<YardPreview.View> {
     }
     private void setup(ServerPlayer player, ServerLevel level) {
         br.com.quantumindustries.engineering.TechnologyCatalog.validate();
-        CabinetPreview.platform(level, BASE.north(4), 16, 11);
+        CabinetPreview.platform(level, BASE.north(6), 16, 14);
         for (int i = 0; i < 3; i++) yard = assemble(player, level, i);
         var survey = yard.plan().scan(level, player.getUUID());
         battery = survey.port(FE_INLET);
@@ -79,13 +80,18 @@ public final class YardPreview extends FactoryScene<YardPreview.View> {
             check(survey.all(MATERIAL_INLET).get(i).supply(new ItemStack(loads.get(i).item(), 32)), "inlet " + i);
             if (i > 0) check(yard.configure(player, DispatchYard.rule(i, goals.get(i), i == 1 ? 3 : 2)), "rule " + i);
         }
-        place(level, HUB.north(9), ModBlocks.DATA_BUS.get());
-        place(level, CPU, ModBlocks.QUANTUM_COMPUTER.get());
-        place(level, CPU.west(), ModBlocks.DATA_BUS.get());
-        place(level, CPU.west(2), Station.PRECISION_LATHE.block());
-        desk = (QuantumComputer) level.getBlockEntity(CPU);
-        lathe = (PlantBlockEntity) level.getBlockEntity(CPU.west(2));
-        CabinetPreview.stand(player, CPU);
+        rig = ChamberRig.at(player, level, CORE);
+        rig.fill();
+        desk = rig.desk();
+        // The cable leaves the rear of the yard, goes around the chamber and enters its data socket.
+        for (int x = 0; x <= 3; x++) {
+            place(level, HUB.north(9).west(x), ModBlocks.DATA_BUS.get());
+            place(level, HUB.north(16).west(x), ModBlocks.DATA_BUS.get());
+        }
+        for (int z = 10; z < 16; z++) place(level, HUB.north(z).west(3), ModBlocks.DATA_BUS.get());
+        var turn = HUB.north(9).west(4);
+        place(level, turn, Station.PRECISION_LATHE.block());
+        lathe = (PlantBlockEntity) level.getBlockEntity(turn);
         check(desk.bind(player) && desk.supply(new ItemStack(ModItems.PLANT_GREASE.get(), 16)), "desk");
         desk.allowExport(true);
         close(player);
@@ -117,11 +123,12 @@ public final class YardPreview extends FactoryScene<YardPreview.View> {
     }
     @Override protected void tick(View v, ServerPlayer player, ServerLevel level) {
         battery.receiveEnergy(512);
+        rig.battery().receiveEnergy(512);
         desk.receiveEnergy(96);
         lathe.receiveEnergy(64);
         if (age == 5 && (v == View.ROUTES || v == View.STOCK || v == View.READY)) click(player, HUB);
         shot = switch (v) {
-            case BRIDGES -> age >= 52;
+            case BRIDGES -> age >= 52 && desk.workAllowed();
             case CONTROL -> yard.enabled() && age > 12;
             case PICK -> yard.lane() >= 0 && yard.progress() >= 10 && age > 24;
             case MOVE -> age > 76 && yard.lane() >= 0 && yard.progress() >= 10;

@@ -12,7 +12,57 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "src/main/resources/assets/quantumindustries"
 # Groups in this list are submitted by the block entity renderer only, never baked twice.
 PROJECTS = {
+    "industrial/fusion_plant": ("dial",),
+    "industrial/particle_converter": (),
+    "industrial/tokamak_solenoid": (),
+    "industrial/plasma_wall": (),
+    "industrial/toroidal_coil": (),
+    "industrial/isotope_cascade": ("dial",),
+    "industrial/wind_collector": (),
+    "industrial/mass_stage": (),
+    "industrial/precision_line": ("dial",),
+    "industrial/acoustic_probe": (),
+    "industrial/bonding_head": ("die", "guide_rod"),
+    "industrial/indexing_bed": (),
+    "industrial/reconstruction_chamber": ("dial",),
+    "industrial/echo_emitter": (),
+    "industrial/phase_coil": (),
+    "industrial/return_pad": (),
+    "industrial/radiator_vane": (),
+    "industrial/coolant_return": (),
+    "industrial/orbital_receiver": (),
+    "industrial/matrioshka_brain": ("dial",),
+    "industrial/coordinator_core": (),
+    "industrial/collector_wing": (),
+    "industrial/orbital_processor": (),
+    "industrial/orbital_radiator": (),
+    "industrial/heat_loop": (),
+    "industrial/light_bus": (),
+    "industrial/orbital_truss": (),
+    "industrial/fuel_channel": (),
+    "industrial/dry_cask": (),
+    "industrial/turbine_stage": ("wheel",),
+    "industrial/fission_plant": ("dial",),
+    "industrial/steam_return": (),
+    "industrial/steam_drum": (),
+    "industrial/graduated_liner": (),
+    "industrial/positron_trap": ("dial",),
+    "industrial/gamma_detector": (),
+    "industrial/pair_target": (),
+    "industrial/trap_electrode": (),
+    "industrial/trap_solenoid": (),
+    "industrial/vacuum_cell": (),
+    "industrial/synchrotron": ("dial",),
+    "industrial/beam_monitor": (),
+    "industrial/pulse_chamber": (),
+    "industrial/rf_cavity": (),
+    "industrial/bend_magnet": (),
+    "industrial/pulse_guide": (),
+    "industrial/sorption_column": ("valve",),
+    "industrial/fraction_head": (),
+    "industrial/sorption_bed": (),
     "industrial/crystal_reactor": ("prism",),
+    "industrial/geothermal_plant": ("wheel",),
     "industrial/prism_head": (),
     "industrial/resonant_strut": (),
     "industrial/core_reactor": ("regulator",),
@@ -26,6 +76,7 @@ PROJECTS = {
     "industrial/dispatch_yard": ("drive",),
     "industrial/gantry_trolley": (),
     "industrial/gantry_rail": (),
+    "industrial/construction_dock": (),
     "industrial/stock_reader": (),
     "industrial/calibration_chamber": ("turret",),
     "industrial/cabinet_console": ("drive",),
@@ -59,8 +110,24 @@ PROJECTS = {
     "industrial/air_compressor": ("crank", "piston_0", "rod_0", "piston_1", "rod_1"),
     "industrial/atmospheric_collector": ("impeller",),
     "industrial/precision_lathe": ("chuck", "toolslide"),
+    "mechanical/freight_lift": ("drum", "tray", "counterweight", "crown"),
+    "mechanical/lift_guide": (),
+    "mechanical/batch_scale": ("pan", "needle", "gate", "weight", "stop"),
+    "mechanical/sorting_turntable": ("carrier", "selector", "stop"),
     "mechanical/screw_press": ("tommy_bar", "spindle", "follower"),
     "mechanical/stone_mill": ("runner",),
+    "mechanical/mechanical_harvester": ("hub",),
+    "industrial/water_intake": (),
+    "industrial/penstock_core": (),
+    "industrial/penstock_side": (),
+    "industrial/penstock": (),
+    "industrial/filling_pump": (),
+    "industrial/grid_battery": (),
+    "industrial/high_voltage_cable_core": (),
+    "industrial/high_voltage_cable_side": (),
+    "industrial/high_voltage_cable": (),
+    "industrial/hydro_turbine": ("runner",),
+    "industrial/hydro_generator": ("rotor",),
     "industrial/bellows_ejector": ("folds", "piston", "ramrod"),
     "industrial/load_relay": ("bridge",),
     "industrial/piezo_switch": ("tread",),
@@ -75,6 +142,7 @@ PROJECTS = {
     "thermal_generator": (),
     "industrial/electromagnetic_generator": ("rotor",),
     "industrial/electric_motor": ("rotor",),
+    "industrial/motor_governor": ("arm", "weight_left", "weight_right", "lamp_0", "lamp_1", "lamp_2", "lamp_3"),
     "models/electric_sawmill": ("rotor", "carriage"),
     "mechanical/electric_alloy_smelter": ("agitator",),
     "mechanical/electromechanical_press": ("ram",),
@@ -83,8 +151,23 @@ PROJECTS = {
     "mechanical/manual_grain_mill": ("runner",),
     "mechanical/hand_crank": (),
     "mechanical/manual_hammer": (),
+    "mechanical/workshop_tongs": (),
+    "mechanical/setting_gauge": (),
     "industrial/steam_engine": ("flywheel", "crosshead", "crankpin"),
     "industrial/steam_boiler": ("needle", "water", "embers"),
+}
+# Renderer-only parts have no standalone block or item. Bounds are relative to the controller.
+ASSEMBLIES = {
+    "industrial/diffraction_detector": (("sensor", "clasp", "girder"), ((0, 16),) * 3),
+    "industrial/penning_coil": (("yoke", "pilot", "stay"), ((0, 16),) * 3),
+    "industrial/penning_frame": (("skirt", "cleat", "bezel", "gauge"), ((0, 16),) * 3),
+    "industrial/tokamak_jacket": (("winding", "shoe", "band", "indicator", "flange", "window"), ((0, 16),) * 3),
+    "industrial/steam_gallery": (("pipe", "collar", "crown", "header", "sill", "dial", "needle", "signal", "hatch", "lock"), ((0, 16),) * 3),
+    "industrial/coincidence_head": (("spine", "pickup", "crystal"), ((0, 16),) * 3),
+    "industrial/matter_link": (("chassis", "field", "east", "west", "seed", "packet"),
+                               ((-16, 32), (0, 32), (0, 16))),
+    # Reaches the fourth block from the mast. The renderer slides the tip out over the corners.
+    "mechanical/harvester_boom": (("boom", "reel", "tip"), ((-16, 80), (13, 30), (0, 16))),
 }
 # Static baked parts use Minecraft's animation clock while the machine is running.
 LIT_TEXTURES = {"electric_sawmill", "electric_furnace", "electric_alloy_smelter", "wire_drawing_bench"}
@@ -177,11 +260,12 @@ def export(project, animated):
         if group["name"] in animated:
             bones[group["name"]] = {"name": group["name"], "pivot": local(group["origin"]), "cubes": []}
     full, fixed, alarm = [], [], []
+    bounds = ASSEMBLIES[project][1] if project in ASSEMBLIES else ((0, 16),) * 3
     for e in model["elements"]:
         if (e["type"] != "cube" or e["uuid"] not in membership
                 or set(e["faces"]) != {"north", "east", "south", "west", "up", "down"}
                 or len(e["from"]) != 3 or not e.get("export", True)
-                or any(not 0 <= a < b <= 16 for a, b in zip(e["from"], e["to"], strict=True))
+                or any(not lo <= a < b <= hi for (lo, hi), a, b in zip(bounds, e["from"], e["to"], strict=True))
                 or any(f.get("rotation", 0) or f["texture"] != 0 or len(f["uv"]) != 4
                        or f["uv"][0] == f["uv"][2] or f["uv"][1] == f["uv"][3]
                        or not all(0 <= v <= side_px for v in f["uv"])
@@ -210,6 +294,11 @@ def export(project, animated):
             fixed.append(box)
     if membership or any(not bones.get(n, {}).get("cubes") for n in animated):
         raise ValueError(f"{project}: check the outliner and animated groups")
+    if project in ASSEMBLIES:
+        if fixed:
+            raise ValueError(f"{project}: every cube must belong to a rendered bone")
+        yield f"geckolib/models/block/{name}.geo.json", geometry_bytes(name, side_px, bones)
+        return
     common = {"parent": "minecraft:block/block", "textures": {"atlas": atlas, "particle": atlas},
               "display": model["display"]}
     if glazed:
@@ -232,27 +321,31 @@ def export(project, animated):
     if name in LIT_TEXTURES:
         yield f"models/block/{name}_lit.json", encode({
             "parent": f"quantumindustries:block/{name}", "textures": {"atlas": atlas + "_running"}})
-    if animated and name not in ("combustion_generator", "steam_engine_head"):
+    if animated and name not in ("combustion_generator", "steam_engine_head", "motor_governor"):
         # Inventory, JEI and the Codex have no block entity to draw the moving assembly.
         yield f"models/item/{name}.json", encode(dict(common, elements=full))
         yield f"items/{name}.json", encode({
             "model": {"type": "minecraft:model", "model": f"quantumindustries:item/{name}"}})
     if animated:
-        desc = {"identifier": "geometry." + name, "texture_width": side_px, "texture_height": side_px}
-        geometry = {"description": desc, "bones": list(bones.values())}
-        yield f"geckolib/models/block/{name}.geo.json", encode({
-            "format_version": "1.12.0", "minecraft:geometry": [geometry]})
+        yield f"geckolib/models/block/{name}.geo.json", geometry_bytes(name, side_px, bones)
+
+
+def geometry_bytes(name, side_px, bones):
+    desc = {"identifier": "geometry." + name, "texture_width": side_px, "texture_height": side_px}
+    geometry = {"description": desc, "bones": list(bones.values())}
+    return encode({"format_version": "1.12.0", "minecraft:geometry": [geometry]})
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
-    parser.add_argument("--project", choices=sorted(PROJECTS))
+    projects = PROJECTS | {k: v[0] for k, v in ASSEMBLIES.items()}
+    parser.add_argument("--project", choices=sorted(projects))
     parser.add_argument("--textures-only", action="store_true")
     args = parser.parse_args()
     stale = []
     generated = {}
-    for project, animated in PROJECTS.items():
+    for project, animated in projects.items():
         if args.project and args.project != project:
             continue
         for relative, data in export(project, animated):

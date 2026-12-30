@@ -76,9 +76,11 @@ public final class ElectricalSolver {
     public static final class FeQuote {
         private final int offered;
         private final double totalResistance;
+        private final int voltageMv;
 
-        private FeQuote(int offered, double totalResistance) {
+        private FeQuote(int offered, double totalResistance, int voltageMv) {
             this.offered = offered;
+            this.voltageMv = voltageMv;
             this.totalResistance = totalResistance;
         }
 
@@ -86,7 +88,7 @@ public final class ElectricalSolver {
 
         public FeTransfer accepted(int amount) {
             if (amount < 0 || amount > offered) throw new IllegalArgumentException("Invalid FE acceptance");
-            double current = lowerCurrentForLoad(amount, NOMINAL_VOLTAGE_MV, totalResistance);
+            double current = lowerCurrentForLoad(amount, voltageMv, totalResistance);
             int loss = (int) jouleLoss(current, totalResistance);
             return new FeTransfer(amount, loss, current, amount == 0 ? NetworkStatus.IDLE : NetworkStatus.ACTIVE);
         }
@@ -95,6 +97,10 @@ public final class ElectricalSolver {
     private ElectricalSolver() {}
 
     public static FeQuote quoteFeTransfer(int extractionBudget, int receiverDemand, int lineResistanceMOhm) {
+        return quoteFeTransfer(extractionBudget, receiverDemand, lineResistanceMOhm, NOMINAL_VOLTAGE_MV);
+    }
+
+    public static FeQuote quoteFeTransfer(int extractionBudget, int receiverDemand, int lineResistanceMOhm, int voltageMv) {
         if (extractionBudget < 0 || receiverDemand < 0 || lineResistanceMOhm < 0) {
             throw new IllegalArgumentException("Invalid FE route");
         }
@@ -103,7 +109,7 @@ public final class ElectricalSolver {
         int high = Math.min(extractionBudget, receiverDemand);
         while (low < high) {
             int candidate = low + (int) (((long) high - low + 1) / 2);
-            double current = lowerCurrentForLoad(candidate, NOMINAL_VOLTAGE_MV, resistance);
+            double current = lowerCurrentForLoad(candidate, voltageMv, resistance);
             if (current <= ElectricalMaterial.COPPER.currentLimitMa()
                     && Math.floor(jouleLoss(current, resistance)) <= extractionBudget - candidate) {
                 low = candidate;
@@ -111,11 +117,15 @@ public final class ElectricalSolver {
                 high = candidate - 1;
             }
         }
-        return new FeQuote(low, resistance);
+        return new FeQuote(low, resistance, voltageMv);
     }
 
     public static int feSourceTerminalVoltageMv(double currentMa) {
-        return NOMINAL_VOLTAGE_MV - (int) Math.round(voltageDropMv(currentMa, FE_PORT_INTERNAL_RESISTANCE_MOHM));
+        return feSourceTerminalVoltageMv(currentMa, NOMINAL_VOLTAGE_MV);
+    }
+
+    public static int feSourceTerminalVoltageMv(double currentMa, int voltageMv) {
+        return voltageMv - (int) Math.round(voltageDropMv(currentMa, FE_PORT_INTERNAL_RESISTANCE_MOHM));
     }
 
     /**

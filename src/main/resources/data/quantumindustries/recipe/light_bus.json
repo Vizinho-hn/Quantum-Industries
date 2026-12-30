@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "TDT",
+    "GGG"
+  ],
+  "key": {
+    "T": "quantumindustries:orbital_truss",
+    "D": "quantumindustries:data_bus",
+    "G": "minecraft:glass_pane"
+  },
+  "result": {
+    "id": "quantumindustries:light_bus",
+    "count": 12
+  }
+}

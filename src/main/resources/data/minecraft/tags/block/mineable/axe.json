@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:sorting_turntable",
+    "quantumindustries:batch_scale",
+    "quantumindustries:freight_lift",
+    "quantumindustries:lift_guide",
     "quantumindustries:screw_press",
     "quantumindustries:bellows_ejector",
     "quantumindustries:empirical_assay_bench",
@@ -10,6 +14,7 @@
     "quantumindustries:large_water_wheel",
     "quantumindustries:mainspring_drum",
     "quantumindustries:manual_grain_mill",
+    "quantumindustries:mechanical_harvester",
     "quantumindustries:mechanical_pulley",
     "quantumindustries:mechanical_sawmill",
     "quantumindustries:mechanical_shaft_block",

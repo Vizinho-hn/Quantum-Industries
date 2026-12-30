@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FSF",
+    "WCW",
+    "FSF"
+  ],
+  "key": {
+    "F": "quantumindustries:invar_frame",
+    "S": "quantumindustries:invar_sheet",
+    "W": "quantumindustries:copper_wire",
+    "C": "minecraft:glass"
+  },
+  "result": {
+    "id": "quantumindustries:pulse_guide",
+    "count": 8
+  }
+}

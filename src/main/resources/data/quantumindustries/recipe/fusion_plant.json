@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SBS",
+    "COC",
+    "TPT"
+  ],
+  "key": {
+    "S": "quantumindustries:tokamak_solenoid",
+    "B": "quantumindustries:orbital_board",
+    "C": "quantumindustries:characterized_chip",
+    "O": "quantumindustries:coordinator_core",
+    "T": "quantumindustries:toroidal_coil",
+    "P": "quantumindustries:particle_converter"
+  },
+  "result": {
+    "id": "quantumindustries:fusion_plant",
+    "count": 1
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "HMH",
+    "CGC",
+    "HTH"
+  ],
+  "key": {
+    "H": "quantumindustries:kiln_casing",
+    "M": "minecraft:magma_block",
+    "C": "quantumindustries:copper_coil",
+    "G": "quantumindustries:control_case",
+    "T": "quantumindustries:turbine_stage"
+  },
+  "result": {
+    "id": "quantumindustries:geothermal_plant",
+    "count": 1
+  }
+}

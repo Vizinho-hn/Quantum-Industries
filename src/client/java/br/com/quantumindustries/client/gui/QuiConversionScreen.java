@@ -85,7 +85,7 @@ abstract class QuiConversionScreen<M extends PortConfigurationMenu> extends QuiM
         int y = 70 + 18 * index;
         fitted(g, name, 16, y, 125, .92f, MUTED);
         fitted(g, reading, 146, y, 105, .95f, tint);
-        if (index < 5) g.fill(leftPos + 15, topPos + y + 12, leftPos + 252, topPos + y + 13, 0xff494642);
+        if (index < 5) g.fill(leftPos + 15, topPos + y + 12, leftPos + 252, topPos + y + 13, 0xff232b36);
     }
 
     void row(GuiGraphicsExtractor g, int index, String key, String reading, int color) {
@@ -134,7 +134,7 @@ abstract class QuiConversionScreen<M extends PortConfigurationMenu> extends QuiM
             Component name = neighbor == null || neighbor.isAir() ? Component.literal("—") : neighbor.getBlock().getName();
             var port = side == Direction.UP && menu instanceof SteamMachineMenu && extended()
                     ? "steam.head" : port(side, front);
-            if (i % 2 == 0) g.fill(leftPos + 12, topPos + y - 4, leftPos + 379, topPos + y + 12, 0x18dbc79e);
+            if (i % 2 == 0) g.fill(leftPos + 12, topPos + y - 4, leftPos + 379, topPos + y + 12, 0x18b9c5d3);
             fitted(g, label, 15, y, 106, .93f, TEXT);
             fitted(g, tr(port), 125, y, 123, .93f, port.equals("fixed") ? IDLE : ACCENT);
             fitted(g, name, 252, y, 124, .9f, MUTED);

@@ -1,7 +1,7 @@
 package br.com.quantumindustries.qa;
 
 import br.com.quantumindustries.ModItems;
-import br.com.quantumindustries.client.gui.FacilityScreen;
+import br.com.quantumindustries.client.gui.ReactorScreen;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.facility.Facility;
 import br.com.quantumindustries.facility.ServiceHatch;
@@ -45,7 +45,8 @@ public final class ReactorPreview extends FactoryScene<ReactorPreview.View> {
     @SubscribeEvent public static void clip(RenderFrameEvent.Post event) { if (RUN != null) RUN.record(); }
     @Override protected int duration(View v) { return shot ? (v == View.RESUME ? 4 : 15) : 2000; }
 
-    private static final BlockPos BASE = ORIGIN.above(17), HUB = BASE.east(11), CPU = HUB.east(5).south(2);
+    private static final BlockPos BASE = ORIGIN.above(17), HUB = BASE.east(11), CORE = HUB.east(8).south(5).above();
+    private ChamberRig rig;
     private CoreReactor unit;
     private ServiceHatch tank, out;
     private boolean opened;
@@ -57,7 +58,7 @@ public final class ReactorPreview extends FactoryScene<ReactorPreview.View> {
         };
     }
     @Override protected boolean clip(View v) { return v == View.CONTOUR || v == View.RUNNING || v == View.CORE; }
-    @Override protected String result() { return "Built all sizes, resumed generation, 76800 FE and one spent matrix."; }
+    @Override protected String result() { return "Built all sizes, resumed generation, 19660800 FE and one spent matrix."; }
 
     private static void complete(ServerPlayer player, Facility site) {
         stand(player, site.getBlockPos());
@@ -74,7 +75,7 @@ public final class ReactorPreview extends FactoryScene<ReactorPreview.View> {
     }
     private void setup(ServerPlayer player, ServerLevel level) {
         br.com.quantumindustries.engineering.TechnologyCatalog.validate();
-        CabinetPreview.platform(level, BASE.north(5), 22, 11);
+        CabinetPreview.platform(level, BASE.north(2), 22, 14);
         for (int tier = 0; tier < 3; tier++) {
             var origin = HUB.west(tier == 2 ? 0 : tier == 1 ? 12 : 22);
             place(level, origin, ModBlocks.CORE_REACTOR.get());
@@ -100,10 +101,12 @@ public final class ReactorPreview extends FactoryScene<ReactorPreview.View> {
         place(level, p.east(), ModBlocks.INSULATED_CONDUIT.get());
         level.setBlockAndUpdate(p.east(2), ModBlocks.FE_INLET.get().defaultBlockState().setValue(
                 net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, net.minecraft.core.Direction.WEST));
-        place(level, CPU, ModBlocks.QUANTUM_COMPUTER.get());
-        for (int i = 0; i <= 5; i++) place(level, HUB.east(i).below(), ModBlocks.DATA_BUS.get());
-        place(level, HUB.east(5).below().south(), ModBlocks.DATA_BUS.get());
-        place(level, CPU.below(), ModBlocks.DATA_BUS.get());
+        rig = ChamberRig.at(player, level, CORE);
+        rig.fill();
+        for (int i = 0; i <= 8; i++) place(level, HUB.east(i).below(), ModBlocks.DATA_BUS.get());
+        for (int i = 1; i <= 2; i++) place(level, HUB.east(8).below().south(i), ModBlocks.DATA_BUS.get());
+        place(level, HUB.east(8).south(2), ModBlocks.DATA_BUS.get());
+        stand(player, HUB);
         check(unit.command(player, PROJECT), "hide");
         close(player);
     }
@@ -135,19 +138,23 @@ public final class ReactorPreview extends FactoryScene<ReactorPreview.View> {
             case REFILL -> fill(1200);
             case CENTRAL -> {
                 close(player);
-                check(unit.generated() == 76800 && tank.water() == 800 && unit.residue() == 1, "final balance");
-                stand(player, CPU);
+                check(unit.generated() == 76800L * ServiceHatch.REACTOR_SCALE && tank.water() == 800 && unit.residue() == 1, "final balance");
+                stand(player, rig.rack().getBlockPos());
             }
             default -> {}
         }
     }
+    private int pressed, since = -1;
+    private long before;
     @Override protected void tick(View v, ServerPlayer player, ServerLevel level) {
+        if (rig != null) rig.battery().receiveEnergy(512);
+        if (out != null) out.extractEnergy(ServiceHatch.OUTLET_RATE);
         if (age == 10) switch (v) {
             case DRAW, STARTUP, TRIP, OUTPUT -> {
                 click(player, HUB);
                 check(player.containerMenu instanceof br.com.quantumindustries.menu.FacilityMenu, "menu " + player.position());
             }
-            case CENTRAL -> click(player, CPU);
+            case CENTRAL -> rig.open(player);
             default -> {}
         }
         shot = switch (v) {
@@ -161,18 +168,27 @@ public final class ReactorPreview extends FactoryScene<ReactorPreview.View> {
             case CENTRAL -> age > 48;
             default -> age > 29;
         };
+        // Any button makes the console look again at once. It must not bring the next pulse forward.
+        if (v == View.RESUME && since < 0 && unit.running()) { since = age; pressed = 0; before = unit.generated(); }
+        if (v == View.RESUME && since >= 0 && age < since + 20 && unit.command(player, PROJECT)) pressed++;
+        if (v == View.RESUME && since >= 0 && age == since + 20) {
+            long pulses = (unit.generated() - before) / unit.pulseFE();
+            System.out.println("REACTOR " + pressed + " clicks, " + pulses + " pulses, one every " + unit.pulseTicks());
+            check(pressed == 20 && pulses <= 20 / unit.pulseTicks() + 1, "clicks made " + pulses + " pulses");
+        }
         check(age < 800, "stalled " + unit.condition() + " " + unit.progress());
     }
     @Override protected boolean interact(View v, Minecraft game) {
         if (!screen(v)) return true;
         if (v == View.CENTRAL) {
             if (game.screen instanceof ComputerScreen && !opened) {
+                press(game, "cpu.network");
                 press(game, "central.open");
                 opened = true;
             }
             return game.screen instanceof FactoryScreen;
         }
-        if (!(game.screen instanceof FacilityScreen)) return false;
+        if (!(game.screen instanceof ReactorScreen)) return false;
         switch (v) {
             case MATERIALS -> press(game, "facility.bill");
             case STARTUP, RESUME -> press(game, "facility.start");

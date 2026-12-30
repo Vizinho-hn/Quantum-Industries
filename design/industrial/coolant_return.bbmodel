@@ -1,0 +1,31 @@
+{
+  "meta": {"format_version":"5.0","backup":null,"model_format":"java_block","box_uv":false},
+  "name": "coolant_return",
+  "parent": "minecraft:block/block",
+  "java_block_version": "1.21.11",
+  "ambientocclusion": true,
+  "front_gui_light": false,
+  "visible_box": [1,1,0],
+  "variable_placeholders": "",
+  "multi_file_ruleset": "",
+  "variable_placeholder_buttons": [],
+  "unhandled_root_fields": {},
+  "resolution": {"width":64,"height":64},
+  "elements": [
+    {"name":"tank","from":[0.5,0.5,4],"to":[15.5,15.5,16],"faces":{"north":{"uv":[32,0,62,30],"texture":0},"east":{"uv":[32,0,56,30],"texture":0},"south":{"uv":[32,0,62,30],"texture":0},"west":{"uv":[32,0,56,30],"texture":0},"up":{"uv":[32,0,62,24],"texture":0},"down":{"uv":[32,0,62,24],"texture":0}},"type":"cube","uuid":"628ef95b-ea89-1a51-8129-49b4be2f876a","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"mouth","from":[0,0,2],"to":[16,16,4],"faces":{"north":{"uv":[0,0,32,32],"texture":0},"east":{"uv":[0,0,4,32],"texture":0},"south":{"uv":[0,0,32,32],"texture":0},"west":{"uv":[0,0,4,32],"texture":0},"up":{"uv":[0,0,32,4],"texture":0},"down":{"uv":[0,0,32,4],"texture":0}},"type":"cube","uuid":"fd6cbe60-2310-8c5a-548b-33c7f65ad4b5","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"flow","from":[3,3,1],"to":[13,13,2],"faces":{"north":{"uv":[32,30,52,50],"texture":0},"east":{"uv":[0,32,2,52],"texture":0},"south":{"uv":[0,32,20,52],"texture":0},"west":{"uv":[0,32,2,52],"texture":0},"up":{"uv":[0,32,20,34],"texture":0},"down":{"uv":[0,32,20,34],"texture":0}},"type":"cube","uuid":"e0820995-d19f-ace4-d627-75fc644cb8f0","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"slot1","from":[3,1,0.5],"to":[13,3,2],"faces":{"north":{"uv":[0,60,20,64],"texture":0},"east":{"uv":[32,0,35,4],"texture":0},"south":{"uv":[32,0,52,4],"texture":0},"west":{"uv":[32,0,35,4],"texture":0},"up":{"uv":[32,0,52,3],"texture":0},"down":{"uv":[32,0,52,3],"texture":0}},"type":"cube","uuid":"bf4fc8fa-26f4-670c-c73b-4e3c235af5cd","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"slot13","from":[3,13,0.5],"to":[13,15,2],"faces":{"north":{"uv":[0,60,20,64],"texture":0},"east":{"uv":[32,0,35,4],"texture":0},"south":{"uv":[32,0,52,4],"texture":0},"west":{"uv":[32,0,35,4],"texture":0},"up":{"uv":[32,0,52,3],"texture":0},"down":{"uv":[32,0,52,3],"texture":0}},"type":"cube","uuid":"8a49c771-3970-c1ae-f5a8-bd9b02eaa341","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"bumper1","from":[1,1,0],"to":[3,15,2],"faces":{"north":{"uv":[0,32,4,60],"texture":0},"east":{"uv":[20,32,24,60],"texture":0},"south":{"uv":[20,32,24,60],"texture":0},"west":{"uv":[20,32,24,60],"texture":0},"up":{"uv":[20,32,24,36],"texture":0},"down":{"uv":[20,32,24,36],"texture":0}},"type":"cube","uuid":"a64276e1-5e71-9b66-92b0-1cab549349ad","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"bumper13","from":[13,1,0],"to":[15,15,2],"faces":{"north":{"uv":[0,32,4,60],"texture":0},"east":{"uv":[20,32,24,60],"texture":0},"south":{"uv":[20,32,24,60],"texture":0},"west":{"uv":[20,32,24,60],"texture":0},"up":{"uv":[20,32,24,36],"texture":0},"down":{"uv":[20,32,24,36],"texture":0}},"type":"cube","uuid":"5b58f4d9-43a3-6055-1ff7-f46e9f814f32","box_uv":false,"autouv":0,"origin":[8,8,8]}
+  ],
+  "groups": [
+    {"name":"discharge","uuid":"618b178f-1b97-bb7f-7ec8-efccf441a387","export":true,"locked":false,"scope":0,"selected":false,"visibility":true,"_static":{"properties":{},"temp_data":{}},"name_regex":null,"origin":[8,8,8],"rotation":[0,0,0],"color":0,"children":[],"reset":false,"shade":true,"mirror_uv":false,"autouv":0,"isOpen":false,"primary_selected":false}
+  ],
+  "outliner": [
+    {"uuid":"618b178f-1b97-bb7f-7ec8-efccf441a387","isOpen":false,"children":["628ef95b-ea89-1a51-8129-49b4be2f876a","fd6cbe60-2310-8c5a-548b-33c7f65ad4b5","e0820995-d19f-ace4-d627-75fc644cb8f0","bf4fc8fa-26f4-670c-c73b-4e3c235af5cd","8a49c771-3970-c1ae-f5a8-bd9b02eaa341","a64276e1-5e71-9b66-92b0-1cab549349ad","5b58f4d9-43a3-6055-1ff7-f46e9f814f32"]}
+  ],
+  "textures": [{"name":"coolant_return.png","path":"","relative_path":"","folder":"block","namespace":"quantumindustries","id":"atlas","group":"","scope":0,"width":64,"height":64,"uv_width":64,"uv_height":64,"particle":true,"use_as_default":false,"layers_enabled":false,"sync_to_project":"","file_format":"png","render_mode":"default","render_sides":"auto","wrap_mode":"limited","pbr_channel":"color","fps":7,"force_translucent":false,"frame_time":1,"frame_order_type":"loop","frame_order":"","frame_interpolate":false,"visible":true,"internal":true,"saved":false,"uuid":"e28ef95b-ea89-1a51-8129-49b4be2f876a","source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAC4UlEQVR42u2avUoDQRDHr7GySwpFECSIqI2VCAZSGDCVrdhZCIqNjY1ia+FriLWF7+AjCD6AT2BhHZmDCeO63zuzt5dc8S/0LpuZ387M7s6mGh2fTs8u7rSCZ9yiY+/uHdbaH060wuccomP2+iszeyqbsSbDOORj9MZgh13gPDsA2yya3isGgC3UuWZbNxYNTU7nXZ/tAOhSAI30BRAKxwaAOwWSAMCHKQBTbnNEh8t5MJIa7ZvbWYoghRYLphWrgFq1XZEwdwBCczsXgBQ4IvuA3BshdgChqwDH6tABKLEGqCBCnZUGYIISAksUgHQNEAcQkgKpKdJ6AKlngrk6DvtGx8IDkFoF1DOA7UzQGgASs+8NAE+FqVW+tQDa3BOM6gd0ABYAAP5/7gG4wIj2AzoALboYOTm9rNU4AJyd4nuCUjWgcQCmZkiuIogG5dTa+qYZAL0bkHBaBWC6mY4RnVlfVZxX0KECg8FwjrFgVqMAXH99Tt+n31rBM5fou/3b+9qhh6fnWupNkxpZ+HsBeO9gfJ6kJADbb69/nIK/QwXOIwCUCwBoIQGovxiRBoBrvk6VLtRLAmBKTw4AdQRIAMDqHgsAxzQBQDvZUqC0CKDj6qKiKADgtApAt6eIBaADUXwEpALQQeAAoC2CiwSgNRGQIwVmq0DpAExQOAAEp4DtmQQA35TIlgK5AGTfCncAClwFOgDMALDqRwFA56QAgPEcQgAmZ4uJANqG4+73qTu+xgHQ7o+uI9S0KlOrSyICcjnuO/vRAHT1wAXAdrnis2WNAeCTClkjoEQF1QB69pcGYGtjcUZN4/sAm9PZawA4ILUKlFL1/wGg+3waATGtsbbVgPo4LAGAXllJhG1o08P2XRUazqGl0eTf9bZrJ9jUzM8aIh9Xw+nP45ZW8Mwl+u7Nds/LAFtd4CqA3kUQDH8ZD1jkCyDE6Nil0LsIlgZA52jKnsAJAIzm0tHqcvE7P1W/TNCSmv/85WgAAAAASUVORK5CYII="}],
+  "display": {"gui":{"rotation":[26,212,0],"translation":[0,0,0],"scale":[0.625,0.625,0.625]},"ground":{"rotation":[0,0,0],"translation":[0,3,0],"scale":[0.25,0.25,0.25]},"fixed":{"rotation":[0,180,0],"translation":[0,0,0],"scale":[0.5,0.5,0.5]},"thirdperson_righthand":{"rotation":[75,45,0],"translation":[0,2.5,0],"scale":[0.375,0.375,0.375]},"firstperson_righthand":{"rotation":[0,45,0],"translation":[0,0,0],"scale":[0.4,0.4,0.4]}}
+}

@@ -210,7 +210,8 @@ public final class MechanicalSawmillBlockEntity extends RotationalBlockEntity {
         var recipe = holder.value();
         String current = holder.id().identifier().toString();
         if (!current.equals(processId)) { processId = current; progress = 0; }
-        progress++;
+        // The saw keeps its usual pace up to the rated speed. A governed shaft cuts proportionally faster.
+        progress += Math.max(1, (int) Math.round(Math.abs(net.angularVelocity()) / RATED_SPEED));
         emitCuttingEffects(server, progress / (double) recipe.ticks());
         if (progress >= recipe.ticks()) {
             var result = recipe.result();

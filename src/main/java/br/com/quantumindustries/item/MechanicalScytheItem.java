@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 
 public final class MechanicalScytheItem extends Item {
     private static final String REPLANT = "qi_scythe_replant";
-    private static final TagKey<Block> CROPS = TagKey.create(Registries.BLOCK,
+    public static final TagKey<Block> CROPS = TagKey.create(Registries.BLOCK,
             Identifier.fromNamespaceAndPath("quantumindustries", "scythe_crops"));
 
     public MechanicalScytheItem(Properties properties) {

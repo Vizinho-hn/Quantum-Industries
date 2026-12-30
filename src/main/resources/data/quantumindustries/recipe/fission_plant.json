@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FBF",
+    "ERE",
+    "FCF"
+  ],
+  "key": {
+    "F": "quantumindustries:containment_band",
+    "B": "quantumindustries:control_case",
+    "E": "quantumindustries:etched_processor",
+    "R": "quantumindustries:core_reactor",
+    "C": "quantumindustries:copper_coil"
+  },
+  "result": {
+    "id": "quantumindustries:fission_plant",
+    "count": 1
+  }
+}

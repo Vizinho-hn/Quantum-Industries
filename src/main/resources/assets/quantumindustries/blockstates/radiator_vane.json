@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "quantumindustries:block/radiator_vane",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "quantumindustries:block/radiator_vane",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "quantumindustries:block/radiator_vane",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "quantumindustries:block/radiator_vane",
+      "y": 270
+    }
+  }
+}

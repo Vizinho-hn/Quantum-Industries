@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CIC",
+    "MFM",
+    "SPS"
+  ],
+  "key": {
+    "C": "quantumindustries:copper_coil",
+    "I": "quantumindustries:invar_sheet",
+    "M": "quantumindustries:electric_motor",
+    "F": "quantumindustries:invar_frame",
+    "S": "quantumindustries:iron_sheet",
+    "P": "minecraft:piston"
+  },
+  "result": {
+    "id": "quantumindustries:bonding_head",
+    "count": 1
+  }
+}

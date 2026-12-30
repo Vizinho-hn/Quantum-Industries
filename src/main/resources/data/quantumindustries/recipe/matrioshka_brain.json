@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RPR",
+    "ECE",
+    "FBF"
+  ],
+  "key": {
+    "R": "quantumindustries:memory_rack",
+    "P": "quantumindustries:phase_chip",
+    "C": "quantumindustries:control_case",
+    "E": "quantumindustries:etched_processor",
+    "F": "quantumindustries:invar_frame",
+    "B": "quantumindustries:light_bus"
+  },
+  "result": {
+    "id": "quantumindustries:matrioshka_brain",
+    "count": 1
+  }
+}

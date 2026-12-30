@@ -1,5 +1,6 @@
 package br.com.quantumindustries.energy;
 
+import br.com.quantumindustries.block.entity.GridBatteryBlockEntity;
 import br.com.quantumindustries.block.CopperCableBlock;
 import br.com.quantumindustries.block.entity.CopperCableBlockEntity;
 import br.com.quantumindustries.block.entity.EnergyInspectable;
@@ -50,17 +51,35 @@ public final class ElectricalNetworkTelemetry {
                 boolean cable=level.getBlockState(next).getBlock() instanceof CopperCableBlock;
                 var target=level.getBlockEntity(next);
                 if(cable&&!(target instanceof CopperCableBlockEntity)){partial=true;continue;}
-                if(!cable&&(!(target instanceof EnergyInspectable)||!EnergyPorts.connects(level.getBlockState(next),side.getOpposite())))continue;
+                var foreign=cable||target instanceof EnergyInspectable?null:ForeignEnergy.at(level,next,pos);
+                if(!cable&&foreign==null&&(!(target instanceof EnergyInspectable)||!EnergyPorts.connects(level.getBlockState(next),side.getOpposite())))continue;
                 var other=ConfigurableConduit.modeAt(level,next,side.getOpposite(),br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY);
                 if(!(own.allowsInput()&&other.allowsOutput()||own.allowsOutput()&&other.allowsInput()))continue;
                 if(next.distSqr(origin)>RADIUS*RADIUS||cables.size()+endpoints.size()>=MAX_NODES){partial=true;continue;}
                 if(cable){
                     cables.add(next.immutable());queue.addLast(next.immutable());
-                }else{
+                }else if(foreign!=null){
                     endpoints.add(next.immutable());
                     nodes.add(new MapNode(next.immutable(),0,true));
-                    EnergyInspectable e=(EnergyInspectable)target;
-                    stored+=Math.max(0,e.energy());capacity+=Math.max(0,e.capacity());
+                    stored+=foreign.stored();capacity+=foreign.total();
+                }else{
+                    // Batteries that touch share one charge, so the whole bank counts even if one block meets the cable.
+                    var bank=new ArrayDeque<BlockPos>();
+                    endpoints.add(next.immutable());bank.add(next.immutable());
+                    while(!bank.isEmpty()){
+                        BlockPos member=bank.removeFirst();
+                        nodes.add(new MapNode(member,0,true));
+                        EnergyInspectable e=(EnergyInspectable)level.getBlockEntity(member);
+                        stored+=Math.max(0,e.energy());capacity+=Math.max(0,e.capacity());
+                        if(!(e instanceof GridBatteryBlockEntity))continue;
+                        for(Direction way:Direction.values()){
+                            BlockPos beside=member.relative(way);
+                            if(endpoints.contains(beside)||!level.hasChunkAt(beside)
+                                    ||!(level.getBlockEntity(beside) instanceof GridBatteryBlockEntity))continue;
+                            if(beside.distSqr(origin)>RADIUS*RADIUS||cables.size()+endpoints.size()>=MAX_NODES){partial=true;continue;}
+                            endpoints.add(beside);bank.add(beside);
+                        }
+                    }
                 }
             }
         }

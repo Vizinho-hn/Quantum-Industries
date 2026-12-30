@@ -24,8 +24,13 @@ public final class ClientMenus {
         event.register(ModMenuTypes.ELECTRICAL_NETWORK_ANALYZER_MENU.get(), br.com.quantumindustries.client.gui.ElectricalNetworkAnalyzerScreen::new);
         event.register(ModMenuTypes.RADIO_TOWER_MENU.get(), br.com.quantumindustries.client.gui.RadioTowerScreen::new);
         event.register(ModMenuTypes.FACTORY_MENU.get(), br.com.quantumindustries.client.gui.FactoryScreen::new);
-        event.register(ModMenuTypes.FACILITY_MENU.get(), br.com.quantumindustries.client.gui.FacilityScreen::new);
+        event.<br.com.quantumindustries.menu.FacilityMenu, net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<br.com.quantumindustries.menu.FacilityMenu>>register(
+                ModMenuTypes.FACILITY_MENU.get(), (menu, inventory, title) -> menu.machine() != null && menu.machine().reactor()
+                        ? new br.com.quantumindustries.client.gui.ReactorScreen(menu, inventory, title)
+                        : new br.com.quantumindustries.client.gui.FacilityScreen(menu, inventory, title));
         event.register(ModMenuTypes.RETURN_MENU.get(), br.com.quantumindustries.client.gui.StationScreen::new);
+        br.com.quantumindustries.orders.QuantumComputer.setClientLoadListener(
+                br.com.quantumindustries.client.gui.TerminalNames::request);
         event.register(ModMenuTypes.COMPUTER_MENU.get(), br.com.quantumindustries.client.gui.ComputerScreen::new);
         event.register(ModMenuTypes.BANK_MENU.get(), br.com.quantumindustries.client.gui.BankScreen::new);
         event.register(ModMenuTypes.PLANT_MENU.get(), br.com.quantumindustries.client.gui.PlantScreen::new);
@@ -38,6 +43,7 @@ public final class ClientMenus {
         event.register(ModMenuTypes.STEAM_BOILER_MENU.get(), br.com.quantumindustries.client.gui.SteamBoilerScreen::new);
         event.register(ModMenuTypes.STEAM_ENGINE_MENU.get(), br.com.quantumindustries.client.gui.SteamEngineScreen::new);
         event.register(ModMenuTypes.ROTARY_CONVERSION.get(), br.com.quantumindustries.client.gui.RotaryConversionScreen::new);
+        event.register(ModMenuTypes.HYDRO.get(), br.com.quantumindustries.client.gui.HydroScreen::new);
         event.register(ModMenuTypes.ELECTRIC_SAWMILL_MENU.get(), br.com.quantumindustries.client.gui.ElectricSawmillScreen::new);
         event.register(ModMenuTypes.ELECTRIC_FURNACE_MENU.get(), br.com.quantumindustries.client.gui.ElectricFurnaceScreen::new);
         event.register(ModMenuTypes.ELECTRIC_ALLOY_SMELTER_MENU.get(), br.com.quantumindustries.client.gui.MachineProcessingScreen::new);

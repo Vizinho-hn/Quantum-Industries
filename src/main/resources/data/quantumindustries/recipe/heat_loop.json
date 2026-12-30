@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "TFT",
+    "CCC"
+  ],
+  "key": {
+    "T": "quantumindustries:orbital_truss",
+    "C": "minecraft:copper_ingot",
+    "F": "minecraft:iron_bars"
+  },
+  "result": {
+    "id": "quantumindustries:heat_loop",
+    "count": 12
+  }
+}

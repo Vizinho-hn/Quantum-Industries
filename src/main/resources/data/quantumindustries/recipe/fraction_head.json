@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PGP",
+    "LCL",
+    "PFP"
+  ],
+  "key": {
+    "P": "minecraft:iron_nugget",
+    "G": "minecraft:glass",
+    "L": "quantumindustries:copper_sheet",
+    "C": "quantumindustries:copper_impeller",
+    "F": "quantumindustries:invar_frame"
+  },
+  "result": {
+    "id": "quantumindustries:fraction_head",
+    "count": 1
+  }
+}

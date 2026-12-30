@@ -20,7 +20,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 
-/** Read-only telemetry; wide values are split into two 16-bit data slots. */
+/** Read-only telemetry; flows are split into two 16-bit data slots. */
 public final class ElectricalNetworkAnalyzerMenu extends AbstractContainerMenu {
     public static final int HISTORY=ElectricalNetworkAnalyzerBlockEntity.HISTORY;
     public static final int TOP=ElectricalNetworkTelemetry.TOP;
@@ -80,8 +80,6 @@ public final class ElectricalNetworkAnalyzerMenu extends AbstractContainerMenu {
     private int wideHeader(int index){
         var s=analyzer.snapshot();
         return switch(index){
-            case 4->(int)Math.min(Integer.MAX_VALUE,s.stored());
-            case 5->(int)Math.min(Integer.MAX_VALUE,s.capacity());
             case 6->s.injected();
             case 7->s.delivered();
             case 8->s.losses();
@@ -90,7 +88,10 @@ public final class ElectricalNetworkAnalyzerMenu extends AbstractContainerMenu {
     }
     private int serverValue(int i){
         var s=analyzer.snapshot();
-        if(i>=4&&i<=8)return (short)wideHeader(i);
+        // A bank of high-voltage batteries passes two billion FE, so the reserve is a long in two ints.
+        if(i==4||i==14)return (int)(s.stored()>>>(i==4?0:32));
+        if(i==5||i==15)return (int)(s.capacity()>>>(i==5?0:32));
+        if(i>=6&&i<=8)return (short)wideHeader(i);
         if(i>=14&&i<HEADER)return (short)(wideHeader(i-10)>>>16);
         if(i<HEADER)return switch(i){
             case 0->s.connected()?1:0;case 1->s.partial()?1:0;
@@ -119,7 +120,10 @@ public final class ElectricalNetworkAnalyzerMenu extends AbstractContainerMenu {
         return node.endpoint()?101:node.utilization();
     }
     private int wide(int lo,int hi){return (data.get(lo)&0xffff)|((data.get(hi)&0xffff)<<16);}
-    public int value(int i){return i>=4&&i<=8?wide(i,i+10):data.get(i);}
+    public int value(int i){return i>=6&&i<=8?wide(i,i+10):data.get(i);}
+    public long stored(){return reserve(4);}
+    public long capacity(){return reserve(5);}
+    private long reserve(int i){return (long)data.get(i+10)<<32|data.get(i)&0xffffffffL;}
     public int count(){return Math.clamp(value(10),0,HISTORY);}
     public int history(int channel,int index){
         int physical=Math.floorMod(value(11)-count()+index,HISTORY);

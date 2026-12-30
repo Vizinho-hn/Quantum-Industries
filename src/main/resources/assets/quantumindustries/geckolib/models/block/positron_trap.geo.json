@@ -1,0 +1,172 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.positron_trap",
+        "texture_width": 64,
+        "texture_height": 64
+      },
+      "bones": [
+        {
+          "name": "dial",
+          "pivot": [
+            -5.5,
+            5.5,
+            -7
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -7,
+                4.5,
+                -7.5
+              ],
+              "size": [
+                3,
+                2.0,
+                1.5
+              ],
+              "uv": {
+                "north": {
+                  "uv": [
+                    31,
+                    56
+                  ],
+                  "uv_size": [
+                    6,
+                    4
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    32,
+                    4
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    32,
+                    4
+                  ],
+                  "uv_size": [
+                    6,
+                    4
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    32,
+                    4
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                },
+                "up": {
+                  "uv": [
+                    38,
+                    7
+                  ],
+                  "uv_size": [
+                    -6,
+                    -3
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    38,
+                    7
+                  ],
+                  "uv_size": [
+                    -6,
+                    -3
+                  ]
+                }
+              }
+            },
+            {
+              "origin": [
+                -6,
+                4,
+                -8
+              ],
+              "size": [
+                1,
+                3,
+                0.5
+              ],
+              "uv": {
+                "north": {
+                  "uv": [
+                    26,
+                    56
+                  ],
+                  "uv_size": [
+                    2,
+                    6
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    26,
+                    56
+                  ],
+                  "uv_size": [
+                    1,
+                    6
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    26,
+                    56
+                  ],
+                  "uv_size": [
+                    2,
+                    6
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    26,
+                    56
+                  ],
+                  "uv_size": [
+                    1,
+                    6
+                  ]
+                },
+                "up": {
+                  "uv": [
+                    28,
+                    57
+                  ],
+                  "uv_size": [
+                    -2,
+                    -1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    28,
+                    57
+                  ],
+                  "uv_size": [
+                    -2,
+                    -1
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

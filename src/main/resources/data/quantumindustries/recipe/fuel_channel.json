@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RCR",
+    "SIS",
+    "RCR"
+  ],
+  "key": {
+    "R": "quantumindustries:refractory_brick",
+    "C": "quantumindustries:containment_band",
+    "S": "quantumindustries:invar_sheet",
+    "I": "quantumindustries:control_case"
+  },
+  "result": {
+    "id": "quantumindustries:fuel_channel",
+    "count": 1
+  }
+}

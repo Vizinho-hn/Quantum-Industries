@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "quantumindustries:block/hydro_generator"
+    }
+  }
+}

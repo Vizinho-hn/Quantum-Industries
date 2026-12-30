@@ -33,6 +33,8 @@ import static br.com.quantumindustries.block.entity.BiofuelMachineBlockEntity.*;
 
 /** Runs before the connection tests and again after a real world save and process restart. */
 final class BiofuelVerification {
+    /** What stays in the tank once the 418 mB received have filled the energy reserve. */
+    private static final int FUEL_LEFT = 418 - ENERGY_CAPACITY / FE_PER_MB;
     private static final BlockPos VAT = new BlockPos(5, 190, 6);
     private static final BlockPos ENGINE = VAT.east(4);
     private static int checks;
@@ -133,17 +135,17 @@ final class BiofuelVerification {
         check(FluidTransfer.move(outlet, fuel, 418) == 418 && vat.storedFluid() == 82 && engine.storedFluid() == 418,
                 "partial transport conserves both tanks");
         for (int tick = 0; tick < 420; tick++) engine.tick();
-        check(engine.energy() == ENERGY_CAPACITY && engine.storedFluid() == 18 && !engine.working(), "full buffer stops consumption");
+        check(engine.energy() == ENERGY_CAPACITY && engine.storedFluid() == FUEL_LEFT && !engine.working(), "full buffer stops consumption");
         check(engine.extractEnergy(50) == TRANSFER && engine.extractEnergy(1) == 0, "shared output limit");
         engine.tick();
-        check(engine.energy() == ENERGY_CAPACITY - TRANSFER + FE_PER_MB && engine.storedFluid() == 17 && engine.working(),
+        check(engine.energy() == ENERGY_CAPACITY - TRANSFER + FE_PER_MB && engine.storedFluid() == FUEL_LEFT - 1 && engine.working(),
                 "demand restarts generator");
         check(menu.clickMenuButton(player, BiofuelMenu.PAUSE), "save vat paused");
         var engineMenu = new BiofuelMenu(9, player.getInventory(), ENGINE, true);
         player.containerMenu = engineMenu;
         check(engineMenu.slots.size() == 36 && engineMenu.clickMenuButton(player, BiofuelMenu.PAUSE), "generator has no fake slots");
         engine.tick();
-        check(engine.storedFluid() == 17 && engineMenu.paused() && !engineMenu.working(), "paused engine stops fuel use");
+        check(engine.storedFluid() == FUEL_LEFT - 1 && engineMenu.paused() && !engineMenu.working(), "paused engine stops fuel use");
         var scratch = VAT.south(4);
         level.setBlockAndUpdate(scratch, ModBlocks.BIOMASS_VAT.get().defaultBlockState());
         var stale = new BiofuelMenu(10, player.getInventory(), scratch, false);
@@ -207,7 +209,7 @@ final class BiofuelVerification {
         check(vat.paused() && vat.progress() == 37 && vat.biomassCount() == 3 && vat.residue().getCount() == 1,
                 "paused batch and both slots persisted");
         check(vat.waterAmount() == 500 && vat.storedFluid() == 82, "both fluids persisted");
-        check(engine.paused() && engine.storedFluid() == 17 && engine.energy() == ENERGY_CAPACITY - TRANSFER + FE_PER_MB,
+        check(engine.paused() && engine.storedFluid() == FUEL_LEFT - 1 && engine.energy() == ENERGY_CAPACITY - TRANSFER + FE_PER_MB,
                 "paused engine persisted with charge");
         vat.setPaused(false);
         for (int tick = 37; tick < BATCH_TICKS; tick++) vat.tick();
@@ -215,7 +217,10 @@ final class BiofuelVerification {
                 && vat.residue().getCount() == 2, "remaining ticks produce one batch after restart");
         engine.setPaused(false);
         engine.tick();
-        check(engine.storedFluid() == 16 && engine.working(), "engine restarts");
+        check(engine.storedFluid() == FUEL_LEFT - 1, "no fuel is burned while its energy does not fit");
+        check(engine.extractEnergy(FE_PER_MB) == FE_PER_MB, "engine output after restart");
+        engine.tick();
+        check(engine.storedFluid() == FUEL_LEFT - 2 && engine.working(), "engine restarts");
         return checks;
     }
 }

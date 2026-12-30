@@ -19,14 +19,14 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public record FactoryReport(int menuId, BlockPos origin, int wires, int flags, List<Node> nodes,
         List<Lot> stock, List<Bank> banks, List<Task> orders, List<Link> links) implements CustomPacketPayload {
     static final int MAX_NODES = 256, MAX_STOCK = 8192;
-    public static final int CONFLICT = 1, TOO_LONG = 2, PARTIAL = 4, NO_WIRE = 8;
+    public static final int CONFLICT = 1, TOO_LONG = 2, PARTIAL = 4, NO_WIRE = 8, WIFI = 16;
     public enum Role {
         READY, STORED, WORKING, DELIVERY, INSTALLED, RESERVED;
         public Component text() { return tr("role." + name().toLowerCase(Locale.ROOT)); }
     }
     public record Node(BlockPos pos, Item icon, Component status, int energy, int capacity,
-            int coolant, int water, int heat, int progress, boolean warning) {}
-    public enum Kind { WIRE, TERMINAL, READER, STORAGE, LOCAL }
+            int coolant, int water, int heat, int progress, int draw, int left, boolean warning) {}
+    public enum Kind { WIRE, TERMINAL, READER, STORAGE, LOCAL, WORKSTATION, SUPPLY }
     public record Link(BlockPos pos, BlockPos parent, Kind kind) {}
     public record Lot(int node, Item item, Role role, int amount, boolean variant) {}
     public record Bank(int node, int arms, int designs, List<Integer> balance) {
@@ -48,8 +48,10 @@ public record FactoryReport(int menuId, BlockPos origin, int wires, int flags, L
             new Type<>(Identifier.fromNamespaceAndPath(QuantumIndustries.MODID, "factory_report"));
     @Override public Type<FactoryReport> type() { return TYPE; }
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("2").playToClient(TYPE, CODEC, (packet, context) -> context.enqueueWork(() -> {
+        event.registrar("4").playToClient(TYPE, CODEC, (packet, context) -> context.enqueueWork(() -> {
             if (context.player().containerMenu instanceof FactoryMenu menu) menu.accept(packet);
+            if (context.player().containerMenu instanceof br.com.quantumindustries.menu.ComputerMenu menu)
+                menu.accept(packet);
         }));
     }
     private static int bounded(RegistryFriendlyByteBuf buf, int bound) {
@@ -73,6 +75,8 @@ public record FactoryReport(int menuId, BlockPos origin, int wires, int flags, L
             b.writeVarInt(n.water);
             b.writeVarInt(n.heat);
             b.writeVarInt(n.progress);
+            b.writeVarInt(n.draw);
+            b.writeVarInt(n.left);
             b.writeBoolean(n.warning);
         }
         b.writeVarInt(p.stock.size());
@@ -111,7 +115,8 @@ public record FactoryReport(int menuId, BlockPos origin, int wires, int flags, L
         var nodes = new ArrayList<Node>();
         for (int i = bounded(b, MAX_NODES); i > 0; i--)
             nodes.add(new Node(b.readBlockPos(), Item.byId(b.readVarInt()), ComponentSerialization.STREAM_CODEC.decode(b),
-                    b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean()));
+                    b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(),
+                    b.readVarInt(), b.readVarInt(), b.readBoolean()));
         var stock = new ArrayList<Lot>();
         for (int i = bounded(b, MAX_STOCK); i > 0; i--)
             stock.add(new Lot(bounded(b, nodes.size() - 1), Item.byId(b.readVarInt()), b.readEnum(Role.class),
@@ -120,7 +125,7 @@ public record FactoryReport(int menuId, BlockPos origin, int wires, int flags, L
         for (int i = bounded(b, nodes.size()); i > 0; i--) {
             int node = bounded(b, nodes.size() - 1), arms = b.readVarInt(), mask = b.readVarInt();
             var balances = new ArrayList<Integer>();
-            for (int j = 0; j < 6; j++) balances.add(b.readVarInt());
+            for (int j = 0; j < br.com.quantumindustries.matter.ElementStock.SYMBOLS.size(); j++) balances.add(b.readVarInt());
             banks.add(new Bank(node, arms, mask, balances));
         }
         var orders = new ArrayList<Task>();

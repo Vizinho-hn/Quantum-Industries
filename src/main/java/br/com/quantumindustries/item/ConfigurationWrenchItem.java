@@ -78,6 +78,11 @@ public final class ConfigurationWrenchItem extends Item {
             }
             return InteractionResult.SUCCESS;
         }
+        if (player.isShiftKeyDown() && IndustrialConversionBlock.governed(state)) {
+            if (level instanceof ServerLevel && player instanceof ServerPlayer operator)
+                br.com.quantumindustries.orders.RotationGovernor.remove(operator, pos);
+            return InteractionResult.SUCCESS;
+        }
         if (state.getBlock() instanceof MechanicalConveyorBlock) {
             if (level instanceof ServerLevel server && player instanceof ServerPlayer operator) {
                 return handleConveyorClick(server, operator, context.getItemInHand(), pos, state);
@@ -86,6 +91,19 @@ public final class ConfigurationWrenchItem extends Item {
         }
         if (state.hasProperty(br.com.quantumindustries.block.JawCrusherBlock.FORMED)
                 && state.getValue(br.com.quantumindustries.block.JawCrusherBlock.FORMED)) return InteractionResult.PASS;
+        if (state.getBlock() instanceof br.com.quantumindustries.production.LiftGuideBlock
+                || level.getBlockEntity(pos) instanceof br.com.quantumindustries.production.FreightLiftBlockEntity lift
+                && !lift.canRotate()) {
+            if (player instanceof ServerPlayer user)
+                user.sendOverlayMessage(Component.translatable("message.quantumindustries.workshop.remove_guides"));
+            return InteractionResult.SUCCESS;
+        }
+        if (level.getBlockEntity(pos) instanceof br.com.quantumindustries.production.WorkshopFeederBlockEntity feeder
+                && feeder.occupied()) {
+            if (player instanceof ServerPlayer user)
+                user.sendOverlayMessage(Component.translatable("message.quantumindustries.workshop.busy"));
+            return InteractionResult.SUCCESS;
+        }
         if (!isRotatableModBlock(state)) return InteractionResult.PASS;
         BlockState rotated = rotateState(state, player.isShiftKeyDown());
         if (rotated == null || rotated == state) return InteractionResult.PASS;

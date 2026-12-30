@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "SPS",
+    "SGS"
+  ],
+  "key": {
+    "B": "minecraft:iron_bars",
+    "S": "quantumindustries:steel_sheet",
+    "P": "quantumindustries:penstock",
+    "G": "quantumindustries:iron_gear"
+  },
+  "result": {
+    "id": "quantumindustries:water_intake",
+    "count": 1
+  }
+}

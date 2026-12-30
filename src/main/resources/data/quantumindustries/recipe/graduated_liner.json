@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ISI",
+    "RTR",
+    "ISI"
+  ],
+  "key": {
+    "I": "minecraft:iron_nugget",
+    "S": "quantumindustries:invar_sheet",
+    "R": "minecraft:redstone",
+    "T": "minecraft:tinted_glass"
+  },
+  "result": {
+    "id": "quantumindustries:graduated_liner",
+    "count": 6
+  }
+}

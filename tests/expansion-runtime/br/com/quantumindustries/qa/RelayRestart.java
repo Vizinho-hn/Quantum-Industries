@@ -26,7 +26,7 @@ import static br.com.quantumindustries.relay.ReturnStation.Command.*;
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 
 final class RelayRestart extends RestartScene {
-    private static final BlockPos A = ORIGIN.north(5), B = ORIGIN.south(5), CPU = ORIGIN.west(3), TURN = CPU.west(2);
+    private static final BlockPos A = ORIGIN.north(5), B = ORIGIN.south(5), CPU = ORIGIN.west(3).above(), TURN = Chamber.outlet(CPU).west(2);
     private FakePlayer sender, listener;
     private StationMenu panel;
     private ReturnStation tx, rx;
@@ -63,9 +63,9 @@ final class RelayRestart extends RestartScene {
             check(archive.impact() == null && level.getBlockState(A.east()).is(Blocks.CHEST), "no second impact");
             mast(A, Direction.SOUTH);
             mast(B, Direction.NORTH);
-            place(CPU, ModBlocks.QUANTUM_COMPUTER.get());
+            chamber = Chamber.build(this, sender, CPU);
             place(TURN, Station.PRECISION_LATHE.block());
-            for (int i = 0; i <= 2; i++) place(CPU.west(i).below(), ModBlocks.DATA_BUS.get());
+            for (int i = 0; i <= 2; i++) place(Chamber.outlet(CPU).west(i).below(), ModBlocks.DATA_BUS.get());
         }
         desk = (QuantumComputer) level.getBlockEntity(CPU);
         lathe = (PlantBlockEntity) level.getBlockEntity(TURN);
@@ -81,8 +81,9 @@ final class RelayRestart extends RestartScene {
             check(tx.energy() == 3200 - TICKS * SEND - 49 * RECEIVE, "emitter save");
             check(rx.energy() == 3200 - TICKS * RECEIVE - 49 * SEND, "listener save");
             check(!rx.control(listener, REPLY) && !tx.control(sender, PRINT), "no replay or early blueprint");
-            return;
         }
+    }
+    @Override protected void begin() {
         check(desk.bind(sender), "computer owner");
         check(desk.supply(new ItemStack(ModItems.BRONZE_GEAR.get(), 64)) &&
                 desk.supply(new ItemStack(ModItems.MECHANICAL_SHAFT.get(), 2)), "two batches of gears");

@@ -14,7 +14,63 @@ PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
 ROTATIONS = {
+    "freight_lift": (0, {"drum"}),
+    "lift_guide": (0, set()),
+    "workshop_tongs": (2, set()),
+    "setting_gauge": (2, set()),
+    "batch_scale": (2, {"needle"}),
+    "sorting_turntable": (1, {"carrier"}),
+    "fusion_plant": (2, {"dial"}),
+    "particle_converter": (1, set()),
+    "tokamak_solenoid": (1, set()),
+    "plasma_wall": (1, set()),
+    "toroidal_coil": (1, set()),
+    "isotope_cascade": (2, {"dial"}),
+    "wind_collector": (1, set()),
+    "mass_stage": (1, set()),
+    "precision_line": (2, {"dial"}),
+    "acoustic_probe": (1, set()),
+    "bonding_head": (1, set()),
+    "indexing_bed": (1, set()),
+    "reconstruction_chamber": (2, {"dial"}),
+    "echo_emitter": (1, set()),
+    "phase_coil": (1, set()),
+    "return_pad": (1, set()),
+    "radiator_vane": (1, set()),
+    "coolant_return": (1, set()),
+    "orbital_receiver": (1, set()),
+    "matrioshka_brain": (2, {"dial"}),
+    "coordinator_core": (1, set()),
+    "collector_wing": (1, set()),
+    "orbital_processor": (1, set()),
+    "orbital_radiator": (1, set()),
+    "heat_loop": (1, set()),
+    "light_bus": (1, set()),
+    "orbital_truss": (1, set()),
+    "fuel_channel": (1, set()),
+    "dry_cask": (1, set()),
+    "turbine_stage": (2, {"wheel"}),
+    "fission_plant": (2, {"dial"}),
+    "steam_return": (1, set()),
+    "steam_drum": (1, set()),
+    "graduated_liner": (1, set()),
+    "positron_trap": (2, {"dial"}),
+    "gamma_detector": (1, set()),
+    "pair_target": (1, set()),
+    "trap_electrode": (1, set()),
+    "trap_solenoid": (1, set()),
+    "vacuum_cell": (1, set()),
+    "synchrotron": (2, {"dial"}),
+    "beam_monitor": (1, set()),
+    "pulse_chamber": (1, set()),
+    "rf_cavity": (1, set()),
+    "bend_magnet": (1, set()),
+    "pulse_guide": (1, set()),
+    "sorption_column": (2, {"valve"}),
+    "fraction_head": (1, set()),
+    "sorption_bed": (1, set()),
     "crystal_reactor": (1, {"prism"}),
+    "geothermal_plant": (2, {"wheel"}),
     "prism_head": (1, set()),
     "resonant_strut": (1, set()),
     "core_reactor": (2, {"regulator"}),
@@ -28,6 +84,7 @@ ROTATIONS = {
     "dispatch_yard": (1, {"drive"}),
     "gantry_trolley": (1, set()),
     "gantry_rail": (1, set()),
+    "construction_dock": (1, set()),
     "stock_reader": (1, set()),
     "calibration_chamber": (1, {"turret"}),
     "cabinet_console": (2, {"drive"}),
@@ -62,6 +119,18 @@ ROTATIONS = {
     "atmospheric_collector": (1, {"impeller"}),
     "precision_lathe": (0, {"chuck"}),
     "stone_mill": (1, {"runner"}),
+    "mechanical_harvester": (1, {"hub"}),
+    "water_intake": (1, set()),
+    "penstock_core": (1, set()),
+    "penstock_side": (1, set()),
+    "penstock": (1, set()),
+    "filling_pump": (1, set()),
+    "grid_battery": (1, set()),
+    "high_voltage_cable_core": (1, set()),
+    "high_voltage_cable_side": (1, set()),
+    "high_voltage_cable": (1, set()),
+    "hydro_turbine": (1, {"runner"}),
+    "hydro_generator": (1, {"rotor"}),
     "screw_press": (1, {"tommy_bar"}),
     "bellows_ejector": (2, set()),
     "load_relay": (2, set()),
@@ -78,6 +147,7 @@ ROTATIONS = {
     "steam_engine": (0, {"flywheel"}),
     "steam_boiler": (2, {"needle"}),
     "electric_motor": (0, {"rotor"}),
+    "motor_governor": (2, {"arm", "weight_left", "weight_right"}),
     "electromagnetic_generator": (0, {"rotor"}),
     "electric_sawmill": (0, {"rotor"}),
     "electric_alloy_smelter": (1, {"agitator"}),
@@ -112,8 +182,25 @@ def transform(box, owner, name, phase):
         dx, dy = center[i] - pivot[i], center[j] - pivot[j]
         center[i] = pivot[i] + dx * math.cos(theta) - dy * math.sin(theta)
         center[j] = pivot[j] + dx * math.sin(theta) + dy * math.cos(theta)
+    if name == "motor_governor" and group.startswith("weight_"):
+        center[0] += (.8 if group == "weight_right" else -.8) * phase
+    if name == "batch_scale":
+        if group == "pan":
+            center[1] -= 1.5 * phase
+        if group == "weight":
+            center[0] += 7.5 * phase
+        if group == "gate":
+            center[0] += 2.5 * phase
+        if group == "stop":
+            center[1] = 4 + (center[1] - 4) * (1 + phase)
+            ext[1] *= 1 + phase
+    if name == "sorting_turntable" and group == "stop":
+        center[1] = 11 + (center[1] - 11) * (1 + phase)
+        ext[1] *= 1 + phase
     if group in rotors:
         turns = phase * {"steam_boiler": .5, "electric_sawmill": 4, "lead_acid_accumulator": 130 / 360}.get(name, 1)
+        if name == "batch_scale":
+            turns = (phase - .5) * .25
         if name == "screw_press":
             turns = .5 * (1 - math.cos(phase * math.tau))
         if name == "origin_beacon" and group == "planetary":
@@ -157,6 +244,13 @@ def transform(box, owner, name, phase):
         center[2] += 5 * phase
         if group != "carriage":
             center[0] += 5 * (1 - math.cos(phase * 8 * math.pi)) / 2
+    elif name == "bonding_head" and group == "die":
+        center[1] -= phase * 20
+    elif name == "bonding_head" and group == "guide_rod":
+        pivot = owner["origin"][1]
+        scale = 1 + phase * 10
+        center[1] = pivot + (center[1] - pivot) * scale
+        ext[1] *= scale
     elif group == "ram":
         center[1] -= phase * 4
     elif name == "screw_press" and group in ("spindle", "follower"):
@@ -175,7 +269,7 @@ def transform(box, owner, name, phase):
         ext[2] *= scale
     elif group == "piston":
         center[2] -= phase * 4
-    elif group == "bridge":
+    elif name == "load_relay" and group == "bridge":
         center[1] += phase * 2
     elif group == "tread":
         center[1] -= phase * .5
@@ -213,14 +307,15 @@ class WorkshopVisuals(unittest.TestCase):
             self.assertEqual(len(registrations.get(entity, [])), 1, (entity, registrations.get(entity)))
 
     def test_checked_in_resources_match_export(self):
-        for path, bones in PROJECTS.items():
+        projects = PROJECTS | {k: v[0] for k, v in EXPORTER["ASSEMBLIES"].items()}
+        for path, bones in projects.items():
             for resource, expected in EXPORTER["export"](path, bones):
                 with self.subTest(resource=resource):
                     self.assertEqual((ASSETS / resource).read_bytes(), expected)
 
     def test_inventory_contains_all_idle_parts(self):
         for path, moving in PROJECTS.items():
-            if not moving or path == "industrial/steam_engine_head":
+            if not moving or path in ("industrial/steam_engine_head", "industrial/motor_governor"):
                 continue
             with self.subTest(path=path):
                 name = Path(path).name
@@ -293,9 +388,53 @@ class WorkshopVisuals(unittest.TestCase):
                         material = "#glass" if box["name"] in glass else "#atlas"
                         self.assertEqual({f["texture"] for f in box["faces"].values()}, {material}, box["name"])
 
+    MODULES = {
+        "industrial/diffraction_detector": {"sensor", "clasp", "girder"},
+        "industrial/penning_coil": {"yoke", "pilot", "stay"},
+        "industrial/penning_frame": {"skirt", "cleat", "bezel", "gauge"},
+        "industrial/tokamak_jacket": {"winding", "shoe", "band", "indicator", "flange", "window"},
+        "industrial/steam_gallery": {"pipe", "collar", "crown", "header", "sill", "dial", "needle", "signal", "hatch", "lock"},
+        "industrial/coincidence_head": {"spine", "pickup", "crystal"},
+    }
+
+    def test_multiblock_modules(self):
+        for path, groups in self.MODULES.items():
+            with self.subTest(path=path):
+                model, owners = project_data(path)
+                self.assertEqual({g["name"] for g in owners.values()}, groups)
+                for a, b in itertools.combinations(model["elements"], 2):
+                    overlap = [min(i, j) - max(x, y) for i, j, x, y in zip(a["to"], b["to"], a["from"], b["from"])]
+                    self.assertLessEqual(min(overlap), EPS, (a["name"], b["name"]))
+
+    def test_tokamak_window_leaves_the_monitor_visible(self):
+        model, owners = project_data("industrial/tokamak_jacket")
+        frame = [box for box in model["elements"] if owners[box["uuid"]]["name"] == "window"]
+        # Project the four sides onto the monitor face at half-unit texture resolution.
+        for u, v in itertools.product(range(32), repeat=2):
+            x, y = (u + .5) / 2, (v + .5) / 2
+            covered = any(part["from"][0] <= x < part["to"][0] and part["from"][1] <= y < part["to"][1]
+                          for part in frame)
+            self.assertEqual(covered, not (3 <= x < 13 and 3 <= y < 13), (u, v))
+
+    def test_steam_gallery_mounts_and_needle_pivot(self):
+        model, owners = project_data("industrial/steam_gallery")
+        source = ROOT / "src/client/java/br/com/quantumindustries/client/facility/SteamGallery.java"
+        mounts = dict(re.findall(r'\b[A-Z]+\("([a-z]+)",\s*([\d.,\s]+)\)', source.read_text(encoding="utf-8")))
+        self.assertEqual(set(mounts), self.MODULES["industrial/steam_gallery"])
+        for name, values in mounts.items():
+            with self.subTest(part=name):
+                boxes = [b for b in model["elements"] if owners[b["uuid"]]["name"] == name]
+                low = [min(b["from"][i] for b in boxes) for i in range(3)]
+                high = [max(b["to"][i] for b in boxes) for i in range(3)]
+                size = [b - a for a, b in zip(low, high)]
+                anchor = [(a + b) / 2 for a, b in zip(low, high)]
+                if name == "needle":
+                    anchor[1] = low[1]  # Rotate at the foot of the pointer, not its midpoint.
+                self.assertEqual([float(n) for n in values.split(",")], anchor + size)
+
     def test_pixel_scale(self):
-        for path in PROJECTS:
-            if Path(path).name not in ROTATIONS:
+        for path in (*PROJECTS, *self.MODULES):
+            if Path(path).name not in ROTATIONS and path not in self.MODULES:
                 continue
             with self.subTest(path=path):
                 model, _ = project_data(path)
@@ -325,7 +464,12 @@ class WorkshopVisuals(unittest.TestCase):
                     poses = [transform(box, group, name, step / steps) for box, group in zip(boxes, groups)]
                     for index, (z, d, x, y, w, h, angle) in enumerate(poses):
                         cos, sin = abs(math.cos(angle)), abs(math.sin(angle))
-                        over = max(abs(z - 8) + d, abs(x - 8) + w * cos + h * sin,
+                        # The head requires two empty cells beneath its shaft, checked by PrecisionLine.
+                        axial = abs(z - 8) + d
+                        if name == "bonding_head" and groups[index]["name"] in ("guide_rod", "die"):
+                            self.assertGreaterEqual(z - d, -20 * step / steps - EPS)
+                            axial = z + d - 8
+                        over = max(axial, abs(x - 8) + w * cos + h * sin,
                                    abs(y - 8) + w * sin + h * cos)
                         self.assertLessEqual(over, 8 + EPS, (boxes[index]["name"], step))
                     for i, j in (dynamic if step else pairs):

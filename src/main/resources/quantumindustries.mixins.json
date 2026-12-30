@@ -1,5 +1,7 @@
 {
   "required": true,
   "package": "br.com.quantumindustries.mixin",
-  "mixins": ["ReserveBlockChangeMixin"]
+  "mixins": ["ReserveBlockChangeMixin", "MePathingMixin", "MeSocketMixin", "MeCpuMixin", "MeCraftingMixin", "MeCableMixin",
+    "MachineTargetMixin", "MachinePanelMixin", "OritechWorkMixin", "MekanismWorkMixin", "OccultismWorkMixin",
+    "InfusionWorkMixin", "AssemblyWorkMixin", "FluidWorkerMixin", "TransposerModeMixin"]
 }

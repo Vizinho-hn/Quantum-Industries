@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LPL",
+    "RER",
+    "FBF"
+  ],
+  "key": {
+    "L": "quantumindustries:polished_lens",
+    "P": "quantumindustries:pulse_window",
+    "R": "quantumindustries:voltage_regulator",
+    "E": "quantumindustries:etched_processor",
+    "F": "quantumindustries:invar_frame",
+    "B": "quantumindustries:copper_busbar"
+  },
+  "result": {
+    "id": "quantumindustries:orbital_receiver",
+    "count": 1
+  }
+}

@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -27,7 +28,7 @@ import static net.minecraft.world.level.block.state.properties.BlockStatePropert
 /** A server-authored list of actual blocks. X is right, Z goes away from the viewer, SOUTH is the front. */
 public final class Blueprint {
     public enum Fault { OK, MISSING, OCCUPIED, TURN, UNLOADED, BORDER, ACCESS, PART }
-    public record Cell(BlockPos pos, Block block, Direction face, boolean optional, int layer) {
+    public record Cell(BlockPos pos, Block block, Direction face, boolean optional, int layer, int section) {
         public BlockState state() {
             var placed = block.defaultBlockState();
             return face == null ? placed : placed.setValue(HORIZONTAL_FACING, face);
@@ -44,12 +45,26 @@ public final class Blueprint {
     }
 
     public static final class Survey {
-        private int matched, faults, fins;
+        private int matched, faults, fins, failed;
+        private Map<Integer, EnumMap<HatchBlock.Type, ServiceHatch>> groups;
+
+        public boolean intact(int section) { return (failed & 1 << section) == 0; }
+        public ServiceHatch port(int section, HatchBlock.Type type) {
+            var group = groups == null ? null : groups.get(section);
+            return group == null ? null : group.get(type);
+        }
+        private void add(Cell cell, ServiceHatch hatch) {
+            parts.computeIfAbsent(hatch.type(), key -> new ArrayList<>()).add(hatch);
+            if (cell.section == 0) return;
+            if (groups == null) groups = new LinkedHashMap<>();
+            groups.computeIfAbsent(cell.section, k -> new EnumMap<>(HatchBlock.Type.class)).put(hatch.type(), hatch);
+        }
         private Cell problem;
         private Fault fault = Fault.OK;
         private final Map<HatchBlock.Type, List<ServiceHatch>> parts = new EnumMap<>(HatchBlock.Type.class);
         private void fault(Cell cell, Fault why) {
             faults++;
+            failed |= 1 << cell.section;
             if (problem == null) { problem = cell; fault = why; }
         }
         public boolean ready() { return faults == 0; }
@@ -70,6 +85,12 @@ public final class Blueprint {
         private final Direction front;
         private final Map<BlockPos, Cell> cells = new LinkedHashMap<>();
         private final int width, depth, height, shift;
+        private int section;
+        /** Section zero is always the common structure. Other sections can be surveyed independently. */
+        public void section(int index) {
+            if (index < 0 || index > 30) throw new IllegalArgumentException("Section index");
+            section = index;
+        }
         public Builder(BlockPos base, Direction front, int size, int height) {
             this(base, front, size, size, height, 0);
         }
@@ -101,7 +122,7 @@ public final class Blueprint {
             if (x < -width / 2 || x > width / 2 || z + shift < 0 || z + shift >= depth || y < 0 || y >= height)
                 throw new IllegalArgumentException("Outside plan " + x + "," + y + "," + z);
             var p = at(x, y, z);
-            var cell = new Cell(p, block, local == null ? null : turn(local), optional, y);
+            var cell = new Cell(p, block, local == null ? null : turn(local), optional, y, section);
             if (base.equals(p) || cells.putIfAbsent(p, cell) != null) throw new IllegalArgumentException("Duplicate " + p);
         }
         public boolean free(int x, int y, int z) {
@@ -156,7 +177,11 @@ public final class Blueprint {
                     report.fault(cell, Fault.ACCESS);
                     continue;
                 }
-                report.parts.computeIfAbsent(hatch.type(), key -> new ArrayList<>()).add(hatch);
+                if (cell.section != 0 && !level.isPositionEntityTicking(cell.pos)) {
+                    report.fault(cell, Fault.UNLOADED);
+                    continue;
+                }
+                report.add(cell, hatch);
             }
             if (cell.block == ModBlocks.COOLING_FIN.get()) report.fins++;
             if (!cell.optional) report.matched++;
@@ -175,26 +200,8 @@ public final class Blueprint {
         for (Cell cell : cells) {
             if (made >= limit || !core.canUse(user) || core.plan() != this) break;
             if (cell.layer != layer || cell.optional != optional || cell.block == Blocks.AIR) continue;
-            BlockPos pos = cell.pos;
-            if (!level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos) || !level.hasChunkAt(pos)
-                    || !level.isEmptyBlock(pos) || !level.mayInteract(user, pos)) continue;
-            ItemStack cost = new ItemStack(cell.block);
-            if (cost.isEmpty() || !user.mayUseItemAt(pos, Direction.UP, cost)) continue;
-            int slot = inv.findSlotMatchingItem(cost);
-            if (!user.isCreative() && slot < 0) continue;
-            var state = Block.updateFromNeighbourShapes(cell.state(), level, pos);
-            if (!state.is(cell.block) || !level.isUnobstructed(state, pos, CollisionContext.empty()) || !state.canSurvive(level, pos)) continue;
-            var old = BlockSnapshot.create(level.dimension(), level, pos);
-            if (!level.setBlock(pos, state, Block.UPDATE_CLIENTS)) continue;
-            if (EventHooks.onBlockPlace(user, old, Direction.UP) || !level.getBlockState(pos).is(cell.block)
-                    || !user.isCreative() && (slot < 0 || !ItemStack.isSameItemSameComponents(cost, inv.getItem(slot)))) {
-                old.restore();
-                continue;
-            }
-            cell.block.setPlacedBy(level, pos, state, user, cost);
-            if (!user.isCreative()) inv.removeItem(slot, 1);
-            level.updateNeighborsAt(pos, cell.block);
-            made++;
+            int slot = user.isCreative() ? -1 : inv.findSlotMatchingItem(new ItemStack(cell.block));
+            if (place(user, core, cell, inv, slot, user.isCreative())) made++;
         }
         if (made > 0) {
             inv.setChanged();
@@ -202,5 +209,42 @@ public final class Blueprint {
                     net.minecraft.sounds.SoundSource.BLOCKS, .8f, 1.2f);
         }
         return made;
+    }
+
+    /** Both building modes pay only for a successful placement. A protection hook may change any of these objects. */
+    boolean place(ServerPlayer user, Facility core, Cell cell, Container source, int slot, boolean creative) {
+        ServerLevel level = user.level();
+        BlockPos pos = cell.pos;
+        if (core.plan() != this || cell.block == Blocks.AIR || !level.isInWorldBounds(pos)
+                || !level.getWorldBorder().isWithinBounds(pos) || !level.hasChunkAt(pos) || !level.isEmptyBlock(pos)) return false;
+        var cost = new ItemStack(cell.block);
+        if (cost.isEmpty() || !level.mayInteract(user, pos) || !user.mayUseItemAt(pos, Direction.UP, cost)
+                || !available(user, core, source, slot, cost, creative)) return false;
+        var state = Block.updateFromNeighbourShapes(cell.state(), level, pos);
+        if (!state.is(cell.block) || !level.isUnobstructed(state, pos, CollisionContext.empty())
+                || !state.canSurvive(level, pos)) return false;
+        var old = BlockSnapshot.create(level.dimension(), level, pos);
+        if (!level.setBlock(pos, state, Block.UPDATE_CLIENTS)) return false;
+        if (EventHooks.onBlockPlace(user, old, Direction.UP) || cell.test(level) != Fault.OK
+                || !level.getBlockState(pos).is(cell.block) || !available(user, core, source, slot, cost, creative)) {
+            old.restore();
+            return false;
+        }
+        if (!creative) {
+            source.removeItem(slot, 1);
+            source.setChanged();
+        }
+        cell.block.setPlacedBy(level, pos, state, user, cost);
+        level.updateNeighborsAt(pos, cell.block);
+        return true;
+    }
+
+    private boolean available(ServerPlayer user, Facility core, Container source, int slot, ItemStack cost, boolean creative) {
+        if (core.isRemoved() || core.plan() != this || core.getLevel() != user.level()) return false;
+        if (source == user.getInventory()) {
+            if (!core.canUse(user)) return false;
+        } else if (!core.crew().authorized(user, source, creative)) return false;
+        return creative ? user.isCreative() : slot >= 0 && slot < source.getContainerSize()
+                && ItemStack.isSameItemSameComponents(cost, source.getItem(slot));
     }
 }

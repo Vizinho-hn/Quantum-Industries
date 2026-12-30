@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "LTL",
+    "CCC"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "L": "quantumindustries:heat_loop",
+    "T": "quantumindustries:orbital_truss"
+  },
+  "result": {
+    "id": "quantumindustries:radiator_vane",
+    "count": 8
+  }
+}

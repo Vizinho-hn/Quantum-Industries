@@ -207,6 +207,15 @@ public final class WorkshopPreview {
             var motor = (RotaryConversionBlockEntity) level.getBlockEntity(
                     view.compareTo(View.REDUCTION) >= 0 ? CENTER.north() : CENTER);
             if (motor.energy() < 800) motor.receiveEnergy(48);
+            if (view.compareTo(View.ALTERNATOR_DIAGNOSTICS) >= 0) {
+                // A full reserve must keep the field alive; only then a consumer starts to drain it.
+                var rotor = (RotaryConversionBlockEntity) level.getBlockEntity(CENTER.east(2));
+                if (rotor.energy() == rotor.capacity()) filled++;
+                if (filled > 60) {
+                    if (rotor.needsExcitation()) throw new AssertionError("A full reserve switched the field off");
+                    rotor.extractEnergy(64);
+                }
+            }
         }
         if (view == View.WORKSHOP) {
             var bench = (WireDrawingBenchBlockEntity) level.getBlockEntity(CENTER.west());
@@ -217,6 +226,7 @@ public final class WorkshopPreview {
         age++;
     }
 
+    private static volatile int filled;
     private static void clear(ServerLevel level) {
         for (int x = -4; x <= 7; x++)
             for (int z = -2; z <= 2; z++) level.setBlock(CENTER.offset(x, 0, z), Blocks.AIR.defaultBlockState(), 3);
@@ -288,7 +298,10 @@ public final class WorkshopPreview {
             }
         }
         game.options.hideGui = !menu && view != View.CRANK && view != View.HAMMER;
-        if (++frames > (view == View.REDUCTION ? 300 : 180)) throw new AssertionError("Timed out at " + view + " with " + game.screen);
+        if (++frames > (view == View.REDUCTION ? 1500 : 180)) throw new AssertionError("Timed out at " + view + " with " + game.screen
+                + (game.player.containerMenu instanceof RotaryConversionMenu d ? " tenths=" + d.rpmTenths() + " FE/t=" + d.power()
+                + " field=" + d.field() + " excitation=" + d.excitation() + " load=" + d.mechanical() + " energy=" + d.energy()
+                + " tripped=" + d.tripped() + " filled=" + filled : ""));
         if (saving || frames < (view == View.MILL || view == View.WORKSHOP ? 80 : view == View.FLOUR ? 40 : 32)) return;
         if ((view == View.CRANK || view == View.HAMMER) && game.player.isSpectator()) return;
         if (view == View.BOILER_SCREEN && !(game.screen instanceof SteamBoilerScreen)
@@ -312,8 +325,10 @@ public final class WorkshopPreview {
             if (drive.enabled() != (view != View.MOTOR_OFF)) return;
             if (!drive.generator && drive.power() != (drive.enabled() ? RotaryConversionBlockEntity.MOTOR_COST : 0)) return;
             if (view == View.ALTERNATOR_SCREEN && (drive.rpmTenths() == 0 || drive.excitation() != 0)) return;
-            if (view == View.ALTERNATOR_DIAGNOSTICS && !drive.tripped()) return;
-            if (view == View.REDUCTION && (drive.tripped() || drive.power() <= 0 || drive.field() <= 0
+            // Straight from the motor, without gears: the regulator holds the shaft by itself.
+            if (view == View.ALTERNATOR_DIAGNOSTICS && (drive.tripped() || drive.power() < 6 || drive.rpmTenths() == 0
+                    || Math.abs(drive.rpmTenths()) > 650)) return;
+            if (view == View.REDUCTION && (filled <= 60 || drive.tripped() || drive.power() <= 0 || drive.field() <= 0
                     || Math.abs(drive.rpmTenths()) < 500 || Math.abs(drive.rpmTenths()) > 600)) return;
             if ((view == View.MOTOR_PORTS || view == View.ALTERNATOR_PORTS) != drive.showingFaces) return;
         }

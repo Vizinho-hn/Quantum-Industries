@@ -6,8 +6,8 @@ import net.minecraft.world.item.Items;
 
 /**
  * Deterministic thermal/electrical model for the Era II Combustion Generator.
- * Supports solid furnace fuels (6 FE/t), molten lava (8 FE/t, 1 mB per 2 ticks),
- * and dual-fuel co-firing (10 FE/t) with realistic warm-up/cool-down curves.
+ * Supports solid furnace fuels (12 FE/t), molten lava (16 FE/t, 1 mB per 2 ticks),
+ * and dual-fuel co-firing (24 FE/t) with realistic warm-up/cool-down curves.
  */
 public final class CombustionGeneratorModel {
     public static final int CAPACITY = 2400;
@@ -15,9 +15,9 @@ public final class CombustionGeneratorModel {
     public static final int LAVA_CAPACITY = 4000;
     public static final int LAVA_BUCKET_MB = 1000;
 
-    public static final int SOLID_FE_PER_TICK = 6;
-    public static final int LAVA_FE_PER_TICK = 8;
-    public static final int DUAL_FE_PER_TICK = 10;
+    public static final int SOLID_FE_PER_TICK = 12;
+    public static final int LAVA_FE_PER_TICK = 16;
+    public static final int DUAL_FE_PER_TICK = 24;
     public static final int LAVA_TICKS_PER_MB = 2;
 
     public static final int AMBIENT_C = 20;

@@ -158,6 +158,10 @@ public final class ElectricalSystemCheck {
             }
         }
 
+        var highVoltage = ElectricalSolver.quoteFeTransfer(1_000_000, 1_000_000, 200, ElectricalMath.LINE_VOLTAGE_MV).accepted(900_000);
+        check(highVoltage.delivered() == 900_000 && highVoltage.loss() < 9_000 && highVoltage.extracted() <= 1_000_000,
+                "a high voltage line loses less than one percent");
+
         int battery = commit.delivered();
         int load = ElectricalSolver.quoteFeTransfer(battery, battery, 400).offered();
         var discharge = ElectricalSolver.quoteFeTransfer(battery, battery, 400).accepted(load);

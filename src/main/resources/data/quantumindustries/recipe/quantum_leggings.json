@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WWW",
+    "SHS",
+    "W W"
+  ],
+  "key": {
+    "W": "quantumindustries:quantum_weave",
+    "H": "minecraft:diamond_leggings",
+    "S": "quantumindustries:invar_sheet"
+  },
+  "result": {
+    "id": "quantumindustries:quantum_leggings",
+    "count": 1
+  }
+}

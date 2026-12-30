@@ -27,7 +27,13 @@ public abstract class RestartScene {
     private static RestartScene scene;
 
     protected RestartScene(ServerLevel level) { this.level = level; }
+    /** Set in start() by scenes whose computer needs a cold chamber. The clock and begin() wait for it. */
+    protected Chamber chamber;
+    private boolean begun;
+    private int cooling;
     protected abstract void start() throws Exception;
+    protected void begin() throws Exception {}
+    protected int timeout() { return 2400; }
     protected abstract boolean tick() throws Exception;
     protected void check(boolean condition, String message) {
         checks++;
@@ -54,11 +60,29 @@ public abstract class RestartScene {
             case "yard" -> new YardRestart(level);
             case "reactor" -> new ReactorRestart(level);
             case "crystal" -> new CrystalRestart(level);
+            case "geothermal" -> new GeothermalRestart(level);
+            case "sorption" -> new SorptionRestart(level);
+            case "ring" -> new RingRestart(level);
+            case "trap" -> new TrapRestart(level);
+            case "fission" -> new FissionRestart(level);
+            case "panels" -> new PanelRestart(level);
+            case "orbit" -> new OrbitRestart(level);
+            case "phase" -> new PhaseRestart(level);
+            case "mind" -> new MindRestart(level);
+            case "precision" -> new PrecisionRestart(level);
+            case "swarm" -> new SwarmRestart(level);
+            case "isotope" -> new IsotopeRestart(level);
+            case "fusion" -> new FusionRestart(level);
+            case "lift" -> new LiftRestart(level);
+            case "workshop" -> new WorkshopRestart(level);
             case "matter" -> new MatterRestart(level);
             case "orders" -> new OrdersRestart(level);
             case "origin" -> new OriginRestart(level);
             case "relay" -> new RelayRestart(level);
             case "facility" -> new FacilityRestart(level);
+            case "construction" -> new ConstructionRestart(level);
+            case "quantum" -> new QuantumRestart(level);
+            case "terminal" -> new TerminalRestart(level);
             default -> null;
         };
         if (scene == null) return;
@@ -70,7 +94,17 @@ public abstract class RestartScene {
     @SubscribeEvent public static void post(ServerTickEvent.Post event) throws Exception {
         if (scene == null) return;
         try {
-            if (++scene.ticks > 2400) throw new AssertionError("No completion after 2400 ticks");
+            if (scene.chamber != null) {
+                boolean ready = scene.chamber.ready();
+                if (!scene.begun) {
+                    if (++scene.cooling > 600) throw new AssertionError("chamber " + scene.chamber.hub().statusDetail());
+                    if (!ready) return;
+                    scene.begun = true;
+                    scene.begin();
+                    return;
+                }
+            }
+            if (++scene.ticks > scene.timeout()) throw new AssertionError("No completion after " + scene.timeout() + " ticks");
             if (scene.tick()) scene.finish(null);
         } catch (Throwable failure) { scene.finish(failure); }
     }

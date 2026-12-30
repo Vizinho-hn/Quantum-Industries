@@ -38,6 +38,12 @@ public final class QuiCapture {
         if (!ready || !(event.getEntity() instanceof ServerPlayer p)) return;
         var level = p.level();
         if (++serverTicks == 30) {
+            for (var block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+                var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+                if ("quantumindustries".equals(id.getNamespace()) && block instanceof net.minecraft.world.level.block.EntityBlock)
+                    System.out.println("PANEL_STAGE " + id.getPath() + " " + br.com.quantumindustries.client.gui.Stage.of(block)
+                            + (br.com.quantumindustries.item.QuantumGuidebookItem.chapterFor(block) == null ? " no-chapter" : ""));
+            }
             p.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
             p.connection.teleport(1.5,100,3.5,180,16);
             for(int x=-1;x<4;x++) for(int z=-1;z<5;z++) {

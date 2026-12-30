@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FDF",
+    "RCR",
+    "FEF"
+  ],
+  "key": {
+    "F": "quantumindustries:invar_frame",
+    "D": "quantumindustries:light_bus",
+    "R": "quantumindustries:memory_rack",
+    "C": "quantumindustries:calibrated_core",
+    "E": "quantumindustries:etched_processor"
+  },
+  "result": {
+    "id": "quantumindustries:orbital_processor",
+    "count": 1
+  }
+}

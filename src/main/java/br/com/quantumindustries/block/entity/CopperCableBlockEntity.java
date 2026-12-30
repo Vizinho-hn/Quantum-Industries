@@ -58,12 +58,11 @@ public final class CopperCableBlockEntity extends BlockEntity implements EnergyI
     }
     @Override public int capacity() { return transferCapacity(getBlockState()); }
 
-    public static int transferCapacity(BlockState state) { return state.is(ModBlocks.COPPER_BUSBAR.get()) ? 32 : 64; }
+    public static int transferCapacity(BlockState state) { return state.getBlock() instanceof CopperCableBlock cable ? cable.grade().capacity() : 0; }
     @Override public Component inspectTitle() {
         if (getBlockState().getBlock() instanceof IndustrialCircuitSwitchBlock)
             return Component.translatable("block.quantumindustries.industrial_circuit_switch");
-        return Component.translatable(getBlockState().is(ModBlocks.COPPER_BUSBAR.get())
-                ? "block.quantumindustries.copper_busbar" : "block.quantumindustries.insulated_conduit");
+        return getBlockState().getBlock().getName();
     }
     @Override public Component inspectDetail() {
         if (getBlockState().getBlock() instanceof IndustrialCircuitSwitchBlock)

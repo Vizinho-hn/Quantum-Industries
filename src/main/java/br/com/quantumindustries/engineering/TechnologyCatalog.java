@@ -53,11 +53,11 @@ public final class TechnologyCatalog {
         group(nodes, Family.MECHANICS, 1, "primitive_water_wheel:hydraulic_power", "medium_water_wheel", "large_water_wheel",
                 "mechanical_shaft_block:mechanical_transmission", "compact_gearbox", "small_cogwheel", "large_cogwheel",
                 "mechanical_pulley", "drive_belt", "mechanical_sawmill:rotational_science", "manual_grain_mill",
-                "stone_mill", "screw_press");
+                "stone_mill", "screw_press", "mechanical_harvester", "wind_turbine");
         group(nodes, Family.STORAGE, 1, "gravity_winch", "mainspring_drum", "iron_flywheel");
-        group(nodes, Family.STORAGE, 2, "lead_acid_accumulator:electrical_power");
+        group(nodes, Family.STORAGE, 2, "lead_acid_accumulator:electrical_power", "grid_battery:electrical_power");
         group(nodes, Family.ELECTRICITY, 1, "manual_dynamo:manual_dynamo_design");
-        group(nodes, Family.ELECTRICITY, 2, "copper_busbar:energy_transport", "insulated_conduit:energy_transport",
+        group(nodes, Family.ELECTRICITY, 2, "copper_busbar:energy_transport", "insulated_conduit:energy_transport", "high_voltage_cable:energy_transport",
                 "electromagnetic_generator", "electric_motor", "electric_sawmill", "industrial_circuit_switch", "load_relay:load_protection",
                 "voltaic_pile", "piezo_switch");
         group(nodes, Family.HEAT, 2, "thermal_generator", "thermoelectric_generator", "combustion_generator", "biomass_vat", "biofuel_generator", "steam_boiler", "steam_engine", "electric_furnace", "bellows_brazier:thermal_annealing", "refractory_pipe:-", "closed_refractory_pipe:-");
@@ -68,7 +68,8 @@ public final class TechnologyCatalog {
         group(nodes, Family.MINERALS, 2, "settling_vat:chemical_leaching");
         group(nodes, Family.LOGISTICS, 1, "mechanical_conveyor");
         group(nodes, Family.LOGISTICS, 2, "pneumatic_tube:pneumatic_transport", "bellows_ejector", "gravitational_sorter", "gas_pipe:gas_transport");
-        group(nodes, Family.HYDRAULICS, 2, "peristaltic_pump", "fluid_pipe", "glass_pipe");
+        group(nodes, Family.HYDRAULICS, 2, "peristaltic_pump", "fluid_pipe", "glass_pipe",
+                "water_intake:hydro_turbine", "penstock:hydro_turbine", "hydro_turbine", "hydro_generator:hydro_turbine", "filling_pump:hydro_turbine");
         group(nodes, Family.SCIENCE, 1, "empirical_assay_bench:material_observation", "energy_inspection_goggles", "scientific_analyzer_tier_1:engineering_bench");
         group(nodes, Family.SCIENCE, 2, "scientific_analyzer:scientific_analyzer_tier_2", "electrical_network_analyzer");
         group(nodes, Family.PERSONAL, 1, "mining_hammer", "mechanical_excavator", "mechanical_scythe", "portable_saw", "mining_helmet", "modular_backpack", "portable_workbench");
@@ -101,7 +102,7 @@ public final class TechnologyCatalog {
         group(nodes, Family.SCIENCE, 4, "return_station", "return_antenna");
         group(nodes, Family.PRODUCTS, 4, "transmission_drive:-", "orbital_plan:-");
         group(nodes, Family.SCIENCE, 4, "calibration_chamber", "cabinet_console");
-        group(nodes, Family.LOGISTICS, 4, "fe_inlet:cabinet_console", "cryogenic_inlet:cabinet_console",
+        group(nodes, Family.LOGISTICS, 4, "construction_dock", "fe_inlet:cabinet_console", "cryogenic_inlet:cabinet_console",
                 "material_inlet:cabinet_console", "material_outlet:cabinet_console",
                 "invar_frame:cabinet_console", "memory_rack:cabinet_console",
                 "cooling_fin:cabinet_console", "data_socket:cabinet_console",
@@ -115,9 +116,151 @@ public final class TechnologyCatalog {
                 "water_inlet:core_reactor", "core_charge:core_reactor",
                 "spent_matrix:core_reactor");
         group(nodes, Family.ELECTRICITY, 4, "crystal_reactor", "resonant_strut:crystal_reactor", "prism_head:crystal_reactor");
+        group(nodes, Family.ELECTRICITY, 4, "geothermal_plant");
+        group(nodes, Family.SCIENCE, 4, "sorption_column", "sorption_bed:sorption_column", "fraction_head:sorption_column",
+                "chorus_sample:sorption_column", "enderin_vial:sorption_column");
+        group(nodes, Family.SCIENCE, 4, "synchrotron", "beam_monitor:synchrotron", "pulse_guide:synchrotron",
+                "bend_magnet:synchrotron", "rf_cavity:synchrotron",
+                "pulse_chamber:synchrotron", "mineral_cartridge:synchrotron",
+                "pulse_witness:synchrotron");
+        group(nodes, Family.SCIENCE, 4, "positron_trap", "vacuum_cell:positron_trap", "trap_solenoid:positron_trap",
+                "trap_electrode:positron_trap", "pair_target:positron_trap",
+                "gamma_detector:positron_trap", "characterized_chip:positron_trap");
+        group(nodes, Family.PERSONAL, 4, "setup_recorder:positron_trap");
+        group(nodes, Family.SCIENCE, 4, "graduated_liner:positron_trap");
+        group(nodes, Family.METALLURGY, 4, "precision_line");
+        group(nodes, Family.PRODUCTS, 4, "ceramic_slug:precision_line");
+        group(nodes, Family.ELECTRICITY, 4, "fission_plant");
+        group(nodes, Family.HEAT, 4, "steam_drum:fission_plant", "turbine_stage:fission_plant",
+                "steam_return:fission_plant", "fuel_channel:fission_plant",
+                "dry_cask:fission_plant", "fuel_bundle:fission_plant",
+                "spent_bundle:fission_plant", "uranium_ingot:fission_plant");
+        group(nodes, Family.SCIENCE, 4, "panel_blank:calibrated_panel", "panel_pack:calibrated_panel",
+                "calibrated_panel");
+        group(nodes, Family.SCIENCE, 4, "matrioshka_brain", "orbital_receiver:matrioshka_brain",
+                "orbital_truss:matrioshka_brain", "light_bus:matrioshka_brain",
+                "heat_loop:matrioshka_brain", "orbital_radiator:matrioshka_brain",
+                "radiator_vane:matrioshka_brain",
+                "orbital_processor:matrioshka_brain",
+                "collector_wing:matrioshka_brain",
+                "coordinator_core:matrioshka_brain",
+                "coolant_return:matrioshka_brain", "orbital_board:matrioshka_brain");
+        group(nodes, Family.SCIENCE, 4, "reconstruction_chamber", "phase_coil:reconstruction_chamber",
+                "echo_emitter:reconstruction_chamber",
+                "return_pad:reconstruction_chamber",
+                "echo_matrix:reconstruction_chamber");
+        group(nodes, Family.PERSONAL, 4, "phase_bracer", "quantum_chestplate", "quantum_weave:quantum_chestplate",
+                "quantum_helmet:quantum_chestplate",
+                "quantum_leggings:quantum_chestplate",
+                "quantum_boots:quantum_chestplate");
+        group(nodes, Family.METALLURGY, 4, "indexing_bed:precision_line", "bonding_head:precision_line",
+                "acoustic_probe:precision_line", "alloy_sleeve:precision_line",
+                "invar_ingot:precision_line", "refractory_brick:precision_line");
+        group(nodes, Family.PERSONAL, 4, "nanite_cell", "graphene_foil:nanite_cell", "nanite_seed:nanite_cell");
+        group(nodes, Family.SCIENCE, 4, "isotope_cascade", "mass_stage:isotope_cascade", "wind_collector:isotope_cascade",
+                "deuterium_cylinder:isotope_cascade", "helium3_cylinder");
+        group(nodes, Family.ELECTRICITY, 4, "fusion_plant", "plasma_wall:fusion_plant", "toroidal_coil:fusion_plant",
+                "tokamak_solenoid:fusion_plant", "particle_converter:fusion_plant");
+        group(nodes, Family.PRODUCTS, 4, "helium4_cylinder:fusion_plant");
         NODES = java.util.Collections.unmodifiableMap(nodes);
 
         var edges = new ArrayList<Edge>();
+        link(edges, Relation.CRAFT, "orbital_board>fusion_plant", "coordinator_core>fusion_plant",
+                "characterized_chip>fusion_plant", "mass_stage>particle_converter",
+                "bend_magnet>tokamak_solenoid", "rf_cavity>particle_converter");
+        link(edges, Relation.ENVIRONMENT, "toroidal_coil>fusion_plant", "tokamak_solenoid>fusion_plant",
+                "plasma_wall>fusion_plant", "particle_converter>fusion_plant",
+                "cooling_fin>fusion_plant");
+        link(edges, Relation.POWER, "fe_inlet>fusion_plant", "fusion_plant>fe_outlet");
+        link(edges, Relation.GAS, "cryogenic_inlet>fusion_plant", "deuterium_cylinder>fusion_plant",
+                "helium3_cylinder>fusion_plant");
+        link(edges, Relation.PROCESS, "fusion_plant>helium4_cylinder", "fusion_plant>empty_cylinder");
+        link(edges, Relation.CRAFT, "calibrated_panel>wind_collector", "mass_stage>isotope_cascade",
+                "phase_chip>isotope_cascade");
+        link(edges, Relation.ENVIRONMENT, "wind_collector>isotope_cascade", "cooling_fin>isotope_cascade");
+        link(edges, Relation.FLUID, "water_inlet>isotope_cascade");
+        link(edges, Relation.GAS, "cryogenic_inlet>isotope_cascade");
+        link(edges, Relation.POWER, "fe_inlet>isotope_cascade");
+        link(edges, Relation.ITEM, "empty_cylinder>isotope_cascade");
+        link(edges, Relation.PROCESS, "isotope_cascade>deuterium_cylinder", "isotope_cascade>helium3_cylinder");
+        link(edges, Relation.PROCESS, "uranium_ingot>induction_crucible", "refractory_brick>induction_crucible",
+                "induction_crucible>ceramic_slug", "ceramic_slug>precision_line",
+                "invar_ingot>precision_lathe", "precision_lathe>alloy_sleeve",
+                "alloy_sleeve>precision_line", "graphite_dust>electrolytic_cell",
+                "electrolytic_cell>graphene_foil", "orbital_board>circuit_engraver",
+                "circuit_engraver>nanite_seed", "graphene_foil>precision_line",
+                "nanite_seed>precision_line", "precision_line>nanite_cell");
+        link(edges, Relation.ITEM, "nanite_cell>quantum_chestplate");
+        link(edges, Relation.POWER, "fe_inlet>precision_line");
+        link(edges, Relation.GAS, "cryogenic_inlet>precision_line");
+        link(edges, Relation.ENVIRONMENT, "indexing_bed>precision_line", "bonding_head>precision_line",
+                "acoustic_probe>precision_line", "cooling_fin>precision_line");
+        link(edges, Relation.CRAFT, "phase_chip>phase_bracer", "enderin_vial>phase_bracer", "enderin_vial>echo_matrix",
+                "orbital_board>quantum_weave", "phase_bracer>quantum_chestplate",
+                "quantum_weave>quantum_chestplate", "quantum_weave>quantum_helmet",
+                "quantum_weave>quantum_leggings", "quantum_weave>quantum_boots",
+                "orbital_board>reconstruction_chamber");
+        link(edges, Relation.PROCESS, "echo_matrix>reconstruction_chamber");
+        link(edges, Relation.GAS, "cryogenic_inlet>reconstruction_chamber");
+        link(edges, Relation.POWER, "fe_inlet>reconstruction_chamber");
+        link(edges, Relation.ENVIRONMENT, "return_pad>reconstruction_chamber", "phase_coil>reconstruction_chamber",
+                "echo_emitter>reconstruction_chamber",
+                "cooling_fin>reconstruction_chamber",
+                "quantum_chestplate>reconstruction_chamber");
+        link(edges, Relation.PROCESS, "phase_chip>matrioshka_brain", "characterized_chip>matrioshka_brain",
+                "matrioshka_brain>orbital_board");
+        link(edges, Relation.POWER, "fe_inlet>orbital_receiver", "orbital_receiver>matrioshka_brain");
+        link(edges, Relation.HEAT, "heat_loop>orbital_radiator", "radiator_vane>orbital_radiator",
+                "orbital_radiator>matrioshka_brain");
+        link(edges, Relation.GAS, "cryogenic_inlet>orbital_radiator", "orbital_radiator>coolant_return");
+        link(edges, Relation.CRAFT, "calibrated_core>orbital_processor", "calibrated_core>coordinator_core",
+                "orbital_truss>light_bus", "orbital_truss>heat_loop");
+        link(edges, Relation.ENVIRONMENT, "calibrated_panel>orbital_receiver", "orbital_plan>matrioshka_brain",
+                "collector_wing>orbital_receiver", "light_bus>orbital_processor",
+                "coordinator_core>matrioshka_brain",
+                "orbital_processor>matrioshka_brain");
+        link(edges, Relation.CRAFT, "etched_processor>panel_blank", "pulse_witness>panel_pack", "panel_blank>panel_pack");
+        link(edges, Relation.CRAFT, "electric_motor>construction_dock", "etched_processor>construction_dock");
+        link(edges, Relation.PROCESS, "panel_blank>calibration_chamber", "panel_pack>calibration_chamber",
+                "calibration_chamber>calibrated_panel");
+        link(edges, Relation.POWER, "fission_plant>fe_outlet");
+        link(edges, Relation.FLUID, "water_inlet>fission_plant", "steam_drum>turbine_stage", "turbine_stage>steam_return",
+                "steam_return>steam_drum");
+        link(edges, Relation.HEAT, "fuel_channel>steam_drum", "cooling_fin>fission_plant");
+        link(edges, Relation.PROCESS, "core_reactor>fission_plant", "precision_line>fuel_bundle",
+                "fuel_bundle>fission_plant", "fission_plant>spent_bundle");
+        link(edges, Relation.ITEM, "spent_bundle>dry_cask");
+        link(edges, Relation.ENVIRONMENT, "fuel_channel>fission_plant", "steam_drum>fission_plant",
+                "turbine_stage>fission_plant", "steam_return>fission_plant");
+        link(edges, Relation.ENVIRONMENT, "graduated_liner>positron_trap");
+        link(edges, Relation.POWER, "fe_inlet>positron_trap");
+        link(edges, Relation.GAS, "cryogenic_inlet>positron_trap");
+        link(edges, Relation.HEAT, "cooling_fin>positron_trap");
+        link(edges, Relation.PROCESS, "phase_chip>positron_trap", "positron_trap>characterized_chip",
+                "characterized_chip>setup_recorder", "pulse_witness>positron_trap",
+                "enderin_vial>gamma_detector");
+        link(edges, Relation.ENVIRONMENT, "synchrotron>positron_trap", "vacuum_cell>positron_trap",
+                "trap_solenoid>positron_trap", "trap_electrode>positron_trap",
+                "pair_target>positron_trap", "gamma_detector>positron_trap");
+        link(edges, Relation.POWER, "fe_inlet>synchrotron");
+        link(edges, Relation.GAS, "cryogenic_inlet>synchrotron");
+        link(edges, Relation.HEAT, "cooling_fin>synchrotron");
+        link(edges, Relation.PROCESS, "mineral_cartridge>synchrotron", "synchrotron>pulse_witness",
+                "phase_chip>synchrotron", "pulse_guide>rf_cavity",
+                "pulse_guide>bend_magnet", "beam_monitor>pulse_chamber");
+        link(edges, Relation.ENVIRONMENT, "pulse_chamber>synchrotron", "pulse_guide>synchrotron", "bend_magnet>synchrotron",
+                "rf_cavity>synchrotron", "beam_monitor>synchrotron");
+        link(edges, Relation.POWER, "fe_inlet>sorption_column");
+        link(edges, Relation.HEAT, "cooling_fin>sorption_column");
+        link(edges, Relation.GAS, "cryogenic_inlet>sorption_column");
+        link(edges, Relation.PROCESS, "echo_condensate>chorus_sample", "chorus_sample>sorption_column",
+                "sorption_column>enderin_vial", "sorption_bed>sorption_column",
+                "fraction_head>sorption_column");
+        link(edges, Relation.POWER, "geothermal_plant>fe_outlet");
+        link(edges, Relation.FLUID, "water_inlet>geothermal_plant");
+        link(edges, Relation.HEAT, "cooling_fin>geothermal_plant");
+        link(edges, Relation.ENVIRONMENT, "steam_drum>geothermal_plant", "turbine_stage>geothermal_plant",
+                "steam_return>geothermal_plant");
         link(edges, Relation.POWER, "crystal_reactor>fe_outlet");
         link(edges, Relation.GAS, "cryogenic_inlet>crystal_reactor");
         link(edges, Relation.PROCESS, "polished_lens>prism_head", "echo_condensate>crystal_reactor");
@@ -243,13 +386,15 @@ public final class TechnologyCatalog {
                 "electrolytic_cell>minecraft/copper_ingot");
         link(edges, Relation.CRAFT, "copper_impeller>atmospheric_collector", "copper_impeller>air_compressor",
                 "copper_impeller>heat_exchanger", "copper_impeller>cryogenic_column");
-        link(edges, Relation.MOTION, "mechanical_shaft_block>stone_mill", "mechanical_shaft_block>screw_press");
+        link(edges, Relation.MOTION, "mechanical_shaft_block>stone_mill", "mechanical_shaft_block>screw_press",
+                "wind_turbine>mechanical_shaft_block", "mechanical_shaft_block>mechanical_harvester");
         link(edges, Relation.PROCESS, "minecraft/sunflower>stone_mill", "stone_mill>oilseed_meal",
                 "oilseed_meal>screw_press", "screw_press>plant_grease", "minecraft/quartz>stone_mill",
                 "stone_mill>quartz_grit", "minecraft/paper>screw_press", "screw_press>fiber_filter",
                 "minecraft/wheat>stone_mill", "stone_mill>flour");
         link(edges, Relation.ITEM, "pneumatic_tube>stone_mill", "stone_mill>pneumatic_tube",
-                "pneumatic_tube>screw_press", "screw_press>pneumatic_tube");
+                "pneumatic_tube>screw_press", "screw_press>pneumatic_tube",
+                "mechanical_harvester>pneumatic_tube", "biomass_vat>pneumatic_tube", "pneumatic_tube>mechanical_harvester");
         link(edges, Relation.MOTION, "primitive_water_wheel>mechanical_shaft_block", "medium_water_wheel>mechanical_shaft_block",
                 "large_water_wheel>mechanical_shaft_block", "steam_engine>mechanical_shaft_block",
                 "electric_motor>mechanical_shaft_block", "mechanical_shaft_block>small_cogwheel",
@@ -258,15 +403,16 @@ public final class TechnologyCatalog {
                 "mechanical_shaft_block>compact_gearbox", "mechanical_shaft_block>mechanical_pulley");
         link(edges, Relation.CONVERSION, "mechanical_shaft_block>manual_dynamo", "mechanical_shaft_block>electromagnetic_generator");
         link(edges, Relation.POWER, "manual_dynamo>copper_busbar", "electromagnetic_generator>copper_busbar",
-                "thermal_generator>copper_busbar", "thermoelectric_generator>copper_busbar", "combustion_generator>copper_busbar", "biofuel_generator>copper_busbar", "voltaic_pile>copper_busbar", "piezo_switch>copper_busbar",
+                "thermal_generator>copper_busbar", "thermoelectric_generator>copper_busbar", "combustion_generator>copper_busbar", "biofuel_generator>copper_busbar", "hydro_generator>copper_busbar", "hydro_generator>high_voltage_cable", "high_voltage_cable>insulated_conduit", "high_voltage_cable>filling_pump", "voltaic_pile>copper_busbar", "piezo_switch>copper_busbar",
                 "copper_busbar>electric_sawmill", "copper_busbar>electric_motor", "copper_busbar>electric_furnace",
                 "copper_busbar>electromechanical_press", "copper_busbar>electric_alloy_smelter",
                 "copper_busbar>industrial_circuit_switch", "insulated_conduit>electric_sawmill", "copper_busbar>peristaltic_pump");
         link(edges, Relation.CHARGE, "mechanical_shaft_block>iron_flywheel", "mechanical_shaft_block>gravity_winch",
-                "mechanical_shaft_block>mainspring_drum", "copper_busbar>lead_acid_accumulator");
+                "mechanical_shaft_block>mainspring_drum", "copper_busbar>lead_acid_accumulator", "high_voltage_cable>grid_battery");
         link(edges, Relation.DISCHARGE, "iron_flywheel>mechanical_shaft_block", "gravity_winch>mechanical_shaft_block",
-                "mainspring_drum>mechanical_shaft_block", "lead_acid_accumulator>insulated_conduit");
-        link(edges, Relation.FLUID, "peristaltic_pump>fluid_pipe", "peristaltic_pump>glass_pipe", "fluid_pipe>steam_boiler", "refractory_pipe>combustion_generator", "refractory_pipe>thermal_generator");
+                "mainspring_drum>mechanical_shaft_block", "lead_acid_accumulator>insulated_conduit", "grid_battery>high_voltage_cable");
+        link(edges, Relation.MOTION, "hydro_turbine>hydro_generator");
+        link(edges, Relation.FLUID, "water_intake>penstock", "penstock>hydro_turbine", "penstock>filling_pump", "peristaltic_pump>fluid_pipe", "peristaltic_pump>glass_pipe", "fluid_pipe>steam_boiler", "refractory_pipe>combustion_generator", "refractory_pipe>thermal_generator");
         link(edges, Relation.FLUID, "glass_pipe>biomass_vat", "biomass_vat>glass_pipe", "glass_pipe>biofuel_generator");
         link(edges, Relation.GAS, "steam_boiler>gas_pipe", "gas_pipe>steam_engine");
         link(edges, Relation.ENVIRONMENT, "minecraft/magma_block>thermoelectric_generator", "minecraft/ice>thermoelectric_generator");
@@ -283,10 +429,24 @@ public final class TechnologyCatalog {
                 "minecraft/copper_ingot>electromechanical_press", "electromechanical_press>copper_sheet",
                 "copper_sheet>wire_drawing_bench", "wire_drawing_bench>copper_wire");
         link(edges, Relation.ALTERNATIVE, "mechanical_sawmill>electric_sawmill", "bellows_alloy_kiln>electric_alloy_smelter",
-                "copper_busbar>insulated_conduit", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
+                "copper_busbar>insulated_conduit", "insulated_conduit>high_voltage_cable", "lead_acid_accumulator>grid_battery", "peristaltic_pump>filling_pump", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
         EDGES = List.copyOf(edges);
         CHAINS = List.of(
+                chain("fusion", ChainKind.FLOW, "isotope_cascade", "helium3_cylinder", "fusion_plant", "helium4_cylinder"),
+                chain("isotope", ChainKind.FLOW, "calibrated_panel", "wind_collector", "isotope_cascade", "helium3_cylinder"),
+                chain("nanites", ChainKind.FLOW, "orbital_board", "circuit_engraver", "nanite_seed", "precision_line", "nanite_cell",
+                        "quantum_chestplate"),
+                chain("echo", ChainKind.FLOW, "orbital_board", "quantum_weave", "quantum_chestplate", "reconstruction_chamber"),
+                chain("orbit", ChainKind.FLOW, "characterized_chip", "matrioshka_brain", "orbital_board"),
+                chain("panel_blank", ChainKind.PRODUCTION, "panel_blank", "calibration_chamber", "calibrated_panel"),
+                chain("panel_pack", ChainKind.PRODUCTION, "pulse_witness", "panel_pack", "calibration_chamber", "calibrated_panel"),
+                chain("fission_plant", ChainKind.FLOW, "uranium_ingot", "induction_crucible", "ceramic_slug",
+                        "precision_line", "fuel_bundle", "fission_plant", "spent_bundle", "dry_cask"),
+                chain("positron_trap", ChainKind.FLOW, "phase_chip", "positron_trap", "characterized_chip", "setup_recorder"),
+                chain("synchrotron", ChainKind.FLOW, "mineral_cartridge", "synchrotron", "pulse_witness"),
+                chain("sorption_column", ChainKind.FLOW, "echo_condensate", "chorus_sample", "sorption_column", "enderin_vial"),
                 chain("crystal_reactor", ChainKind.FLOW, "polished_lens", "prism_head", "crystal_reactor", "fe_outlet"),
+                chain("geothermal_plant", ChainKind.FLOW, "water_inlet", "geothermal_plant", "fe_outlet"),
                 chain("core_reactor", ChainKind.FLOW, "core_charge", "core_reactor", "fe_outlet", "copper_busbar"),
                 chain("dispatch", ChainKind.PRODUCTION, "bronze_gear", "gantry_trolley", "dispatch_yard", "material_outlet"),
                 chain("survey", ChainKind.PRODUCTION, "data_bus", "stock_reader", "quantum_computer"),

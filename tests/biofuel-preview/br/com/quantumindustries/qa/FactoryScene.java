@@ -23,7 +23,8 @@ abstract class FactoryScene<V extends Enum<V>> {
     private volatile V requested, applied;
     private volatile boolean ready, captured;
     private volatile int sceneAge;
-    private int ticks, frames, movieFrame;
+    private int ticks, frames, movieFrame, renderedFrames;
+    private int nextView = 1;
     private boolean saving, acted;
     protected int age;
 
@@ -37,6 +38,7 @@ abstract class FactoryScene<V extends Enum<V>> {
     protected abstract int duration(V view);
     protected abstract String result();
     protected boolean screen(V view) { return false; }
+    protected int timeoutTicks() { return 500; }
     protected boolean clip(V view) { return false; }
     protected boolean interact(V view, Minecraft game) { return true; }
     protected void check(boolean ok, String why) {
@@ -81,7 +83,10 @@ abstract class FactoryScene<V extends Enum<V>> {
         tick(view, player, level);
         sceneAge = ++age;
     }
+    /** Client ticks can catch up in batches. Input that depends on the picture must wait for a real frame. */
+    protected final int renderedFrames() { return renderedFrames; }
     final void record() {
+        renderedFrames++;
         V view = applied;
         if (!clips || !ready || requested != view || captured || sceneAge < 4 || !clip(view)) return;
         var game = Minecraft.getInstance();
@@ -97,15 +102,15 @@ abstract class FactoryScene<V extends Enum<V>> {
         if (captured) {
             saving = captured = acted = false;
             frames = 0;
-            if (view.ordinal() == sequence.length - 1) {
+            if (nextView == sequence.length) {
                 Files.writeString(game.gameDirectory.toPath().resolve("capture-complete.txt"),
                         "PASS " + sequence.length + " views. " + result());
                 game.stop();
-            } else requested = sequence[view.ordinal() + 1];
+            } else requested = sequence[nextView++];
             return;
         }
         game.options.hideGui = !screen(view);
-        if (++frames > 500) throw new AssertionError("Timeout at " + view);
+        if (++frames > timeoutTicks()) throw new AssertionError("Timeout at " + view);
         if (!acted && frames >= 4) acted = interact(view, game);
         if (!acted || saving || frames < 7 || sceneAge < duration(view)) return;
         saving = true;

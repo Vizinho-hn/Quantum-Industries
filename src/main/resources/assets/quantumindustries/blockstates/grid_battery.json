@@ -1,0 +1,41 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "quantumindustries:block/grid_battery"
+      }
+    },
+    {
+      "when": {
+        "charge": "1|2|3|4"
+      },
+      "apply": {
+        "model": "quantumindustries:block/grid_battery_1"
+      }
+    },
+    {
+      "when": {
+        "charge": "2|3|4"
+      },
+      "apply": {
+        "model": "quantumindustries:block/grid_battery_2"
+      }
+    },
+    {
+      "when": {
+        "charge": "3|4"
+      },
+      "apply": {
+        "model": "quantumindustries:block/grid_battery_3"
+      }
+    },
+    {
+      "when": {
+        "charge": "4"
+      },
+      "apply": {
+        "model": "quantumindustries:block/grid_battery_4"
+      }
+    }
+  ]
+}

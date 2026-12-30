@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CFC",
+    "SMS",
+    "CFC"
+  ],
+  "key": {
+    "C": "quantumindustries:constantan_coil",
+    "F": "quantumindustries:invar_frame",
+    "M": "quantumindustries:permanent_magnet",
+    "S": "quantumindustries:copper_sheet"
+  },
+  "result": {
+    "id": "quantumindustries:toroidal_coil",
+    "count": 8
+  }
+}

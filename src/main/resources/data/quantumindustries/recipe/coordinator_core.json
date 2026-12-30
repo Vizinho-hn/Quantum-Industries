@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LBL",
+    "PQP",
+    "LBL"
+  ],
+  "key": {
+    "B": "quantumindustries:light_bus",
+    "Q": "quantumindustries:calibrated_core",
+    "L": "quantumindustries:polished_lens",
+    "P": "quantumindustries:phase_chip"
+  },
+  "result": {
+    "id": "quantumindustries:coordinator_core",
+    "count": 1
+  }
+}

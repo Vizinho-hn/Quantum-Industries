@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PFP",
+    "GCG",
+    "PFP"
+  ],
+  "key": {
+    "P": "minecraft:iron_nugget",
+    "G": "minecraft:glass",
+    "F": "quantumindustries:invar_frame",
+    "C": "minecraft:charcoal"
+  },
+  "result": {
+    "id": "quantumindustries:sorption_bed",
+    "count": 4
+  }
+}

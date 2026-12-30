@@ -14,7 +14,7 @@ public enum RequestPart {
     FILTERED_AIR, COMPRESSED_AIR, LIQUID_AIR, NITROGEN_CYLINDER, OXYGEN_CYLINDER,
     CINDER_CRYSTAL, ECHO_CONDENSATE,
     COPPER_INGOT(true), TIN_INGOT, IRON_INGOT(true), QUARTZ(true), GRAPHITE_DUST, DIAMOND(true),
-    TRANSMISSION_DRIVE;
+    TRANSMISSION_DRIVE, CERAMIC_SLUG, ALLOY_SLEEVE, GRAPHENE_FOIL, NANITE_SEED;
 
     public static final java.util.List<RequestPart> ALL = java.util.List.of(values());
     private final Identifier key;
@@ -25,6 +25,10 @@ public enum RequestPart {
     public String id() { return key.toString(); }
     public Item item() { return BuiltInRegistries.ITEM.getValue(key); }
     public ItemStack icon() { return new ItemStack(item()); }
+    public static RequestPart of(Item item) {
+        if (item != net.minecraft.world.item.Items.AIR) for (var part : ALL) if (part.item() == item) return part;
+        return null;
+    }
     public static RequestPart read(String key) {
         for (var part : ALL) if (part.id().equals(key)) return part;
         return null;

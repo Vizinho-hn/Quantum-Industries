@@ -1,0 +1,200 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "quantumindustries:block/storage_rack",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "drives": "1|2|3|4"
+      },
+      "apply": {
+        "model": "quantumindustries:block/storage_rack_disk_0",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "drives": "2|3|4"
+      },
+      "apply": {
+        "model": "quantumindustries:block/storage_rack_disk_1",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "drives": "3|4"
+      },
+      "apply": {
+        "model": "quantumindustries:block/storage_rack_disk_2",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "drives": "4"
+      },
+      "apply": {
+        "model": "quantumindustries:block/storage_rack_disk_3",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "quantumindustries:block/storage_rack",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "drives": "1|2|3|4"
+      },
+      "apply": {
+        "model": "quantumindustries:block/storage_rack_disk_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "drives": "2|3|4"
+      },
+      "apply": {
+        "model": "quantumindustries:block/storage_rack_disk_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "drives": "3|4"
+      },
+      "apply": {
+        "model": "quantumindustries:block/storage_rack_disk_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "drives": "4"
+      },
+      "apply": {
+        "model": "quantumindustries:block/storage_rack_disk_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "quantumindustries:block/storage_rack",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "drives": "1|2|3|4"
+      },
+      "apply": {
+        "model": "quantumindustries:block/storage_rack_disk_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "drives": "2|3|4"
+      },
+      "apply": {
+        "model": "quantumindustries:block/storage_rack_disk_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "drives": "3|4"
+      },
+      "apply": {
+        "model": "quantumindustries:block/storage_rack_disk_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "drives": "4"
+      },
+      "apply": {
+        "model": "quantumindustries:block/storage_rack_disk_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "quantumindustries:block/storage_rack",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "drives": "1|2|3|4"
+      },
+      "apply": {
+        "model": "quantumindustries:block/storage_rack_disk_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "drives": "2|3|4"
+      },
+      "apply": {
+        "model": "quantumindustries:block/storage_rack_disk_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "drives": "3|4"
+      },
+      "apply": {
+        "model": "quantumindustries:block/storage_rack_disk_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "drives": "4"
+      },
+      "apply": {
+        "model": "quantumindustries:block/storage_rack_disk_3",
+        "y": 270
+      }
+    }
+  ]
+}

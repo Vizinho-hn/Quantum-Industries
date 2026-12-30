@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GSG",
+    "WPW",
+    " I "
+  ],
+  "key": {
+    "G": "quantumindustries:bronze_gear",
+    "S": "quantumindustries:mechanical_shaft_block",
+    "W": "quantumindustries:copper_wire",
+    "P": "quantumindustries:etched_processor",
+    "I": "quantumindustries:invar_sheet"
+  },
+  "result": {
+    "id": "quantumindustries:rotation_governor",
+    "count": 1
+  }
+}

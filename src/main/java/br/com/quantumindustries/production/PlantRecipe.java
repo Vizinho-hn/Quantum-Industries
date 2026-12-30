@@ -89,6 +89,20 @@ public record PlantRecipe(Station station, ItemStackTemplate feed, Optional<Item
         return (first.isEmpty() || accepts(0, first)) && (second.isEmpty() || accepts(1, second));
     }
 
+    /** Every input, product and byproduct must fit its own physical slot. */
+    public int batchLimit(int requested) {
+        for (int i = 0; i < 4; i++) {
+            var part = stack(i);
+            if (!part.isEmpty()) requested = Math.min(requested, part.getMaxStackSize() / part.getCount());
+        }
+        return requested;
+    }
+
+    public boolean exactInputs(ItemStack first, ItemStack second, int copies) {
+        return compatible(first, second) && first.getCount() == feed.count() * copies
+                && second.getCount() == additive.map(ItemStackTemplate::count).orElse(0) * copies;
+    }
+
     public boolean ready(ItemStack first, ItemStack second) {
         return first.getCount() >= feed.count() && second.getCount() >= additive.map(ItemStackTemplate::count).orElse(0)
                 && compatible(first, second);

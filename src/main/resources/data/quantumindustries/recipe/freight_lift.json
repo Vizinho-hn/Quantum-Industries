@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PIP",
+    "AGA",
+    "PCP"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "P": "#minecraft:planks",
+    "C": "quantumindustries:copper_sheet",
+    "G": "quantumindustries:iron_gear",
+    "A": "quantumindustries:mechanical_shaft"
+  },
+  "result": {
+    "id": "quantumindustries:freight_lift",
+    "count": 1
+  }
+}

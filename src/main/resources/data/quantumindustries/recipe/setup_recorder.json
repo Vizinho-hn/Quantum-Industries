@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "SPS",
+    "WCW"
+  ],
+  "key": {
+    "G": "minecraft:glass_pane",
+    "S": "quantumindustries:invar_sheet",
+    "P": "quantumindustries:characterized_chip",
+    "W": "quantumindustries:copper_wire",
+    "C": "minecraft:comparator"
+  },
+  "result": {
+    "id": "quantumindustries:setup_recorder",
+    "count": 1
+  }
+}

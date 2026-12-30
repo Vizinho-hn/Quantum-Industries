@@ -1,0 +1,18 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "electrolytic_cell",
+  "feed": {
+    "id": "quantumindustries:graphite_dust",
+    "count": 3
+  },
+  "result": {
+    "id": "quantumindustries:graphene_foil",
+    "count": 4
+  },
+  "ticks": 160,
+  "power": 24,
+  "additive": {
+    "id": "minecraft:amethyst_shard",
+    "count": 1
+  }
+}

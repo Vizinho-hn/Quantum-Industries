@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PLP",
+    "BCB",
+    "PWP"
+  ],
+  "key": {
+    "P": "quantumindustries:invar_sheet",
+    "L": "quantumindustries:polished_lens",
+    "B": "quantumindustries:sorption_bed",
+    "C": "quantumindustries:etched_processor",
+    "W": "quantumindustries:copper_wire"
+  },
+  "result": {
+    "id": "quantumindustries:sorption_column",
+    "count": 1
+  }
+}

@@ -10,8 +10,11 @@ public final class GeneratorModelCheck {
         check(GeneratorModel.netRate(50)==8000&&GeneratorModel.netRate(60)==8000,"rated output");
         check(GeneratorModel.netRate(75)<8000&&GeneratorModel.netRate(90)==0,"overspeed derating");
         check(GeneratorModel.load(false,0,1200,8)==0,"unexcited no load");
-        check(GeneratorModel.load(true,1200,1200,8)==0,"full no load");
-        check(GeneratorModel.load(true,0,1200,0)==2&&GeneratorModel.load(true,0,1200,8)==12,"load follows production");
+        check(GeneratorModel.load(true,1200,1200,58)==2&&GeneratorModel.load(true,1200,1200,70)==40,"a full reserve only pays the field and brakes a runaway rotor");
+        check(GeneratorModel.load(true,0,1200,0)==2&&GeneratorModel.load(true,0,1200,-58)==16,"load follows speed");
+        // One full shaft of 16 UM at 58 RPM is enough for the rated output.
+        check(GeneratorModel.workLimitedRate(GeneratorModel.netRate(58),16*58*Math.PI/30*.05)==8000,"rated load reaches rated output");
+        check(GeneratorModel.load(true,0,1200,65)>=38&&GeneratorModel.load(true,0,1200,500)==GeneratorModel.MAX_LOAD,"brake below overheating");
         check(GeneratorModel.heat(99,70)==100&&GeneratorModel.heat(40,50)==39,"heat and cooling");
         for(int rpm=-120;rpm<=120;rpm++){
             int gross=GeneratorModel.grossRate(rpm),net=GeneratorModel.netRate(rpm);

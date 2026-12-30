@@ -55,11 +55,24 @@ public class CopperCableBlock extends BaseEntityBlock {
             Direction.UP, Block.box(5.375, 10.75, 5.375, 10.625, 16, 10.625),
             Direction.DOWN, Block.box(5.375, 0, 5.375, 10.625, 5.25, 10.625));
 
-    private final boolean insulated;
+    public enum Grade {
+        BARE(32, 3_500), INSULATED(64, 200), HIGH_VOLTAGE(1_000_000, 200);
 
-    public CopperCableBlock(Properties properties, boolean insulated) {
+        private final int capacity, resistanceMOhm;
+        Grade(int capacity, int resistanceMOhm) {
+            this.capacity = capacity;
+            this.resistanceMOhm = resistanceMOhm;
+        }
+        public int capacity() { return capacity; }
+        public int resistanceMOhm() { return resistanceMOhm; }
+        public boolean highVoltage() { return this == HIGH_VOLTAGE; }
+    }
+
+    private final Grade grade;
+
+    public CopperCableBlock(Properties properties, Grade grade) {
         super(properties);
-        this.insulated = insulated;
+        this.grade = grade;
         BlockState state = this.stateDefinition.any();
         for (BooleanProperty property : PROPERTY_BY_DIRECTION.values()) {
             if (state.hasProperty(property)) state = state.setValue(property, false);
@@ -67,7 +80,8 @@ public class CopperCableBlock extends BaseEntityBlock {
         registerDefaultState(state);
     }
 
-    public boolean insulated() { return insulated; }
+    public Grade grade() { return grade; }
+    public boolean insulated() { return grade != Grade.BARE; }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -96,7 +110,7 @@ public class CopperCableBlock extends BaseEntityBlock {
                 continue;
             }
             boolean connected = loaded && (level.getBlockState(neighbor).getBlock() instanceof CopperCableBlock
-                    || (isMachine(level, neighbor) && br.com.quantumindustries.energy.EnergyPorts.connects(
+                    || (isMachine(level, neighbor, direction.getOpposite()) && br.com.quantumindustries.energy.EnergyPorts.connects(
                             level.getBlockState(neighbor), direction.getOpposite())));
             if (connected) {
                 var ownMode = ConfigurableConduit.modeAt(level, pos, direction,br.com.quantumindustries.logistics.MachineFaces.Medium.ENERGY);
@@ -109,7 +123,7 @@ public class CopperCableBlock extends BaseEntityBlock {
         return base;
     }
 
-    private static boolean isMachine(BlockGetter level, BlockPos nPos) {
+    private static boolean isMachine(BlockGetter level, BlockPos nPos, Direction face) {
         BlockState nState = level.getBlockState(nPos);
         Block nBlock = nState.getBlock();
         if (nBlock instanceof CopperCableBlock) return false;
@@ -126,17 +140,20 @@ public class CopperCableBlock extends BaseEntityBlock {
                 || nBlock instanceof ElectricFurnaceBlock) {
             return true;
         }
-        return level.getBlockEntity(nPos) instanceof EnergyInspectable;
+        return level.getBlockEntity(nPos) instanceof EnergyInspectable
+                || level instanceof Level world && br.com.quantumindustries.energy.ForeignEnergy.connects(world, nPos, face);
     }
 
     @Override protected MapCodec<? extends BaseEntityBlock> codec() {
-        return MapCodec.unit(() -> new CopperCableBlock(Properties.of().strength(0.8F).noOcclusion(), insulated));
+        return MapCodec.unit(() -> new CopperCableBlock(Properties.of().strength(0.8F).noOcclusion(), grade));
     }
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
     @Override protected net.minecraft.world.item.ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
-        return new net.minecraft.world.item.ItemStack(insulated
-                ? br.com.quantumindustries.ModItems.INSULATED_COPPER_WIRE.get()
-                : br.com.quantumindustries.ModItems.COPPER_WIRE.get());
+        return new net.minecraft.world.item.ItemStack(switch (grade) {
+            case BARE -> br.com.quantumindustries.ModItems.COPPER_WIRE.get();
+            case INSULATED -> br.com.quantumindustries.ModItems.INSULATED_COPPER_WIRE.get();
+            case HIGH_VOLTAGE -> br.com.quantumindustries.ModItems.HIGH_VOLTAGE_CABLE.get();
+        });
     }
     @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         VoxelShape shape = CORE_SHAPE;
@@ -155,7 +172,7 @@ public class CopperCableBlock extends BaseEntityBlock {
                 (l, p, s, entity) -> entity.tick());
     }
     @Override protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects, boolean isPrecise) {
-        if (insulated || !(level instanceof ServerLevel server) || !(entity instanceof LivingEntity living)
+        if (insulated() || !(level instanceof ServerLevel server) || !(entity instanceof LivingEntity living)
                 || !living.getItemBySlot(EquipmentSlot.FEET).isEmpty()
                 || server.getGameTime() % 20 != 0) return;
         if (server.getBlockEntity(pos) instanceof CopperCableBlockEntity cable && cable.flow() > 0) {

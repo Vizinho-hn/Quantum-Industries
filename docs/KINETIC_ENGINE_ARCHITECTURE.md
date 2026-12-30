@@ -48,6 +48,8 @@ dt = 0.05 seconds at 20 TPS
 
 Ideal gears obey `omega2 / omega1 = -teeth1 / teeth2`; torque and inertia must be reflected to the same reference shaft, with efficiency losses. Power is `torque * omega`; stored rotational energy is `inertia * omega² / 2` and must come from prior work. These gameplay scales are not calibrated N·m or kg·m². Do not duplicate capacity, energy or reflected inertia.
 
+A governed motor reports `overdrive()` above 1. It multiplies the 12 rad/s rating shared by ordinary parts and divides the network drag. A part whose `maxAngularSpeed()` differs from `RATED_SPEED` keeps its own limit. On an overdriven shaft, sources without a finite work budget stay at `torque * RATED_SPEED * dt`. The motor buys the rest through `MachineBoosts.Channel.draw` at `MOTOR_FE_PER_WORK`, which stays above `GENERATOR_FE_PER_WORK`.
+
 ## 4. Compatibility and progression
 
 - Preserve UM, IDs, recipes, saves, per-player research, chunk boundaries and dynamo FE accounting.

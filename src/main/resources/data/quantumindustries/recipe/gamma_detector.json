@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SLS",
+    "GAG",
+    "SPS"
+  ],
+  "key": {
+    "S": "quantumindustries:invar_sheet",
+    "L": "quantumindustries:polished_lens",
+    "G": "minecraft:amethyst_shard",
+    "A": "quantumindustries:enderin_vial",
+    "P": "quantumindustries:etched_processor"
+  },
+  "result": {
+    "id": "quantumindustries:gamma_detector",
+    "count": 2
+  }
+}

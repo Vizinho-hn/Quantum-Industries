@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FCF",
+    "CPC",
+    "FCF"
+  ],
+  "key": {
+    "F": "quantumindustries:invar_frame",
+    "C": "quantumindustries:copper_coil",
+    "P": "quantumindustries:constantan_coil"
+  },
+  "result": {
+    "id": "quantumindustries:trap_solenoid",
+    "count": 8
+  }
+}

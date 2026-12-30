@@ -69,9 +69,10 @@ public final class LoadRelayBlockEntity extends BlockEntity implements EnergyIns
             BlockPos adjacent = worldPosition.relative(direction);
             if (!server.hasChunkAt(adjacent)) continue;
             var neighbor = server.getBlockEntity(adjacent);
-            if (!(neighbor instanceof VoltaicPileBlockEntity || neighbor instanceof LeadAcidAccumulatorBlockEntity)) continue;
+            if (!(neighbor instanceof VoltaicPileBlockEntity || neighbor instanceof LeadAcidAccumulatorBlockEntity
+                    || neighbor instanceof GridBatteryBlockEntity)) continue;
             EnergyInspectable accumulator = (EnergyInspectable) neighbor;
-            int percent = accumulator.energy() * 100 / accumulator.capacity();
+            int percent = EnergyInspectable.percent(accumulator.energy(), accumulator.capacity());
             if (percent < 10) allowed = false;
             if (percent >= 80) alarm = true;
         }

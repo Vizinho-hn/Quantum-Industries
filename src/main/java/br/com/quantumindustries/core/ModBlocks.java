@@ -1,5 +1,10 @@
 package br.com.quantumindustries.core;
 
+import br.com.quantumindustries.production.FreightLiftBlock;
+import br.com.quantumindustries.production.FreightLiftBlockEntity;
+import br.com.quantumindustries.production.LiftGuideBlock;
+import br.com.quantumindustries.production.WorkshopFeederBlock;
+import br.com.quantumindustries.production.WorkshopFeederBlockEntity;
 import br.com.quantumindustries.block.ElectromechanicalPressBlock;
 import br.com.quantumindustries.block.VoltaicPileBlock;
 import br.com.quantumindustries.block.CreativeEnergySourceBlock;
@@ -13,6 +18,7 @@ import br.com.quantumindustries.block.entity.CreativeEnergySourceBlockEntity;
 import br.com.quantumindustries.block.entity.LeadAcidAccumulatorBlockEntity;
 import br.com.quantumindustries.block.entity.ResearchTableBlockEntity;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.material.MapColor;
@@ -20,6 +26,8 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.bus.api.IEventBus;
 
+import br.com.quantumindustries.production.HarvesterBlock;
+import br.com.quantumindustries.production.HarvesterBlockEntity;
 import br.com.quantumindustries.production.MillworkBlock;
 import br.com.quantumindustries.production.MillworkBlockEntity;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -30,6 +38,8 @@ import br.com.quantumindustries.matter.BankArm;
 import br.com.quantumindustries.matter.AtomicBank;
 import br.com.quantumindustries.orders.QuantumComputer;
 import br.com.quantumindustries.orders.ComputerBlock;
+import br.com.quantumindustries.orders.StorageRack;
+import br.com.quantumindustries.orders.StorageRackBlock;
 import br.com.quantumindustries.orders.DataBusBlock;
 import br.com.quantumindustries.origin.ObservatoryBlock;
 import br.com.quantumindustries.origin.OriginBeacon;
@@ -39,6 +49,8 @@ import br.com.quantumindustries.relay.ReturnStation;
 import br.com.quantumindustries.relay.ReturnStationBlock;
 import br.com.quantumindustries.relay.AntennaBlock;
 import br.com.quantumindustries.relay.ReturnAntenna;
+import br.com.quantumindustries.facility.ConstructionDock;
+import br.com.quantumindustries.facility.ConstructionDockBlock;
 import br.com.quantumindustries.facility.ModuleBlock;
 import br.com.quantumindustries.facility.HatchBlock;
 import br.com.quantumindustries.facility.ServiceHatch;
@@ -47,7 +59,14 @@ import br.com.quantumindustries.facility.Facility;
 import java.util.Set;
 
 public class ModBlocks {
-    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks("quantumindustries");
+    /** Water washes away every block that is not solid, and the game does not count thin ones such as tubes and cables. */
+    public static final DeferredRegister.Blocks BLOCKS = new DeferredRegister.Blocks("quantumindustries") {
+        @Override public <B extends Block> DeferredBlock<B> registerBlock(String name,
+                java.util.function.Function<BlockBehaviour.Properties, ? extends B> block,
+                java.util.function.Supplier<BlockBehaviour.Properties> properties) {
+            return super.registerBlock(name, block, () -> properties.get().forceSolidOn());
+        }
+    };
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(net.minecraft.core.registries.Registries.BLOCK_ENTITY_TYPE, "quantumindustries");
     public static final DeferredBlock<MillworkBlock> STONE_MILL = BLOCKS.registerBlock("stone_mill",
             MillworkBlock::new, p -> p.strength(3).noOcclusion().sound(SoundType.STONE));
@@ -56,6 +75,48 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MillworkBlockEntity>> MILLWORK_ENTITY =
             BLOCK_ENTITIES.register("millwork", () -> new BlockEntityType<>(MillworkBlockEntity::new,
                     Set.of(STONE_MILL.get(), SCREW_PRESS.get()), false));
+    public static final DeferredBlock<FreightLiftBlock> FREIGHT_LIFT = BLOCKS.registerBlock("freight_lift",
+            FreightLiftBlock::new, p -> p.strength(3).noOcclusion().sound(SoundType.WOOD));
+    public static final DeferredBlock<LiftGuideBlock> LIFT_GUIDE = BLOCKS.registerBlock("lift_guide",
+            LiftGuideBlock::new, p -> p.strength(2).noOcclusion().sound(SoundType.WOOD));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FreightLiftBlockEntity>> FREIGHT_LIFT_ENTITY =
+            BLOCK_ENTITIES.register("freight_lift", () -> new BlockEntityType<>(FreightLiftBlockEntity::new,
+                    Set.of(FREIGHT_LIFT.get()), false));
+    public static final DeferredBlock<WorkshopFeederBlock> SORTING_TURNTABLE = BLOCKS.registerBlock("sorting_turntable",
+            WorkshopFeederBlock::new, p -> p.strength(2.5f).noOcclusion().sound(SoundType.WOOD));
+    public static final DeferredBlock<WorkshopFeederBlock> BATCH_SCALE = BLOCKS.registerBlock("batch_scale",
+            WorkshopFeederBlock::new, p -> p.strength(2.5f).noOcclusion().sound(SoundType.WOOD));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WorkshopFeederBlockEntity>> WORKSHOP_FEEDER_ENTITY =
+            BLOCK_ENTITIES.register("workshop_feeder", () -> new BlockEntityType<>(WorkshopFeederBlockEntity::new,
+                    Set.of(SORTING_TURNTABLE.get(), BATCH_SCALE.get()), false));
+    public static final DeferredBlock<HarvesterBlock> MECHANICAL_HARVESTER = BLOCKS.registerBlock("mechanical_harvester",
+            HarvesterBlock::new, p -> p.strength(2.5f).noOcclusion().sound(SoundType.WOOD));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HarvesterBlockEntity>> HARVESTER_ENTITY =
+            BLOCK_ENTITIES.register("mechanical_harvester", () -> new BlockEntityType<>(HarvesterBlockEntity::new,
+                    Set.of(MECHANICAL_HARVESTER.get()), false));
+
+    public static final DeferredBlock<br.com.quantumindustries.hydro.WaterIntakeBlock> WATER_INTAKE = BLOCKS.registerBlock("water_intake",
+            br.com.quantumindustries.hydro.WaterIntakeBlock::new, p -> p.strength(3f).noOcclusion().sound(SoundType.METAL));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.hydro.WaterIntakeBlockEntity>> WATER_INTAKE_ENTITY =
+            BLOCK_ENTITIES.register("water_intake", () -> new BlockEntityType<>(br.com.quantumindustries.hydro.WaterIntakeBlockEntity::new,
+                    Set.of(WATER_INTAKE.get()), false));
+    public static final DeferredBlock<br.com.quantumindustries.hydro.PenstockBlock> PENSTOCK = BLOCKS.registerBlock("penstock",
+            br.com.quantumindustries.hydro.PenstockBlock::new, p -> p.strength(2f).noOcclusion().sound(SoundType.METAL));
+    public static final DeferredBlock<br.com.quantumindustries.hydro.FillingPumpBlock> FILLING_PUMP = BLOCKS.registerBlock("filling_pump",
+            br.com.quantumindustries.hydro.FillingPumpBlock::new, p -> p.strength(3.5f).noOcclusion().sound(SoundType.METAL));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.hydro.FillingPumpBlockEntity>> FILLING_PUMP_ENTITY =
+            BLOCK_ENTITIES.register("filling_pump", () -> new BlockEntityType<>(br.com.quantumindustries.hydro.FillingPumpBlockEntity::new,
+                    Set.of(FILLING_PUMP.get()), false));
+    public static final DeferredBlock<br.com.quantumindustries.hydro.HydroTurbineBlock> HYDRO_TURBINE = BLOCKS.registerBlock("hydro_turbine",
+            br.com.quantumindustries.hydro.HydroTurbineBlock::new, p -> p.strength(3.5f).noOcclusion().sound(SoundType.METAL));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.hydro.HydroTurbineBlockEntity>> HYDRO_TURBINE_ENTITY =
+            BLOCK_ENTITIES.register("hydro_turbine", () -> new BlockEntityType<>(br.com.quantumindustries.hydro.HydroTurbineBlockEntity::new,
+                    Set.of(HYDRO_TURBINE.get()), false));
+    public static final DeferredBlock<br.com.quantumindustries.hydro.HydroGeneratorBlock> HYDRO_GENERATOR = BLOCKS.registerBlock("hydro_generator",
+            br.com.quantumindustries.hydro.HydroGeneratorBlock::new, p -> p.strength(3.5f).noOcclusion().sound(SoundType.METAL));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.hydro.HydroGeneratorBlockEntity>> HYDRO_GENERATOR_ENTITY =
+            BLOCK_ENTITIES.register("hydro_generator", () -> new BlockEntityType<>(br.com.quantumindustries.hydro.HydroGeneratorBlockEntity::new,
+                    Set.of(HYDRO_GENERATOR.get()), false));
 
     private static DeferredBlock<PlantBlock> plant(String name) {
         return BLOCKS.registerBlock(name, PlantBlock::new, p -> p.strength(3.5f).sound(SoundType.METAL).noOcclusion());
@@ -93,6 +154,10 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BankArm>> BANK_ARM_ENTITY =
             BLOCK_ENTITIES.register("bank_arm", () -> new BlockEntityType<>(BankArm::new,
                     Set.of(MATTER_DECOMPOSER.get(), MATTER_ASSEMBLER.get()), false));
+    public static final DeferredBlock<StorageRackBlock> STORAGE_RACK =
+            BLOCKS.registerBlock("storage_rack", StorageRackBlock::new, p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageRack>> STORAGE_RACK_ENTITY =
+            BLOCK_ENTITIES.register("storage_rack", () -> new BlockEntityType<>(StorageRack::new, Set.of(STORAGE_RACK.get()), false));
     public static final DeferredBlock<ComputerBlock> QUANTUM_COMPUTER =
             BLOCKS.registerBlock("quantum_computer", ComputerBlock::new, p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
     public static final DeferredBlock<DataBusBlock> DATA_BUS =
@@ -169,6 +234,156 @@ public class ModBlocks {
     public static final DeferredBlock<ConsoleBlock> CRYSTAL_REACTOR =
             BLOCKS.registerBlock("crystal_reactor", props -> new ConsoleBlock(props, ConsoleBlock.Type.CRYSTAL_REACTOR),
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> GEOTHERMAL_PLANT =
+            BLOCKS.registerBlock("geothermal_plant", props -> new ConsoleBlock(props, ConsoleBlock.Type.GEOTHERMAL_PLANT),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> SORPTION_BED =
+            BLOCKS.registerBlock("sorption_bed", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> FRACTION_HEAD =
+            BLOCKS.registerBlock("fraction_head", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> SORPTION_COLUMN =
+            BLOCKS.registerBlock("sorption_column", props -> new ConsoleBlock(props, ConsoleBlock.Type.SORPTION_COLUMN),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> PULSE_GUIDE =
+            BLOCKS.registerBlock("pulse_guide", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> BEND_MAGNET =
+            BLOCKS.registerBlock("bend_magnet", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> RF_CAVITY =
+            BLOCKS.registerBlock("rf_cavity", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> PULSE_CHAMBER =
+            BLOCKS.registerBlock("pulse_chamber", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> BEAM_MONITOR =
+            BLOCKS.registerBlock("beam_monitor", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> SYNCHROTRON =
+            BLOCKS.registerBlock("synchrotron", props -> new ConsoleBlock(props, ConsoleBlock.Type.SYNCHROTRON),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> VACUUM_CELL =
+            BLOCKS.registerBlock("vacuum_cell", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> TRAP_SOLENOID =
+            BLOCKS.registerBlock("trap_solenoid", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> TRAP_ELECTRODE =
+            BLOCKS.registerBlock("trap_electrode", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> PAIR_TARGET =
+            BLOCKS.registerBlock("pair_target", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> GAMMA_DETECTOR =
+            BLOCKS.registerBlock("gamma_detector", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> POSITRON_TRAP =
+            BLOCKS.registerBlock("positron_trap", props -> new ConsoleBlock(props, ConsoleBlock.Type.POSITRON_TRAP),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> GRADUATED_LINER =
+            BLOCKS.registerBlock("graduated_liner", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> STEAM_DRUM =
+            BLOCKS.registerBlock("steam_drum", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> STEAM_RETURN =
+            BLOCKS.registerBlock("steam_return", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> FISSION_PLANT =
+            BLOCKS.registerBlock("fission_plant", props -> new ConsoleBlock(props, ConsoleBlock.Type.FISSION_PLANT),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> TURBINE_STAGE =
+            BLOCKS.registerBlock("turbine_stage", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<HatchBlock> DRY_CASK =
+            BLOCKS.registerBlock("dry_cask", props -> new HatchBlock(props, HatchBlock.Type.DRY_CASK),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> FUEL_CHANNEL =
+            BLOCKS.registerBlock("fuel_channel", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> ORBITAL_TRUSS =
+            BLOCKS.registerBlock("orbital_truss", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 8).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> LIGHT_BUS =
+            BLOCKS.registerBlock("light_bus", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 11).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> HEAT_LOOP =
+            BLOCKS.registerBlock("heat_loop", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 8).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> ORBITAL_RADIATOR =
+            BLOCKS.registerBlock("orbital_radiator", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 10).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> ORBITAL_PROCESSOR =
+            BLOCKS.registerBlock("orbital_processor", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 11).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> COLLECTOR_WING =
+            BLOCKS.registerBlock("collector_wing", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 12).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> COORDINATOR_CORE =
+            BLOCKS.registerBlock("coordinator_core", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 13).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> MATRIOSHKA_BRAIN =
+            BLOCKS.registerBlock("matrioshka_brain", props -> new ConsoleBlock(props, ConsoleBlock.Type.MATRIOSHKA_BRAIN),
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 6).noOcclusion());
+    public static final DeferredBlock<HatchBlock> ORBITAL_RECEIVER =
+            BLOCKS.registerBlock("orbital_receiver", props -> new HatchBlock(props, HatchBlock.Type.ORBITAL_RECEIVER),
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 11).noOcclusion());
+    public static final DeferredBlock<HatchBlock> COOLANT_RETURN =
+            BLOCKS.registerBlock("coolant_return", props -> new HatchBlock(props, HatchBlock.Type.COOLANT_RETURN),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> RADIATOR_VANE =
+            BLOCKS.registerBlock("radiator_vane", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).lightLevel(state -> 9).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> RETURN_PAD =
+            BLOCKS.registerBlock("return_pad", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> PHASE_COIL =
+            BLOCKS.registerBlock("phase_coil", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> ECHO_EMITTER =
+            BLOCKS.registerBlock("echo_emitter", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> RECONSTRUCTION_CHAMBER =
+            BLOCKS.registerBlock("reconstruction_chamber", props -> new ConsoleBlock(props, ConsoleBlock.Type.RECONSTRUCTION_CHAMBER),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> INDEXING_BED =
+            BLOCKS.registerBlock("indexing_bed", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> BONDING_HEAD =
+            BLOCKS.registerBlock("bonding_head", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> ACOUSTIC_PROBE =
+            BLOCKS.registerBlock("acoustic_probe", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> PRECISION_LINE =
+            BLOCKS.registerBlock("precision_line", props -> new ConsoleBlock(props, ConsoleBlock.Type.PRECISION_LINE),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> MASS_STAGE =
+            BLOCKS.registerBlock("mass_stage", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> WIND_COLLECTOR =
+            BLOCKS.registerBlock("wind_collector", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> ISOTOPE_CASCADE =
+            BLOCKS.registerBlock("isotope_cascade", props -> new ConsoleBlock(props, ConsoleBlock.Type.ISOTOPE_CASCADE),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> TOROIDAL_COIL =
+            BLOCKS.registerBlock("toroidal_coil", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> PLASMA_WALL =
+            BLOCKS.registerBlock("plasma_wall", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> TOKAMAK_SOLENOID =
+            BLOCKS.registerBlock("tokamak_solenoid", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ModuleBlock> PARTICLE_CONVERTER =
+            BLOCKS.registerBlock("particle_converter", ModuleBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConsoleBlock> FUSION_PLANT =
+            BLOCKS.registerBlock("fusion_plant", props -> new ConsoleBlock(props, ConsoleBlock.Type.FUSION_PLANT),
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
     public static final DeferredBlock<ModuleBlock> INVAR_FRAME =
             BLOCKS.registerBlock("invar_frame", ModuleBlock::new,
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
@@ -196,6 +411,12 @@ public class ModBlocks {
     public static final DeferredBlock<HatchBlock> MATERIAL_OUTLET =
             BLOCKS.registerBlock("material_outlet", props -> new HatchBlock(props, HatchBlock.Type.MATERIAL_OUTLET),
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<ConstructionDockBlock> CONSTRUCTION_DOCK =
+            BLOCKS.registerBlock("construction_dock", ConstructionDockBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ConstructionDock>> CONSTRUCTION_DOCK_ENTITY =
+            BLOCK_ENTITIES.register("construction_dock", () -> new BlockEntityType<>(ConstructionDock::new,
+                    Set.of(CONSTRUCTION_DOCK.get()), false));
     public static final DeferredBlock<ConsoleBlock> CALIBRATION_CHAMBER =
             BLOCKS.registerBlock("calibration_chamber", props -> new ConsoleBlock(props, ConsoleBlock.Type.CALIBRATION_CHAMBER),
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
@@ -206,12 +427,24 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ServiceHatch>> HATCH_ENTITY =
             BLOCK_ENTITIES.register("service_hatch", () -> new BlockEntityType<>(ServiceHatch::new,
                     Set.of(FE_INLET.get(),
+                            ORBITAL_RECEIVER.get(), COOLANT_RETURN.get(),
+                            DRY_CASK.get(),
                             WATER_INLET.get(), FE_OUTLET.get(),
                             STOCK_READER.get(), CRYOGENIC_INLET.get(), MATERIAL_INLET.get(), MATERIAL_OUTLET.get()), false));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Facility>> FACILITY_ENTITY =
             BLOCK_ENTITIES.register("facility", () -> new BlockEntityType<>(Facility::create,
                     Set.of(CALIBRATION_CHAMBER.get(),
+                            FUSION_PLANT.get(),
+                            ISOTOPE_CASCADE.get(),
+                            PRECISION_LINE.get(),
+                            RECONSTRUCTION_CHAMBER.get(),
+                            MATRIOSHKA_BRAIN.get(),
+                            FISSION_PLANT.get(),
+                            POSITRON_TRAP.get(),
+                            SYNCHROTRON.get(),
+                            SORPTION_COLUMN.get(),
                             CRYSTAL_REACTOR.get(),
+                            GEOTHERMAL_PLANT.get(),
                             CORE_REACTOR.get(),
                             DISPATCH_YARD.get(), CABINET_CONSOLE.get()), false));
     public static final DeferredBlock<br.com.quantumindustries.block.ElectricalNetworkAnalyzerBlock> ELECTRICAL_NETWORK_ANALYZER =
@@ -379,12 +612,16 @@ public class ModBlocks {
 
     public static final DeferredBlock<br.com.quantumindustries.block.CopperCableBlock> COPPER_BUSBAR =
             BLOCKS.registerBlock("copper_busbar",
-                    props -> new br.com.quantumindustries.block.CopperCableBlock(props, false),
+                    props -> new br.com.quantumindustries.block.CopperCableBlock(props, br.com.quantumindustries.block.CopperCableBlock.Grade.BARE),
                     props -> props.strength(0.8F).noOcclusion());
     public static final DeferredBlock<br.com.quantumindustries.block.CopperCableBlock> INSULATED_CONDUIT =
             BLOCKS.registerBlock("insulated_conduit",
-                    props -> new br.com.quantumindustries.block.CopperCableBlock(props, true),
+                    props -> new br.com.quantumindustries.block.CopperCableBlock(props, br.com.quantumindustries.block.CopperCableBlock.Grade.INSULATED),
                     props -> props.strength(0.8F).noOcclusion());
+    public static final DeferredBlock<br.com.quantumindustries.block.CopperCableBlock> HIGH_VOLTAGE_CABLE =
+            BLOCKS.registerBlock("high_voltage_cable",
+                    props -> new br.com.quantumindustries.block.CopperCableBlock(props, br.com.quantumindustries.block.CopperCableBlock.Grade.HIGH_VOLTAGE),
+                    props -> props.strength(1.2F).noOcclusion());
 
     public static final DeferredBlock<br.com.quantumindustries.block.IndustrialCircuitSwitchBlock> INDUSTRIAL_CIRCUIT_SWITCH =
             BLOCKS.registerBlock("industrial_circuit_switch", br.com.quantumindustries.block.IndustrialCircuitSwitchBlock::new,
@@ -393,7 +630,7 @@ public class ModBlocks {
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.CopperCableBlockEntity>> COPPER_CABLE_ENTITY =
             BLOCK_ENTITIES.register("copper_cable",
                     () -> new BlockEntityType<>(br.com.quantumindustries.block.entity.CopperCableBlockEntity::new,
-                            Set.of(COPPER_BUSBAR.get(), INSULATED_CONDUIT.get(), INDUSTRIAL_CIRCUIT_SWITCH.get()), false));
+                            Set.of(COPPER_BUSBAR.get(), INSULATED_CONDUIT.get(), HIGH_VOLTAGE_CABLE.get(), INDUSTRIAL_CIRCUIT_SWITCH.get()), false));
 
     public static final DeferredBlock<br.com.quantumindustries.block.PneumaticTubeBlock> PNEUMATIC_TUBE =
             BLOCKS.registerBlock("pneumatic_tube",br.com.quantumindustries.block.PneumaticTubeBlock::new,
@@ -482,6 +719,12 @@ public class ModBlocks {
     public static final DeferredBlock<CreativeEnergySourceBlock> CREATIVE_ENERGY_SOURCE = BLOCKS.registerBlock("creative_energy_source",
             CreativeEnergySourceBlock::new, properties -> properties.strength(2.5F).noOcclusion().lightLevel(state -> 8));
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<ThermalGeneratorBlockEntity>> THERMAL_GENERATOR_ENTITY = BLOCK_ENTITIES.register("thermal_generator", () -> new BlockEntityType<>(ThermalGeneratorBlockEntity::new, Set.of(THERMAL_GENERATOR.get()), false));
+    public static final DeferredBlock<br.com.quantumindustries.block.GridBatteryBlock> GRID_BATTERY = BLOCKS.registerBlock("grid_battery",
+            br.com.quantumindustries.block.GridBatteryBlock::new, p -> p.strength(4f, 12f).sound(SoundType.METAL)
+                    .lightLevel(state -> 2 * state.getValue(br.com.quantumindustries.block.GridBatteryBlock.CHARGE)));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.GridBatteryBlockEntity>> GRID_BATTERY_ENTITY =
+            BLOCK_ENTITIES.register("grid_battery", () -> new BlockEntityType<>(br.com.quantumindustries.block.entity.GridBatteryBlockEntity::new,
+                    Set.of(GRID_BATTERY.get()), false));
     public static final DeferredBlock<LeadAcidAccumulatorBlock> LEAD_ACID_ACCUMULATOR = BLOCKS.registerBlock("lead_acid_accumulator",
             LeadAcidAccumulatorBlock::new, properties -> properties.strength(3.0F).noOcclusion());
 

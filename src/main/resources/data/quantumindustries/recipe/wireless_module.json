@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "W W",
+    "PDP",
+    "ICI"
+  ],
+  "key": {
+    "W": "quantumindustries:copper_wire",
+    "P": "quantumindustries:etched_processor",
+    "D": "quantumindustries:data_bus",
+    "I": "quantumindustries:invar_sheet",
+    "C": "minecraft:comparator"
+  },
+  "result": {
+    "id": "quantumindustries:wireless_module",
+    "count": 1
+  }
+}

@@ -25,8 +25,8 @@ import static br.com.quantumindustries.orders.RequestPart.*;
 import static br.com.quantumindustries.orders.QuantumComputer.StateCode.*;
 
 final class OrdersRestart extends RestartScene {
-    private static final BlockPos DESK = ORIGIN.west(6), FOUNDRY = ORIGIN.west(4), TURN = ORIGIN.west(2),
-            CHIP = ORIGIN, BANK = ORIGIN.east(3), GAP = FOUNDRY.below();
+    private static final BlockPos DESK = new BlockPos(6, 149, 8), LINE = Chamber.outlet(DESK), FOUNDRY = LINE.west(2),
+            TURN = LINE.west(4), CHIP = LINE.east(2), BANK = LINE.east(5), GAP = FOUNDRY.below();
     private QuantumComputer desk;
     private AtomicBank bank;
     private PlantBlockEntity foundry, lathe, engraver;
@@ -44,13 +44,11 @@ final class OrdersRestart extends RestartScene {
         return desk.inventory().countItem(item.asItem());
     }
     private void attach() {
-        desk = (QuantumComputer) level.getBlockEntity(DESK);
+        desk = chamber.desk();
         bank = (AtomicBank) level.getBlockEntity(BANK);
         foundry = (PlantBlockEntity) level.getBlockEntity(FOUNDRY);
         lathe = (PlantBlockEntity) level.getBlockEntity(TURN);
         engraver = (PlantBlockEntity) level.getBlockEntity(CHIP);
-        owner = player("Architect");
-        owner.setPos(DESK.getCenter().add(0, 0, 2.5));
         check(resumed ? desk.canUse(owner) : desk.bind(owner), "owner binding");
         var second = player("Other");
         second.setPos(owner.position());
@@ -62,23 +60,28 @@ final class OrdersRestart extends RestartScene {
         check(desk.port(Direction.DOWN) == null && desk.terminal(Direction.UP) == null, "ports closed");
     }
     @Override protected void start() {
+        owner = player("Architect");
+        owner.setPos(DESK.getCenter().add(0, 0, 2.5));
+        chamber = resumed ? Chamber.find(level, owner, DESK) : Chamber.build(this, owner, DESK);
+    }
+    @Override protected void begin() {
         if (!resumed) {
-            place(DESK, ModBlocks.QUANTUM_COMPUTER.get());
             place(FOUNDRY, Station.INDUCTION_CRUCIBLE.block());
             place(TURN, Station.PRECISION_LATHE.block());
             place(CHIP, Station.CIRCUIT_ENGRAVER.block());
             place(BANK, ModBlocks.ATOMIC_BANK.get());
             place(BANK.east(), ModBlocks.MATTER_ASSEMBLER.get());
             place(BANK.west(), ModBlocks.MATTER_DECOMPOSER.get());
-            for (int x = 2; x <= 11; x++) place(new BlockPos(x, DESK.getY() - 1, 8), ModBlocks.DATA_BUS.get());
+            for (int x = 2; x <= 11; x++) place(new BlockPos(x, LINE.getY() - 1, LINE.getZ()), ModBlocks.DATA_BUS.get());
             attach();
             for (var part : RequestPart.ALL) check(!part.icon().isEmpty(), "unregistered request " + part);
             check(!engraver.accepts(0, PHASE_ROTOR.icon()), "final program is controlled");
             var graph = WorkshopNetwork.scan(level, DESK);
-            check(graph.cables() == 10 && graph.deviceCount() == 4 && graph.reaches(BANK), "physical graph");
-            place(ORIGIN.east(), ModBlocks.QUANTUM_COMPUTER.get());
+            check(graph.cables() == 13 && graph.deviceCount() == 4 && graph.reaches(BANK),
+                    "physical graph " + graph.cables() + " " + graph.deviceCount());
+            place(CHIP.east(), ModBlocks.QUANTUM_COMPUTER.get());
             check(WorkshopNetwork.scan(level, DESK).conflict(), "double controller");
-            place(ORIGIN.east(), Blocks.AIR);
+            place(CHIP.east(), Blocks.AIR);
             bank.inventory().setItem(AtomicBank.CARDS + MatterMaterial.TIN.ordinal(), MatterMaterial.TIN.card());
             check(bank.supply(MatterMaterial.TIN.sample()), "tin stock");
             feed(Items.COPPER_INGOT, 3);
@@ -89,7 +92,11 @@ final class OrdersRestart extends RestartScene {
             feed(Items.GLASS_PANE, 1);
             check(!desk.request(BRONZE_GEAR, 0) && !desk.request(BRONZE_GEAR, 65), "bad quantities");
             check(desk.request(STELLAR_COMPASS, 1) && desk.request(BRONZE_GEAR, 1), "two jobs");
-            check(desk.request(PHASE_ROTOR, 1) && desk.request(IRON_GEAR, 1) && !desk.request(QUARTZ, 1), "queue limit");
+            check(desk.request(PHASE_ROTOR, 1) && desk.request(IRON_GEAR, 1), "four jobs");
+            int limit = desk.queueLimit();
+            while (desk.queued() < limit) check(desk.request(IRON_GEAR, 1), "room at " + desk.queued());
+            check(limit == QuantumComputer.LOCAL_QUEUE && !desk.request(QUARTZ, 1), "queue limit " + limit);
+            for (int i = limit - 1; i >= 4; i--) check(desk.cancel(i), "trim " + i);
             int stale = ComputerMenu.rowAction(desk.order(2), true);
             check(menu.clickMenuButton(owner, stale) && !menu.clickMenuButton(owner, stale), "stale cancel");
             check(desk.cancel(2) && desk.prioritize(1) && desk.order(0).part() == BRONZE_GEAR, "priority");

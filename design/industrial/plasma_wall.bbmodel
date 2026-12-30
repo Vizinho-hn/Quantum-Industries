@@ -1,0 +1,31 @@
+{
+  "meta": {"format_version":"5.0","backup":null,"model_format":"java_block","box_uv":false},
+  "name": "plasma_wall",
+  "parent": "minecraft:block/block",
+  "java_block_version": "1.21.11",
+  "ambientocclusion": true,
+  "front_gui_light": false,
+  "visible_box": [1,1,0],
+  "variable_placeholders": "",
+  "multi_file_ruleset": "",
+  "variable_placeholder_buttons": [],
+  "unhandled_root_fields": {},
+  "resolution": {"width":64,"height":64},
+  "elements": [
+    {"name":"liner","from":[0.5,0.5,0.5],"to":[15.5,15.5,15.5],"faces":{"north":{"uv":[1,1,31,31],"texture":0},"east":{"uv":[1,1,31,31],"texture":0},"south":{"uv":[1,1,31,31],"texture":0},"west":{"uv":[1,1,31,31],"texture":0},"up":{"uv":[1,1,31,31],"texture":0},"down":{"uv":[1,1,31,31],"texture":0}},"type":"cube","uuid":"ef520bf7-9912-2569-0546-700acb435906","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"shield_z_0","from":[1,1,0],"to":[15,15,0.5],"faces":{"north":{"uv":[33,1,61,29],"texture":0},"east":{"uv":[1,1,2,29],"texture":0},"south":{"uv":[33,1,61,29],"texture":0},"west":{"uv":[1,1,2,29],"texture":0},"up":{"uv":[1,1,29,2],"texture":0},"down":{"uv":[1,1,29,2],"texture":0}},"type":"cube","uuid":"4de39665-9ad2-227e-21dd-cd7a95f769a9","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"shield_x_0","from":[0,1,1],"to":[0.5,15,15],"faces":{"north":{"uv":[1,1,2,29],"texture":0},"east":{"uv":[33,1,61,29],"texture":0},"south":{"uv":[1,1,2,29],"texture":0},"west":{"uv":[33,1,61,29],"texture":0},"up":{"uv":[1,1,2,29],"texture":0},"down":{"uv":[1,1,2,29],"texture":0}},"type":"cube","uuid":"23ede64a-e35a-9c24-d36b-c9cbf3ca37b9","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"service_cover_0","from":[1,0,1],"to":[15,0.5,15],"faces":{"north":{"uv":[1,1,29,2],"texture":0},"east":{"uv":[1,1,29,2],"texture":0},"south":{"uv":[1,1,29,2],"texture":0},"west":{"uv":[1,1,29,2],"texture":0},"up":{"uv":[33,31,61,59],"texture":0},"down":{"uv":[33,31,61,59],"texture":0}},"type":"cube","uuid":"62e6bf03-d6e7-28aa-1982-70b0615fb9be","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"shield_z_15.5","from":[1,1,15.5],"to":[15,15,16],"faces":{"north":{"uv":[33,1,61,29],"texture":0},"east":{"uv":[1,1,2,29],"texture":0},"south":{"uv":[33,1,61,29],"texture":0},"west":{"uv":[1,1,2,29],"texture":0},"up":{"uv":[1,1,29,2],"texture":0},"down":{"uv":[1,1,29,2],"texture":0}},"type":"cube","uuid":"c8678893-658a-fdc2-08f2-e345a5bf3b48","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"shield_x_15.5","from":[15.5,1,1],"to":[16,15,15],"faces":{"north":{"uv":[1,1,2,29],"texture":0},"east":{"uv":[33,1,61,29],"texture":0},"south":{"uv":[1,1,2,29],"texture":0},"west":{"uv":[33,1,61,29],"texture":0},"up":{"uv":[1,1,2,29],"texture":0},"down":{"uv":[1,1,2,29],"texture":0}},"type":"cube","uuid":"4bafdf4d-322b-63f5-5ef3-4238ea7cd9a8","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"service_cover_15.5","from":[1,15.5,1],"to":[15,16,15],"faces":{"north":{"uv":[1,1,29,2],"texture":0},"east":{"uv":[1,1,29,2],"texture":0},"south":{"uv":[1,1,29,2],"texture":0},"west":{"uv":[1,1,29,2],"texture":0},"up":{"uv":[33,31,61,59],"texture":0},"down":{"uv":[33,31,61,59],"texture":0}},"type":"cube","uuid":"89ac3f0b-e7ac-81b7-669f-d2c841beb40f","box_uv":false,"autouv":0,"origin":[8,8,8]}
+  ],
+  "groups": [
+    {"name":"blanket","uuid":"d7abb7bc-3a0a-d681-dabf-9e6d14ecec3d","export":true,"locked":false,"scope":0,"selected":false,"visibility":true,"_static":{"properties":{},"temp_data":{}},"name_regex":null,"origin":[8,8,8],"rotation":[0,0,0],"color":0,"children":[],"reset":false,"shade":true,"mirror_uv":false,"autouv":0,"isOpen":false,"primary_selected":false}
+  ],
+  "outliner": [
+    {"uuid":"d7abb7bc-3a0a-d681-dabf-9e6d14ecec3d","isOpen":false,"children":["ef520bf7-9912-2569-0546-700acb435906","4de39665-9ad2-227e-21dd-cd7a95f769a9","23ede64a-e35a-9c24-d36b-c9cbf3ca37b9","62e6bf03-d6e7-28aa-1982-70b0615fb9be","c8678893-658a-fdc2-08f2-e345a5bf3b48","4bafdf4d-322b-63f5-5ef3-4238ea7cd9a8","89ac3f0b-e7ac-81b7-669f-d2c841beb40f"]}
+  ],
+  "textures": [{"name":"plasma_wall.png","path":"","relative_path":"","folder":"block","namespace":"quantumindustries","id":"atlas","group":"","scope":0,"width":64,"height":64,"uv_width":64,"uv_height":64,"particle":true,"use_as_default":false,"layers_enabled":false,"sync_to_project":"","file_format":"png","render_mode":"default","render_sides":"auto","wrap_mode":"limited","pbr_channel":"color","fps":7,"force_translucent":false,"frame_time":1,"frame_order_type":"loop","frame_order":"","frame_interpolate":false,"visible":true,"internal":true,"saved":false,"uuid":"df520bf7-9912-2569-0546-700acb435906","source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACXUlEQVR42u2bv0oEMRDG7zkEQcRGGysbBUutbA97wdJSBGvB1/AB7O18tJMszDEXJ8kkmc3kX/GxHLebHX6ZSbJfdjcP2+edhk5Ozxe9vH4U1dXN/aLbu+2izfAAHp/edj7BiakKtQ+CwEAmWO61MW06M8D8gF5ZU+bmR8dn+984WBPH++fXcjTB5mYZ1WYQwMXl9aryAYCMMUcKQCjbKAB2m9UBwLVp/jdxmCMA4KY7BYlqs1oAlHJLIGoW0AaAe3EtQVY0AcBO7WEBSIJoCsCQJeCCELv46jIDYqfDWQITwAQwAUwAPQEITXGcc7oAwAExS6DnhdDwAHJAVA2AMjAlPMFoU1QTwJCmKAYQMkXtHrXVpSnK8flc5/pMUTinalM0d1Mm2hQNpZiUMIAS97M74AAAJ9gclYKaDKDEdphPuft/sQIQEwAAyB1oUoTTEAcGR+lnANx2VQCMMIDfn++D4KSE2/4HwB4UOEFzr4l5fwBmBHOUBoDbBgD7dYBGBlAAQv4/d50R6kQMQK0EXABCmyGcpz0uANUxICUDcsabLgBIl0CTGZBTAvaqsLlBUGrqHW4MYM8C0vN7CwCqLoE1OsJbAhKrvJTrQhmQ+gjse22uqTFA8qFoDoITQIcAYsauagDgQLvLANeoHHKE1ACUXPxQ96IAUOCafxhyZQY3A6itr6H8AAlLbvoBpQDE9BJli0v7AcVtcc5MQAFQscVrKQFsXUvvDVK2OGSUOoC1t+NdUrXFU+b3NQAsGaDhBPnumfqRBDVQcs5XL4FQ0BJfkDQFIPbd3y4AaOoPgLhLtppgv5QAAAAASUVORK5CYII="}],
+  "display": {"gui":{"rotation":[26,212,0],"translation":[0,0,0],"scale":[0.625,0.625,0.625]},"ground":{"rotation":[0,0,0],"translation":[0,3,0],"scale":[0.25,0.25,0.25]},"fixed":{"rotation":[0,180,0],"translation":[0,0,0],"scale":[0.5,0.5,0.5]},"thirdperson_righthand":{"rotation":[75,45,0],"translation":[0,2.5,0],"scale":[0.375,0.375,0.375]},"firstperson_righthand":{"rotation":[0,45,0],"translation":[0,0,0],"scale":[0.4,0.4,0.4]}}
+}

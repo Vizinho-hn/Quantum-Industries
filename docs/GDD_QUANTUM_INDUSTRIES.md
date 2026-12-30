@@ -24,6 +24,7 @@ Química, metalurgia, termodinâmica, instrumentação, análise de materiais, a
 | Industrialização em camadas | Processos avançados exigem infraestrutura, trabalho, tempo e energia. |
 | Consistência dos materiais | Não inventar cobre do ar nem transformar qualquer coisa numa moeda de EMC universal. |
 | Preservação do Minecraft | Exigências científicas devem dar objetivos jogáveis; não virar um simulador laboratorial excessivamente lento. |
+| Ciência dá eficiência | Receitas liberadas; entender a ciência leva a máquina de ~60–70 % ao máximo, com a curva visível na tela. Ver [Padrão de eficiência](EFFICIENCY_STANDARD.md). |
 | Mundo persistente | Não destruir construções, duplicar recursos ou conceder progresso inadvertidamente ao carregar mundo/servidor. |
 | Multiplayer | Progressão por jogador, infraestrutura compartilhada com políticas de acesso e recompensas de tutorial por participante. |
 

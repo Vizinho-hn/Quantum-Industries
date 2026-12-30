@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "HPH",
+    "CIC",
+    "HPH"
+  ],
+  "key": {
+    "H": "quantumindustries:kiln_casing",
+    "P": "quantumindustries:copper_sheet",
+    "C": "quantumindustries:copper_coil",
+    "I": "quantumindustries:invar_frame"
+  },
+  "result": {
+    "id": "quantumindustries:steam_drum",
+    "count": 1
+  }
+}

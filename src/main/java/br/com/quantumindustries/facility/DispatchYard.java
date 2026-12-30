@@ -209,7 +209,7 @@ public final class DispatchYard extends Facility {
         if (outbound.conflict() || outbound.oversized() || !outbound.reaches(worldPosition)) return Condition.NO_NETWORK;
         controller = desk.getBlockPos();
         if (!desk.exporting()) return Condition.EXPORT;
-        if (desk.paused()) return Condition.HALTED;
+        if (!desk.workAllowed() || desk.paused()) return Condition.HALTED;
         if (rules() == 0) return Condition.NO_RULE;
         if (port(FE_INLET).energy() < rate()) return Condition.POWER;
         if (mode != 1) provide(desk);

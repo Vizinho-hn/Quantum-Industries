@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FLF",
+    "ECE",
+    "FPF"
+  ],
+  "key": {
+    "F": "quantumindustries:trap_solenoid",
+    "L": "quantumindustries:pulse_witness",
+    "E": "quantumindustries:trap_electrode",
+    "C": "quantumindustries:control_case",
+    "P": "quantumindustries:phase_chip"
+  },
+  "result": {
+    "id": "quantumindustries:positron_trap",
+    "count": 1
+  }
+}

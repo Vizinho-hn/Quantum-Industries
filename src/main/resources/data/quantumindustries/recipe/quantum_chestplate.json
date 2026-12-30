@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WBW",
+    "SHS",
+    "WWW"
+  ],
+  "key": {
+    "W": "quantumindustries:quantum_weave",
+    "B": "quantumindustries:phase_bracer",
+    "S": "quantumindustries:phase_coil",
+    "H": "minecraft:diamond_chestplate"
+  },
+  "result": {
+    "id": "quantumindustries:quantum_chestplate",
+    "count": 1
+  }
+}

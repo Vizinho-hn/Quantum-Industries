@@ -1,0 +1,18 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "precision_lathe",
+  "feed": {
+    "id": "quantumindustries:invar_ingot",
+    "count": 2
+  },
+  "result": {
+    "id": "quantumindustries:alloy_sleeve",
+    "count": 1
+  },
+  "ticks": 80,
+  "power": 12,
+  "additive": {
+    "id": "minecraft:iron_nugget",
+    "count": 2
+  }
+}

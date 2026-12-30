@@ -1,0 +1,18 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "induction_crucible",
+  "feed": {
+    "id": "quantumindustries:uranium_ingot",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:ceramic_slug",
+    "count": 4
+  },
+  "ticks": 120,
+  "power": 20,
+  "additive": {
+    "id": "quantumindustries:refractory_brick",
+    "count": 1
+  }
+}

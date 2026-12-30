@@ -24,6 +24,10 @@ public final class EnergyPorts {
             return face == null || face == state.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite();
         if (state.getBlock() instanceof BiofuelMachineBlock)
             return BiofuelMachineBlock.port(state, face) == BiofuelMachineBlock.Port.POWER_OUT;
+        if (state.getBlock() instanceof br.com.quantumindustries.hydro.HydroGeneratorBlock)
+            return face == null || face.getAxis().isHorizontal();
+        if (state.getBlock() instanceof br.com.quantumindustries.hydro.FillingPumpBlock)
+            return face == null || face.getAxis() != state.getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis();
         if (state.getBlock() instanceof ManualDynamoBlock) {
             return face == state.getValue(BlockStateProperties.HORIZONTAL_FACING).getCounterClockWise();
         }

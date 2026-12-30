@@ -113,6 +113,29 @@ public final class CableRuntimeVerification {
                 "load rebuilds saved connections");
     }
 
+    /** One copper segment limits the whole route, and the fluid pump takes no more than its own budget. */
+    private static void verifyHighVoltage(ServerLevel level) {
+        for (boolean copper : new boolean[]{false, true}) {
+            clear(level);
+            var line = ModBlocks.HIGH_VOLTAGE_CABLE.get().defaultBlockState();
+            place(level, POS.above(), line);
+            place(level, POS.above(2), copper ? ModBlocks.INSULATED_CONDUIT.get().defaultBlockState() : line);
+            place(level, POS.above(3), ModBlocks.FILLING_PUMP.get().defaultBlockState());
+            place(level, POS.above(), line);
+            place(level, POS.above(2), level.getBlockState(POS.above(2)));
+            int[] stock = {5000};
+            int sent = CableNetwork.transfer(level, POS, () -> stock[0], amount -> {
+                int taken = Math.min(amount, stock[0]);
+                stock[0] -= taken;
+                return taken;
+            }, 5000);
+            int stored = ((EnergyInspectable) level.getBlockEntity(POS.above(3))).energy();
+            check(stored == (copper ? 64 : 4096), "high voltage line, copper=" + copper + " delivered " + stored);
+            check(5000 - stock[0] >= stored && 5000 - stock[0] - stored <= 1, "high voltage debit " + stock[0] + " sent " + sent);
+        }
+        clear(level);
+    }
+
     private static void verifyEnergy(ServerLevel level, CopperCableBlock cable, Direction direction) {
         clear(level);
         BlockPos targetPos = POS.relative(direction, 3);
@@ -1277,6 +1300,8 @@ public final class CableRuntimeVerification {
         try {
             level.setChunkForced(0, 0, true);
             verifyDynamoFaces(level);
+            verifyMasks(level, ModBlocks.HIGH_VOLTAGE_CABLE.get());
+            verifyHighVoltage(level);
             for (var cable : new CopperCableBlock[]{ModBlocks.COPPER_BUSBAR.get(), ModBlocks.INSULATED_CONDUIT.get()}) {
                 verifyMasks(level, cable);
                 verifyEnergy(level, cable, Direction.UP);

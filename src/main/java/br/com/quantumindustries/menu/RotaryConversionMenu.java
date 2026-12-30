@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 /** The motor and alternator have opposite power flows and the same two fixed connections. */
 public final class RotaryConversionMenu extends PortConfigurationMenu {
     public static final int ENABLE = 123, DISABLE = 124;
-    private static final int COUNT = 12;
+    private static final int COUNT = 15;
     private final RotaryConversionBlockEntity rotor;
     private final ContainerData data;
     public final boolean generator;
@@ -42,6 +42,9 @@ public final class RotaryConversionMenu extends PortConfigurationMenu {
                     case 9 -> rotor.isThermalTrip() ? 1 : 0;
                     case 10 -> rotor.stopReason().ordinal();
                     case 11 -> (int) Math.round(rotor.effectiveRpmLimit() * 10);
+                    case 12 -> rotor.gear();
+                    case 13 -> rotor.governed() ? 1 : 0;
+                    case 14 -> rotor.governorDebit();
                     default -> 0;
                 };
             }
@@ -71,6 +74,9 @@ public final class RotaryConversionMenu extends PortConfigurationMenu {
         return reason >= 0 && reason < reasons.length ? reasons[reason] : StopReason.NONE;
     }
     public int limitTenths() { return data.get(11); }
+    public int gear() { return Math.max(1, data.get(12)); }
+    public boolean governed() { return data.get(13) != 0; }
+    public int governorDebit() { return data.get(14); }
 
     @Override public boolean stillValid(Player player) {
         return canUseMachine(player, rotor) && (player.level().isClientSide()

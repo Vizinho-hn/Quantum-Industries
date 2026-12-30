@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SMS",
+    "PIP",
+    "SSS"
+  ],
+  "key": {
+    "S": "quantumindustries:steel_sheet",
+    "M": "quantumindustries:mechanical_shaft",
+    "P": "quantumindustries:penstock",
+    "I": "quantumindustries:copper_impeller"
+  },
+  "result": {
+    "id": "quantumindustries:hydro_turbine",
+    "count": 1
+  }
+}

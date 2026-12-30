@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "HFH",
+    "SLS",
+    "HFH"
+  ],
+  "key": {
+    "H": "quantumindustries:copper_heatsink",
+    "F": "quantumindustries:invar_frame",
+    "S": "quantumindustries:invar_sheet",
+    "L": "quantumindustries:heat_loop"
+  },
+  "result": {
+    "id": "quantumindustries:orbital_radiator",
+    "count": 1
+  }
+}

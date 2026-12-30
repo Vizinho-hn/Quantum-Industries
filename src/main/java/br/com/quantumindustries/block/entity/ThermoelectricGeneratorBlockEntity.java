@@ -68,6 +68,7 @@ public final class ThermoelectricGeneratorBlockEntity extends BlockEntity implem
     public int coolantRemaining(){return coolant.finite()?Math.clamp(100-100*Math.max(0,coolantHeat)/Math.max(1,coolant.maxHeat()),0,100):coolant==Coolant.NONE?0:100;}
     public Direction coolantFace() { return coolantFace; }
     public int conditionCode(){return condition.ordinal();}
+    public Component conditionText(){return Component.translatable("message.quantumindustries.thermoelectric_generator."+condition.name().toLowerCase(java.util.Locale.ROOT));}
     private Coolant coolant=Coolant.NONE;
     private int coolantHeat, powerRemainder;
     private static final Direction[] FACES = Direction.values();

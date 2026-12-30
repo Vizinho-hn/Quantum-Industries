@@ -1,19 +1,78 @@
 {
-  "variants": {
-    "facing=north": {
-      "model": "quantumindustries:block/electric_motor"
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_motor"
+      }
     },
-    "facing=east": {
-      "model": "quantumindustries:block/electric_motor",
-      "y": 90
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_motor",
+        "y": 90
+      }
     },
-    "facing=south": {
-      "model": "quantumindustries:block/electric_motor",
-      "y": 180
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_motor",
+        "y": 180
+      }
     },
-    "facing=west": {
-      "model": "quantumindustries:block/electric_motor",
-      "y": 270
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_motor",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "governed": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/motor_governor"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "governed": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/motor_governor",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "governed": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/motor_governor",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "governed": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/motor_governor",
+        "y": 270
+      }
     }
-  }
+  ]
 }

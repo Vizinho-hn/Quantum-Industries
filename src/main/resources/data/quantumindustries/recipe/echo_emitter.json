@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PLP",
+    "WCW",
+    "FLF"
+  ],
+  "key": {
+    "P": "quantumindustries:phase_coil",
+    "L": "quantumindustries:polished_lens",
+    "W": "quantumindustries:pulse_window",
+    "F": "quantumindustries:invar_frame",
+    "C": "quantumindustries:calibrated_core"
+  },
+  "result": {
+    "id": "quantumindustries:echo_emitter",
+    "count": 1
+  }
+}

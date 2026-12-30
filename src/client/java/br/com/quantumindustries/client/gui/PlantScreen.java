@@ -151,7 +151,7 @@ public final class PlantScreen extends QuiMachineScreen<PlantMenu> {
         fitted(g, Component.literal(percent + "%"), 228, 100, 28, .84f, TEXT);
         bar(g, 127, 111, 127, 6, percent, 100, GOOD);
         recipeCard(g, mx, my);
-        fitted(g, tr("plant.hint." + menu.station.getSerializedName()), 16, 216, 98, .89f, ACCENT);
+        fitted(g, menu.linkedBank() ? tr("bank.link") : tr("plant.hint." + menu.station.getSerializedName()), 16, 216, 98, .89f, ACCENT);
         fitted(g, tr("energy"), 298, 201, 89, .9f, MUTED);
         fitted(g, Component.literal(menu.energy() + " / " + PlantBlockEntity.CAPACITY), 298, 215, 92, .95f, TEXT);
         bar(g, 298, 227, 91, 8, menu.energy(), PlantBlockEntity.CAPACITY, POWER);

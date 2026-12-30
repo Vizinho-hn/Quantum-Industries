@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IHI",
+    "MPM",
+    "IBI"
+  ],
+  "key": {
+    "I": "quantumindustries:invar_sheet",
+    "H": "minecraft:hopper",
+    "M": "quantumindustries:electric_motor",
+    "P": "quantumindustries:etched_processor",
+    "B": "minecraft:barrel"
+  },
+  "result": {
+    "id": "quantumindustries:construction_dock",
+    "count": 1
+  }
+}

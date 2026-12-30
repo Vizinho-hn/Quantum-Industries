@@ -1,0 +1,31 @@
+{
+  "meta": {"format_version":"5.0","backup":null,"model_format":"java_block","box_uv":false},
+  "name": "trap_electrode",
+  "parent": "minecraft:block/block",
+  "java_block_version": "1.21.11",
+  "ambientocclusion": true,
+  "front_gui_light": false,
+  "visible_box": [1,1,0],
+  "variable_placeholders": "",
+  "multi_file_ruleset": "",
+  "variable_placeholder_buttons": [],
+  "unhandled_root_fields": {},
+  "resolution": {"width":64,"height":64},
+  "elements": [
+    {"name":"yoke","from":[0,6,0],"to":[16,10,16],"faces":{"north":{"uv":[1,35,33,43],"texture":0},"east":{"uv":[1,35,33,43],"texture":0},"south":{"uv":[1,35,33,43],"texture":0},"west":{"uv":[1,35,33,43],"texture":0},"up":{"uv":[1,1,33,33],"texture":0},"down":{"uv":[1,1,33,33],"texture":0}},"type":"cube","uuid":"78b812a8-1fdd-7ec8-0e87-e9f73f602e56","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"inner","from":[1,4,1],"to":[15,6,15],"faces":{"north":{"uv":[35,1,63,5],"texture":0},"east":{"uv":[35,1,63,5],"texture":0},"south":{"uv":[35,1,63,5],"texture":0},"west":{"uv":[35,1,63,5],"texture":0},"up":{"uv":[35,1,63,29],"texture":0},"down":{"uv":[35,1,63,29],"texture":0}},"type":"cube","uuid":"d81ff7ea-9073-227e-e056-41ba1b5bd5a1","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"outer","from":[1,10,1],"to":[15,12,15],"faces":{"north":{"uv":[35,1,63,5],"texture":0},"east":{"uv":[35,1,63,5],"texture":0},"south":{"uv":[35,1,63,5],"texture":0},"west":{"uv":[35,1,63,5],"texture":0},"up":{"uv":[35,1,63,29],"texture":0},"down":{"uv":[35,1,63,29],"texture":0}},"type":"cube","uuid":"041c3702-c03f-f2fc-8e2e-4c82fd7228ac","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"ceramic_3","from":[3,3,3],"to":[13,4,13],"faces":{"north":{"uv":[35,31,55,33],"texture":0},"east":{"uv":[35,31,55,33],"texture":0},"south":{"uv":[35,31,55,33],"texture":0},"west":{"uv":[35,31,55,33],"texture":0},"up":{"uv":[35,31,55,51],"texture":0},"down":{"uv":[35,31,55,51],"texture":0}},"type":"cube","uuid":"0b0ac918-f7cd-5480-df88-21bdb66b4f00","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"ceramic_12","from":[3,12,3],"to":[13,13,13],"faces":{"north":{"uv":[35,31,55,33],"texture":0},"east":{"uv":[35,31,55,33],"texture":0},"south":{"uv":[35,31,55,33],"texture":0},"west":{"uv":[35,31,55,33],"texture":0},"up":{"uv":[35,31,55,51],"texture":0},"down":{"uv":[35,31,55,51],"texture":0}},"type":"cube","uuid":"10abe26b-7de9-943f-ebce-9ffdb8fa19a8","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"cap_0","from":[5,0,5],"to":[11,3,11],"faces":{"north":{"uv":[15,53,27,59],"texture":0},"east":{"uv":[15,53,27,59],"texture":0},"south":{"uv":[15,53,27,59],"texture":0},"west":{"uv":[15,53,27,59],"texture":0},"up":{"uv":[1,45,13,57],"texture":0},"down":{"uv":[1,45,13,57],"texture":0}},"type":"cube","uuid":"e54f6165-7383-82bb-2138-715cdfdf19ab","box_uv":false,"autouv":0,"origin":[8,8,8]},
+    {"name":"cap_13","from":[5,13,5],"to":[11,16,11],"faces":{"north":{"uv":[15,53,27,59],"texture":0},"east":{"uv":[15,53,27,59],"texture":0},"south":{"uv":[15,53,27,59],"texture":0},"west":{"uv":[15,53,27,59],"texture":0},"up":{"uv":[1,45,13,57],"texture":0},"down":{"uv":[1,45,13,57],"texture":0}},"type":"cube","uuid":"8c785647-93b3-69b2-611a-131e6f0228c4","box_uv":false,"autouv":0,"origin":[8,8,8]}
+  ],
+  "groups": [
+    {"name":"electrode","uuid":"5faa3aee-2b81-3c0c-d7ff-98413a4b2648","export":true,"locked":false,"scope":0,"selected":false,"visibility":true,"_static":{"properties":{},"temp_data":{}},"name_regex":null,"origin":[8,8,8],"rotation":[0,0,0],"color":0,"children":[],"reset":false,"shade":true,"mirror_uv":false,"autouv":0,"isOpen":false,"primary_selected":false}
+  ],
+  "outliner": [
+    {"uuid":"5faa3aee-2b81-3c0c-d7ff-98413a4b2648","isOpen":false,"children":["78b812a8-1fdd-7ec8-0e87-e9f73f602e56","d81ff7ea-9073-227e-e056-41ba1b5bd5a1","041c3702-c03f-f2fc-8e2e-4c82fd7228ac","0b0ac918-f7cd-5480-df88-21bdb66b4f00","10abe26b-7de9-943f-ebce-9ffdb8fa19a8","e54f6165-7383-82bb-2138-715cdfdf19ab","8c785647-93b3-69b2-611a-131e6f0228c4"]}
+  ],
+  "textures": [{"name":"trap_electrode.png","path":"","relative_path":"","folder":"block","namespace":"quantumindustries","id":"atlas","group":"","scope":0,"width":64,"height":64,"uv_width":64,"uv_height":64,"particle":true,"use_as_default":false,"layers_enabled":false,"sync_to_project":"","file_format":"png","render_mode":"default","render_sides":"auto","wrap_mode":"limited","pbr_channel":"color","fps":7,"force_translucent":false,"frame_time":1,"frame_order_type":"loop","frame_order":"","frame_interpolate":false,"visible":true,"internal":true,"saved":false,"uuid":"e8b812a8-1fdd-7ec8-0e87-e9f73f602e56","source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACvUlEQVR42u2bO0oEQRCGJ/ECbiAIgoiImhiZuLCZbmS6CIaCYCgmihfwAiZmHsDA0Nwz6AEEYw2MR3qghtqhX9Vd/ZjpCX4U51X1db16Bqv9g6Na6HA6lwqOcwrfe3Wy1ujs4rbR/cOzVHDcR/heYEs1AjAYu7m1F0zgPAYQS+wAhBPU8zgACBvxTzIAU6hzrbbsXhgAZ6gXAaC74s4RgB2lAKDCMQHgWtnZyaKRMwBhDAagym2O6JABAAdCy7sIYmiuYHoBoFu1TZEwOADU3M4RgKxGZDsIJYsAahfg6A4+AGSrWhSAYDWgC4LqbPEAYtYA8fykXcA3RQbRBkcAxOgoHsDgJsFUANjnANkegKPKFxsBxWyGRgAjAH4APhOe7bQY7H2AKwDu6m86L1sAIb5E6ZQNgNiOgw2kd4Iha0AyAHglUxZB0/t8Sn3AqWS6RgoAr0gIp7MCgI1IofWN7UYqA1Wf7XXCizkCMAE4XVzWKQUAVKGuclJ3rAtA9/yiASxFQOw2BMXWNQUoAKxSoG8AVI57AYi1EwNlVQTFyWBMLMUGoC2CuaQA5Hf0CMhlDogFoO0CscNepdg1oE2BUgG0KfD09lFTNN05b6QylrtTmHp+VgBCKBqAldncqOvjx2EDmNzcaZUKgGzaowKAqm8FYPf1pb76+mwkfo8BAM/4SYogAADn/36+6/f6dwkCFwCdo7YAbP/HgQwAOw8Sf7MFoNu96ZwNMWXafG+QAsDOUwG4hHlWACAFsPOyFIAa0YWFr+sCFNJFhm5kpUj18oO1CLoCiL3lDtYGAQAGpRK+h88q2kYDJWpaAMI5G4UE4OKs7j5WAMAhqkJHQLQUKBlAsx12vdhUL7qC/QRH2FIcND0rCYAQ22bXNllRenKIDQ53JFCLaJVLLqqMdm2F1kUwNwAyR31mgl4ASKl/yXwazl+L7+8AAAAASUVORK5CYII="}],
+  "display": {"gui":{"rotation":[26,212,0],"translation":[0,0,0],"scale":[0.625,0.625,0.625]},"ground":{"rotation":[0,0,0],"translation":[0,3,0],"scale":[0.25,0.25,0.25]},"fixed":{"rotation":[0,180,0],"translation":[0,0,0],"scale":[0.5,0.5,0.5]},"thirdperson_righthand":{"rotation":[75,45,0],"translation":[0,2.5,0],"scale":[0.375,0.375,0.375]},"firstperson_righthand":{"rotation":[0,45,0],"translation":[0,0,0],"scale":[0.4,0.4,0.4]}}
+}

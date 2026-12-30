@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "quantumindustries:block/dry_cask",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "quantumindustries:block/dry_cask",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "quantumindustries:block/dry_cask",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "quantumindustries:block/dry_cask",
+      "y": 270
+    }
+  }
+}
