@@ -40,7 +40,7 @@ public final class EnergyPreview {
     private record Shot(String name, Machine machine, double x, double y, double z) {}
     private static final Shot[] SHOTS = {
         new Shot("battery", Machine.BATTERY, -.9, 1.6, -1.5), new Shot("battery-front", Machine.BATTERY, .5, .7, -1.6),
-        new Shot("battery-side", Machine.BATTERY, -1.6, 1.1, .2), new Shot("bank", Machine.BANK, -1.8, 2, -3),
+        new Shot("battery-side", Machine.BATTERY, -1.6, 1.1, .2), new Shot("battery-back", Machine.BATTERY, -.9, 1.7, 2.4), new Shot("bank", Machine.BANK, -1.8, 2, -3),
         new Shot("relay", Machine.RELAY, -1, 1.7, -1.3), new Shot("relay-side", Machine.RELAY, -1.5, .8, .5),
         new Shot("relay-open", Machine.RELAY_OPEN, -1, 1.7, -1.3), new Shot("relay-open-side", Machine.RELAY_OPEN, -1.5, .8, .5),
         new Shot("switch-off", Machine.SWITCH_OFF, -1.5, 1.5, -.9), new Shot("switch-off-side", Machine.SWITCH_OFF, -1.6, .7, .5),

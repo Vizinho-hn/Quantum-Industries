@@ -91,7 +91,10 @@ public final class FusionPreview extends FactoryScene<FusionPreview.View> {
             var cable = outlet.getBlockPos().relative(outlet.face());
             var cell = cable.relative(outlet.face());
             check(batteries.stream().noneMatch(cell::equals), "two outlets share " + cell);
-            level.setBlockAndUpdate(cell, ModBlocks.GRID_BATTERY.get().defaultBlockState());
+            // The drawers look away from the cable.
+            level.setBlockAndUpdate(cell, ModBlocks.GRID_BATTERY.get().defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,
+                            outlet.face().getAxis().isHorizontal() ? outlet.face() : net.minecraft.core.Direction.NORTH));
             level.setBlockAndUpdate(cable, ModBlocks.HIGH_VOLTAGE_CABLE.get().defaultBlockState());
             level.setBlock(cable, CopperCableBlock.computeState(level, cable, level.getBlockState(cable)), 3);
             batteries.add(cell);

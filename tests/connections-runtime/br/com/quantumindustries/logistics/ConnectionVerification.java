@@ -75,6 +75,7 @@ public final class ConnectionVerification {
                 verifyGravityAndPressure();
                 verifyPumpBottomIntake();
                 verifyLargeMachines();
+                verifyBatteryFront();
                 verifyLongPressurizedLines();
                 verifySubmersiblePump();
                 verifyPumpWithMotor();
@@ -416,6 +417,36 @@ public final class ConnectionVerification {
         }
         for (var cell : new BlockPos[] {pos.above(), pos.below(), pos.below().west(), pos.below().north()})
             level.setBlock(cell, Blocks.AIR.defaultBlockState(), 3);
+    }
+
+    /** The drawers of the battery take no cable. The wrench moves the closed side. */
+    private static void verifyBatteryFront() {
+        var pos = new BlockPos(8, 110, 8);
+        var front = net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
+        level.setBlock(pos, ModBlocks.GRID_BATTERY.get().defaultBlockState().setValue(front, Direction.NORTH), 3);
+        var battery = (br.com.quantumindustries.block.entity.GridBatteryBlockEntity) level.getBlockEntity(pos);
+        battery.restore(1_000_000);
+        for (var closed : new Direction[] {Direction.NORTH, Direction.EAST}) {
+            check(level.getBlockState(pos).getValue(front) == closed, "battery looks " + level.getBlockState(pos).getValue(front));
+            for (var side : Direction.values()) {
+                boolean open = side != closed;
+                check((level.getCapability(Capabilities.Energy.BLOCK, pos, side) != null) == open, "battery port " + side + " closed " + closed);
+                var cable = pos.relative(side);
+                level.setBlock(cable, br.com.quantumindustries.block.CopperCableBlock.computeState(level, cable, ModBlocks.COPPER_BUSBAR.get().defaultBlockState()), 3);
+                var end = cable.relative(side);
+                level.setBlock(end, ModBlocks.LEAD_ACID_ACCUMULATOR.get().defaultBlockState(), 3);
+                level.setBlock(cable, br.com.quantumindustries.block.CopperCableBlock.computeState(level, cable, level.getBlockState(cable)), 3);
+                check((br.com.quantumindustries.energy.CableNetwork.transfer(level, pos, battery::energy, battery::extractEnergy, 16, target -> true) > 0) == open,
+                        "battery sends through " + side + " closed " + closed);
+                level.setBlock(end, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(cable, Blocks.AIR.defaultBlockState(), 3);
+            }
+            if (closed == Direction.NORTH) {
+                click(pos, Direction.UP, false);
+                check(level.getBlockEntity(pos) == battery && battery.energy() > 0, "the charge stays in the turn");
+            }
+        }
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
     }
 
     /** The wrench turns a large machine from any of its blocks, and a player in creative takes it away without drops. */

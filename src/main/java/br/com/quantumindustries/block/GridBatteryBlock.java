@@ -2,6 +2,7 @@ package br.com.quantumindustries.block;
 
 import br.com.quantumindustries.block.entity.GridBatteryBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.energy.CableNetwork;
 import br.com.quantumindustries.facility.HomeGrid;
 import com.mojang.serialization.MapCodec;
 import java.util.List;
@@ -10,6 +11,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -45,9 +47,16 @@ public final class GridBatteryBlock extends BaseEntityBlock {
     @Override protected MapCodec<? extends BaseEntityBlock> codec() { return simpleCodec(GridBatteryBlock::new); }
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(CHARGE, HORIZONTAL_FACING); }
-    /** The drawers look at the player. Both ends have them. */
+    /** The drawers look at the player. Cables fit every other side. */
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
         return defaultBlockState().setValue(HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite());
+    }
+    @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
+        super.onPlace(state, level, pos, old, moved);
+        if (level instanceof ServerLevel server && old.is(this) && old.getValue(HORIZONTAL_FACING) != state.getValue(HORIZONTAL_FACING)) {
+            CableNetwork.invalidate(server);
+            server.invalidateCapabilities(pos);
+        }
     }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new GridBatteryBlockEntity(pos, state); }
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {

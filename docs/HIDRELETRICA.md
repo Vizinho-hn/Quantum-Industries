@@ -59,6 +59,7 @@ Cada bloco guarda 2.000.000.000 FE e carrega ou descarrega a até 1.000.000 FE/t
 
 - Encoste várias baterias. Elas dividem a carga entre si, então um cabo em qualquer uma abastece o conjunto. A vazão cresce com cabos ligados a blocos diferentes.
 - A bateria entrega às máquinas e aos equipamentos de outros mods. Ela não envia carga por cabo a outras baterias do Quantum Industries.
+- As gavetas se viram para quem coloca o bloco. Os cabos ligam em qualquer outro lado, menos na frente. A chave gira a bateria.
 - As quatro faixas acendem conforme a carga. Clique para ler o valor, ou use um comparador.
 - Ao quebrar o bloco, a carga vai junto com o item. A bateria vazia continua empilhável.
 - Agache e clique de mãos vazias para receber nela a [energia de outras dimensões](DO_GRAO_AS_ESTRELAS.md#energia-entre-dimensões).

@@ -94,6 +94,7 @@ public final class GridBatteryBlockEntity extends BlockEntity implements EnergyI
             BlockPos next = worldPosition.relative(side);
             if (available(server) <= 0) return;
             if (!server.hasChunkAt(next)
+                    || !EnergyPorts.connects(getBlockState(), side)
                     || !MachineFaces.effective(this, MachineFaces.Medium.ENERGY, side).allowsOutput()
                     || !EnergyPorts.connects(server.getBlockState(next), side.getOpposite())) continue;
             var neighbor = server.getBlockEntity(next);
