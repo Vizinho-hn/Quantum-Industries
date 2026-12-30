@@ -46,7 +46,7 @@ public final class ClientMenus {
         event.register(ModMenuTypes.HYDRO.get(), br.com.quantumindustries.client.gui.HydroScreen::new);
         event.register(ModMenuTypes.ELECTRIC_SAWMILL_MENU.get(), br.com.quantumindustries.client.gui.ElectricSawmillScreen::new);
         event.register(ModMenuTypes.ELECTRIC_FURNACE_MENU.get(), br.com.quantumindustries.client.gui.ElectricFurnaceScreen::new);
-        event.register(ModMenuTypes.ELECTRIC_ALLOY_SMELTER_MENU.get(), br.com.quantumindustries.client.gui.MachineProcessingScreen::new);
+        event.register(ModMenuTypes.ELECTRIC_ALLOY_SMELTER_MENU.get(), br.com.quantumindustries.client.gui.ElectricAlloySmelterScreen::new);
         event.register(ModMenuTypes.JAW_CRUSHER_MENU.get(), br.com.quantumindustries.client.gui.MachineProcessingScreen::new);
         br.com.quantumindustries.client.engineering.EngineeringProjectionRenderer.install();
         event.register(ModMenuTypes.ENGINEERING_MENU.get(), br.com.quantumindustries.client.engineering.EngineeringScreen::new);

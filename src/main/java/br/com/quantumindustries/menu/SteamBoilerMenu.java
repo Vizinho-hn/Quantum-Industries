@@ -14,6 +14,22 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
 
 public final class SteamBoilerMenu extends SteamMachineMenu {
+    /** Places of the panel, shared by the slots and the drawing. */
+    public static final class Layout {
+        public static final int WIDTH = 180, HEIGHT = 180, TAB_WIDTH = 22;
+        public static final int WATER_X = 22, WATER_Y = 22, WATER_W = 24, WATER_H = 44, STEAM_X = 134, STEAM_Y = 22, STEAM_W = 24, STEAM_H = 44;
+        public static final int WATER_TEXT_X = 9, WATER_TEXT_Y = 70, WATER_TEXT_W = 50, STEAM_TEXT_X = 121, STEAM_TEXT_Y = 70, STEAM_TEXT_W = 50;
+        public static final int RATE_X = 62, RATE_Y = 20, RATE_W = 56;
+        public static final int PROGRESS_X = 65, PROGRESS_Y = 30, PROGRESS_W = 50, PROGRESS_H = 18;
+        public static final int FUEL_X = 82, FUEL_Y = 55;
+        public static final int FLAME_X = 101, FLAME_Y = 53, FLAME_W = 13, FLAME_H = 14;
+        public static final int INVENTORY_X = 10, INVENTORY_Y = 95, HOTBAR_Y = 153;
+        public static final int TITLE_X = 9, TITLE_Y = 8, TITLE_W = 162;
+        public static final int STATUS_X = 68, STATUS_Y = 83, STATUS_W = 103;
+
+        private Layout() {}
+    }
+
     private static final int FUEL_SLOT = 0, DATA_COUNT = 8;
     private static final int PLAYER_START = 1;
     private final ContainerLevelAccess access;
@@ -28,16 +44,15 @@ public final class SteamBoilerMenu extends SteamMachineMenu {
                 ? b : null;
         boiler = machine;
         var fuel = machine == null ? new SimpleContainer(1) : machine.fuelContainer();
-        addSlot(new Slot(fuel, FUEL_SLOT, 356, 54) {
+        addSlot(new Slot(fuel, FUEL_SLOT, Layout.FUEL_X, Layout.FUEL_Y) {
             @Override public boolean isActive() { return !showingFaces; }
             @Override public boolean mayPlace(ItemStack stack) {
                 return SteamBoilerBlockEntity.isFuel(stack);
             }
         });
-        for (int i = 0; i < 36; i++) {
-            addSlot(new Slot(inventory, (i + 9) % 36, 128 + i % 9 * 18,
-                    i < 27 ? 200 + i / 9 * 18 : 258));
-        }
+        for (int i = 0; i < 36; i++)
+            addSlot(carried(inventory, (i + 9) % 36, Layout.INVENTORY_X + i % 9 * 18,
+                    i < 27 ? Layout.INVENTORY_Y + i / 9 * 18 : Layout.HOTBAR_Y));
         data = machine == null ? new SimpleContainerData(DATA_COUNT) : new ContainerData() {
             @Override public int get(int index) {
                 return switch (index) {

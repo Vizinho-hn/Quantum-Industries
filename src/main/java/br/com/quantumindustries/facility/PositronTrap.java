@@ -22,7 +22,7 @@ import static net.minecraft.core.Direction.*;
 public final class PositronTrap extends Facility implements OperatingCurve.Instrument {
     public static final int AUTONOMY = 100;
     private static final int[] WINDOWS = {150, 175, 200, 225, 250, 300, 350, 400, 500, 600};
-    private static final int LIFETIME_PS = 120;
+    public static final int LIFETIME_PS = 120;
     private ItemStack chips = ItemStack.EMPTY;
     private int confined, admitted, analyzed, lost, stock, stored, reserve;
     private long safeUntil, injected, flash;
@@ -57,13 +57,15 @@ public final class PositronTrap extends Facility implements OperatingCurve.Instr
     public int guardGas() { return tier + 2; }
     public int workEnergy() { return (tier + 1) * (40 + mode * 6); }
     public int workGas() { return tier + 2 + workingFins(); }
-    public int efficiency() { return performance(WINDOWS[mode], stability()); }
+    public int window() { return WINDOWS[mode]; }
+    public int efficiency() { return performance(window(), stability()); }
 
     /** Fraction of an exponential lifetime distribution inside an ideal observation window. */
+    public static double acceptance(int window) {
+        return -Math.expm1(-Math.clamp(window, 0, 600) / (double) LIFETIME_PS);
+    }
     public static int performance(int window, int stability) {
-        double fraction = -Math.expm1(-Math.clamp(window, 0, 600) / (double) LIFETIME_PS);
-        double peak = -Math.expm1(-600d / LIFETIME_PS);
-        return (int) Math.floor(Math.clamp(stability, 0, 100) * (fraction / peak));
+        return (int) Math.floor(Math.clamp(stability, 0, 100) * (acceptance(window) / acceptance(600)));
     }
     public static OperatingCurve model(int mode, int stability) {
         return new OperatingCurve(0, 600, WINDOWS[mode], tr("trap.window", WINDOWS[mode]), w -> performance(w, stability));

@@ -61,7 +61,7 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
         }
       };
   private int progress, active = -1, next, clientState = 1;
-  private boolean loading;
+  private boolean loading, portsShown;
   private final br.com.quantumindustries.energy.TransferBudget transferBudget =
       new br.com.quantumindustries.energy.TransferBudget(64);
   private long progressSyncTime;
@@ -256,26 +256,16 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
     return valid ? 3 : any ? 4 : 1;
   }
 
-  public int transportFlags() {
-    if (level == null) return 0;
-    int flags = 0;
-    for (var side : Direction.values()) {
-      var pos = worldPosition.relative(side);
-      if (!level.hasChunkAt(pos)
-          || !(level.getBlockEntity(pos) instanceof PneumaticTubeBlockEntity tube)) continue;
-      var m = tube.connectionMode(side.getOpposite());
-      if (m.allowsOutput()) flags |= 1;
-      if (m == br.com.quantumindustries.logistics.ConnectionMode.PULL) flags |= 2;
-    }
-    return flags;
-  }
-
   public boolean working() {
     return getBlockState().getValueOrElse(BlockStateProperties.LIT, false);
   }
 
   public void tick() {
     if (!(level instanceof ServerLevel s)) return;
+    if (!portsShown) {
+      br.com.quantumindustries.logistics.MachineFaces.show(s, this);
+      portsShown = true;
+    }
     if (active >= 0
         && (!ItemStack.isSameItemSameComponents(reserved, inventory.getItem(active))
             || inventory.getItem(active).isEmpty())) {
@@ -353,11 +343,7 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
   }
 
   public Component inspectDetail() {
-    return Component.translatable(
-        "gui.quantumindustries.electric_sawmill.inspect",
-        active >= 0 ? inventory.getItem(active).getHoverName() : Component.literal("-"),
-        Component.translatable("gui.quantumindustries.electric_sawmill.state." + stateCode()),
-        progress * 100 / WORK_TICKS);
+    return Component.translatable("gui.quantumindustries.electric_sawmill.state." + stateCode());
   }
 
   public Component statusTitle() {

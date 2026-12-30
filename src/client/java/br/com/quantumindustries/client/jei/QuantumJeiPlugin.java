@@ -74,6 +74,10 @@ public final class QuantumJeiPlugin implements IModPlugin {
                 new IGuiContainerHandler<br.com.quantumindustries.client.gui.VisorScreen<?>>() {
                     @Override public List<Rect2i> getGuiExtraAreas(br.com.quantumindustries.client.gui.VisorScreen<?> screen) { return screen.tabArea(); }
                 });
+        registration.addGenericGuiContainerHandler(br.com.quantumindustries.client.gui.PanelScreen.class,
+                new IGuiContainerHandler<br.com.quantumindustries.client.gui.PanelScreen<?>>() {
+                    @Override public List<Rect2i> getGuiExtraAreas(br.com.quantumindustries.client.gui.PanelScreen<?> screen) { return screen.tabArea(); }
+                });
         registration.addGuiContainerHandler(br.com.quantumindustries.client.gui.ComputerScreen.class,
                 new IGuiContainerHandler<>() {
                     @Override public List<Rect2i> getGuiExtraAreas(br.com.quantumindustries.client.gui.ComputerScreen screen) { return List.of(screen.occupied()); }

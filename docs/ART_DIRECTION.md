@@ -53,6 +53,19 @@ Para qualquer modelo com transmissão mecânica, aplicar também o **[Padrão de
 - Evitar peças flutuantes, faces coplanares com *z-fighting*, UVs fora do atlas e microgeometria ilegível.
 - Não copiar proporções de uma imagem conceitual cegamente: a imagem pode conter perspectiva impossível, ligações desconexas ou peças que não cabem na grade do Minecraft.
 
+### Padrão das máquinas elétricas
+
+A [Fornalha Elétrica](../design/concept-art/electric_furnace_steel.png) é a referência aprovada para refazer os blocos elétricos. Cada máquina recebe um modelo próprio.
+
+- **Material com sentido:** o exterior segue a máquina real. A fornalha tem caixa de aço e tijolo refratário só na câmara.
+- **Cobre só no lado aberto:** a máquina é colocada fechada. O lado que o jogador abre mostra um contato de cobre na área de 5,25 a 10,75 que o cabo cobre. No `.bbmodel`, cada contato fica em um grupo `port_<lado>`, e `lid_<lado>` ocupa o lugar enquanto o lado está fechado. O bloco implementa `PortedMachine`, e o nome entra em `PORTED` no `tools/export-workshop.py`, que gera o blockstate. A frente mostra o trabalho e nunca abre, regra que `PortedMachine.sealed` aplica a itens e energia. Desenhe os outros cinco contatos. Portas de posição fixa continuam sempre visíveis. Quando a boca mostra algo aceso, inclua a máquina em `GLOWING_PORTS` para gerar também a versão ligada.
+- **Cor quente longe da fria no atlas:** separe por 1 pixel as áreas que acendem das áreas de aço. Sem essa folga, as quinas mostram pontos laranja.
+- **Silhueta própria:** pés, vãos e partes recuadas afastam a máquina do cubo. A função precisa ser reconhecida ao lado das vizinhas.
+- **Aço claro com cantos escuros:** use tons entre `#6C7780` e `#C3CCD2` nas chapas e entre `#31373F` e `#7D8790` nas colunas e molduras.
+- **Atividade visível:** a luz fica na peça que trabalha. O restante mantém a cor.
+
+`FurnaceVisuals`, em `tests/test_drawbench_visuals.py`, confere a silhueta, o contato de cada lado aberto, a máquina fechada sem cobre e o tijolo dentro da câmara. Peças não se atravessam, e o atlas continua em 64 × 64 com dois pixels por unidade.
+
 ## 5. Pipeline obrigatório para um asset
 
 1. **Identificar:** localizar registro, função, família visual, modelos, texturas, atlas, renderizador, animações e arquivos de origem. Verificar se há mudanças paralelas no mesmo asset.

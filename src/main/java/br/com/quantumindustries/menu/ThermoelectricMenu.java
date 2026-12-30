@@ -14,6 +14,22 @@ import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 
 public final class ThermoelectricMenu extends PortConfigurationMenu {
+    /** Places of the panel, shared by the slots and the drawing. */
+    public static final class Layout {
+        public static final int WIDTH = 180, HEIGHT = 180, TAB_WIDTH = 22;
+        public static final int MODULE_X = 43, MODULE_Y = 27;
+        public static final int HOT_X = 14, HOT_Y = 22, HOT_W = 11, HOT_H = 44, COLD_X = 95, COLD_Y = 22, COLD_W = 11, COLD_H = 44;
+        public static final int HOT_TEXT_X = 5, HOT_TEXT_Y = 69, HOT_TEXT_W = 38, COLD_TEXT_X = 82, COLD_TEXT_Y = 69, COLD_TEXT_W = 38;
+        public static final int PROGRESS_X = 108, PROGRESS_Y = 35, PROGRESS_W = 50, PROGRESS_H = 18;
+        public static final int RATE_X = 108, RATE_Y = 24, RATE_W = 50;
+        public static final int ENERGY_X = 160, ENERGY_Y = 22, ENERGY_W = 11, ENERGY_H = 44;
+        public static final int INVENTORY_X = 10, INVENTORY_Y = 95, HOTBAR_Y = 153;
+        public static final int TITLE_X = 9, TITLE_Y = 8, TITLE_W = 162;
+        public static final int STATUS_X = 68, STATUS_Y = 83, STATUS_W = 103;
+
+        private Layout() {}
+    }
+
     public static final int SLOTS=4, HEADER=12;
     private final ContainerLevelAccess access;
     private final ContainerData data;
@@ -38,13 +54,14 @@ public final class ThermoelectricMenu extends PortConfigurationMenu {
             @Override public void set(int i,int value){}
             @Override public int getCount(){return size;}
         };
-        for(int i=0;i<SLOTS;i++)addSlot(new Slot(items,i,320+(i%2)*20,219+(i/2)*20){
+        for(int i=0;i<SLOTS;i++)addSlot(new Slot(items,i,Layout.MODULE_X+(i%2)*18,Layout.MODULE_Y+(i/2)*18){
+            @Override public boolean isActive(){return !showingFaces;}
             @Override public boolean mayPlace(ItemStack stack){return allowed(inv.player)&&ThermalModules.accepts(stack);}
             @Override public boolean mayPickup(Player player){return allowed(player);}
             @Override public int getMaxStackSize(){return 1;}
         });
-        for(int r=0;r<3;r++)for(int c=0;c<9;c++)addSlot(new Slot(inv,9+r*9+c,128+c*18,200+r*18));
-        for(int c=0;c<9;c++)addSlot(new Slot(inv,c,128+c*18,258));
+        for(int r=0;r<3;r++)for(int c=0;c<9;c++)addSlot(carried(inv,9+r*9+c,Layout.INVENTORY_X+c*18,Layout.INVENTORY_Y+r*18));
+        for(int c=0;c<9;c++)addSlot(carried(inv,c,Layout.INVENTORY_X+c*18,Layout.HOTBAR_Y));
         addDataSlots(data);
     }
     private boolean allowed(Player p){return p.level().isClientSide()||machine!=null&&p.level().getBlockEntity(machine.getBlockPos())==machine&&machine.canConfigure(p);}
@@ -57,6 +74,7 @@ public final class ThermoelectricMenu extends PortConfigurationMenu {
     @Override public boolean stillValid(Player p){return allowed(p)&&stillValid(access,p,ModBlocks.THERMOELECTRIC_GENERATOR.get());}
     @Override public ItemStack quickMoveStack(Player p,int index){
         if(!allowed(p)||index<0||index>=slots.size()||!slots.get(index).hasItem())return ItemStack.EMPTY;
+        if(showingFaces)return moveWithinInventory(p,index);
         Slot slot=slots.get(index);
         ItemStack stack=slot.getItem(),copy=stack.copy();
         if(index<SLOTS){

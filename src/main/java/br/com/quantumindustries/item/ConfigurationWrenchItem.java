@@ -1,9 +1,15 @@
 package br.com.quantumindustries.item;
 
+import br.com.quantumindustries.block.IndustrialConversionBlock;
 import br.com.quantumindustries.block.MechanicalConveyorBlock;
+import br.com.quantumindustries.block.MultiCell;
+import br.com.quantumindustries.block.PeristalticPumpBlock;
+import br.com.quantumindustries.block.SteamHeadBlock;
 import br.com.quantumindustries.logistics.ConfigurableConduit;
 import br.com.quantumindustries.logistics.ConnectionMode;
 import br.com.quantumindustries.logistics.ConnectionTarget;
+import br.com.quantumindustries.logistics.MachineFaces;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -11,8 +17,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import br.com.quantumindustries.block.IndustrialConversionBlock;
-import br.com.quantumindustries.block.SteamHeadBlock;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -23,7 +27,6 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import java.util.function.Consumer;
 
 public final class ConfigurationWrenchItem extends Item {
     private static final String CONVEYOR_X = "selected_conveyor_x";
@@ -61,6 +64,20 @@ public final class ConfigurationWrenchItem extends Item {
         }
 
         BlockState state = level.getBlockState(pos);
+        if (MachineFaces.hidesPorts(state) && !player.isShiftKeyDown()
+                && level.getBlockEntity(pos) instanceof MachineFaces.Owner owner) {
+            if (level instanceof ServerLevel server && player instanceof ServerPlayer operator) {
+                var side = context.getClickedFace();
+                if (br.com.quantumindustries.logistics.PortedMachine.sealed(state, side)) {
+                    operator.sendOverlayMessage(Component.translatable("gui.quantumindustries.connection.sealed"));
+                    return InteractionResult.SUCCESS;
+                }
+                var mode = MachineFaces.turn(server, (net.minecraft.world.level.block.entity.BlockEntity) owner, side);
+                operator.sendOverlayMessage(Component.translatable("gui.quantumindustries.connection.changed",
+                        Component.translatable("gui.quantumindustries.connection.face." + side.getName()), mode.label()));
+            }
+            return InteractionResult.SUCCESS;
+        }
         boolean upper = state.getBlock() instanceof SteamHeadBlock;
         if (upper) {
             pos = pos.below();
@@ -91,12 +108,41 @@ public final class ConfigurationWrenchItem extends Item {
         }
         if (state.hasProperty(br.com.quantumindustries.block.JawCrusherBlock.FORMED)
                 && state.getValue(br.com.quantumindustries.block.JawCrusherBlock.FORMED)) return InteractionResult.PASS;
+        if (state.getBlock() instanceof MultiCell block && block.cells(block.machinePos(pos, state), state).size() > 1) {
+            if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer operator)) return InteractionResult.SUCCESS;
+            BlockState turned = block.turn(server, pos, state, player.isShiftKeyDown());
+            if (turned == null) return InteractionResult.PASS;
+            operator.sendOverlayMessage(Component.translatable("gui.quantumindustries.wrench.rotated", rotationLabel(turned)));
+            return InteractionResult.SUCCESS;
+        }
+        if (state.getBlock() instanceof PeristalticPumpBlock
+                && (state.getValue(PeristalticPumpBlock.FORMED) || state.getValue(PeristalticPumpBlock.MOTOR))) {
+            if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer operator)) return InteractionResult.SUCCESS;
+            BlockState turned = PeristalticPumpBlock.turn(server, pos, state, player.isShiftKeyDown());
+            if (turned == null) return InteractionResult.PASS;
+            operator.sendOverlayMessage(Component.translatable("gui.quantumindustries.wrench.rotated", rotationLabel(turned)));
+            return InteractionResult.SUCCESS;
+        }
+        if (state.getBlock() instanceof br.com.quantumindustries.production.LiftGuideBlock
+                || level.getBlockEntity(pos) instanceof br.com.quantumindustries.production.FreightLiftBlockEntity lift
+                && !lift.canRotate()) {
+            if (player instanceof ServerPlayer user)
+                user.sendOverlayMessage(Component.translatable("message.quantumindustries.workshop.remove_guides"));
+            return InteractionResult.SUCCESS;
+        }
+        if (level.getBlockEntity(pos) instanceof br.com.quantumindustries.production.WorkshopFeederBlockEntity feeder
+                && feeder.occupied()) {
+            if (player instanceof ServerPlayer user)
+                user.sendOverlayMessage(Component.translatable("message.quantumindustries.workshop.busy"));
+            return InteractionResult.SUCCESS;
+        }
         if (!isRotatableModBlock(state)) return InteractionResult.PASS;
         BlockState rotated = rotateState(state, player.isShiftKeyDown());
         if (rotated == null || rotated == state) return InteractionResult.PASS;
 
         if (level instanceof ServerLevel server && player instanceof ServerPlayer operator) {
             server.setBlock(pos, rotated, Block.UPDATE_ALL);
+            MachineFaces.turned(server, pos);
             if (server.getBlockEntity(pos) instanceof br.com.quantumindustries.block.entity.CompactGearboxBlockEntity)
                 br.com.quantumindustries.mechanical.MechanicalNetwork.invalidate(server);
             operator.sendOverlayMessage(Component.translatable("gui.quantumindustries.wrench.rotated",

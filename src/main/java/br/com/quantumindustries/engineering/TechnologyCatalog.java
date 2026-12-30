@@ -68,7 +68,7 @@ public final class TechnologyCatalog {
         group(nodes, Family.MINERALS, 2, "settling_vat:chemical_leaching");
         group(nodes, Family.LOGISTICS, 1, "mechanical_conveyor");
         group(nodes, Family.LOGISTICS, 2, "pneumatic_tube:pneumatic_transport", "bellows_ejector", "gravitational_sorter", "gas_pipe:gas_transport");
-        group(nodes, Family.HYDRAULICS, 2, "peristaltic_pump", "fluid_pipe", "glass_pipe",
+        group(nodes, Family.HYDRAULICS, 2, "peristaltic_pump", "submersible_pump", "fluid_pipe", "glass_pipe",
                 "water_intake:hydro_turbine", "penstock:hydro_turbine", "hydro_turbine", "hydro_generator:hydro_turbine", "filling_pump:hydro_turbine");
         group(nodes, Family.SCIENCE, 1, "empirical_assay_bench:material_observation", "energy_inspection_goggles", "scientific_analyzer_tier_1:engineering_bench");
         group(nodes, Family.SCIENCE, 2, "scientific_analyzer:scientific_analyzer_tier_2", "electrical_network_analyzer");
@@ -102,7 +102,7 @@ public final class TechnologyCatalog {
         group(nodes, Family.SCIENCE, 4, "return_station", "return_antenna");
         group(nodes, Family.PRODUCTS, 4, "transmission_drive:-", "orbital_plan:-");
         group(nodes, Family.SCIENCE, 4, "calibration_chamber", "cabinet_console");
-        group(nodes, Family.LOGISTICS, 4, "fe_inlet:cabinet_console", "cryogenic_inlet:cabinet_console",
+        group(nodes, Family.LOGISTICS, 4, "construction_dock", "fe_inlet:cabinet_console", "cryogenic_inlet:cabinet_console",
                 "material_inlet:cabinet_console", "material_outlet:cabinet_console",
                 "invar_frame:cabinet_console", "memory_rack:cabinet_console",
                 "cooling_fin:cabinet_console", "data_socket:cabinet_console",
@@ -220,6 +220,7 @@ public final class TechnologyCatalog {
                 "coordinator_core>matrioshka_brain",
                 "orbital_processor>matrioshka_brain");
         link(edges, Relation.CRAFT, "etched_processor>panel_blank", "pulse_witness>panel_pack", "panel_blank>panel_pack");
+        link(edges, Relation.CRAFT, "electric_motor>construction_dock", "etched_processor>construction_dock");
         link(edges, Relation.PROCESS, "panel_blank>calibration_chamber", "panel_pack>calibration_chamber",
                 "calibration_chamber>calibrated_panel");
         link(edges, Relation.POWER, "fission_plant>fe_outlet");
@@ -405,13 +406,13 @@ public final class TechnologyCatalog {
                 "thermal_generator>copper_busbar", "thermoelectric_generator>copper_busbar", "combustion_generator>copper_busbar", "biofuel_generator>copper_busbar", "hydro_generator>copper_busbar", "hydro_generator>high_voltage_cable", "high_voltage_cable>insulated_conduit", "high_voltage_cable>filling_pump", "voltaic_pile>copper_busbar", "piezo_switch>copper_busbar",
                 "copper_busbar>electric_sawmill", "copper_busbar>electric_motor", "copper_busbar>electric_furnace",
                 "copper_busbar>electromechanical_press", "copper_busbar>electric_alloy_smelter",
-                "copper_busbar>industrial_circuit_switch", "insulated_conduit>electric_sawmill", "copper_busbar>peristaltic_pump");
+                "copper_busbar>industrial_circuit_switch", "insulated_conduit>electric_sawmill", "copper_busbar>peristaltic_pump", "copper_busbar>submersible_pump");
         link(edges, Relation.CHARGE, "mechanical_shaft_block>iron_flywheel", "mechanical_shaft_block>gravity_winch",
                 "mechanical_shaft_block>mainspring_drum", "copper_busbar>lead_acid_accumulator", "high_voltage_cable>grid_battery");
         link(edges, Relation.DISCHARGE, "iron_flywheel>mechanical_shaft_block", "gravity_winch>mechanical_shaft_block",
                 "mainspring_drum>mechanical_shaft_block", "lead_acid_accumulator>insulated_conduit", "grid_battery>high_voltage_cable");
         link(edges, Relation.MOTION, "hydro_turbine>hydro_generator");
-        link(edges, Relation.FLUID, "water_intake>penstock", "penstock>hydro_turbine", "penstock>filling_pump", "peristaltic_pump>fluid_pipe", "peristaltic_pump>glass_pipe", "fluid_pipe>steam_boiler", "refractory_pipe>combustion_generator", "refractory_pipe>thermal_generator");
+        link(edges, Relation.FLUID, "water_intake>penstock", "penstock>hydro_turbine", "penstock>filling_pump", "peristaltic_pump>fluid_pipe", "peristaltic_pump>glass_pipe", "submersible_pump>fluid_pipe", "submersible_pump>glass_pipe", "fluid_pipe>steam_boiler", "refractory_pipe>combustion_generator", "refractory_pipe>thermal_generator");
         link(edges, Relation.FLUID, "glass_pipe>biomass_vat", "biomass_vat>glass_pipe", "glass_pipe>biofuel_generator");
         link(edges, Relation.GAS, "steam_boiler>gas_pipe", "gas_pipe>steam_engine");
         link(edges, Relation.ENVIRONMENT, "minecraft/magma_block>thermoelectric_generator", "minecraft/ice>thermoelectric_generator");
@@ -428,7 +429,7 @@ public final class TechnologyCatalog {
                 "minecraft/copper_ingot>electromechanical_press", "electromechanical_press>copper_sheet",
                 "copper_sheet>wire_drawing_bench", "wire_drawing_bench>copper_wire");
         link(edges, Relation.ALTERNATIVE, "mechanical_sawmill>electric_sawmill", "bellows_alloy_kiln>electric_alloy_smelter",
-                "copper_busbar>insulated_conduit", "insulated_conduit>high_voltage_cable", "lead_acid_accumulator>grid_battery", "peristaltic_pump>filling_pump", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
+                "copper_busbar>insulated_conduit", "insulated_conduit>high_voltage_cable", "lead_acid_accumulator>grid_battery", "peristaltic_pump>submersible_pump", "peristaltic_pump>filling_pump", "primitive_water_wheel>medium_water_wheel", "medium_water_wheel>large_water_wheel");
         EDGES = List.copyOf(edges);
         CHAINS = List.of(
                 chain("fusion", ChainKind.FLOW, "isotope_cascade", "helium3_cylinder", "fusion_plant", "helium4_cylinder"),

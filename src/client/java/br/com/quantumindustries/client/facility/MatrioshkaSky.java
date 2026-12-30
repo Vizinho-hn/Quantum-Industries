@@ -22,6 +22,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 public final class MatrioshkaSky {
     private static final ContextKey<Sky> KEY = new ContextKey<>(
             Identifier.fromNamespaceAndPath(QuantumIndustries.MODID, "matrioshka_sky"));
+    static final float DISTANCE = 53;
     static final Identifier ATLAS = Identifier.fromNamespaceAndPath(
             QuantumIndustries.MODID, "textures/environment/stellar_atlas.png");
     private record Sky(float construction, int arrived, float time) {}
@@ -38,17 +39,22 @@ public final class MatrioshkaSky {
         state.setRenderData(KEY, null);
         var level = event.getLevel();
         if (level.dimension() != Level.END) return;
+        float partial = event.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float t = construction(level, partial);
+        state.setRenderData(KEY, new Sky(t, StellarTransit.arrivedAt((int)t), (level.getGameTime() % 24000) + partial));
+    }
+
+    /** Both views interpolate confirmed work on the same clock. Joining a save skips the launch. */
+    public static float construction(Level level, float partial) {
+        if (level.dimension() != Level.END) return 0;
         int step = StellarProgress.read(level);
         long now = level.getGameTime();
-        if (current != step) {
-            previous = current < 0 || step < current || step-current > 5 ? step : current;
+        if (current != step || now < receivedAt) {
+            previous = current < 0 || step < current || step - current > 5 || now < receivedAt ? step : current;
             receivedAt = now;
             current = step;
         }
-        float partial = event.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        // Interpolate only confirmed work. Joining a save never replays the launch.
-        float t = previous + Math.clamp(now - receivedAt + partial, 0f, (float)(current-previous));
-        state.setRenderData(KEY, new Sky(t, StellarTransit.arrivedAt((int)t), (now % 24000) + partial));
+        return previous + Math.clamp(now - receivedAt + partial, 0f, (float) (current - previous));
     }
 
     @SubscribeEvent public static void render(RenderLevelStageEvent.AfterSky event) {
@@ -61,10 +67,9 @@ public final class MatrioshkaSky {
         pose.mulPose(Axis.XP.rotationDegrees(27));
         // Angular radius atan(6.1 / 53). A separate sky pass keeps distant terrain in front.
         pose.scale(.5f, .5f, .5f);
-        pose.translate(0, 0, -53);
+        pose.translate(0, 0, -DISTANCE);
         StellarConstruction.draw(pose.last(), buffers.getBuffer(layer), sky.construction, sky.arrived, sky.time);
         pose.popPose();
         buffers.endBatch(layer);
     }
 }
-

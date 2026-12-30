@@ -33,11 +33,10 @@ import static net.minecraft.world.level.block.state.properties.BlockStatePropert
 public final class SteamHeadBlock extends Block {
     public static final BooleanProperty BOILER = BooleanProperty.create("boiler");
     private static final Map<Direction, VoxelShape> CYLINDER = Shapes.rotateHorizontal(Shapes.or(
-            box(1, 0, 3, 10, 11, 13), box(9, 7, 6, 13, 10, 10),
-            box(7, 10, 4, 15, 16, 12), box(2, 0, 1, 7, 8, 3)).optimize());
+            box(.5, 0, 2.5, 14.5, 6.5, 13.5), box(1.5, 6.5, 6.5, 13.5, 13, 9.5), box(6, 13, 6.5, 9, 16, 9.5)).optimize());
     private static final Map<Direction, VoxelShape> DRUM = Shapes.rotateHorizontal(Shapes.or(
-            box(2, 0, 2, 14, 9, 14), box(4, 9, 4, 12, 11, 12),
-            box(5, 9, 9, 11, 16, 15), box(5, 2, 0, 11, 8, 2)).optimize());
+            box(1, 0, 1, 15, 9, 15),
+            box(9, 0, 9, 16, 16, 16), box(6, 9, 1, 10, 13, 9)).optimize());
 
     public SteamHeadBlock(Properties properties) {
         super(properties);
@@ -49,7 +48,8 @@ public final class SteamHeadBlock extends Block {
     }
 
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return (state.getValue(BOILER) ? DRUM : CYLINDER).get(state.getValue(HORIZONTAL_FACING));
+        Direction facing = state.getValue(HORIZONTAL_FACING);
+        return state.getValue(BOILER) ? DRUM.get(facing.getOpposite()) : CYLINDER.get(facing);
     }
 
     private static boolean matches(BlockState part, BlockState base) {
@@ -108,8 +108,10 @@ public final class SteamHeadBlock extends Block {
         if (!state.getValue(BOILER) || !random.nextBoolean()
                 || !(level.getBlockEntity(pos.below()) instanceof SteamBoilerBlockEntity boiler)
                 || boiler.statusState() != MachineStatusInspectable.State.WORKING) return;
-        var front = state.getValue(HORIZONTAL_FACING);
-        level.addParticle(ParticleTypes.SMOKE, pos.getX() + .5 - front.getStepX() * .25,
-                pos.getY() + 1.03, pos.getZ() + .5 - front.getStepZ() * .25, 0, .045, 0);
+        // The chimney stands in one of the corners at the back.
+        var back = state.getValue(HORIZONTAL_FACING);
+        var side = back.getCounterClockWise();
+        level.addParticle(ParticleTypes.SMOKE, pos.getX() + .5 + (back.getStepX() + side.getStepX()) * .28,
+                pos.getY() + 1.03, pos.getZ() + .5 + (back.getStepZ() + side.getStepZ()) * .28, 0, .045, 0);
     }
 }

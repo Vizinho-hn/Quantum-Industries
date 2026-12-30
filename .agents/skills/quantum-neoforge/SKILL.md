@@ -7,6 +7,8 @@ description: Develop and verify Quantum Industries research, crafting, assay, an
 
 Shared repository skill for `Quantum-Industries` (`mod_id = quantumindustries`, group `br.com.quantumindustries`).
 
+For headless Linux, follow the [headless profile](references/linux-headless.md) for setup, skill selection, local API lookup and verification. It replaces desktop MCP, client and server harness steps in this skill and its references when working in that environment.
+
 **Do not duplicate generic skills:** use `minecraft-modding-framework` for generic NeoForge lifecycle rules, `blockbench-model-architect` for 3D modeling/Blockbench, `datapack-json-automator` for bulk JSON/datapack syntax, and `minecraft-code-intelligence` for Graphify usage.
 
 Use the repository skills `quantum-visual-design` for visual acceptance and `minecraft-mod-development` for the integration and testing workflow.

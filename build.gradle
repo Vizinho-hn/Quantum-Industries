@@ -277,6 +277,9 @@ sourceSets.test.java {
     include("**/ThermalGeneratorCheck.java")
     include("**/ElectricalSystemCheck.java")
     include("**/MaterialBlueprintCheck.java")
+    include("**/QuartzPatternCheck.java")
+    include("**/BlueprintRayCheck.java")
+    include("**/PenningDisplayCheck.java")
 }
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
@@ -293,7 +296,28 @@ tasks.register("verifyMaterialBlueprints", JavaExec) {
     mainClass = "br.com.quantumindustries.research.MaterialBlueprintCheck"
 }
 
+tasks.register("verifyPenningDisplay", JavaExec) {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = "br.com.quantumindustries.client.facility.PenningDisplayCheck"
+}
+
+tasks.register("verifyBlueprintRay", JavaExec) {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = "br.com.quantumindustries.client.facility.BlueprintRayCheck"
+}
+
+tasks.register("verifyQuartzPattern", JavaExec) {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = "br.com.quantumindustries.client.facility.QuartzPatternCheck"
+}
+
 tasks.named("check") {
+    dependsOn(tasks.named("verifyQuartzPattern"))
+    dependsOn(tasks.named("verifyBlueprintRay"))
+    dependsOn(tasks.named("verifyPenningDisplay"))
     dependsOn(tasks.named("verifyLegacyResearch"))
     dependsOn(tasks.named("verifyMaterialBlueprints"))
     dependsOn(tasks.named("verifyMechanicalFoundation"))

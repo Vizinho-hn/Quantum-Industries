@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ACA",
+    "BPB",
+    "AMA"
+  ],
+  "key": {
+    "A": "quantumindustries:aluminum_ingot",
+    "C": "quantumindustries:insulated_conduit",
+    "B": "minecraft:iron_bars",
+    "P": "quantumindustries:peristaltic_pump",
+    "M": "quantumindustries:electric_motor"
+  },
+  "result": {
+    "id": "quantumindustries:submersible_pump",
+    "count": 1
+  }
+}

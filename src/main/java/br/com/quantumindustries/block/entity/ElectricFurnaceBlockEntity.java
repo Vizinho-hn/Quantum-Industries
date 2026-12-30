@@ -235,6 +235,10 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
 
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;
+        if (!portsShown) {
+            br.com.quantumindustries.logistics.MachineFaces.show(server, this);
+            portsShown = true;
+        }
         thermal.beginTick(server.getGameTime());
         int ambient = ThermalNetwork.ambientAt(server, worldPosition);
         long previousHeat = thermal.thermalEnergyTu();
@@ -436,6 +440,9 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
     public br.com.quantumindustries.logistics.MachineFaces faces() { return faces; }
     private final br.com.quantumindustries.logistics.MachineFaces faces = new br.com.quantumindustries.logistics.MachineFaces();
 
+    /** Worlds saved before the ports could be hidden only learn which sides to draw here. */
+    private boolean portsShown;
+
     @Override protected void saveAdditional(ValueOutput out) {
         super.saveAdditional(out);
         faces.save(out);
@@ -457,6 +464,7 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
     protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
         faces.load(in);
+        portsShown = false;
         loading = true;
         try {
             inventory.setItem(INPUT_SLOT, in.read("input", ItemStack.CODEC).orElse(ItemStack.EMPTY));

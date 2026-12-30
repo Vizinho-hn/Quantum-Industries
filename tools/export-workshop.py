@@ -76,6 +76,7 @@ PROJECTS = {
     "industrial/dispatch_yard": ("drive",),
     "industrial/gantry_trolley": (),
     "industrial/gantry_rail": (),
+    "industrial/construction_dock": (),
     "industrial/stock_reader": (),
     "industrial/calibration_chamber": ("turret",),
     "industrial/cabinet_console": ("drive",),
@@ -109,61 +110,159 @@ PROJECTS = {
     "industrial/air_compressor": ("crank", "piston_0", "rod_0", "piston_1", "rod_1"),
     "industrial/atmospheric_collector": ("impeller",),
     "industrial/precision_lathe": ("chuck", "toolslide"),
+    "mechanical/freight_lift": ("drum", "tray", "counterweight", "crown"),
+    "mechanical/lift_guide": (),
+    "mechanical/batch_scale": ("pan", "needle", "gate", "weight", "stop"),
+    "mechanical/sorting_turntable": ("carrier", "selector", "stop"),
     "mechanical/screw_press": ("tommy_bar", "spindle", "follower"),
     "mechanical/stone_mill": ("runner",),
     "mechanical/mechanical_harvester": ("hub",),
     "industrial/water_intake": (),
+    "industrial/solar_panel": (),
     "industrial/penstock_core": (),
     "industrial/penstock_side": (),
     "industrial/penstock": (),
     "industrial/filling_pump": (),
+    "industrial/filling_pump_tall": (),
     "industrial/grid_battery": (),
+    "mechanical/fluid_pipe": (),
+    "mechanical/fluid_pipe_core": (),
+    "mechanical/fluid_pipe_joint": (),
+    "mechanical/fluid_pipe_side": (),
+    "mechanical/fluid_pipe_reducer": (),
+    "mechanical/glass_pipe": (),
+    "mechanical/glass_pipe_core": (),
+    "mechanical/glass_pipe_joint": (),
+    "mechanical/glass_pipe_side": (),
+    "mechanical/glass_pipe_reducer": (),
+    "mechanical/refractory_pipe": (),
+    "mechanical/refractory_pipe_core": (),
+    "mechanical/refractory_pipe_joint": (),
+    "mechanical/refractory_pipe_side": (),
+    "mechanical/refractory_pipe_reducer": (),
+    "mechanical/closed_refractory_pipe": (),
+    "mechanical/closed_refractory_pipe_core": (),
+    "mechanical/closed_refractory_pipe_joint": (),
+    "mechanical/closed_refractory_pipe_side": (),
+    "mechanical/closed_refractory_pipe_reducer": (),
+    "mechanical/gas_pipe": (),
+    "mechanical/gas_pipe_core": (),
+    "mechanical/gas_pipe_joint": (),
+    "mechanical/gas_pipe_side": (),
+    "mechanical/pneumatic_tube": (),
+    "mechanical/pneumatic_tube_core": (),
+    "mechanical/pneumatic_tube_joint": (),
+    "mechanical/pneumatic_tube_side": (),
+    "industrial/copper_busbar_core": (),
+    "industrial/copper_busbar_joint": (),
+    "industrial/copper_busbar_side": (),
+    "industrial/copper_busbar": (),
+    "industrial/insulated_conduit_core": (),
+    "industrial/insulated_conduit_joint": (),
+    "industrial/insulated_conduit_side": (),
+    "industrial/insulated_conduit": (),
     "industrial/high_voltage_cable_core": (),
+    "industrial/high_voltage_cable_joint": (),
     "industrial/high_voltage_cable_side": (),
     "industrial/high_voltage_cable": (),
     "industrial/hydro_turbine": ("runner",),
     "industrial/hydro_generator": ("rotor",),
-    "industrial/bellows_ejector": ("folds", "piston", "ramrod"),
+    "industrial/hydro_turbine_large": ("runner",),
+    "industrial/hydro_generator_large": ("rotor",),
+    "industrial/industrial_circuit_switch": (),
+    "industrial/industrial_circuit_switch_closed": (),
+    "industrial/bellows_ejector": ("folds_top", "folds_low", "plate_top", "plate_low"),
+    "mechanical/gravitational_sorter": (),
+    "mechanical/mechanical_conveyor": (),
+    "mechanical/mechanical_conveyor_run": (),
+    "mechanical/mechanical_conveyor_front": (),
+    "mechanical/mechanical_conveyor_back": (),
+    "mechanical/mechanical_conveyor_front_join": (),
+    "mechanical/mechanical_conveyor_back_join": (),
+    "mechanical/mechanical_conveyor_idle_left": (),
+    "mechanical/mechanical_conveyor_idle_right": (),
+    "mechanical/mechanical_conveyor_drive_left": (),
+    "mechanical/mechanical_conveyor_drive_right": (),
+    "mechanical/mechanical_conveyor_feet": (),
+    "mechanical/mechanical_conveyor_ramp": (),
     "industrial/load_relay": ("bridge",),
     "industrial/piezo_switch": ("tread",),
-    "industrial/lead_acid_accumulator": ("needle",),
-    "industrial/peristaltic_pump": ("rollers",),
+    "industrial/lead_acid_accumulator": ("level",),
+    "industrial/peristaltic_pump": ("fan",),
+    "industrial/peristaltic_pump_long": ("fan",),
+    "industrial/submersible_pump": ("impeller",),
     "mechanical/biofuel_generator": ("impeller",),
     "mechanical/biomass_vat": ("agitator",),
     "industrial/steam_boiler_head": (),
     "industrial/steam_engine_head": ("governor",),
-    "industrial/thermoelectric_generator": ("indicator", "output", "copper", "aluminum", "cooler"),
-    "mechanical/combustion_generator": ("high", "low"),
-    "thermal_generator": (),
+    "industrial/thermoelectric_generator": ("copper", "aluminum", "cooler"),
+    "mechanical/combustion_generator": ("pulley", "lava"),
+    "thermal_generator": ("fire",),
     "industrial/electromagnetic_generator": ("rotor",),
     "industrial/electric_motor": ("rotor",),
     "industrial/motor_governor": ("arm", "weight_left", "weight_right", "lamp_0", "lamp_1", "lamp_2", "lamp_3"),
-    "models/electric_sawmill": ("rotor", "carriage"),
+    "models/electric_sawmill": ("sash",),
     "mechanical/electric_alloy_smelter": ("agitator",),
     "mechanical/electromechanical_press": ("ram",),
-    "mechanical/wire_drawing_bench": ("feed", "takeup"),
+    "mechanical/wire_drawing_bench": ("feed", "takeup", "feed_coil", "takeup_coil", "wire"),
     "mechanical/electric_furnace": ("fan",),
     "mechanical/manual_grain_mill": ("runner",),
     "mechanical/hand_crank": (),
     "mechanical/manual_hammer": (),
-    "industrial/steam_engine": ("flywheel", "crosshead", "crankpin"),
-    "industrial/steam_boiler": ("needle", "water", "embers"),
+    "mechanical/workshop_tongs": (),
+    "mechanical/setting_gauge": (),
+    "industrial/steam_engine": ("crankshaft", "link_left", "link_right"),
+    "industrial/steam_boiler": ("water", "embers"),
+    "models/voltaic_pile": (),
 }
 # Renderer-only parts have no standalone block or item. Bounds are relative to the controller.
 ASSEMBLIES = {
+    "industrial/diffraction_detector": (("sensor", "clasp", "girder"), ((0, 16),) * 3),
+    "industrial/penning_coil": (("yoke", "pilot", "stay"), ((0, 16),) * 3),
+    "industrial/penning_frame": (("skirt", "cleat", "bezel", "gauge"), ((0, 16),) * 3),
+    "industrial/tokamak_jacket": (("winding", "shoe", "band", "indicator", "flange", "window"), ((0, 16),) * 3),
+    "industrial/steam_gallery": (("pipe", "collar", "crown", "header", "sill", "dial", "needle", "signal", "hatch", "lock"), ((0, 16),) * 3),
+    "industrial/coincidence_head": (("spine", "pickup", "crystal"), ((0, 16),) * 3),
     "industrial/matter_link": (("chassis", "field", "east", "west", "seed", "packet"),
                                ((-16, 32), (0, 32), (0, 16))),
     # Reaches the fourth block from the mast. The renderer slides the tip out over the corners.
     "mechanical/harvester_boom": (("boom", "reel", "tip"), ((-16, 80), (13, 30), (0, 16))),
+    "mechanical/jaw_crusher_compact": (("frame", "rotor", "roller"), ((0, 16), (0, 16), (0, 16))),
+    # Metal lying in a machine. The renderer gives it the colour of the item.
+    "mechanical/metal_stock": (("bar", "heap", "sheet"), ((0, 16), (0, 16), (0, 16))),
+    # Turns under the belt of the conveyor.
+    "mechanical/conveyor_drum": (("drum",), ((0, 16),) * 3),
 }
+# Models longer than a block: the ramp of the conveyor, tilted by 45 degrees, and the machines that take several blocks.
+LONG = {"mechanical/mechanical_conveyor_ramp": ((0, 16), (-4, 16), (-4, 24)),
+        "industrial/peristaltic_pump_long": ((0, 16), (0, 16), (-16, 16)),
+        "industrial/filling_pump_tall": ((0, 16), (0, 32), (0, 16)),
+        "industrial/hydro_turbine_large": ((-16, 32), (0, 16), (-16, 32)),
+        "industrial/hydro_generator_large": ((-16, 32), (0, 16), (-16, 32))}
+# The item shows the whole machine. The model of a single block stays for older worlds.
+ITEM_OF = {"filling_pump_tall": "filling_pump", "hydro_turbine_large": "hydro_turbine",
+           "hydro_generator_large": "hydro_generator"}
+WITHOUT_ITEM = {"steam_engine_head", "motor_governor", "peristaltic_pump_long", *ITEM_OF.values()}
+# Assemblies that are a whole machine also have an item.
+ASSEMBLY_ITEMS = {"jaw_crusher_compact": "jaw_crusher"}
 # Static baked parts use Minecraft's animation clock while the machine is running.
-LIT_TEXTURES = {"electric_sawmill", "electric_furnace", "electric_alloy_smelter", "wire_drawing_bench"}
+LIT_TEXTURES = {"electric_furnace", "electric_alloy_smelter"}
+# Blocks that draw a port only on the sides opened by the player. Each "port_<side>" group becomes
+# its own model, and "lid_<side>" fills the same place while that side is closed.
+PORTED = {"electric_furnace", "electric_alloy_smelter", "electromechanical_press", "electric_sawmill",
+          "wire_drawing_bench", "thermal_generator", "combustion_generator"}
+# Ports that show the bath have a second model with the running texture.
+GLOWING_PORTS = {"electric_alloy_smelter"}
+SIDES = ("north", "east", "south", "west")
 # An inventory item has no consumables, installed modules or running lights.
 ACTIVE_ONLY = {
+    "thermal_generator": {"fire"},
+    "mechanical/combustion_generator": {"lava"},
     "industrial/electrolytic_cell": {"electrolyte"},
     "industrial/load_relay": {"alarm"},
     "industrial/steam_boiler": {"water", "embers"},
-    "industrial/thermoelectric_generator": {"indicator", "output", "copper", "aluminum", "cooler"},
+    "industrial/lead_acid_accumulator": {"level"},
+    "industrial/thermoelectric_generator": {"copper", "aluminum", "cooler"},
 }
 
 
@@ -246,8 +345,8 @@ def export(project, animated):
             membership[child] = group["name"]
         if group["name"] in animated:
             bones[group["name"]] = {"name": group["name"], "pivot": local(group["origin"]), "cubes": []}
-    full, fixed, alarm = [], [], []
-    bounds = ASSEMBLIES[project][1] if project in ASSEMBLIES else ((0, 16),) * 3
+    full, fixed, alarm, parts, levels = [], [], [], {}, {}
+    bounds = ASSEMBLIES[project][1] if project in ASSEMBLIES else LONG.get(project, ((0, 16),) * 3)
     for e in model["elements"]:
         if (e["type"] != "cube" or e["uuid"] not in membership
                 or set(e["faces"]) != {"north", "east", "south", "west", "up", "down"}
@@ -267,17 +366,24 @@ def export(project, animated):
         if any(angles):
             i = next(i for i, value in enumerate(angles) if value)
             box["rotation"] = {"angle": angles[i], "axis": "xyz"[i], "origin": e["origin"]}
+        if e.get("light_emission"):
+            box["light_emission"] = e["light_emission"]
         group_name = membership.pop(e["uuid"])
         material = "#glass" if group_name == "glass" else "#atlas"
         box["faces"] = {side: {"uv": [n * 16 / side_px for n in face["uv"]], "texture": material}
                         for side, face in e["faces"].items()}
-        if group_name not in ACTIVE_ONLY.get(project, ()):
+        part = name in PORTED and group_name.startswith(("port_", "lid_"))
+        if part:
+            parts.setdefault(group_name, []).append(box)
+        if group_name not in ACTIVE_ONLY.get(project, ()) and not (part and group_name.startswith("port_")):
             full.append(box)
         if group_name in bones:
             bones[group_name]["cubes"].append(moving_cube(e))
+        elif name == "grid_battery" and group_name.startswith("level_"):
+            levels.setdefault(group_name[6:], []).append(box)
         elif name == "load_relay" and group_name == "alarm":
             alarm.append(box)
-        else:
+        elif not part:
             fixed.append(box)
     if membership or any(not bones.get(n, {}).get("cubes") for n in animated):
         raise ValueError(f"{project}: check the outliner and animated groups")
@@ -285,36 +391,69 @@ def export(project, animated):
         if fixed:
             raise ValueError(f"{project}: every cube must belong to a rendered bone")
         yield f"geckolib/models/block/{name}.geo.json", geometry_bytes(name, side_px, bones)
+        if name in ASSEMBLY_ITEMS:
+            yield f"models/item/{ASSEMBLY_ITEMS[name]}.json", encode({"parent": "minecraft:block/block",
+                "textures": {"atlas": atlas, "particle": atlas}, "display": model["display"], "elements": full})
         return
     common = {"parent": "minecraft:block/block", "textures": {"atlas": atlas, "particle": atlas},
               "display": model["display"]}
     if glazed:
         common["textures"]["glass"] = {"sprite": atlas + "_glass", "force_translucent": True}
         common["ambientocclusion"] = False
-    # These two blocks historically use their cold block as the item. Keep the complete
-    # assembly in the cold mesh and submit the two pistons only while fuel is burning.
-    if name in ("combustion_generator", "thermal_generator"):
-        suffix, texture = ("lit", "running") if name == "combustion_generator" else ("active", "active")
-        live = atlas + "_" + texture
-        yield f"models/block/{name}.json", encode(dict(common, elements=full))
-        yield f"models/block/{name}_{suffix}.json", encode(dict(common, elements=fixed,
-                textures={"atlas": live, "particle": live}))
-    else:
-        yield f"models/{folder}/{name}.json", encode(dict(common, elements=fixed))
+    if project in LONG and "large" in name:
+        # Smooth lighting would look only at the block in the middle and darken the outer walls.
+        common["ambientocclusion"] = False
+    yield f"models/{folder}/{name}.json", encode(dict(common, elements=fixed))
+    for part, boxes in sorted(parts.items()):
+        yield f"models/block/{name}_{part}.json", encode(dict(common, elements=boxes))
+        if name in GLOWING_PORTS:
+            yield f"models/block/{name}_{part}_lit.json", encode({
+                "parent": f"quantumindustries:block/{name}_{part}", "textures": {"atlas": atlas + "_running", "particle": atlas}})
+    if name in PORTED:
+        yield f"blockstates/{name}.json", encode({"multipart": ported(name, parts)})
     if name == "load_relay":
         if not alarm:
             raise ValueError(f"{project}: missing redstone flag")
         yield f"models/block/{name}_powered.json", encode(dict(common, elements=fixed + alarm))
+    for level, boxes in sorted(levels.items()):
+        yield f"models/block/{name}_{level}.json", encode(dict(common, elements=boxes))
     if name in LIT_TEXTURES:
         yield f"models/block/{name}_lit.json", encode({
             "parent": f"quantumindustries:block/{name}", "textures": {"atlas": atlas + "_running"}})
-    if animated and name not in ("combustion_generator", "steam_engine_head", "motor_governor"):
+    if name in ITEM_OF or animated and name not in WITHOUT_ITEM:
+        item = ITEM_OF.get(name, name)
         # Inventory, JEI and the Codex have no block entity to draw the moving assembly.
-        yield f"models/item/{name}.json", encode(dict(common, elements=full))
-        yield f"items/{name}.json", encode({
-            "model": {"type": "minecraft:model", "model": f"quantumindustries:item/{name}"}})
+        yield f"models/item/{item}.json", encode(dict(common, elements=full))
+        yield f"items/{item}.json", encode({
+            "model": {"type": "minecraft:model", "model": f"quantumindustries:item/{item}"}})
     if animated:
         yield f"geckolib/models/block/{name}.geo.json", geometry_bytes(name, side_px, bones)
+
+
+def ported(name, parts):
+    """The machine turns with its front, while each open side belongs to a direction of the world."""
+    model = f"quantumindustries:block/{name}"
+    if {part[5:] for part in parts if part.startswith("port_")} != {*SIDES[1:], "up", "down"}:
+        raise ValueError(f"{name}: draw one port on each side but the front")
+
+    def turned(part, turn):
+        return {"model": model + part} | ({"y": turn * 90} if turn else {})
+    if name in LIT_TEXTURES:
+        cases = [{"when": {"facing": facing, "lit": lit}, "apply": turned("_lit" if lit == "true" else "", turn)}
+                 for turn, facing in enumerate(SIDES) for lit in ("false", "true")]
+    else:
+        cases = [{"when": {"facing": facing}, "apply": turned("", turn)} for turn, facing in enumerate(SIDES)]
+    for part in sorted(parts):
+        kind, side = part.split("_", 1)
+        for turn, facing in enumerate(SIDES):
+            world = SIDES[(SIDES.index(side) + turn) % 4] if side in SIDES else side
+            when = {"facing": facing, world: "true" if kind == "port" else "false"}
+            if name in GLOWING_PORTS:
+                cases += [{"when": when | {"lit": lit}, "apply": turned("_" + part + ("_lit" if lit == "true" else ""), turn)}
+                          for lit in ("false", "true")]
+            else:
+                cases.append({"when": when, "apply": turned("_" + part, turn)})
+    return cases
 
 
 def geometry_bytes(name, side_px, bones):

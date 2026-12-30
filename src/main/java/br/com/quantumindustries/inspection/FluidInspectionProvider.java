@@ -2,6 +2,7 @@ package br.com.quantumindustries.inspection;
 
 import br.com.quantumindustries.block.FluidPipeBlock;
 import br.com.quantumindustries.block.PeristalticPumpBlock;
+import br.com.quantumindustries.block.SubmersiblePumpBlock;
 import br.com.quantumindustries.fluid.FluidInspectable;
 import br.com.quantumindustries.logistics.ConfigurableConduit;
 import java.util.ArrayDeque;
@@ -71,8 +72,9 @@ public final class FluidInspectionProvider implements InspectionProvider {
 
                 var nextState = level.getBlockState(next);
                 boolean nextIsPipe = nextState.getBlock() instanceof FluidPipeBlock;
-                boolean nextIsPump = nextState.getBlock() instanceof PeristalticPumpBlock
-                        && dir.getAxis() == nextState.getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis();
+                boolean nextIsPump = nextState.getBlock() instanceof PeristalticPumpBlock && !nextState.getValue(PeristalticPumpBlock.MOTOR)
+                        && (dir.getAxis().isVertical() || dir.getAxis() == nextState.getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis())
+                        || nextState.getBlock() instanceof SubmersiblePumpBlock && dir == Direction.DOWN;
                 boolean nextIsTank = level.getBlockEntity(next) instanceof FluidInspectable;
 
                 if (!currentIsPipe && !nextIsPipe) continue;

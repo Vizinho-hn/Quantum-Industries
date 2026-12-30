@@ -109,7 +109,8 @@ public final class FillingPumpBlockEntity extends BlockEntity implements EnergyI
     }
 
     private Condition run(ServerLevel server) {
-        if (server.hasNeighborSignal(worldPosition)) return Condition.PAUSED;
+        if (server.hasNeighborSignal(worldPosition) || getBlockState().getValue(br.com.quantumindustries.block.PeristalticPumpBlock.FORMED)
+                && server.hasNeighborSignal(worldPosition.above())) return Condition.PAUSED;
         if (server.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, worldPosition)) return Condition.EVAPORATES;
         if (fault != null) return fault;
         if (work.isEmpty() && basin.isEmpty()) return Condition.MEASURING;

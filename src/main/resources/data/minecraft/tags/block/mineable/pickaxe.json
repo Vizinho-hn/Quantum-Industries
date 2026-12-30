@@ -65,6 +65,7 @@
     "quantumindustries:dispatch_yard",
     "quantumindustries:gantry_trolley",
     "quantumindustries:gantry_rail",
+    "quantumindustries:construction_dock",
     "quantumindustries:stock_reader",
     "quantumindustries:cabinet_console",
     "quantumindustries:calibration_chamber",
@@ -105,10 +106,12 @@
     "quantumindustries:hydro_turbine",
     "quantumindustries:hydro_generator",
     "quantumindustries:filling_pump",
+    "quantumindustries:submersible_pump",
     "quantumindustries:grid_battery",
     "quantumindustries:high_voltage_cable",
     "quantumindustries:radio_tower",
     "quantumindustries:solar_panel",
+    "quantumindustries:advanced_solar_panel",
     "quantumindustries:wind_turbine",
     "quantumindustries:thermal_generator",
     "quantumindustries:lead_block",
@@ -186,6 +189,8 @@
     "quantumindustries:uraninite_ore",
     "quantumindustries:voltaic_pile",
     "quantumindustries:wire_drawing_bench",
-    "quantumindustries:wolframite_ore"
+    "quantumindustries:wolframite_ore",
+    "quantumindustries:fluid_tank",
+    "quantumindustries:gas_tank"
   ]
 }

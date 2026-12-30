@@ -13,7 +13,7 @@
 Where **Era I** portrays an empirical artisan workshop built from dark aged oak, hand-forged wrought iron, aged bronze, and leather, **Era II** represents the leap into **early industrial electromechanical, thermal, galvanic, and chemical engineering**:
 
 - **Material Shift:** Structural frames transition from timber joinery to **heavy sand-cast iron and riveted gunmetal steel**; conductors upgrade from bare hand-hammered wires to **brushed industrial copper busbars, machined brass fittings, glazed porcelain insulators, and vulcanized ebonite switchboards**; furnaces and reactors employ **kilned refractory firebrick, constantan resistance windings, lead tank linings, and thick borosilicate chemical glass**.
-- **Mechanical & Electrical Plausibility:** Every machine exposes its working principle cleanly within the `16×16×16` Minecraft voxel grid—dies, rams, busbar lugs, solenoid coils, peristaltic pump rollers, chemical sight-glasses, or pneumatic pressure bellows—without floating fragments or decorative sci-fi clutter.
+- **Mechanical & Electrical Plausibility:** Every machine exposes its working principle cleanly within the `16×16×16` Minecraft voxel grid—dies, rams, busbar lugs, solenoid coils, pump impellers and motor fans, chemical sight-glasses, or pneumatic pressure bellows—without floating fragments or decorative sci-fi clutter.
 - **Readable Silhouette Contrast:** Players can immediately distinguish an Era I artisan bench/kiln from an Era II cast-iron/porcelain/brass machine at medium distance, while retaining cohesive Minecraft voxel proportions and crisp nearest-neighbor pixel art.
 
 ---
@@ -48,7 +48,8 @@ Workshop machines in [the active export list](../tools/export-workshop.py) use e
 
 - **Coordinate Bounds:** Static machine blocks stay within `[0, 16]` on `X/Y/Z` (with `piezo_switch` matching `Block.box(1, 0, 1, 15, 2, 15)` / subtle low-profile actuator plate `y <= 2.8`).
 - **Pipe & Pneumatic Tube Coupling Alignment (`[4, 4]..[12, 12]`):**
-  - `fluid_pipe`, `peristaltic_pump`, `settling_vat`, `bellows_ejector`, and `gravitational_sorter` place their inlet/outlet flanged collars centered at `(8, 8)` within `[4, 4]..[12, 12]` so they flush-mate cleanly with `pneumatic_tube` and `glass_pipe`.
+  - `bellows_ejector` and `gravitational_sorter` have flush copper rings of the same 6 px as the tubes (`[5, 5]..[11, 11]`).
+  - `peristaltic_pump` and `settling_vat` place their inlet/outlet flanged collars centered at `(8, 8)` within `[4, 4]..[12, 12]` around the pipes, which are 6 px wide (`[5, 5]..[11, 11]`).
 - **Electrical Busbar Alignment (`[5.25, 5.25]..[10.75, 10.75]`):**
   - `electric_alloy_smelter`, `electromechanical_press`, `load_relay`, `peristaltic_pump`, and `piezo_switch` expose copper terminal lugs/porcelain bushings aligned around the standard conduit axis so `copper_busbar` and `insulated_conduit` connect visually without floating ends.
 - **Joint Anti-Z-Fighting:** Overlapping collars, rivets, and dielectric rings are staggered by `0.05–0.2` units so no two cuboids share coplanar overlapping faces.
@@ -82,21 +83,27 @@ Based on `ResearchCatalog.java` (`era == 2` studies), `ModBlocks.java`, `ModItem
 | `wire_drawing_bench` | 3 vanilla boxes (`oak_planks`, `iron_block`, `copper_block`) | **Remodel completely** | 18-cube oiled timber & cast-iron drawbench with hardened die plate, wire payoff spool & tension capstan |
 | `electromechanical_press` | 11 vanilla boxes (`anvil`, `iron_block`, `copper_block`, `gold_block`) | **Remodel completely** | 20-cube heavy twin-column cast-iron stamping press with overhead copper solenoid & corrugated steel ram |
 | `electric_alloy_smelter` | 3 vanilla boxes (`blast_furnace_*`, `iron_block`, `copper_block`) | **Remodel completely** | 20-cube riveted steel & firebrick electric resistance furnace with glowing constantan coil window & porcelain busbars |
-| `load_relay` | Shared industrial atlas | **Workshop, 64×64** | Twin copper solenoids and porcelain contacts. The bridge rises on low charge. The redstone flag is independent. |
+| `load_relay` | Shared industrial atlas | **Workshop, 128×128** | Open relay: one copper coil, a spring and an iron arm that lifts from the contacts on low charge. The red lamp on the hinge is the redstone signal. |
+| `industrial_circuit_switch` | Vanilla boxes | **Workshop, 128×128** | Steel box with a window on the copper bars and a red lever: up is open, down is closed with a green lamp. |
+| `grid_battery` | Workshop, 64×64 | **Workshop, 64×64** | Rack with four battery drawers, each with its charge light. |
+| `filling_pump` | Workshop, 64×64 | **Workshop, 128×128** | Two blocks: green casing with an orange outlet and a blue inlet, grey finned motor on top. |
+| `penstock` | Riveted boxes, 64×64 | **Workshop, 64×64** | Smooth round green pipe, 12 px wide, with a grey ring at each joint. Bends and branches are a plain box. |
+| `hydro_turbine`, `hydro_generator` | Workshop, 64×64 | **Workshop, 128×128** | 3×3 concrete base with a dark outlet arch, and a low round generator with a yellow stripe above it. |
 | `piezo_switch` | Shared industrial atlas | **Workshop, 64×64** | The iron tread travels half a unit on a committed pulse, inside the original 14×2×14 footprint. |
-| `peristaltic_pump` | Fixed drum | **Workshop, 64×64** | The exposed rollers track delivered mB. Brass rings mark suction and copper marks discharge. |
+| `peristaltic_pump` | Fixed drum | **Workshop, 64×64 and 128×128** | Two blocks: cast volute and blue finned motor. The fan tracks delivered mB. A blue ring marks suction and copper marks the top discharge. The one-block model is for the icon and for pumps of older worlds. |
+| `submersible_pump` | New | **Workshop, 64×64** | Aluminium bells around an intake screen, copper outlet on top. The impeller turns behind the screen while water moves. |
 | `biomass_vat` | Earlier 128×128 study | **Workshop, 64×64** | Top feed and front residue tray. The agitator stops between batches. |
 | `biofuel_generator` | Earlier 128×128 study | **Workshop, 64×64** | A shaft, front rotor and narrow glass gauge show production and remaining fuel. |
 | `settling_vat` | 6 vanilla boxes (`iron_block`, `glass`) | **Remodel completely** | 18-cube riveted cast-iron & lead-lined decantation tank with thick translucent borosilicate sight-glass & reagent level |
-| `bellows_ejector` | 3 vanilla boxes (`iron_block`, `copper_block`) | **Remodel completely** | 16-cube pneumatic impulse chamber with pleated copper-leather bellows dome & `[4..12]` tube collars |
-| `gravitational_sorter` | 6 vanilla boxes (`oak_planks`, `iron_bars`) | **Remodel completely** | 18-cube dark industrial oak & cast-iron manifold with sight window, brass counterweight beam & `[4..12]` tube collars |
-| `fluid_pipe` | 3 vanilla `copper_block` boxes | **Remodel completely** | 14-cube cylindrical beveled brushed copper pipe with bolted brass end flanges, cast-iron saddle & relief plug |
+| `bellows_ejector` | 3 vanilla boxes (`iron_block`, `copper_block`) | **Workshop, 64×64** | Glass barrel between two pleated leather bellows in an iron frame; both bellows close on each pulse and the item crosses the glass |
+| `gravitational_sorter` | 6 vanilla boxes (`oak_planks`, `iron_bars`) | **Workshop, 64×64** | Open oak box with a sieve of iron bars tilted by 30°; the held item slides down the sieve |
+| `fluid_pipe`, `closed_refractory_pipe` | Multipart pipe, `64×64` | **Workshop, 64×64** | Same 6 px frame as the glass pipes, closed with copper or dark iron plates; the contents stay hidden |
 | `voltaic_pile` | Custom `64×64` atlas for each charge stage | **Primary cell** | Exposed copper and zinc discs with electrolyte separators, brass rods, dark wood base and fixed output underneath |
 | `lead_acid_accumulator` | Early lead-plate battery | **Workshop, 64×64** | Brass rim, electrolyte windows, polarity markings and a 130° needle linked to stored FE. |
-| `copper_busbar` | Custom 6-dir multipart cable (`64×64`) | **Keep as-is** | Reference Era II electrical busbar aesthetic |
-| `insulated_conduit` | Custom 6-dir multipart cable (`64×64`) | **Keep as-is** | Reference Era II insulated conduit aesthetic |
-| `pneumatic_tube` | Custom 16-element tube (`industrial_tube_copper` + translucent glass) | **Keep as-is** | Reference `[4..12]` pneumatic tube port aesthetic |
-| `glass_pipe` | Custom 12-element tube (`industrial_tube_copper` + translucent glass) | **Keep as-is** | Reference `[4..12]` glass fluid pipe aesthetic |
+| `copper_busbar` | Multipart cable, `64×64` | **Workshop, 64×64** | Thin copper frame, 4 px, around a dark core; the green energy inside shows only while FE flows |
+| `insulated_conduit` | Multipart cable, `64×64` | **Workshop, 64×64** | Same cable with a black rubber frame |
+| `pneumatic_tube` | Multipart pipe, `64×64` | **Workshop, 64×64** | Four 1 px copper rails around clear glass, 6 px wide; the travelling item is visible |
+| `glass_pipe`, `refractory_pipe`, `gas_pipe` | Multipart pipe, `64×64` | **Workshop, 64×64** | Same frame in light steel, dark iron or copper; the glass shows the real liquid, lava or steam |
 | `scientific_analyzer` | Custom 29-element `128×128` research table | **Keep as-is** | Era I -> Era II research transition table |
 
 ### 4.3 Era II 3D & 2D Item Standardization

@@ -34,7 +34,7 @@ import static br.com.quantumindustries.qa.SupplyLinePreview.camera;
 
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class TrapPreview extends FactoryScene<TrapPreview.View> {
-    enum View { PLAN, LANDING, COUPLED, CONNECTION, BASIC, PEAK, FLY, LINK, CAPTURE, BACKUP, SUPPLY, ASSAY, RESULT, RECORD, LAB, TEST }
+    enum View { PLAN, LANDING, COUPLED, VESSEL, CONNECTION, BASIC, PEAK, FLY, LINK, CAPTURE, BACKUP, SUPPLY, ASSAY, RESULT, SIGNALS, NARROW, MID, WIDE, REPLAY, LIVE, RECORD, LAB, TEST, SIZES, WINDOW, SHIELDS }
     private static final TrapPreview RUN = "trap".equals(System.getProperty("quantumindustries.productionPreview"))
             ? new TrapPreview() : null;
     private volatile boolean shot;
@@ -52,20 +52,21 @@ public final class TrapPreview extends FactoryScene<TrapPreview.View> {
     private PositronTrap trap;
     private BlockPos site, bottle;
     private ServiceHatch power, feed, outlet, accelerator;
-    private int budget;
+    private int budget, signalsEnergy, signalsGas;
+    private long pulse;
     private boolean charge;
 
     @Override protected boolean screen(View v) {
         return switch (v) {
-            case PLAN, CONNECTION, BASIC, PEAK, BACKUP, SUPPLY, RESULT, RECORD, LAB, TEST -> true;
+            case PLAN, CONNECTION, BASIC, PEAK, BACKUP, SUPPLY, RESULT, SIGNALS, NARROW, MID, WIDE, REPLAY, LIVE, RECORD, LAB, TEST -> true;
             default -> false;
         };
     }
     @Override protected boolean clip(View v) {
-        return v == View.FLY || v == View.CAPTURE || v == View.ASSAY || v == View.LINK;
+        return v == View.VESSEL || v == View.FLY || v == View.CAPTURE || v == View.ASSAY || v == View.LINK;
     }
     @Override protected String result() {
-        return "Positron spectroscopy. Peer placement, physical capture, backup, coincidence, recorder and lab.";
+        return "Positron spectroscopy. Three vessel sizes, physical capture, backup, coincidence, recorder and lab.";
     }
     private void setup(ServerPlayer p, ServerLevel level) {
         br.com.quantumindustries.engineering.TechnologyCatalog.validate();
@@ -105,6 +106,20 @@ public final class TrapPreview extends FactoryScene<TrapPreview.View> {
                 camera(p, site, 6.8, 28, 21, .8);
             }
             case COUPLED -> build(p, level);
+            case VESSEL -> camera(p, bottle, 10.3, 49, 18, 4.45);
+            case SIZES -> {
+                p.closeContainer();
+                var small = LabScene.plant(p, site.east(10).south(2), ModBlocks.POSITRON_TRAP.get(),
+                        PositronTrap.class, 0, true, NORTH);
+                var medium = LabScene.plant(p, site.west(11).south(1), ModBlocks.POSITRON_TRAP.get(),
+                        PositronTrap.class, 1, true, NORTH);
+                check(small.capacity() == 1 && medium.capacity() == 2 && trap.capacity() == 4, "vessel size");
+                check(small.fins() == 2 && medium.fins() == 4 && trap.fins() == 6, "coolant clearance");
+                close(p);
+                camera(p, bottle, 17.5, 180, 18, 3.9);
+            }
+            case WINDOW -> camera(p, bottle.east(10), 6.6, 32, 18, 2.5);
+            case SHIELDS -> camera(p, bottle.west(11), 9.2, -39, 19, 3.5);
             case CONNECTION, BACKUP, RESULT -> LabScene.face(p, site, NORTH);
             case PEAK -> {
                 for (int y = 1; y <= 3; y++) check(trap.plan().build(p, y, true, 9) == 2, "fins");
@@ -119,6 +134,16 @@ public final class TrapPreview extends FactoryScene<TrapPreview.View> {
             case ASSAY -> {
                 close(p);
                 camera(p, bottle, 2.6, -2, 3, 4.5);
+            }
+            case SIGNALS -> {
+                charge = false;
+                signalsEnergy = trap.charge();
+                signalsGas = trap.supply();
+                pulse = trap.flash();
+                check(Math.abs(PositronTrap.acceptance(150) - .71349520314) < 1e-10
+                        && Math.abs(PositronTrap.acceptance(600) - .993262053) < 1e-9, "ideal lifetime");
+                check(PositronTrap.performance(150, 91) == 65 && PositronTrap.performance(600, 100) == 100,
+                        "existing normalized speed");
             }
             case RECORD -> {
                 p.closeContainer();
@@ -141,10 +166,13 @@ public final class TrapPreview extends FactoryScene<TrapPreview.View> {
             click(p, v == View.PLAN ? BASE : site);
         if (budget > 0) budget -= accelerator.receiveEnergy(Math.min(512, budget));
         if (charge) power.receiveEnergy(512);
+        if (v == View.VESSEL) camera(p, bottle, 10.3, 49 - age * .34f, 18, 4.45);
         if (v == View.FLY) camera(p, BASE.north(13), 19.5, 143 - age * .27f, 29, 3.8);
         shot = switch (v) {
             case PLAN -> age > 36;
             case COUPLED -> age > 31 && ring.docked();
+            case VESSEL -> age > 60 && trap.confined() == 0 && trap.flash() == 0;
+            case SIZES, WINDOW, SHIELDS -> age > 42;
             case BASIC -> age > 20 && trap.efficiency() == 65 && trap.condition() == Facility.Condition.ARMED;
             case PEAK -> age > 20 && trap.efficiency() == 100;
             case FLY -> ring.marks() == 3;
@@ -152,7 +180,13 @@ public final class TrapPreview extends FactoryScene<TrapPreview.View> {
             case CAPTURE -> age > 25 && trap.reserve() >= 45;
             case BACKUP -> age > 11 && trap.reserve() <= 50 && trap.confined() == 4;
             case SUPPLY -> trap.progress() >= 300 && trap.running() && trap.reserve() >= 95 && trap.reservedChips() == 4;
-            case ASSAY -> trap.analyzed() == 4;
+            case ASSAY -> trap.analyzed() == 4 && level.getGameTime() - trap.flash() >= 5;
+            case SIGNALS, NARROW, MID, WIDE, REPLAY, LIVE -> {
+                check(trap.mode() == 9 && trap.window() == 600 && trap.analyzed() == 4 && trap.flash() == pulse
+                        && trap.charge() == signalsEnergy && trap.supply() == signalsGas
+                        && outlet.product().getCount() == 4, "preview is local");
+                yield age > (v == View.REPLAY ? 24 : 18);
+            }
             case RESULT -> age > 25 && outlet.product().getCount() == 4 && trap.admitted() == 4 && trap.lost() == 0;
             default -> age > 24;
         };
@@ -165,10 +199,23 @@ public final class TrapPreview extends FactoryScene<TrapPreview.View> {
             for (int i = 0; i < 9; i++) LabScene.tap(game, 360, 221);
             return LabScene.tap(game, 417, 221);
         }
+        if (v == View.ASSAY) {
+            if (game.screen != null || !(game.level.getBlockEntity(site) instanceof PositronTrap seen)
+                    || seen.analyzed() != 4) return false;
+            long elapsed = game.level.getGameTime() - seen.flash();
+            check(seen.flash() > 0 && elapsed < 14, "coincidence sent to client");
+            return elapsed >= 3;
+        }
         if (!screen(v) || v == View.RECORD) return game.screen == null;
         if (!(game.screen instanceof FacilityScreen)) return false;
         switch (v) {
             case PLAN, CONNECTION -> press(game, "beam.dock");
+            case SIGNALS -> press(game, "signal.tab");
+            case NARROW -> press(game, "signal.150");
+            case MID -> press(game, "signal.300");
+            case WIDE -> press(game, "signal.600");
+            case REPLAY -> press(game, "signal.replay");
+            case LIVE -> press(game, "signal.live");
             case BASIC -> press(game, "facility.work");
             case PEAK -> { for (int i = 0; i < 9; i++) press(game, "curve.raise"); }
             default -> {}

@@ -1,0 +1,57 @@
+// Opt-in client QA of the Electric Furnace. Copies only world settings, never a personal world, player or chunks.
+allprojects {
+    afterEvaluate {
+        def root = file(providers.gradleProperty('furnaceDir').getOrElse('build/furnace-preview'))
+        def seed = file(providers.gradleProperty('furnaceSeed').getOrElse('build/cable-verification/world/world'))
+        def lang = providers.gradleProperty('furnaceLang').getOrElse('pt_br')
+        def scale = providers.gradleProperty('furnaceScale').getOrElse('2')
+        sourceSets.main.java.srcDir('tests/furnace-preview')
+        neoForge.runs.client {
+            gameDirectory = root
+            def smelter = providers.gradleProperty('smelterPreview').getOrElse('false')
+            def press = providers.gradleProperty('pressPreview').getOrElse('false')
+            def sawmill = providers.gradleProperty('sawmillPreview').getOrElse('false')
+            def lot = providers.gradleProperty('lotPreview').getOrElse('')
+            def transport = providers.gradleProperty('transportPreview').getOrElse('false')
+            def pipes = providers.gradleProperty('pipePreview').getOrElse('false')
+            def energy = providers.gradleProperty('energyPreview').getOrElse('false')
+            systemProperty 'quantumindustries.energyPreview', energy
+            def cables = providers.gradleProperty('cablePreview').getOrElse('false')
+            systemProperty 'quantumindustries.cablePreview', cables
+            systemProperty 'quantumindustries.pipePreview', pipes
+            systemProperty 'quantumindustries.transportPreview', transport
+            systemProperty 'quantumindustries.furnacePreview', lot || 'true' in [smelter, press, sawmill, cables, pipes, transport, energy] ? 'false' : 'true'
+            systemProperty 'quantumindustries.lotPreview', lot
+            systemProperty 'quantumindustries.pressPreview', press
+            systemProperty 'quantumindustries.sawmillPreview', sawmill
+            systemProperty 'quantumindustries.smelterPreview', smelter
+            systemProperty 'quantumindustries.furnacePanelOnly', providers.gradleProperty('furnacePanelOnly').getOrElse('false')
+            systemProperty 'quantumindustries.furnaceGogglesOnly', providers.gradleProperty('furnaceGogglesOnly').getOrElse('false')
+            systemProperty 'quantumindustries.furnacePortsOnly', providers.gradleProperty('furnacePortsOnly').getOrElse('false')
+            systemProperty 'quantumindustries.furnaceBenchOnly', providers.gradleProperty('furnaceBenchOnly').getOrElse('false')
+            systemProperty 'quantumindustries.furnaceBlockOnly', providers.gradleProperty('furnaceBlockOnly').getOrElse('false')
+            programArguments.addAll '--quickPlaySingleplayer', 'FurnaceQA',
+                    '--width', providers.gradleProperty('furnaceWidth').getOrElse('1280'),
+                    '--height', providers.gradleProperty('furnaceHeight').getOrElse('800')
+        }
+        tasks.named('runClient').configure {
+            doFirst {
+                def save = new File(root, 'saves/FurnaceQA')
+                for (name in ['level.dat', 'data/minecraft/world_gen_settings.dat']) {
+                    def target = new File(save, name)
+                    if (!target.isFile()) {
+                        def original = new File(seed, name)
+                        if (!original.isFile()) throw new GradleException('Run bash tools/verify-cables.sh or pass -PfurnaceSeed=<disposable 26.1.2 world>.')
+                        target.parentFile.mkdirs()
+                        java.nio.file.Files.copy(original.toPath(), target.toPath())
+                    }
+                }
+                java.nio.file.Files.deleteIfExists(new File(root, 'capture-complete.txt').toPath())
+                new File(root, 'options.txt').setText("onboardAccessibility:false\npauseOnLostFocus:false\nlang:${lang}\nguiScale:${scale}\nfullscreen:false\nrenderDistance:4\nmaxFps:60\ntutorialStep:none\nviewBobbing:false\n", 'UTF-8')
+            }
+            doLast {
+                if (!new File(root, 'capture-complete.txt').isFile()) throw new GradleException('Furnace preview did not finish.')
+            }
+        }
+    }
+}

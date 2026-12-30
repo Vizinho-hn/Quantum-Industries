@@ -63,6 +63,7 @@ public final class WireDrawingBenchBlockEntity extends BlockEntity implements En
     };
     public SimpleContainer menuInventory() { return inventory; }
     private int lastStep;
+    private boolean portsShown;
     private int progress;
     private long lastStroke = -10;
 
@@ -211,6 +212,10 @@ public final class WireDrawingBenchBlockEntity extends BlockEntity implements En
 
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;
+        if (!portsShown) {
+            MachineFaces.show(server, this);
+            portsShown = true;
+        }
         if (!automationAuthorized() || !canRun() || energy() < FE_PER_TICK) {
             setLit(server, false);
             return;

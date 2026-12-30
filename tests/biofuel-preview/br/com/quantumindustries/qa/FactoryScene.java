@@ -23,7 +23,7 @@ abstract class FactoryScene<V extends Enum<V>> {
     private volatile V requested, applied;
     private volatile boolean ready, captured;
     private volatile int sceneAge;
-    private int ticks, frames, movieFrame;
+    private int ticks, frames, movieFrame, renderedFrames;
     private int nextView = 1;
     private boolean saving, acted;
     protected int age;
@@ -83,7 +83,10 @@ abstract class FactoryScene<V extends Enum<V>> {
         tick(view, player, level);
         sceneAge = ++age;
     }
+    /** Client ticks can catch up in batches. Input that depends on the picture must wait for a real frame. */
+    protected final int renderedFrames() { return renderedFrames; }
     final void record() {
+        renderedFrames++;
         V view = applied;
         if (!clips || !ready || requested != view || captured || sceneAge < 4 || !clip(view)) return;
         var game = Minecraft.getInstance();

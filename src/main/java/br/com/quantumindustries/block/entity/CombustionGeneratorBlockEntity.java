@@ -68,6 +68,7 @@ public final class CombustionGeneratorBlockEntity extends BlockEntity
             new MachineEnergyPort(this, battery, () -> false, () -> true, budget, this::markChanged);
 
     private boolean loading;
+    private boolean portsShown;
     private boolean dirtySync;
     private String operator = "";
     private int burnTicks;
@@ -219,6 +220,10 @@ public final class CombustionGeneratorBlockEntity extends BlockEntity
 
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;
+        if (!portsShown) {
+            MachineFaces.show(server, this);
+            portsShown = true;
+        }
 
         int prevEnergy = energy();
         int prevGen = generation;

@@ -4,9 +4,19 @@
 
 ## Do grão às estrelas
 
-[Baixar o JAR desta edição](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/quantumindustries-0.1.0.jar) · [Guia de produção e vídeos](docs/DO_GRAO_AS_ESTRELAS.md)
+[Atualização das megaestruturas](docs/ALTERACOES_MEGAESTRUTURAS.md) · [Guia de montagem](docs/DO_GRAO_AS_ESTRELAS.md#montagem-das-megaestruturas) · [Maquetes para uso offline](docs/maquetes.html)
+
+Na **Maquete 3D**, escolha uma peça e aperte **Z** para ampliar, **M** para marcar a posição ou **G** para seguir as pendências do console. Para construir com drones, coloque a Doca de Montagem sob o console. Para planejar fora do jogo, baixe o arquivo HTML e abra no navegador.
+
+O Tokamak de Fusão mostra a carga do campo nos arcos de cobre. Na Central de Fissão, o ponteiro indica o rendimento e as luzes vermelhas avisam quando é preciso rearmar a máquina.
+
+Para gerar o JAR com estas mudanças, use Java 25 e execute `./gradlew build` na raiz do projeto. O arquivo fica em `build/libs/`.
+
+[JAR da edição anterior (Ciência)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/quantumindustries-0.1.0.jar) · [Guia de produção e vídeos](docs/DO_GRAO_AS_ESTRELAS.md)
 
 Moa sementes no Moinho de Pedra e extraia graxa com a Prensa Mecânica de Fuso. As duas máquinas funcionam à mão ou por eixo. O Ejetor Mecânico comprime o fole quando um pacote chega ao tubo.
+
+Para [automatizar a oficina da Era I](docs/ERA1_MECHANICAL.md#do-moinho-à-prensa), use o Elevador de Carga para levar o farelo até uma Balança de Lotes sobre a prensa. O Gabarito copia a medida da receita. A Mesa Desviadora separa os produtos e a Tenaz permite retirar uma peça da linha.
 
 Transforme a graxa em rotores no torno e construa uma linha de separação do ar. Uma coluna de dois blocos produz oxigênio e nitrogênio. No Nether e no End, a mesma oficina processa amostras de outros céus.
 
@@ -100,6 +110,8 @@ Use **V** para saltar e **Shift + V** para voltar. O [Bracelete de Fase e o Traj
 
 Com o traje completo, mire no Console de Computação e use **Shift + B** para vincular. Depois, **B** abre o [Computador Quântico à distância](docs/DO_GRAO_AS_ESTRELAS.md#computador-quântico-no-traje) para retirar itens e pedir fabricação. Outra dimensão exige a Matriosca ligada à câmara. A câmara e a Matriosca mantêm os próprios chunks carregados enquanto estiverem ligadas.
 
+O traje vinculado também [se adapta sozinho](docs/DO_GRAO_AS_ESTRELAS.md#o-traje-se-adapta). Ele gasta oxigênio do computador para respirar na água, nitrogênio contra fogo e lava e para voar, e nanitas para erguer o escudo.
+
 Com as quatro peças equipadas, a malha grafite do Traje Quântico acompanha o corpo do jogador, tanto em braços clássicos quanto finos. O visor e os pulsos têm faixas turquesa. Ao retirar uma peça, a skin original volta a aparecer sob os equipamentos restantes. As nanitas saem das faixas dos pulsos e retornam a elas quando o programa muda ou entra em espera.
 
 [![Traje Quântico e Câmara de Recriação](docs/qa/expansao/traje.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/traje.mp4)
@@ -166,6 +178,8 @@ Veja a [montagem e os projetos editáveis da linha](docs/OFICINA_BIOCOMBUSTIVEL.
 
 A Serraria Elétrica (`electric_sawmill`) alterna entre quatro entradas e possui quatro saídas. Cada tora rende **8 tábuas e 1 polpa de madeira em 40 ticks** e consome **120 FE** (3 FE/t). A reserva armazena 1.200 FE e recebe até 64 FE por tick. A receita usa a Serraria Mecânica, uma engrenagem de bronze, uma bobina de cobre e outros componentes da oficina.
 
+A tora entra pelos roletes de trás, atravessa quatro lâminas e sai pela frente já separada em tábuas. A frente é a área de trabalho e não recebe itens nem cabos. Os outros cinco lados começam fechados e se abrem pela tela ou com a Chave de Configuração. Em mundos antigos eles continuam abertos, e um tubo ou cabo ligado na frente precisa mudar de lado. O painel azul mostra as quatro entradas, as quatro saídas, a energia e o motivo da parada.
+
 O JEI mostra as duas saídas. Um tubo ligado ao topo da Cuba de Biomassa pode retirar só a polpa. Sem retirar nada, 24 toras de carvalho enchem as quatro saídas com 192 tábuas e 24 polpas. Tanto no mundo quanto na simulação da Estação de Engenharia, a serraria para antes de cobrar energia pelo próximo corte.
 
 [Arquitetura, reprodução e evidências](docs/ELECTRIC_SAWMILL.md).
@@ -178,7 +192,8 @@ O JEI mostra as duas saídas. Um tubo ligado ao topo da Cuba de Biomassa pode re
 
 | Equipamento | Entrada em FE/t | Saída em FE/t |
 | --- | ---: | ---: |
-| Bomba peristáltica, ejetor e trefiladora | 32 | — |
+| Bomba centrífuga, ejetor e trefiladora | 32 | — |
+| Bomba sapo | 64 | — |
 | Prensa eletromecânica | 48 | — |
 | Fundidora de ligas elétrica | 64 | — |
 | Dínamo manual | — | 24 |
@@ -194,10 +209,10 @@ Veja [operação de máquinas, orçamento de cabos e análise instrumental](docs
 
 ![Fornalha Elétrica em repouso e em funcionamento](docs/images/blocks/electric_furnace.png)
 
-A resistência e o indicador acendem enquanto a Fornalha Elétrica aquece ou processa um item. O brilho indica atividade, sem medir o calor residual.
+A Fornalha Elétrica é uma caixa de aço com câmara de tijolo refratário. As três resistências acendem atrás do vidro enquanto ela aquece ou processa um item. O brilho indica atividade, sem medir o calor residual. A frente mostra a câmara e não recebe itens nem cabos. Os outros cinco lados começam fechados. Abra um lado na aba de conexões ou com um clique da Chave de Configuração, e o contato de cobre aparece nele. Máquinas de mundos antigos continuam com os lados que já estavam abertos, menos a frente.
 
 Na Fornalha Elétrica, instale uma bobina de cobre ou constantan e alimente a máquina para comparar resistência, tensão nos terminais, corrente e potência. Na Estação de Engenharia Industrial, o arquivo científico exibe as propriedades dos materiais analisados. Veja [propriedades, unidades e montagem do circuito](docs/MATERIAL_PROPERTIES_C1_C2.md).
-O painel da Fornalha reúne entrada, prévia da máquina, saída, progresso da receita e reserva de energia. As guias dão acesso à configuração de conexões, às leituras da bobina e ao diagnóstico térmico.
+O painel da Fornalha é uma planta técnica azul com entrada, bobina, saída, progresso, temperatura e reserva de energia. Quando a máquina para, ele mostra o motivo. As abas laterais abrem as conexões, as leituras da bobina e do calor e o Códice. Em conexões, a máquina aparece em 3D com os vizinhos transparentes. Arraste para girar e clique em um lado para mudar entrada ou saída. Um clique na seta abre as receitas no JEI.
 
 
 O Códice, o caderno de pesquisas, os nomes e as descrições dos itens e os relatórios acompanham o idioma do Minecraft, em português (`pt_br`) e inglês (`en_us`). As traduções ficam em `assets/quantumindustries/lang/`. Para verificar a troca de idioma em um servidor isolado, use `bash tools/verify-localization.sh`.
@@ -213,7 +228,7 @@ O Quantum Industries conta com um catálogo visual completo com ilustrações em
 | Instrumentos Científicos | Metalurgia & Conformação | Oficina & Transmissão | Geração & Eletricidade | Hidráulica & Fluidos |
 | :---: | :---: | :---: | :---: | :---: |
 | <img src="docs/images/items/magnifying_glass.png" width="48" height="48" /><br><sub>**Lupa de Vidro**</sub> | <img src="docs/images/items/manual_hammer.png" width="48" height="48" /><br><sub>**Martelo Manual**</sub> | <img src="docs/images/blocks/mechanical_sawmill.png" width="48" height="48" /><br><sub>**Serraria Mecânica**</sub> | <img src="docs/images/blocks/manual_dynamo.png" width="48" height="48" /><br><sub>**Dínamo Manual**</sub> | <img src="docs/images/blocks/settling_vat.png" width="48" height="48" /><br><sub>**Cuba Decantação**</sub> |
-| <img src="docs/images/items/assay_flask.png" width="48" height="48" /><br><sub>**Frasco de Ensaio**</sub> | <img src="docs/images/items/iron_sheet.png" width="48" height="48" /><br><sub>**Chapa de Ferro**</sub> | <img src="docs/images/blocks/primitive_water_wheel.png" width="48" height="48" /><br><sub>**Roda-d'Água**</sub> | <img src="docs/images/blocks/galvanic_accumulator.png" width="48" height="48" /><br><sub>**Pilha de Volta**</sub> | <img src="docs/images/blocks/peristaltic_pump.png" width="48" height="48" /><br><sub>**Bomba Peristáltica**</sub> |
+| <img src="docs/images/items/assay_flask.png" width="48" height="48" /><br><sub>**Frasco de Ensaio**</sub> | <img src="docs/images/items/iron_sheet.png" width="48" height="48" /><br><sub>**Chapa de Ferro**</sub> | <img src="docs/images/blocks/primitive_water_wheel.png" width="48" height="48" /><br><sub>**Roda-d'Água**</sub> | <img src="docs/images/blocks/galvanic_accumulator.png" width="48" height="48" /><br><sub>**Pilha de Volta**</sub> | <img src="docs/images/blocks/peristaltic_pump.png" width="48" height="48" /><br><sub>**Bomba Centrífuga**</sub> |
 | <img src="docs/images/items/flame_test_kit.png" width="48" height="48" /><br><sub>**Kit de Chama**</sub> | <img src="docs/images/items/copper_coil.png" width="48" height="48" /><br><sub>**Bobina de Cobre**</sub> | <img src="docs/images/blocks/forming_bench.png" width="48" height="48" /><br><sub>**Bancada Conformação**</sub> | <img src="docs/images/blocks/electromechanical_press.png" width="48" height="48" /><br><sub>**Prensa (FE)**</sub> | <img src="docs/images/items/galvanic_electrolyte.png" width="48" height="48" /><br><sub>**Eletrólito**</sub> |
 | <img src="docs/images/items/energy_inspection_goggles.png" width="48" height="48" /><br><sub>**Óculos Inspeção**</sub> | <img src="docs/images/items/primitive_mechanical_core.png" width="48" height="48" /><br><sub>**Núcleo Mecânico**</sub> | <img src="docs/images/items/mechanical_shaft.png" width="48" height="48" /><br><sub>**Eixo de Transmissão**</sub> | <img src="docs/images/blocks/wire_drawing_bench.png" width="48" height="48" /><br><sub>**Trefiladora**</sub> | <img src="docs/images/items/pigment_sediment.png" width="48" height="48" /><br><sub>**Sedimento**</sub> |
 
@@ -232,14 +247,15 @@ A lâmina da Serraria Mecânica segue a rotação do QKS e o avanço da madeira 
 O Forno a Fole exibe os ingredientes no cadinho e a liga pronta no molde. O fole lateral acompanha os acionamentos aceitos pelo servidor, e as brasas acompanham o calor interno.
 
 - **Forno de Ligas a Fole (`bellows_alloy_kiln`):** fabricado com fogueira vanilla, tijolos, terracota, chapa, pedra lisa e fornalha. Produz bronze (3 cobre + 1 estanho → 4), latão (3 cobre + 1 zinco → 4), invar (2 ferro + 1 níquel → 3), electrum (1 ouro + 1 prata → 2), constantan (1 cobre + 1 níquel → 2) e aço (1 ferro + 2 carvão ou grafite → 1). Usa carvão/carvão vegetal e Fole Manual. Ligas complexas exigem calor relativo 160 (aço 240), o dobro do tempo elétrico e maior consumo durante a fusão. O britador pode ser fabricado somente com componentes mecânicos e vanilla.
-- **Fundidora de Ligas Elétrica (`electric_alloy_smelter`):** opera com energia elétrica (capacidade de 600 FE, consumo de 4 FE/t) e trabalha com bronze, latão e ligas como **Invar** (`2 Ferro + 1 Níquel → 3 Invar`), **Electrum** (`1 Ouro + 1 Prata → 2 Electrum`), **Constantan** (`1 Cobre + 1 Níquel → 2 Constantan`) e **Aço** (`1 Ferro + 1 Pó de Grafite → 1 Aço`).
+- **Fundidora de Ligas Elétrica (`electric_alloy_smelter`):** opera com energia elétrica (capacidade de 1.200 FE) e trabalha com bronze, latão e ligas como **Invar** (`2 Ferro + 1 Níquel → 3 Invar`), **Electrum** (`1 Ouro + 1 Prata → 2 Electrum`), **Constantan** (`1 Cobre + 1 Níquel → 2 Constantan`) e **Aço** (`1 Ferro + 2 Pós de Grafite ou Carvões → 1 Aço`). A frente é aberta: os dois metais caem no cadinho de grafite, o banho acende enquanto a máquina trabalha e a liga pronta espera na frente dele. Como na Fornalha Elétrica, a frente não recebe conexões e os outros cinco lados começam fechados.
+- **Prensa Eletromecânica (`electromechanical_press`):** a bobina de cobre empurra o pistão, que achata o lingote na bigorna da frente aberta. A chapa pronta fica ali até ser retirada. A frente é a área de trabalho e não recebe itens nem cabos. Os outros cinco lados começam fechados e se abrem pela tela ou com a Chave de Configuração. O painel azul mostra a energia, o progresso e o produto, e escreve por que a máquina parou.
 - **Chapas de Novos Metais e Ligas:** Chumbo, Estanho, Zinco e todas as seis ligas podem ser prensados em chapas na Bancada de Conformação Manual ou na Prensa Eletromecânica, com suporte a Common Tags (`#c:ingots/*`, `#c:nuggets/*`, `#c:plates/*`). Tanto o Forno a Fole quanto a Fundidora Elétrica aceitam **Lingotes** ou **Pós Minerais Purificados (`*_dust`)**.
 
 ### Beneficiamento Mineral 2× e Britador de Mandíbulas (`jaw_crusher`)
 
 O britador usa o **A compacto (1×1×1)** em novas colocações. Posicione o hopper diretamente acima da cuba. A saída aceita extração pela frente da calha ou por um hopper abaixo dela. Clique com matéria prima para inserir e agache com a mão vazia para recolher. Britadores já instalados, incluindo o B de teste, mantêm a montagem e o inventário ao carregar o mundo.
 
-- O **Britador de Mandíbulas** processa cada receita com **três giros da manivela** ou com **torque do QKS**. No compacto A, ligue um eixo horizontal na face oposta ao volante. Quando há material e espaço na saída, o britador solicita **6 UM** e avança de acordo com o trabalho mecânico entregue.
+- O **Britador de Mandíbulas** processa cada receita com **três giros da manivela** ou com **torque do QKS**. No compacto A, ligue um eixo horizontal à esquerda de quem olha a calha. Quando há material e espaço na saída, o britador solicita **6 UM** e avança de acordo com o trabalho mecânico entregue.
 - **Duplicação de Minérios (1 Bruto → 2 Pós):** tritura `raw_copper`, `raw_iron`, `raw_gold`, `raw_tin`, `raw_zinc`, `raw_lead`, `raw_nickel` e `raw_silver` em **2× Pós Purificados (`*_dust`)**. Cada pó pode ser fundido 1:1 em lingote na fornalha/alto-forno ou usado diretamente nos fornos de liga.
 - **Moagem Mecanizada, Polpa Celulósica e Carvão:** também mói **1 Trigo → 2 Farinhas** (dobrando o rendimento do Moedor Manual), processa toras/tábuas/bambu em **Polpa de Madeira (`wood_pulp`)** para fabricação industrial de **Papel** (na Bancada de Conformação ou Prensa Eletromecânica) e tritura **Carvão ou Carvão Vegetal → Pó de Grafite (`graphite_dust`)** (também suportado no Moedor Manual), permitindo produzir **Corante Preto** industrialmente além de Tijolos Refratários. Carne Podre também pode ser curtida em **Couro** (`leather_from_tanning`), e receitas fundamentais/custos de pesquisa aceitam qualquer variante via tags (`#minecraft:planks`, `#minecraft:logs`, `#minecraft:stone_crafting_materials`, `#minecraft:coals`).
 
@@ -262,19 +278,19 @@ O Pão Rústico é uma alternativa ao pão da receita vanilla.
 - **Sprites provisórios**: o moedor usa geometria voxel em madeira/pedra/ferro; os ícones de farinha, massa e pão referenciam texturas vanilla até os sprites finais em 32×32.
 - **Pendente antes do merge**: validação de compilação, interação no cliente, balde retornado pela receita, drops, saves e multiplayer. Fermento e pão de alta saturação serão uma próxima expansão.
 
-Os tubos de vidro de fluidos e os tubos pneumáticos usam paredes translúcidas azuladas e conexões ocas de cobre. O tubo pneumático se distingue pelo reforço central e mantém a visualização dos itens em trânsito.
+Os canos e tubos são finos, com quatro trilhos de metal e vidro entre eles. O vidro mostra o conteúdo real: líquido, lava, vapor ou o item em trânsito. O **Transportador de Líquidos de Cobre** e o **Tubo Fechado Temperado** usam chapa no lugar do vidro e não mostram o conteúdo.
 
 ### Distribuição elétrica
 
 Barramentos de Cobre Nu e Conduítes Isolados levam FE do dínamo e do acumulador até consumidores carregados por rede. O barramento admite até 32 FE/t e dissipa 1 FE por quatro segmentos nus no trajeto; o conduíte admite 64 FE/t, sem perda. A rede percorre somente chunks carregados, não cria FE e informa o fluxo nos Óculos de Inspeção. Os barramentos nus sob carga podem dar choque leve em entidades sem botas.
 
-Ambos conectam-se a cabos e máquinas adjacentes nas seis direções, inclusive diretamente acima e abaixo. Modelo e hitbox acompanham cada conexão; vizinhos diagonais não se conectam. As conexões dos cabos salvos são recalculadas ao carregar. Verificação em servidor isolado: `bash tools/verify-cables.sh`.
+Ambos conectam-se a cabos e máquinas adjacentes nas seis direções, inclusive diretamente acima e abaixo. O miolo dos cabos acende em verde enquanto passa energia e apaga um segundo depois. O brilho não indica o sentido do fluxo. Modelo e hitbox acompanham cada conexão; vizinhos diagonais não se conectam. As conexões dos cabos salvos são recalculadas ao carregar. Verificação em servidor isolado: `bash tools/verify-cables.sh`.
 
 O **Dínamo** aceita manivela ou movimento da roda-d'água pelo Eixo de Transmissão Mecânica. Retire a manivela com Shift + botão direito e conecte o eixo ao encaixe lateral. Com acionamento pela rede mecânica, o dínamo solicita **6 UM** e gera até **1,5 FE/t**, conforme a rotação e o trabalho recebido. A porta elétrica fica no lado oposto e alimenta cabos ou máquinas adjacentes. Eixo desconectado, água sem movimento ou sobrecarga interrompem a geração. O bloco mantém o ID `manual_dynamo` e a capacidade de 240 FE.
 
 ### Trefiladora de bancada
 
-O [modelo editável](design/mechanical/wire_drawing_bench.bbmodel) separa o chassi, o motor, a matriz, os dois carretéis e o fio. A chapa ou o produto pronto fica na borda da bancada. Durante a operação elétrica, as três janelas acendem e a textura dos carretéis e do fio entra em movimento. A manivela mantém o comportamento manual original.
+O [modelo editável](design/mechanical/wire_drawing_bench.bbmodel) separa o chassi, a matriz, os dois carretéis e o fio. O metal real da máquina fica enrolado: o carretel de entrada esvazia enquanto o de saída enche, e os dois giram durante o ciclo. A frente não recebe itens nem cabos. Os outros cinco lados começam fechados e se abrem pela tela ou com a Chave de Configuração. A manivela mantém o comportamento manual original.
 
 Uma chapa de **cobre, ouro, electrum ou constantan** rende 4 fios do respectivo metal (`copper_wire`, `gold_wire`, `electrum_wire`, `constantan_wire`). O equipamento funciona manualmente com a Manivela na mão ou alimentado por FE, consumindo 60 FE por operação automatizada. Fios de Constantan e Tijolos Refratários permitem fabricar a **Bobina Térmica de Constantan (`constantan_coil`)**, utilizada no aquecimento resistivo da Fundidora de Ligas Elétrica.
 
@@ -286,7 +302,7 @@ A Forja de Recozimento utiliza uma fonte térmica válida abaixo do bloco e rece
 
 - **Analisador de Rede Elétrica MK1 (`electrical_network_analyzer`):** coloque em uma face de um cabo e abra o painel com clique direito. Instrumento passivo, sem buffer, limitado a 16 blocos e 128 nós conectados carregados. Mostra injeção/entrega FE/t, perdas, reserva real dos equipamentos, histórico de 60 segundos de simulação, mapa XZ e seis maiores picos de utilização dos cabos. Escopos incompletos são sinalizados; os fluxos medidos são transferências da rede de cabos, não produção/consumo interno de cada máquina. Veja [telemetria elétrica](docs/ELECTRICAL_NETWORK_ANALYZER.md).
 
-Com o **Acumulador de Chumbo-Ácido**, acompanhe a reserva pelo ponteiro frontal. A marca central representa 25.000 dos 50.000 FE. A escala e os dois polos permitem ler a carga sem abrir um painel.
+Com o **Acumulador de Chumbo-Ácido**, acompanhe a reserva pela barra verde da frente, que sobe com a carga. No meio da escala há 25.000 dos 50.000 FE.
 
 O **Transdutor Piezoelétrico** transforma impactos discretos em pulsos de 40 FE, com intervalo mínimo por entidade e proteção contra geração AFK imóvel. Ele mantém um buffer interno de 200 FE e pode carregar máquinas adjacentes ou pelos cabos. O contato inicial e o deslocamento real dos pés sobre a placa são detectados no servidor, inclusive quando a velocidade informada pelo jogador é zero. Uma entidade parada não gera pulsos repetidos; a saída total por placa é limitada a 40 FE/t. A placa desce e volta quando o circuito aceita um pulso.
 
@@ -296,7 +312,7 @@ O **Relé de Carga** acompanha pilhas voltaicas e acumuladores de chumbo-ácido 
 
 Coloque o ejetor apontado do baú/fornalha/prensa para um tubo; sopre com **Fole Manual** ou use **Manivela** (1 item, Shift = até 1 pilha) ou forneça **10 FE por pulso** (modo automático com 1 item). Os tubos guardam pacotes individuais por segmento e exibem os itens viajando dentro do vidro. Os tubos descarregam em baús, fornalhas ou na entrada da prensa. Um classificador pode encaminhar itens em linha reta ou para a direita, com peneira alternável por clique com barras de ferro; as categorias são discretas (pós vs lingotes), não densidade contínua. Os modelos 3D são protótipos voxel com texturas vanilla e podem ser refinados no Blockbench.
 
-A rede transporta fluidos pela API NeoForge 26.1 `ResourceHandler<FluidResource>` sem usar `IFluidHandler` legado. Os dutos (250 mB de volume interno) escoam lateralmente/para baixo. A **Bomba Peristáltica** transfere até **50 mB/t** usando **1 FE por tick** ou uma manivela manual e pressuriza os trechos seguintes para vencer desníveis. Ela prioriza a sucção traseira e pode captar pela face inferior (fonte renovável 2×2, duto ou reservatório). Dois anéis de latão identificam a sucção traseira e o trecho de cobre mais largo identifica a descarga frontal. Os roletes laterais giram em função do volume entregue. Quando o destino enche, os roletes e o consumo de FE param.
+A rede transporta fluidos pela API NeoForge 26.1 `ResourceHandler<FluidResource>` sem usar `IFluidHandler` legado. Os dutos (250 mB de volume interno) escoam lateralmente/para baixo. A **Bomba Centrífuga** transfere até **50 mB/t** usando **1 FE por tick** ou uma manivela manual e pressuriza os trechos seguintes para vencer desníveis. Ela prioriza a sucção traseira e pode captar pela face inferior (fonte renovável 2×2, duto ou reservatório). Ela ocupa dois blocos: o caracol, com o anel azul da sucção atrás e o anel de cobre da descarga em cima, e o motor, que recebe o cabo. A ventoinha do motor gira em função do volume entregue. Quando o destino enche, a ventoinha e o consumo de FE param. Bombas de mundos antigos continuam com um bloco só e ainda descarregam pela frente se não houver nada em cima. A **Bomba Sapo** é o passo seguinte: fica dentro da água, com pelo menos duas fontes ao lado, dispensa o duto de sucção e envia até **200 mB/t** por **4 FE por tick**. A linha ligada a ela leva essa mesma vazão.
 
 Nos dutos de vidro, o movimento do líquido acompanha as transferências na sucção e na descarga. Uma face em **Puxar** exposta ao ar interrompe a sucção. Ao fechar essa boca com a chave, a bomba volta a transferir líquido depois da escorva.
 
@@ -329,12 +345,14 @@ pesquisa hidráulica existente. [Arquitetura, limites e QA](docs/HYDRAULIC_INSPE
 ## Interfaces de processamento
 
 Abra a **Fundidora de Ligas Elétrica** com botão direito para acessar as duas
-entradas, saída e inventário. A tela tem câmara de fusão, carga em FE, progresso
-e o nome da liga produzida, como **Fundindo Bronze**. O consumo mostrado segue
-a receita real. Entradas, saída e progresso pertencem à máquina e ficam
-guardados ao fechar a interface.
+entradas, saída e inventário. O painel é uma planta técnica azul, como o da
+Fornalha, e mostra a reserva de energia, o progresso e a liga que os dois metais
+formam. Quando falta metal, ele escreve quanto há e quanto a receita pede. Se a
+máquina para, o motivo aparece ao lado do inventário. As abas laterais abrem as
+conexões em 3D, os números da receita e o Códice. Entradas, saída e progresso
+pertencem à máquina e ficam guardados ao fechar a interface.
 
-O **Britador de Mandíbulas** usa a mesma organização, com uma entrada, saída,
+O **Britador de Mandíbulas** tem uma tela própria, com uma entrada, saída,
 mandíbulas ilustradas, progresso e nome do material em britagem. O botão
 **Acionar manivela** usa a manivela presente no inventário, respeitando o intervalo entre giros. O acionamento com a ferramenta na mão
 também continua disponível. Shift + clique transfere itens entre os slots e
@@ -425,6 +443,8 @@ As versões usadas pelo projeto estão fixadas em `gradle.properties`, `build.gr
 - [Referência da bancada empírica legada](docs/design/bancada-de-ensaio/README.md)
 
 ## Como rodar o projeto
+
+Em Linux sem interface gráfica, use `./tools/quantum-headless.sh` com JDK 25 e Python 3. O [guia do ambiente headless](.agents/skills/quantum-neoforge/references/linux-headless.md) explica como ativar o terminal e executar os testes separadamente.
 
 ```bash
 # Clonar e entrar
@@ -537,12 +557,12 @@ O `industrial_circuit_switch` utiliza a rede de cabos existente, sem buffer de F
 
 ### Conversão energética industrial
 
-- **Alternador Eletromagnético** recebe movimento pelo eixo à direita e entrega FE pelo terminal à esquerda da face frontal. A reserva armazena 1.200 FE.
-- **Motor Elétrico:** recebe FE pelo terminal esquerdo e produz até 18 UM no eixo direito, pagando 24 FE/t antecipadamente. Shift + clique com mão vazia desativa ou reativa.
-- **Caldeira a Vapor:** água (4.000 mB) por balde ou tubulação e carvão/carvão vegetal; converte 10 mB/t em 10 unidades de vapor, com buffer de 2.000 unidades e 3.200 ticks úteis por combustível. A saída frontal entrega vapor a um Transportador de Gases de Cobre ou diretamente a um motor adjacente.
-- **Motor a Vapor:** entrada traseira conectada a um transportador de gases ou à saída da caldeira; consome 10 unidades de vapor/t antes de fornecer até 24 UM no eixo direito.
+- **Alternador Eletromagnético** recebe movimento pelo eixo à esquerda de quem olha a frente e entrega FE pela boca de cobre do lado oposto. A reserva armazena 1.200 FE.
+- **Motor Elétrico:** recebe FE pela boca de cobre e produz até 18 UM no eixo, à esquerda de quem olha a frente, pagando 24 FE/t antecipadamente. Shift + clique com mão vazia desativa ou reativa.
+- **Caldeira a Vapor:** água (4.000 mB) por balde ou tubulação e carvão/carvão vegetal; converte 10 mB/t em 10 unidades de vapor, com buffer de 2.000 unidades e 3.200 ticks úteis por combustível. O fogo e o visor de água ficam na frente. A saída, atrás, entrega vapor a um Transportador de Gases de Cobre ou diretamente a um motor adjacente.
+- **Motor a Vapor:** entrada traseira conectada a um transportador de gases ou à saída da caldeira; consome 10 unidades de vapor/t antes de fornecer até 24 UM no eixo, à esquerda de quem olha a frente.
 - **Gerador Térmico:** carvão/carvão vegetal, lava ou co-combustão no modo automático. A câmara QTS converte calor útil em FE a 1 TU/FE, com ramp-up por temperatura, dissipação ambiental, 8.000 FE de armazenamento e exportação de até 32 FE/t. Carvão fornece 12 TU/t por 1.600 ticks (19.200 TU); lava fornece 24 TU/mB a cada 2 ticks (24.000 TU por balde). O tanque guarda 4.000 mB; baldes vazios são recuperáveis. O consumo pausa quando a reserva elétrica enche. Veja [Interface do Gerador Térmico](docs/QUANTUM_UI_DESIGN_SYSTEM.md) · [Parâmetros e testes](docs/qa/thermal-generator.md).
-- **Gerador Termoelétrico:** fontes quente e fria em faces opostas nos três eixos; até 6 FE/t conforme gradiente, reserva de 480 FE e saída frontal. Lava direta excede o limite térmico de 250 °C; magma e fogo são alternativas. Refrigerantes finitos aquecem e podem ser consumidos; apenas o melhor par é utilizado. Taxas são valores de balanceamento, não medidas termodinâmicas reais. Clique direito abre o painel térmico; Shift + clique mantém a inspeção. Quatro slots aceitam dissipadores de cobre/alumínio e ventiladores (1 FE/t ativo), renderizados no chassi. A temperatura ambiente depende do bioma; a troca térmica tem sinal e pode aquecer o refrigerante em ambientes quentes. Água parada também pode congelar. O painel registra 60 amostras de temperatura, eficiência bruta e produção líquida, em segundos de simulação; o histórico reinicia ao descarregar a entidade. A conversão entre unidade térmica e FE é uma convenção de gameplay.
+- **Gerador Termoelétrico:** fontes quente e fria em faces opostas nos três eixos; até 6 FE/t conforme gradiente, reserva de 480 FE e saída atrás. Lava direta excede o limite térmico de 250 °C; magma e fogo são alternativas. Refrigerantes finitos aquecem e podem ser consumidos; apenas o melhor par é utilizado. Taxas são valores de balanceamento, não medidas termodinâmicas reais. Clique direito abre o painel térmico; Shift + clique mantém a inspeção. Quatro slots aceitam dissipadores de cobre/alumínio e ventiladores (1 FE/t ativo), renderizados no chassi. A temperatura ambiente depende do bioma; a troca térmica tem sinal e pode aquecer o refrigerante em ambientes quentes. Água parada também pode congelar. O painel registra 60 amostras de temperatura, eficiência bruta e produção líquida, em segundos de simulação; o histórico reinicia ao descarregar a entidade. A conversão entre unidade térmica e FE é uma convenção de gameplay.
 
 Os equipamentos reutilizam os sistemas de energia e calor existentes e não introduzem uma rede de energia paralela. O Gerador Térmico é editável no Blockbench; a validação visual comparativa e testes em servidor dedicado devem ser registrados no QA antes de considerar a máquina finalizada.
 
@@ -612,4 +632,4 @@ Monte a **Usina Geotérmica** sobre um mar de lava do Nether. Quanto mais lava h
 
 ### Gerador a Combustão
 
-O gerador ocupa um bloco. Os dois pistões alternam o movimento durante a produção de energia. O visor frontal, logo abaixo dos pistões, mostra o volume de lava recebido por balde ou duto refratário, inclusive quando o motor está parado.
+O gerador é um motor em V de um bloco. A polia da frente gira durante a produção de energia. O pote entre os cilindros mostra o volume de lava recebido por balde ou duto refratário, inclusive quando o motor está parado. A frente não recebe itens, líquidos nem cabos. Os outros cinco lados começam fechados e se abrem pela tela ou com a Chave de Configuração.

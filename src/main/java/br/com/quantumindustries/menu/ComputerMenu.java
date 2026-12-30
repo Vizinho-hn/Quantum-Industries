@@ -143,14 +143,7 @@ public final class ComputerMenu extends PortConfigurationMenu {
     private boolean online() { return link != null && link.online(); }
     /** Shelf, linked storage, then external networks. The caller owns every unit returned here. */
     private int pull(ServerPlayer user, Item item, int wanted) {
-        int moved = 0;
-        var sample = new ItemStack(item);
-        for (int i = SLOT_COUNT - 1; i >= 0 && moved < wanted; i--)
-            if (ItemStack.isSameItemSameComponents(desk.inventory().getItem(i), sample))
-                moved += desk.inventory().removeItem(i, wanted - moved).getCount();
-        if (moved < wanted) moved += LineStock.withdraw(user, desk, item, wanted - moved);
-        if (moved < wanted && link != null && link.available(item) > 0) moved += TerminalLink.extract(user, desk, item, wanted - moved);
-        return moved;
+        return LineStock.pull(user, desk, item, wanted, link != null && link.available(item) > 0);
     }
     /** Returns what was stored. Use dedicated storage first, keeping the shelf free for jobs. */
     private int store(ServerPlayer user, ItemStack stack, int amount) {

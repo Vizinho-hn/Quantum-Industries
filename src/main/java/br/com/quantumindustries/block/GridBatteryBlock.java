@@ -2,14 +2,16 @@ package br.com.quantumindustries.block;
 
 import br.com.quantumindustries.block.entity.GridBatteryBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.energy.CableNetwork;
 import br.com.quantumindustries.facility.HomeGrid;
 import com.mojang.serialization.MapCodec;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -17,6 +19,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
@@ -30,6 +33,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
+import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 
 public final class GridBatteryBlock extends BaseEntityBlock {
     public static final IntegerProperty CHARGE = IntegerProperty.create("charge", 0, 4);
@@ -37,12 +41,23 @@ public final class GridBatteryBlock extends BaseEntityBlock {
 
     public GridBatteryBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(CHARGE, 0));
+        registerDefaultState(stateDefinition.any().setValue(CHARGE, 0).setValue(HORIZONTAL_FACING, Direction.NORTH));
     }
 
     @Override protected MapCodec<? extends BaseEntityBlock> codec() { return simpleCodec(GridBatteryBlock::new); }
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(CHARGE); }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(CHARGE, HORIZONTAL_FACING); }
+    /** The drawers look at the player. Cables fit every other side. */
+    @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite());
+    }
+    @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
+        super.onPlace(state, level, pos, old, moved);
+        if (level instanceof ServerLevel server && old.is(this) && old.getValue(HORIZONTAL_FACING) != state.getValue(HORIZONTAL_FACING)) {
+            CableNetwork.invalidate(server);
+            server.invalidateCapabilities(pos);
+        }
+    }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new GridBatteryBlockEntity(pos, state); }
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide() ? null : createTickerHelper(type, ModBlocks.GRID_BATTERY_ENTITY.get(), (l, p, s, battery) -> battery.tick());

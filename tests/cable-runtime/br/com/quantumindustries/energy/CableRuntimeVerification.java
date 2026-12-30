@@ -4,6 +4,7 @@ import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.block.CopperCableBlock;
 import br.com.quantumindustries.block.IndustrialCircuitSwitchBlock;
 import br.com.quantumindustries.block.entity.CopperCableBlockEntity;
+import br.com.quantumindustries.block.entity.ElectricFurnaceBlockEntity;
 import br.com.quantumindustries.block.entity.ElectricalNetworkAnalyzerBlockEntity;
 import br.com.quantumindustries.block.entity.EnergyInspectable;
 import br.com.quantumindustries.block.entity.LeadAcidAccumulatorBlockEntity;
@@ -14,6 +15,7 @@ import br.com.quantumindustries.inspection.InspectionSnapshot;
 import br.com.quantumindustries.inspection.InspectionSnapshotPayload;
 import br.com.quantumindustries.inspection.RequestInspectionPayload;
 import br.com.quantumindustries.logistics.ConnectionMode;
+import br.com.quantumindustries.logistics.MachineFaces;
 import br.com.quantumindustries.menu.ElectricalNetworkAnalyzerMenu;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
@@ -305,6 +307,52 @@ public final class CableRuntimeVerification {
         check(br.com.quantumindustries.research.ResearchCatalog.STUDIES.stream()
                         .noneMatch(study -> research.knows(unstudied, study.id())),
                 "crafting and installing coils does not require scientific studies");
+        clear(level);
+    }
+
+    /** The panel hides the machine slots on its other pages, turns the faces and keeps furnaces saved before it. */
+    private static void verifyFurnacePanel(ServerLevel level) throws Exception {
+        clear(level);
+        place(level, POS, ModBlocks.ELECTRIC_FURNACE.get().defaultBlockState());
+        var furnace = (ElectricFurnaceBlockEntity) level.getBlockEntity(POS);
+        var player = new FakePlayer(level, new GameProfile(java.util.UUID.randomUUID(), "PanelOperator"));
+        player.setPos(POS.getX() + 0.5, POS.getY(), POS.getZ() + 0.5);
+        var menu = new br.com.quantumindustries.menu.ElectricFurnaceMenu(3, player.getInventory(), POS);
+        player.containerMenu = menu;
+        int hotbar = ElectricFurnaceBlockEntity.SLOT_COUNT + 27;
+
+        check(menu.clickMenuButton(player, br.com.quantumindustries.menu.PortConfigurationMenu.HIDE_MACHINE_SLOTS), "the panel hides the machine slots");
+        player.getInventory().setItem(0, new ItemStack(Items.RAW_IRON, 4));
+        menu.clicked(hotbar, 0, ContainerInput.QUICK_MOVE, player);
+        player.getInventory().setItem(1, new ItemStack(ModItems.COPPER_COIL.get()));
+        menu.clicked(hotbar + 1, 0, ContainerInput.QUICK_MOVE, player);
+        for (int slot = 0; slot < ElectricFurnaceBlockEntity.SLOT_COUNT; slot++)
+            check(menu.getSlot(slot).getItem().isEmpty(), "hidden slot " + slot + " receives nothing");
+        check(player.getInventory().countItem(Items.RAW_IRON) == 4 && player.getInventory().countItem(ModItems.COPPER_COIL.get()) == 1,
+                "shift-click on a hidden page keeps the items with the player");
+        check(menu.clickMenuButton(player, br.com.quantumindustries.menu.PortConfigurationMenu.SHOW_MACHINE_SLOTS), "the panel shows the machine slots");
+        for (int slot = ElectricFurnaceBlockEntity.SLOT_COUNT; slot < menu.slots.size(); slot++)
+            if (menu.getSlot(slot).getItem().is(Items.RAW_IRON)) menu.clicked(slot, 0, ContainerInput.QUICK_MOVE, player);
+        check(menu.getSlot(ElectricFurnaceBlockEntity.INPUT_SLOT).getItem().getCount() == 4, "the visible input takes the same stack");
+
+        for (var expected : new ConnectionMode[] { ConnectionMode.NONE, ConnectionMode.PULL }) {
+            var next = MachineFaces.next(furnace, MachineFaces.Medium.ENERGY, Direction.EAST);
+            check(next == expected, "an energy input only opens and closes, got " + next);
+            check(menu.clickMenuButton(player, MachineFaces.button(MachineFaces.Medium.ENERGY, Direction.EAST, next, false)), "the server accepts the face");
+            check(MachineFaces.effective(furnace, MachineFaces.Medium.ENERGY, Direction.EAST) == expected, "the face changed to " + expected);
+        }
+        check(MachineFaces.next(furnace, MachineFaces.Medium.ITEMS, Direction.EAST) == ConnectionMode.AUTO.next(), "an item face follows the whole cycle");
+        menu.removed(player);
+        player.containerMenu = player.inventoryMenu;
+
+        var saved = net.minecraft.nbt.TagParser.parseCompoundFully(Files.readString(Path.of("../../../tests/cable-runtime/furnace-2026-12-25.snbt")));
+        var old = new ElectricFurnaceBlockEntity(POS, furnace.getBlockState());
+        old.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), saved));
+        check(old.input().is(Items.RAW_IRON) && old.input().getCount() == 3, "an older furnace keeps its input");
+        check("copper".equals(old.heaterMaterialId()), "an older furnace keeps its coil");
+        check(old.progress() == 40 && old.thermalBody().temperatureC() >= 175, "an older furnace keeps its batch and its heat");
+        check(MachineFaces.effective(old, MachineFaces.Medium.ENERGY, Direction.NORTH) == ConnectionMode.NONE, "an older furnace keeps its closed face");
         clear(level);
     }
 
@@ -951,6 +999,14 @@ public final class CableRuntimeVerification {
                 ran = true;
                 result = verifyContracts(level);
                 if (result.startsWith("PASS:")) {
+                    lights = new LightStage();
+                    return;
+                }
+            } else if (lights != null) {
+                if (lights.tick(level)) return;
+                lights = null;
+                result += "cable light: three cables light, hold and go out\n";
+                {
                     var first = BENCH_CASES[benchmarkIndex];
                     benchmark = new CableBenchmark(level, first.width(), first.cacheEnabled(), first.continuousEdit());
                     return;
@@ -966,13 +1022,68 @@ public final class CableRuntimeVerification {
             error.printStackTrace();
             result = "FAIL: " + error + "\n" + (result == null ? "" : result);
         } finally {
-            if ((benchmark == null && telemetryStage == null) || result.startsWith("FAIL:")) {
+            if ((lights == null && benchmark == null && telemetryStage == null) || result.startsWith("FAIL:")) {
                 CableNetwork.setDiscoveryCacheEnabled(Boolean.parseBoolean(
                         System.getProperty("quantumindustries.cableDiscoveryCache", "true")));
             }
         }
         Files.writeString(Path.of("../result.txt"), result);
         event.getServer().halt(false);
+    }
+
+    private static LightStage lights;
+
+    /** Cables light up with a real delivery, hold for a second and go out, without losing their connections. */
+    private static final class LightStage {
+        private final List<CopperCableBlock> cables = List.of((CopperCableBlock) ModBlocks.COPPER_BUSBAR.get(),
+                (CopperCableBlock) ModBlocks.INSULATED_CONDUIT.get(), (CopperCableBlock) ModBlocks.HIGH_VOLTAGE_CABLE.get());
+        private int current = -1;
+        private long delivered;
+        private BlockState connected;
+
+        private void step(ServerLevel level) {
+            for (int y = 1; y <= 2; y++) if (level.getBlockEntity(POS.above(y)) instanceof CopperCableBlockEntity cable) cable.tick();
+        }
+
+        private boolean lit(ServerLevel level) {
+            boolean first = level.getBlockState(POS.above()).getValue(CopperCableBlock.LIT);
+            check(first == level.getBlockState(POS.above(2)).getValue(CopperCableBlock.LIT), "the whole route agrees");
+            check(level.getBlockState(POS.above()).setValue(CopperCableBlock.LIT, false) == connected, "the light keeps the connections");
+            return first;
+        }
+
+        private boolean tick(ServerLevel level) {
+            long elapsed = level.getGameTime() - delivered;
+            if (current >= 0 && elapsed <= 24) {
+                step(level);
+                if (elapsed <= 20) check(lit(level), "light holds at tick " + elapsed);
+                else check(!lit(level), "light goes out at tick " + elapsed);
+                return true;
+            }
+            clear(level);
+            if (++current == cables.size()) return false;
+            var cable = cables.get(current).defaultBlockState();
+            place(level, POS, ModBlocks.LEAD_ACID_ACCUMULATOR.get().defaultBlockState());
+            place(level, POS.above(3), ModBlocks.LEAD_ACID_ACCUMULATOR.get().defaultBlockState());
+            // A world saved with the light on starts dark when nothing flows.
+            place(level, POS.above(), cable.setValue(CopperCableBlock.LIT, true));
+            place(level, POS.above(2), cable.setValue(CopperCableBlock.LIT, true));
+            connected = level.getBlockState(POS.above()).setValue(CopperCableBlock.LIT, false);
+            step(level);
+            check(!lit(level), "a stale light goes out");
+            var source = (LeadAcidAccumulatorBlockEntity) level.getBlockEntity(POS);
+            CableNetwork.transfer(level, POS, source::energy, source::extractEnergy, 100);
+            step(level);
+            check(!lit(level), "an empty source lights nothing");
+            source.setStoredEnergy(30);
+            CableNetwork.transfer(level, POS, source::energy, source::extractEnergy, 100);
+            check(((LeadAcidAccumulatorBlockEntity) level.getBlockEntity(POS.above(3))).energy() > 0, "energy arrives");
+            source.setStoredEnergy(0);
+            step(level);
+            check(lit(level), "a delivery lights the route");
+            delivered = level.getGameTime();
+            return true;
+        }
     }
 
     private static boolean advanceBenchmark(ServerLevel level) {
@@ -1312,6 +1423,7 @@ public final class CableRuntimeVerification {
             verifyResistivePartialTransfer(level);
             verifyAnalyzerTopology(level);
             verifySurvivalCoilCrafting(level);
+            verifyFurnacePanel(level);
             verifyMaterialHeater(level);
             verifyCacheParity(level);
             verifyCacheInvalidation(level);

@@ -58,15 +58,10 @@ public final class JawCrusherBlock extends BaseEntityBlock {
 
     private static final Map<Direction, VoxelShape[]> REFINED_SHAPES = refinedShapes();
     private static final Map<Direction, VoxelShape> REFINED_COMPACT = Shapes.rotateHorizontal(Shapes.or(
-            Block.box(.35, 0, .35, 5.3, 3, 15.65),
-            Block.box(10.7, 0, .35, 15.65, 3, 15.65),
-            Block.box(5.3, 0, .35, 10.7, 3, 5.3),
-            Block.box(5.3, 0, 10.7, 10.7, 3, 15.65),
-            Block.box(2, 3, 3, 15, 14, 15),
-            Block.box(15, 5, 5, 16, 11, 11),
-            Block.box(3, 13, 3, 13, 16, 13),
-            Block.box(0, 2, 2, 3, 14, 14),
-            Block.box(4, 3, 0, 12, 9, 4)
+            Block.box(.5, 0, .5, 15.5, 4, 15.5),
+            Block.box(1.5, 4, 1.5, 14.5, 13, 14.5),
+            Block.box(.5, 13, .5, 15.5, 15.5, 15.5),
+            Block.box(14.5, 5.5, 5.5, 16, 10.5, 10.5)
     ).optimize());
 
     private static Map<Direction, VoxelShape[]> refinedShapes() {

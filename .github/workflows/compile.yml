@@ -17,6 +17,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - name: Install Pillow for the texture checks
+        run: python3 -m pip install --break-system-packages pillow
       - name: Check contracts and resources
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
       - name: Set up Java 25

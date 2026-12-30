@@ -19,7 +19,7 @@ O cenário `-PproductionPreview=farm` mede esse ciclo com `tests/biofuel-preview
 ## Modelos editáveis
 
 - [Colheitadeira](../design/mechanical/mechanical_harvester.bbmodel) e [braço](../design/mechanical/harvester_boom.bbmodel)
-- [Bomba](../design/industrial/peristaltic_pump.bbmodel) e [acumulador](../design/industrial/lead_acid_accumulator.bbmodel)
+- [Bomba](../design/industrial/peristaltic_pump_long.bbmodel), [bomba de um bloco](../design/industrial/peristaltic_pump.bbmodel), [bomba sapo](../design/industrial/submersible_pump.bbmodel) e [acumulador](../design/industrial/lead_acid_accumulator.bbmodel)
 - [Cuba](../design/mechanical/biomass_vat.bbmodel) e [gerador](../design/mechanical/biofuel_generator.bbmodel)
 - [Relé](../design/industrial/load_relay.bbmodel) e [transdutor](../design/industrial/piezo_switch.bbmodel)
 

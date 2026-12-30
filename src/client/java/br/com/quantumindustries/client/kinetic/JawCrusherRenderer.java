@@ -2,6 +2,7 @@ package br.com.quantumindustries.client.kinetic;
 
 import br.com.quantumindustries.block.JawCrusherBlock;
 import br.com.quantumindustries.block.entity.JawCrusherBlockEntity;
+import br.com.quantumindustries.client.render.MetalStock;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.mechanical.MechanicalParticipant;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -31,6 +32,10 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 public final class JawCrusherRenderer implements BlockEntityRenderer<JawCrusherBlockEntity, JawCrusherRenderer.State> {
     private static final Identifier TEXTURE =
             Identifier.fromNamespaceAndPath("quantumindustries", "textures/block/jaw_crusher_a.png");
+    private static final Identifier COMPACT =
+            Identifier.fromNamespaceAndPath("quantumindustries", "textures/block/jaw_crusher_compact.png");
+    /** Heaps in the hopper: middle, floor, width and height. The hopper fills up with the stock. */
+    private static final float[][] ORE = { { 8, 10.4f, 8.5f, 2.4f, 2 }, { 6.2f, 11, 9.6f, 1.2f, 1.8f }, { 9.8f, 11, 7.4f, 1.2f, 1.8f } };
     // The jaw's linkage is authored in Blender units before being fitted to a single block.
     private static final float MODEL_SCALE = 1.365f / 16;
     private static final float PORT_CENTER_X = 1.0f / 16.0f;
@@ -47,6 +52,7 @@ public final class JawCrusherRenderer implements BlockEntityRenderer<JawCrusherB
     public static final class State extends BlockEntityRenderState {
         final ItemStackRenderState input = new ItemStackRenderState();
         final ItemStackRenderState output = new ItemStackRenderState();
+        final MetalStock ore = new MetalStock(), powder = new MetalStock();
         Direction facing;
         float angle;
         float scale;
@@ -98,6 +104,8 @@ public final class JawCrusherRenderer implements BlockEntityRenderer<JawCrusherB
         if (!entity.output().isEmpty()) {
             items.updateForTopItem(state.output, entity.output(), ItemDisplayContext.FIXED, level, null, 0);
         }
+        state.ore.set(entity.input(), state.input, entity.input().getCount());
+        state.powder.set(entity.output(), state.output, entity.output().getCount());
     }
 
     @Override
@@ -108,7 +116,8 @@ public final class JawCrusherRenderer implements BlockEntityRenderer<JawCrusherB
         pose.mulPose(Axis.YP.rotationDegrees(180 - state.facing.toYRot()));
         pose.translate(-.5f, -.5f, -.5f);
         if (state.refined) {
-            submitRefined(state, pose, collector);
+            if (state.formed) submitMultiblock(state, pose, collector);
+            else submitCompact(state, pose, collector);
             pose.popPose();
             return;
         }
@@ -163,17 +172,16 @@ public final class JawCrusherRenderer implements BlockEntityRenderer<JawCrusherB
         pose.popPose();
     }
 
-    private static void submitRefined(State state, PoseStack pose, SubmitNodeCollector collector) {
-        boolean wide = state.formed;
-        var model = QksModelCache.get(wide ? "jaw_crusher_multiblock" : "jaw_crusher_compact");
-        float scale = wide ? 2 : 1;
-        float centerZ = wide ? .75f : .5f;
+    /** Four blocks that form one large machine. */
+    private static void submitMultiblock(State state, PoseStack pose, SubmitNodeCollector collector) {
+        var model = QksModelCache.get("jaw_crusher_multiblock");
+        float scale = 2, centerZ = .75f;
         float eccentric = 1.15f / (16 * scale);
         float sin = (float) Math.sin(state.angle);
         float cos = (float) Math.cos(state.angle);
         // The slider stays at its rail height while the pin circles the hub.
         float restY = -4.15f / (16 * scale);
-        float restZ = (wide ? -16 : -5.6f) / (16 * scale);
+        float restZ = -16 / (16 * scale);
         float pinY = .5f / scale + eccentric * cos;
         float pinZ = centerZ + eccentric * sin;
         float dy = 5f / (16 * scale) - pinY;
@@ -181,10 +189,8 @@ public final class JawCrusherRenderer implements BlockEntityRenderer<JawCrusherB
         float travel = pinZ + dz - (centerZ + restZ);
         submitCoupling(QksModelCache.get("jaw_crusher"), state, pose, collector);
         pose.pushPose();
-        if (wide) {
-            pose.translate(0, 0, -1);
-            pose.scale(2, 2, 2);
-        }
+        pose.translate(0, 0, -1);
+        pose.scale(2, 2, 2);
         collector.submitCustomGeometry(pose, RenderTypes.entityCutout(TEXTURE), (pass, consumer) -> {
             PoseStack work = new PoseStack();
             work.last().pose().set(pass.pose());
@@ -208,9 +214,25 @@ public final class JawCrusherRenderer implements BlockEntityRenderer<JawCrusherB
             QksCompiledModel.submitBone(model.bone("moving_jaw"), work.last(), consumer, light);
         });
         pose.popPose();
-        float x = wide ? 1.5f : .5f;
-        submitStack(state.input, pose, collector, state.lightCoords, x, .87f, .5f, .23f, 68, 1);
-        submitStack(state.output, pose, collector, state.lightCoords, x, .29f, wide ? -.72f : .16f, .21f, 48, 1);
+        submitStack(state.input, pose, collector, state.lightCoords, 1.5f, .87f, .5f, .23f, 68, 1);
+        submitStack(state.output, pose, collector, state.lightCoords, 1.5f, .29f, -.72f, .21f, 48, 1);
+    }
+
+    /** The shaft turns the toothed drum, and the brass roller in front follows it the other way round. */
+    private static void submitCompact(State state, PoseStack pose, SubmitNodeCollector collector) {
+        var model = QksModelCache.get("jaw_crusher_compact");
+        collector.submitCustomGeometry(pose, RenderTypes.entityCutout(COMPACT), (pass, consumer) -> {
+            PoseStack work = new PoseStack();
+            work.last().pose().set(pass.pose());
+            work.last().normal().set(pass.normal());
+            QksCompiledModel.submitBone(model.bone("frame"), work.last(), consumer, state.lightCoords);
+            submitPart(model.bone("rotor"), work, consumer, state.lightCoords, 0, 0, state.angle);
+            submitPart(model.bone("roller"), work, consumer, state.lightCoords, 0, 0, -state.angle);
+        });
+        // The ore lies on the teeth and the powder falls into the chute.
+        for (int i = 0; i < Math.min(ORE.length, state.ore.count()); i++)
+            state.ore.submitBar(pose, collector, state.lightCoords, ORE[i][0], ORE[i][1], ORE[i][2], ORE[i][3], ORE[i][4]);
+        if (state.powder.count() > 0) state.powder.submitBar(pose, collector, state.lightCoords, 8, .55f, 2.75f, 1, 1);
     }
 
     @Override
@@ -227,8 +249,7 @@ public final class JawCrusherRenderer implements BlockEntityRenderer<JawCrusherB
             PoseStack work = new PoseStack();
             work.last().pose().set(pass.pose());
             work.last().normal().set(pass.normal());
-            float x = state.refined && !state.formed ? 1 - PORT_CENTER_X : PORT_CENTER_X;
-            couplingBox(shell, work, consumer, state.lightCoords, x, PORT_CENTER_Y, PORT_CENTER_Z,
+            couplingBox(shell, work, consumer, state.lightCoords, PORT_CENTER_X, PORT_CENTER_Y, PORT_CENTER_Z,
                     PORT_LENGTH, PORT_SECTION, PORT_SECTION, state.angle);
         });
     }

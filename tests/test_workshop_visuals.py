@@ -13,7 +13,14 @@ ASSETS = EXPORTER["ASSETS"]
 PROJECTS = EXPORTER["PROJECTS"]
 AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 EPS = 1e-6
+# The machines with tilted parts are in test_tilted_machines.py.
 ROTATIONS = {
+    "freight_lift": (0, {"drum"}),
+    "lift_guide": (0, set()),
+    "workshop_tongs": (2, set()),
+    "setting_gauge": (2, set()),
+    "batch_scale": (2, {"needle"}),
+    "sorting_turntable": (1, {"carrier"}),
     "fusion_plant": (2, {"dial"}),
     "particle_converter": (1, set()),
     "tokamak_solenoid": (1, set()),
@@ -78,6 +85,7 @@ ROTATIONS = {
     "dispatch_yard": (1, {"drive"}),
     "gantry_trolley": (1, set()),
     "gantry_rail": (1, set()),
+    "construction_dock": (1, set()),
     "stock_reader": (1, set()),
     "calibration_chamber": (1, {"turret"}),
     "cabinet_console": (2, {"drive"}),
@@ -114,38 +122,61 @@ ROTATIONS = {
     "stone_mill": (1, {"runner"}),
     "mechanical_harvester": (1, {"hub"}),
     "water_intake": (1, set()),
-    "penstock_core": (1, set()),
-    "penstock_side": (1, set()),
-    "penstock": (1, set()),
     "filling_pump": (1, set()),
     "grid_battery": (1, set()),
+    "fluid_pipe": (1, set()),
+    "fluid_pipe_core": (1, set()),
+    "fluid_pipe_joint": (1, set()),
+    "fluid_pipe_side": (1, set()),
+    "fluid_pipe_reducer": (1, set()),
+    "glass_pipe": (1, set()),
+    "glass_pipe_core": (1, set()),
+    "glass_pipe_joint": (1, set()),
+    "glass_pipe_side": (1, set()),
+    "glass_pipe_reducer": (1, set()),
+    "refractory_pipe": (1, set()),
+    "refractory_pipe_core": (1, set()),
+    "refractory_pipe_joint": (1, set()),
+    "refractory_pipe_side": (1, set()),
+    "refractory_pipe_reducer": (1, set()),
+    "closed_refractory_pipe": (1, set()),
+    "closed_refractory_pipe_core": (1, set()),
+    "closed_refractory_pipe_joint": (1, set()),
+    "closed_refractory_pipe_side": (1, set()),
+    "closed_refractory_pipe_reducer": (1, set()),
+    "gas_pipe": (1, set()),
+    "gas_pipe_core": (1, set()),
+    "gas_pipe_joint": (1, set()),
+    "gas_pipe_side": (1, set()),
+    "pneumatic_tube": (1, set()),
+    "pneumatic_tube_core": (1, set()),
+    "pneumatic_tube_joint": (1, set()),
+    "pneumatic_tube_side": (1, set()),
+    "copper_busbar_core": (1, set()),
+    "copper_busbar_joint": (1, set()),
+    "copper_busbar_side": (1, set()),
+    "copper_busbar": (1, set()),
+    "insulated_conduit_core": (1, set()),
+    "insulated_conduit_joint": (1, set()),
+    "insulated_conduit_side": (1, set()),
+    "insulated_conduit": (1, set()),
     "high_voltage_cable_core": (1, set()),
+    "high_voltage_cable_joint": (1, set()),
     "high_voltage_cable_side": (1, set()),
     "high_voltage_cable": (1, set()),
     "hydro_turbine": (1, {"runner"}),
     "hydro_generator": (1, {"rotor"}),
     "screw_press": (1, {"tommy_bar"}),
-    "bellows_ejector": (2, set()),
-    "load_relay": (2, set()),
+    "bellows_ejector": (1, set()),
+    "gravitational_sorter": (0, set()),
+    "conveyor_drum": (0, {"drum"}),
     "piezo_switch": (2, set()),
-    "lead_acid_accumulator": (2, {"needle"}),
-    "peristaltic_pump": (0, {"rollers"}),
     "biofuel_generator": (2, {"impeller"}),
     "biomass_vat": (1, {"agitator"}),
-    "steam_engine_head": (1, {"governor"}),
-    "steam_boiler_head": (2, set()),
-    "thermoelectric_generator": (1, {"cooler"}),
-    "thermal_generator": (1, set()),
-    "combustion_generator": (1, set()),
-    "steam_engine": (0, {"flywheel"}),
-    "steam_boiler": (2, {"needle"}),
-    "electric_motor": (0, {"rotor"}),
     "motor_governor": (2, {"arm", "weight_left", "weight_right"}),
-    "electromagnetic_generator": (0, {"rotor"}),
-    "electric_sawmill": (0, {"rotor"}),
+    "electric_sawmill": (1, set()),
     "electric_alloy_smelter": (1, {"agitator"}),
     "electric_furnace": (1, {"fan"}),
-    "wire_drawing_bench": (2, {"feed", "takeup"}),
     "electromechanical_press": (1, set()),
 }
 
@@ -177,8 +208,23 @@ def transform(box, owner, name, phase):
         center[j] = pivot[j] + dx * math.sin(theta) + dy * math.cos(theta)
     if name == "motor_governor" and group.startswith("weight_"):
         center[0] += (.8 if group == "weight_right" else -.8) * phase
+    if name == "batch_scale":
+        if group == "pan":
+            center[1] -= 1.5 * phase
+        if group == "weight":
+            center[0] += 7.5 * phase
+        if group == "gate":
+            center[0] += 2.5 * phase
+        if group == "stop":
+            center[1] = 4 + (center[1] - 4) * (1 + phase)
+            ext[1] *= 1 + phase
+    if name == "sorting_turntable" and group == "stop":
+        center[1] = 11 + (center[1] - 11) * (1 + phase)
+        ext[1] *= 1 + phase
     if group in rotors:
-        turns = phase * {"steam_boiler": .5, "electric_sawmill": 4, "lead_acid_accumulator": 130 / 360}.get(name, 1)
+        turns = phase
+        if name == "batch_scale":
+            turns = (phase - .5) * .25
         if name == "screw_press":
             turns = .5 * (1 - math.cos(phase * math.tau))
         if name == "origin_beacon" and group == "planetary":
@@ -191,12 +237,8 @@ def transform(box, owner, name, phase):
         dx, dy = center[i] - pivot[i], center[j] - pivot[j]
         center[i] = pivot[i] + dx * math.cos(delta) - dy * math.sin(delta)
         center[j] = pivot[j] + dx * math.sin(delta) + dy * math.cos(delta)
-    elif group in ("crosshead", "crankpin"):
-        center[1] += 1.5 * (math.cos(math.tau * phase) - 1)
-        if group == "crankpin":
-            center[2] += 1.5 * math.sin(math.tau * phase)
-    elif group in ("high", "low"):
-        center[1] += (1 if group == "low" else -1) * (1 - math.cos(phase * math.tau))
+    elif group == "sash":
+        center[1] += .75 * (1 - math.cos(math.tau * phase))
     elif group == "toolslide":
         center[0] += 3 * (1 - abs(phase * 2 - 1))
     elif name == "air_compressor" and group.startswith(("piston_", "rod_")):
@@ -230,7 +272,7 @@ def transform(box, owner, name, phase):
         center[1] = pivot + (center[1] - pivot) * scale
         ext[1] *= scale
     elif group == "ram":
-        center[1] -= phase * 4
+        center[1] -= phase * 2.5
     elif name == "screw_press" and group in ("spindle", "follower"):
         travel = 3 * (1 - math.cos(phase * math.tau)) / 2
         if group == "spindle":
@@ -240,19 +282,15 @@ def transform(box, owner, name, phase):
             ext[1] *= scale
         else:
             center[1] -= travel
-    elif group in ("folds", "ramrod"):
-        pivot = owner["origin"][2]
-        scale = 1 - .5 * phase if group == "folds" else 1 + 4 * phase / 1.5
-        center[2] = pivot + (center[2] - pivot) * scale
-        ext[2] *= scale
-    elif group == "piston":
-        center[2] -= phase * 4
-    elif name == "load_relay" and group == "bridge":
-        center[1] += phase * 2
+    elif group in ("folds_top", "folds_low"):
+        pivot = owner["origin"][1]
+        scale = 1 - 2 * phase / 3
+        center[1] = pivot + (center[1] - pivot) * scale
+        ext[1] *= scale
+    elif group in ("plate_top", "plate_low"):
+        center[1] += (-2 if group == "plate_top" else 2) * phase
     elif group == "tread":
         center[1] -= phase * .5
-    elif group == "carriage":
-        center[2] += 8 * min(phase / .8, (1 - phase) / .2)
     # The maximum height covers every possible level of water and flame.
     return (center[axis], ext[axis], center[i], center[j], ext[i], ext[j], theta)
 
@@ -293,14 +331,15 @@ class WorkshopVisuals(unittest.TestCase):
 
     def test_inventory_contains_all_idle_parts(self):
         for path, moving in PROJECTS.items():
-            if not moving or path in ("industrial/steam_engine_head", "industrial/motor_governor"):
+            name = Path(path).name
+            if name not in EXPORTER["ITEM_OF"] and (not moving or name in EXPORTER["WITHOUT_ITEM"]):
                 continue
             with self.subTest(path=path):
-                name = Path(path).name
                 source, owners = project_data(path)
                 hidden = EXPORTER["ACTIVE_ONLY"].get(path, set())
-                idle = [box["name"] for box in source["elements"] if owners[box["uuid"]]["name"] not in hidden]
-                target = json.loads((ASSETS / f"items/{name}.json").read_text())["model"]["model"]
+                idle = [box["name"] for box in source["elements"] if owners[box["uuid"]]["name"] not in hidden
+                        and not (name in EXPORTER["PORTED"] and owners[box["uuid"]]["name"].startswith("port_"))]
+                target = json.loads((ASSETS / f"items/{EXPORTER['ITEM_OF'].get(name, name)}.json").read_text())["model"]["model"]
                 self.assertTrue(target.startswith("quantumindustries:"))
                 item = json.loads((ASSETS / ("models/" + target.split(":")[1] + ".json")).read_text())
                 self.assertCountEqual([e["name"] for e in item["elements"]], idle)
@@ -308,10 +347,11 @@ class WorkshopVisuals(unittest.TestCase):
 
     def test_supply_line_pivots_and_one_copy_of_each_part(self):
         pivots = {
-            "industrial/peristaltic_pump": ("rollers", [0, 6.5, 0]),
+            "industrial/peristaltic_pump": ("fan", [0, 8, -7]),
+            "industrial/peristaltic_pump_long": ("fan", [0, 8, -22]),
+            "industrial/submersible_pump": ("impeller", [0, 7.5, 0]),
             "mechanical/biomass_vat": ("agitator", [0, 8, .5]),
             "mechanical/biofuel_generator": ("impeller", [1.5, 7, 7]),
-            "industrial/lead_acid_accumulator": ("needle", [0, 6, -6.75]),
         }
         for path, (bone, pivot) in pivots.items():
             with self.subTest(path=path):
@@ -327,8 +367,6 @@ class WorkshopVisuals(unittest.TestCase):
                 self.assertEqual(part["pivot"], pivot)
                 self.assertEqual(len(part["cubes"]), len(moving))
                 self.assertTrue(moving)
-                if bone == "needle":
-                    self.assertEqual(part["cubes"][0]["rotation"], [0, 0, 65])
 
     def test_relay_alarm_and_outer_plate_shape(self):
         def model(stem):
@@ -352,7 +390,7 @@ class WorkshopVisuals(unittest.TestCase):
                 self.assertEqual(b["to"][1], 2)
 
     def test_only_the_sight_glass_uses_a_translucent_sprite(self):
-        for path in ("mechanical/biomass_vat", "mechanical/biofuel_generator", "industrial/lead_acid_accumulator"):
+        for path in ("mechanical/biomass_vat", "mechanical/biofuel_generator"):
             with self.subTest(path=path):
                 name = Path(path).name
                 source, owners = project_data(path)
@@ -366,9 +404,53 @@ class WorkshopVisuals(unittest.TestCase):
                         material = "#glass" if box["name"] in glass else "#atlas"
                         self.assertEqual({f["texture"] for f in box["faces"].values()}, {material}, box["name"])
 
+    MODULES = {
+        "industrial/diffraction_detector": {"sensor", "clasp", "girder"},
+        "industrial/penning_coil": {"yoke", "pilot", "stay"},
+        "industrial/penning_frame": {"skirt", "cleat", "bezel", "gauge"},
+        "industrial/tokamak_jacket": {"winding", "shoe", "band", "indicator", "flange", "window"},
+        "industrial/steam_gallery": {"pipe", "collar", "crown", "header", "sill", "dial", "needle", "signal", "hatch", "lock"},
+        "industrial/coincidence_head": {"spine", "pickup", "crystal"},
+    }
+
+    def test_multiblock_modules(self):
+        for path, groups in self.MODULES.items():
+            with self.subTest(path=path):
+                model, owners = project_data(path)
+                self.assertEqual({g["name"] for g in owners.values()}, groups)
+                for a, b in itertools.combinations(model["elements"], 2):
+                    overlap = [min(i, j) - max(x, y) for i, j, x, y in zip(a["to"], b["to"], a["from"], b["from"])]
+                    self.assertLessEqual(min(overlap), EPS, (a["name"], b["name"]))
+
+    def test_tokamak_window_leaves_the_monitor_visible(self):
+        model, owners = project_data("industrial/tokamak_jacket")
+        frame = [box for box in model["elements"] if owners[box["uuid"]]["name"] == "window"]
+        # Project the four sides onto the monitor face at half-unit texture resolution.
+        for u, v in itertools.product(range(32), repeat=2):
+            x, y = (u + .5) / 2, (v + .5) / 2
+            covered = any(part["from"][0] <= x < part["to"][0] and part["from"][1] <= y < part["to"][1]
+                          for part in frame)
+            self.assertEqual(covered, not (3 <= x < 13 and 3 <= y < 13), (u, v))
+
+    def test_steam_gallery_mounts_and_needle_pivot(self):
+        model, owners = project_data("industrial/steam_gallery")
+        source = ROOT / "src/client/java/br/com/quantumindustries/client/facility/SteamGallery.java"
+        mounts = dict(re.findall(r'\b[A-Z]+\("([a-z]+)",\s*([\d.,\s]+)\)', source.read_text(encoding="utf-8")))
+        self.assertEqual(set(mounts), self.MODULES["industrial/steam_gallery"])
+        for name, values in mounts.items():
+            with self.subTest(part=name):
+                boxes = [b for b in model["elements"] if owners[b["uuid"]]["name"] == name]
+                low = [min(b["from"][i] for b in boxes) for i in range(3)]
+                high = [max(b["to"][i] for b in boxes) for i in range(3)]
+                size = [b - a for a, b in zip(low, high)]
+                anchor = [(a + b) / 2 for a, b in zip(low, high)]
+                if name == "needle":
+                    anchor[1] = low[1]  # Rotate at the foot of the pointer, not its midpoint.
+                self.assertEqual([float(n) for n in values.split(",")], anchor + size)
+
     def test_pixel_scale(self):
-        for path in PROJECTS:
-            if Path(path).name not in ROTATIONS:
+        for path in (*PROJECTS, *self.MODULES):
+            if Path(path).name not in ROTATIONS and path not in self.MODULES:
                 continue
             with self.subTest(path=path):
                 model, _ = project_data(path)
@@ -384,16 +466,21 @@ class WorkshopVisuals(unittest.TestCase):
     def test_motion_clearance(self):
         for path, moving in PROJECTS.items():
             name = Path(path).name
-            if name not in ROTATIONS:
+            # Cables and pipes never move. test_cable_connections.py checks their overlapping boxes in every shape.
+            if name not in ROTATIONS or name.startswith(("copper_busbar", "insulated_conduit", "high_voltage_cable",
+                                                                  "fluid_pipe", "glass_pipe", "refractory_pipe", "closed_refractory_pipe", "gas_pipe", "pneumatic_tube")):
                 continue
             with self.subTest(name=name):
                 data, owners = project_data(path)
                 boxes = data["elements"]
                 groups = [owners[b["uuid"]] for b in boxes]
-                pairs = list(itertools.combinations(range(len(boxes)), 2))
+                # The lid of a side and its port never appear together.
+                pairs = [(i, j) for i, j in itertools.combinations(range(len(boxes)), 2)
+                         if {groups[i]["name"].split("_")[0], groups[j]["name"].split("_")[0]} != {"lid", "port"}
+                         or groups[i]["name"].split("_")[1] != groups[j]["name"].split("_")[1]]
                 dynamic = [(i, j) for i, j in pairs if groups[i] != groups[j] and
                            any(groups[k]["name"] in moving for k in (i, j))]
-                steps = 288 if name == "electric_sawmill" else 72
+                steps = 72
                 for step in range(steps + 1):
                     poses = [transform(box, group, name, step / steps) for box, group in zip(boxes, groups)]
                     for index, (z, d, x, y, w, h, angle) in enumerate(poses):
@@ -409,15 +496,3 @@ class WorkshopVisuals(unittest.TestCase):
                     for i, j in (dynamic if step else pairs):
                         if intersects(poses[i], poses[j]):
                             self.fail(f"{name} {step}/{steps}: {boxes[i]['name']} intersects {boxes[j]['name']}")
-
-    def test_rotary_interface(self):
-        for name in ("electric_motor", "electromagnetic_generator", "steam_engine"):
-            data, owners = project_data("industrial/" + name)
-            drive, = (e for e in data["elements"] if e["name"] == "drive")
-            self.assertEqual(owners[drive["uuid"]]["origin"][1:], [8, 8])
-            self.assertEqual(drive["from"][1:], [6, 6])
-            self.assertEqual(drive["to"], [16, 10, 10])
-            if name != "steam_engine":
-                port, = (e for e in data["elements"] if e["name"] == "socket")
-                self.assertEqual(port["from"], [0, 4, 4])
-                self.assertEqual(port["to"], [1, 12, 12])

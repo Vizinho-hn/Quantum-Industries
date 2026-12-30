@@ -15,6 +15,22 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
 
 public final class SteamEngineMenu extends SteamMachineMenu {
+    /** Places of the panel, shared by the slots and the drawing. */
+    public static final class Layout {
+        public static final int WIDTH = 180, HEIGHT = 180, TAB_WIDTH = 22;
+        public static final int STEAM_X = 22, STEAM_Y = 22, STEAM_W = 24, STEAM_H = 44, STEAM_TEXT_X = 9, STEAM_TEXT_Y = 70, STEAM_TEXT_W = 50;
+        public static final int RATE_X = 60, RATE_Y = 24, RATE_W = 50;
+        public static final int PROGRESS_X = 60, PROGRESS_Y = 35, PROGRESS_W = 50, PROGRESS_H = 18;
+        public static final int SPEED_X = 114, SPEED_Y = 28, SPEED_W = 58, POWER_X = 114, POWER_Y = 39, POWER_W = 58;
+        public static final int SLOWER_X = 114, SLOWER_Y = 52, SLOWER_W = 14, SLOWER_H = 14, FASTER_X = 158, FASTER_Y = 52, FASTER_W = 14, FASTER_H = 14;
+        public static final int LIMIT_X = 129, LIMIT_Y = 55, LIMIT_W = 28, LIMIT_TEXT_X = 114, LIMIT_TEXT_Y = 70, LIMIT_TEXT_W = 58;
+        public static final int INVENTORY_X = 10, INVENTORY_Y = 95, HOTBAR_Y = 153;
+        public static final int TITLE_X = 9, TITLE_Y = 8, TITLE_W = 162;
+        public static final int STATUS_X = 68, STATUS_Y = 83, STATUS_W = 103;
+
+        private Layout() {}
+    }
+
     public static final int RPM_DOWN = 121, RPM_UP = 122;
     public static final int RPM_STEP = 10;
     private static final int DATA_COUNT = 10;
@@ -49,10 +65,9 @@ public final class SteamEngineMenu extends SteamMachineMenu {
             @Override public int getCount() { return DATA_COUNT; }
         };
         addDataSlots(data);
-        for (int i = 0; i < 36; i++) {
-            addSlot(new Slot(inventory, (i + 9) % 36, 128 + i % 9 * 18,
-                    i < 27 ? 200 + i / 9 * 18 : 258));
-        }
+        for (int i = 0; i < 36; i++)
+            addSlot(carried(inventory, (i + 9) % 36, Layout.INVENTORY_X + i % 9 * 18,
+                    i < 27 ? Layout.INVENTORY_Y + i / 9 * 18 : Layout.HOTBAR_Y));
     }
 
     public int value(int index) { return data.get(index); }

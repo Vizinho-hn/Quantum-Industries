@@ -1,19 +1,58 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,formed=false,motor=false": {
       "model": "quantumindustries:block/filling_pump"
     },
-    "facing=east": {
+    "facing=north,formed=false,motor=true": {
+      "model": "quantumindustries:block/filling_pump_part"
+    },
+    "facing=north,formed=true,motor=false": {
+      "model": "quantumindustries:block/filling_pump_tall"
+    },
+    "facing=north,formed=true,motor=true": {
+      "model": "quantumindustries:block/filling_pump_part"
+    },
+    "facing=east,formed=false,motor=false": {
       "model": "quantumindustries:block/filling_pump",
       "y": 90
     },
-    "facing=south": {
+    "facing=east,formed=false,motor=true": {
+      "model": "quantumindustries:block/filling_pump_part"
+    },
+    "facing=east,formed=true,motor=false": {
+      "model": "quantumindustries:block/filling_pump_tall",
+      "y": 90
+    },
+    "facing=east,formed=true,motor=true": {
+      "model": "quantumindustries:block/filling_pump_part"
+    },
+    "facing=south,formed=false,motor=false": {
       "model": "quantumindustries:block/filling_pump",
       "y": 180
     },
-    "facing=west": {
+    "facing=south,formed=false,motor=true": {
+      "model": "quantumindustries:block/filling_pump_part"
+    },
+    "facing=south,formed=true,motor=false": {
+      "model": "quantumindustries:block/filling_pump_tall",
+      "y": 180
+    },
+    "facing=south,formed=true,motor=true": {
+      "model": "quantumindustries:block/filling_pump_part"
+    },
+    "facing=west,formed=false,motor=false": {
       "model": "quantumindustries:block/filling_pump",
       "y": 270
+    },
+    "facing=west,formed=false,motor=true": {
+      "model": "quantumindustries:block/filling_pump_part"
+    },
+    "facing=west,formed=true,motor=false": {
+      "model": "quantumindustries:block/filling_pump_tall",
+      "y": 270
+    },
+    "facing=west,formed=true,motor=true": {
+      "model": "quantumindustries:block/filling_pump_part"
     }
   }
 }

@@ -14,6 +14,7 @@ import br.com.quantumindustries.block.entity.LeadAcidAccumulatorBlockEntity;
 import br.com.quantumindustries.block.entity.LoadRelayBlockEntity;
 import br.com.quantumindustries.block.entity.MachineStatusInspectable;
 import br.com.quantumindustries.block.entity.PeristalticPumpBlockEntity;
+import br.com.quantumindustries.block.entity.SubmersiblePumpBlockEntity;
 import br.com.quantumindustries.block.entity.PiezoSwitchBlockEntity;
 import br.com.quantumindustries.block.entity.RotaryConversionBlockEntity;
 import br.com.quantumindustries.block.entity.SteamBoilerBlockEntity;
@@ -71,11 +72,17 @@ public record MachinePose(boolean active, float turns, float fill, float flame, 
             return new MachinePose(false, cell.energy() / (float) cell.capacity(), 0);
         if (entity instanceof PeristalticPumpBlockEntity pump)
             return new MachinePose(pump.lastFlow() > 0, pump.rollerTurns(partial), 0);
+        if (entity instanceof SubmersiblePumpBlockEntity pump)
+            return new MachinePose(pump.lastFlow() > 0, pump.lastFlow() > 0 ? (time % 16 + partial) / 16f : 0, 0);
         if (entity instanceof BiofuelMachineBlockEntity bio)
             return new MachinePose(bio.working(), bio.turns(partial), bio.storedFluid() / (float) bio.fluidCapacity());
         if (entity instanceof CombustionGeneratorBlockEntity engine) {
             float fill = engine.storedFluid() / (float) CombustionGeneratorBlockEntity.LAVA_CAPACITY;
             return new MachinePose(lit, lit ? (time % 16 + partial) / 16f : 0, fill);
+        }
+        if (entity instanceof br.com.quantumindustries.block.entity.ThermalGeneratorBlockEntity) {
+            double phase = (time % 40 + partial) * Math.PI / 20;
+            return lit ? new MachinePose(true, 0, (float) (.9 + .07 * Math.sin(phase * 3) + .03 * Math.sin(phase * 7))) : IDLE;
         }
         if (entity instanceof ElectricFurnaceBlockEntity)
             return lit ? new MachinePose(true, (time % 24 + partial) / 24f, 0) : IDLE;

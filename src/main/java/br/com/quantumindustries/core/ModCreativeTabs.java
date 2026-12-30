@@ -137,6 +137,7 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.CRYOGENIC_INLET.get());
                     output.accept(ModItems.MATERIAL_INLET.get());
                     output.accept(ModItems.MATERIAL_OUTLET.get());
+                    output.accept(ModItems.CONSTRUCTION_DOCK.get());
                     output.accept(ModItems.CALIBRATION_CHAMBER.get());
                     output.accept(ModItems.CABINET_CONSOLE.get());
                     output.accept(ModItems.OPTICAL_CAPSULE.get());
@@ -245,6 +246,12 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.PRIMITIVE_WATER_WHEEL.get());
                     output.accept(ModItems.SMALL_COGWHEEL.get());
                     output.accept(ModItems.COMPACT_GEARBOX.get());
+                    output.accept(ModItems.FREIGHT_LIFT.get());
+                    output.accept(ModItems.LIFT_GUIDE.get());
+                    output.accept(ModItems.SORTING_TURNTABLE.get());
+                    output.accept(ModItems.BATCH_SCALE.get());
+                    output.accept(ModItems.WORKSHOP_TONGS.get());
+                    output.accept(ModItems.SETTING_GAUGE.get());
                     output.accept(ModItems.MECHANICAL_CONVEYOR.get());
                     output.accept(ModItems.LARGE_COGWHEEL.get());
                     output.accept(ModItems.IRON_FLYWHEEL.get());
@@ -281,6 +288,7 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.HYDRO_GENERATOR.get());
                     output.accept(ModItems.FILLING_PUMP.get());
                     output.accept(ModItems.SOLAR_PANEL.get());
+                    output.accept(ModItems.ADVANCED_SOLAR_PANEL.get());
                     output.accept(ModItems.ELECTROMAGNETIC_GENERATOR.get());
                     output.accept(ModItems.ELECTRIC_MOTOR.get());
                     output.accept(ModItems.GAS_TRANSPORTER.get());
@@ -303,6 +311,7 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.CLOSED_REFRACTORY_PIPE.get());
                     output.accept(ModItems.REFRACTORY_PIPE.get());
                     output.accept(ModItems.PERISTALTIC_PUMP.get());
+                    output.accept(ModItems.SUBMERSIBLE_PUMP.get());
                     output.accept(ModItems.SETTLING_VAT.get());
                     output.accept(ModItems.GALVANIC_ELECTROLYTE.get());
                     output.accept(ModItems.PIGMENT_SEDIMENT.get());
@@ -325,6 +334,8 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.HYDROCHLORIC_ACID.get());
                     output.accept(ModItems.REFRACTORY_BRICK.get());
                     output.accept(ModItems.PHOSPHATE_FERTILIZER.get());
+                    output.accept(ModItems.FLUID_TANK.get());
+                    output.accept(ModItems.GAS_TANK.get());
                     output.accept(ModItems.HEATED_BRONZE_INGOT.get());
                     output.accept(ModItems.HEATED_BRASS_INGOT.get());
                     output.accept(ModItems.HEATED_STEEL_INGOT.get());

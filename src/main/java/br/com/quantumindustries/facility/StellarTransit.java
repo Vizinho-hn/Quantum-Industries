@@ -10,6 +10,11 @@ public final class StellarTransit {
 
     public static int crossing(int id) { return CROSSINGS[id]; }
     public static int arrival(int id) { return crossing(id) + 6; }
+    public static int localAt(long clock) {
+        int mask = ALL;
+        for (int id = 0; id < COUNT; id++) if (clock >= crossing(id)) mask &= ~(1 << id);
+        return mask;
+    }
     public static int arrivedAt(long clock) {
         int mask = 0;
         for (int id = 0; id < COUNT; id++) if (clock >= arrival(id)) mask |= 1 << id;
@@ -23,10 +28,7 @@ public final class StellarTransit {
     void advance(long clock) {
         if (orbital == ALL) return;
         orbital = arrivedAt(clock);
-        for (int id = 0; id < COUNT; id++) {
-            int bit = 1 << id;
-            if (clock >= crossing(id)) local &= ~bit;
-        }
+        local &= localAt(clock);
     }
 
     void restore(long clock) {

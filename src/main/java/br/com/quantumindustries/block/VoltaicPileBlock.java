@@ -33,7 +33,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class VoltaicPileBlock extends BaseEntityBlock {
     public static final IntegerProperty CHARGE_STAGE = IntegerProperty.create("charge_stage", 0, 2);
     private static final VoxelShape SHAPE = Shapes.or(
-            Block.box(1, 0, 1, 15, 2, 15), Block.box(2, 2, 2, 14, 16, 14));
+            Block.box(0, 0, 0, 16, 2.5, 16), Block.box(1, 2.5, 1, 15, 16, 15));
 
     public VoltaicPileBlock(Properties properties) {
         super(properties);

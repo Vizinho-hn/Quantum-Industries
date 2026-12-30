@@ -34,17 +34,19 @@ A Serraria Mecânica mantém seu rendimento e acionamento. O JEI mostra as duas 
 
 - `ElectricSawmillBlockEntity`: estoque real, reserva da amostra, custo transacional, seleção circular, armazenamento NBT.
 - `ElectricSawmillMenu`: compartilha esse estoque com os menus abertos; slots 0–3 recebem madeira e 4–7 só permitem retirar. Inclui 27 slots e hotbar reais, drag e Shift normais do Minecraft.
-- `ElectricSawmillScreen`: metal escuro/cobre, FE azul, progresso âmbar, material/produto e conexão verificável dos tubos. Nomes longos usam reticências; o tooltip do item permanece nativo.
+- `ElectricSawmillScreen`: planta técnica azul com as duas grades, o progresso, o produto e a reserva de energia. Quando a máquina para, o painel escreve o motivo. As abas abrem as conexões em 3D e os números do ciclo. As posições ficam em `ElectricSawmillMenu.Layout`.
 - `ItemRouting`: consulta capacidade sem mutação, insere somente materiais válidos e extrai somente saídas. Mantém modos, limites de busca e chunks carregados existentes.
 - `CableNetwork` / `EnergyInspectable`: usa a rede existente, com `SimpleEnergyHandler` e teto agregado de recebimento por tick. Não adiciona buffer aos cabos.
 - NBT conserva estoque, energia, progresso, índice ativo/próximo, receita, amostra reservada e operador. A restauração suspende os callbacks que normalmente invalidam a reserva ao trocar a entrada.
-- Os óculos reutilizam a inspeção existente. O renderizador nativo compartilha o compilador de meshes do QKS; a nova máquina não participa da física cinética. Lâmina e carro só avançam durante corte ativo; a interpolação cliente é limitada ao intervalo de sincronização.
+- Os óculos reutilizam a inspeção existente. O renderizador nativo compartilha o compilador de meshes do QKS; a nova máquina não participa da física cinética. As lâminas e a tora só avançam durante corte ativo; a interpolação cliente é limitada ao intervalo de sincronização.
 
 ## Arte
 
-A [fonte editável](../design/models/electric_sawmill.bbmodel) usa atlas de 64×64 e os grupos `Bancada`, `rotor` e `carriage`. A bancada fica fixa. O rotor dá quatro voltas por corte e o carro avança oito unidades antes de recuar no quinto final do ciclo. O bloco acompanha a direção horizontal de colocação.
+A [fonte editável](../design/models/electric_sawmill.bbmodel) usa atlas de 64×64. Quatro lâminas presas ao quadro `sash` sobem e descem oito vezes por corte, com curso de 1,5 unidade. `ElectricSawmillRenderer` empurra a tora real do estoque de trás para a frente, e a parte que já passou pelas lâminas aparece separada em cinco tábuas. Com a máquina parada, as tábuas prontas esperam nos roletes da frente, uma para cada oito do estoque. `TimberStock` desenha madeira e tábuas com as texturas do próprio bloco.
 
-A geometria fixa e as peças animadas são exportadas em conjunto por `tools/export-workshop.py`. A suíte `tests/test_workshop_visuals.py` confere os arquivos exportados e o espaço livre durante o movimento.
+A frente mostra o corte e não recebe itens nem cabos. Os outros cinco lados começam fechados e se abrem pela tela ou com a Chave de Configuração. Em mundos antigos eles continuam abertos, menos a frente: um tubo ou cabo ligado nela precisa mudar de lado. O bloco acompanha a direção horizontal de colocação.
+
+A geometria fixa e as peças animadas são exportadas em conjunto por `tools/export-workshop.py`. A suíte `tests/test_workshop_visuals.py` confere os arquivos exportados e o espaço livre durante o movimento, e `SawmillVisuals`, em `tests/test_drawbench_visuals.py`, confere se o corte desenhado segue as lâminas e os roletes do modelo.
 
 ## Validação executada
 
@@ -72,6 +74,8 @@ A suíte dedicada usa uma pasta única em `build/electric-sawmill-verification/`
 Para testar no jogo local, abra `C:\Users\HianP\Desktop\Projeto\Jogar.cmd` com esta branch selecionada. Em survival, fabrique a serraria e conecte as entradas de energia e madeira. Configure a face do tubo junto ao baú de origem como Puxar e a face para a máquina como Empurrar; no outro tubo, Puxar da máquina e Empurrar para o baú de destino. O dínamo hidráulico existente pode fornecer menos que 3 FE/t em média: nesse caso a serraria pausa e retoma conforme acumula os 3 FE necessários ao próximo tick, sem inventar geração adicional.
 
 ## Evidências nativas
+
+As capturas abaixo mostram o modelo e a tela anteriores ao redesenho. Para fotografar os atuais, use `-PsawmillPreview=true` em `tests/furnace-preview.init.gradle`.
 
 | Captura | Conteúdo |
 |---|---|

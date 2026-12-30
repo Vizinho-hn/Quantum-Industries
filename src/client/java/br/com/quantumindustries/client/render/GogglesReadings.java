@@ -58,6 +58,20 @@ final class GogglesReadings {
                     if (pipe.flowDirection() != null) rows.add(row("direction", face(pipe.flowDirection())));
                 }
             }
+            case FluidTankBlockEntity tank -> {
+                rows.add(gauge("fluid", tank.storedFluid(), tank.fluidCapacity(), "mB", POWER));
+                if (shift) {
+                    if (tank.storedFluid() > 0) rows.add(row("contents", tank.fluidContents()));
+                    rows.add(Row.text(tank.fluidDetail(), WorkshopTheme.MUTED));
+                }
+            }
+            case GasTankBlockEntity tank -> {
+                rows.add(gauge("pressure", tank.pressureKpa(), GasTankBlockEntity.MAX_KPA, "kPa", POWER));
+                if (shift) {
+                    if (tank.gas() != null) rows.add(row("temperature", tank.gas().temperatureC + " °C"));
+                    rows.add(gauge("steam", tank.amount(), GasTankBlockEntity.CAPACITY, "uV", TEXT));
+                }
+            }
             case FluidPipeBlockEntity pipe -> {
                 rows.add(gauge("fluid", pipe.storedFluid(), pipe.fluidCapacity(), "mB", POWER));
                 connection(rows, pipe, hit);
@@ -146,33 +160,67 @@ final class GogglesReadings {
         var energy = target instanceof EnergyInspectable store && store.capacity() > 0 ? store : null;
         var fluid = target instanceof FluidInspectable tank && tank.fluidCapacity() > 0 ? tank : null;
         boolean shaftShown = false;
+        int glance = 2;
         switch (target) {
             case SteamBoilerBlockEntity boiler -> {
-                rows.add(boiler.storedFluid() == 0 ? Row.text(Component.translatable(KEY + "no_water"), HOT)
-                        : gauge("water", boiler.storedFluid(), boiler.fluidCapacity(), "mB", TEXT));
-                rows.add(gauge("steam", boiler.steam(), SteamBoilerBlockEntity.STEAM_CAPACITY, "uV", color));
+                boolean dry = boiler.storedFluid() == 0;
+                if (dry) rows.add(Row.text(Component.translatable(KEY + "no_water"), HOT));
+                if (!dry || shift) rows.add(gauge("steam", boiler.steam(), SteamBoilerBlockEntity.STEAM_CAPACITY, "uV", color));
+                if (!dry && shift) rows.add(gauge("water", boiler.storedFluid(), boiler.fluidCapacity(), "mB", TEXT));
                 fluid = null;
+                glance = 1;
             }
-            case ThermoelectricGeneratorBlockEntity generator ->
-                    rows.add(new Row(generator.conditionText(), Component.literal(perTick(generator.netPower() / 100d)), -1, color));
+            case ThermoelectricGeneratorBlockEntity generator -> {
+                rows.add(new Row(generator.conditionText(), Component.literal(perTick(generator.netPower() / 100d)), -1, color));
+                glance = 1;
+            }
             case CombustionGeneratorBlockEntity generator -> {
                 var condition = CombustionGeneratorBlockEntity.Condition.values()[generator.conditionCode()];
                 rows.add(new Row(Component.translatable("message.quantumindustries.combustion_generator." + lower(condition)),
                         Component.literal(generator.generation() + " FE/t"), -1, color));
+                glance = 1;
             }
-            case ThermalGeneratorBlockEntity generator -> rows.add(row("generation", generator.generatedPerTick() + " FE/t"));
+            case ThermalGeneratorBlockEntity generator -> {
+                rows.add(row("generation", generator.generatedPerTick() + " FE/t"));
+                glance = 1;
+            }
             case RotaryConversionBlockEntity engine -> {
                 rows.add(new Row(Component.translatable(GAS + (!engine.isEnabled() ? "disabled" : engine.isSpinning() ? "active" : "idle")),
                         Component.literal(decimal(Math.abs(engine.rpm())) + " RPM"), -1, color));
                 shaftShown = true;
+                glance = 1;
                 if (!engine.isMotor()) {
-                    rows.add(gauge("steam", engine.steamReserve(), RotaryConversionBlockEntity.STEAM_RESERVE, "uV", POWER));
+                    if (shift) rows.add(gauge("steam", engine.steamReserve(), RotaryConversionBlockEntity.STEAM_RESERVE, "uV", POWER));
                     energy = null;
                 }
             }
             case ManualDynamoBlockEntity dynamo -> {
                 if (shaft != null) rows.add(speed(shaft));
                 shaftShown = shaft != null;
+            }
+            case ElectricFurnaceBlockEntity furnace -> {
+                rows.add(work(furnace, furnace.progress(), color));
+                glance = 1;
+            }
+            case ElectricAlloySmelterBlockEntity smelter -> {
+                rows.add(work(smelter, smelter.progress(), color));
+                glance = 1;
+            }
+            case ElectromechanicalPressBlockEntity press -> {
+                rows.add(work(press, press.progress(), color));
+                glance = 1;
+            }
+            case ElectricSawmillBlockEntity saw -> {
+                rows.add(work(saw, saw.progress(), color));
+                glance = 1;
+            }
+            case WireDrawingBenchBlockEntity bench -> {
+                rows.add(work(bench, bench.progress(), color));
+                glance = 1;
+            }
+            case JawCrusherBlockEntity crusher -> {
+                rows.add(work(crusher, crusher.progress(), color));
+                glance = 1;
             }
             case LoadRelayBlockEntity relay -> rows.add(Row.text(relay.inspectDetail(), TEXT));
             case CreativeEnergySourceBlockEntity source -> {
@@ -191,13 +239,15 @@ final class GogglesReadings {
             if (!shaftShown) spare.add(speed(shaft));
             spare.add(load(shaft));
         }
-        while (!spare.isEmpty() && (shift || rows.size() < 2)) rows.add(spare.removeFirst());
+        while (!spare.isEmpty() && (shift || rows.size() < glance)) rows.add(spare.removeFirst());
         boolean thermal = snap != null && snap.hasThermal();
         // The thermoelectric generator lists its two sides instead.
-        if (thermal && !(target instanceof ThermoelectricGeneratorBlockEntity) && (shift || rows.size() < 2)) rows.add(temperature(target, snap));
+        if (thermal && !(target instanceof ThermoelectricGeneratorBlockEntity) && (shift || rows.size() < glance)) rows.add(temperature(target, snap));
         if (!shift) return;
 
-        if (thermal && (snap.heatingRateTu() != 0 || snap.coolingRateTu() != 0)) rows.add(row("heat", "+" + snap.heatingRateTu() + " −" + snap.coolingRateTu() + " TU/t"));
+        // Fuel, water and pressure say more about these than the heat of one tick.
+        boolean brief = target instanceof SteamBoilerBlockEntity || target instanceof CombustionGeneratorBlockEntity || target instanceof RotaryConversionBlockEntity;
+        if (thermal && !brief && (snap.heatingRateTu() != 0 || snap.coolingRateTu() != 0)) rows.add(row("heat", "+" + snap.heatingRateTu() + " −" + snap.coolingRateTu() + " TU/t"));
         switch (target) {
             case SteamBoilerBlockEntity boiler -> {
                 rows.add(row("coal", "×" + boiler.fuelCount()));
@@ -271,6 +321,8 @@ final class GogglesReadings {
             case WireDrawingBenchBlockEntity bench -> WireDrawingBenchBlockEntity.MAX_RECEIVE;
             case BellowsEjectorBlockEntity ejector -> BellowsEjectorBlockEntity.MAX_RECEIVE;
             case PeristalticPumpBlockEntity pump -> PeristalticPumpBlockEntity.MAX_RECEIVE;
+            case PumpMotorBlockEntity motor -> PeristalticPumpBlockEntity.MAX_RECEIVE;
+            case SubmersiblePumpBlockEntity pump -> SubmersiblePumpBlockEntity.MAX_RECEIVE;
             case ManualDynamoBlockEntity dynamo -> ManualDynamoBlockEntity.MAX_EXTRACT;
             case LoadRelayBlockEntity relay -> LoadRelayBlockEntity.TRANSFER;
             case VoltaicPileBlockEntity pile -> VoltaicCharge.MAX_OUTPUT;
@@ -283,6 +335,11 @@ final class GogglesReadings {
             case ThermalGeneratorBlockEntity generator -> ThermalGeneratorBlockEntity.TRANSFER_RATE;
             default -> 0;
         };
+    }
+
+    /** The state is enough at a glance. The bar appears once something is melting. */
+    private static Row work(MachineStatusInspectable machine, int progress, int color) {
+        return new Row(null, machine.statusDetail(), progress > 0 ? machine.statusProgress() : -1, color);
     }
 
     private static Row row(String label, String value) { return row(label, Component.literal(value)); }

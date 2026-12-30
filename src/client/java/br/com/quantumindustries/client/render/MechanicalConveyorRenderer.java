@@ -35,9 +35,11 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 public final class MechanicalConveyorRenderer implements BlockEntityRenderer<MechanicalConveyorBlockEntity,MechanicalConveyorRenderer.State> {
     private static final Identifier LEATHER = Identifier.fromNamespaceAndPath(
             "quantumindustries", "textures/block/mechanical_conveyor_leather.png");
-    // The second copy in the texture lets the UV window cross the repeat without splitting the mesh.
+    // The texture holds two copies of one block of leather, so the UV window never splits the mesh.
     private static final float UV_LENGTH = .5f;
-    private static final float UV_REPEAT = .125f;
+    /** Half the width of the leather, and the plane of its end above each drum. */
+    private static final float HALF_WIDTH = 6 / 16f, END = .5f - .48f / 16;
+    private static final float ROLLER_LOW = 6 / 16f, ROLLER_HIGH = 11 / 16f;
     private static final float SURFACE_HEIGHT = MechanicalConveyorBlock.SURFACE_Y / 16f;
     private static final float BELT_HEIGHT = SURFACE_HEIGHT + .001f;
     public static final float ITEM_SCALE = .42f;
@@ -81,7 +83,7 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
         final ItemStackRenderState item = new ItemStackRenderState();
         Direction facing = Direction.NORTH;
         double fraction;
-        float leatherOffset;
+        float leatherOffset, turns;
         boolean flat;
         double supportOffset;
         boolean frontExposed, backExposed, ramp;
@@ -102,11 +104,12 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
         var level = belt.getLevel();
         state.leatherOffset = 0;
         if (level == null) return;
-        // Three repeats per revolution move the leather 0.75 blocks, close to the cargo travel of 0.12 blocks per radian.
+        // Each revolution moves the leather 0.75 blocks, close to the cargo travel of 0.12 blocks per radian.
         double time = level.getGameTime() + partialTick;
         double turns = belt.interpolatedAngleRadians(time) / (2 * Math.PI);
-        double phase = -3 * turns;
-        state.leatherOffset = (float) (phase - Math.floor(phase)) * UV_REPEAT;
+        double phase = -.75 * turns;
+        state.leatherOffset = (float) (phase - Math.floor(phase)) * UV_LENGTH;
+        state.turns = (float) (turns - Math.floor(turns));
         state.ramp = MechanicalConveyorBlock.isRamp(belt.getBlockState());
         state.previousGrade = 0;
         state.frontExposed = exposed(belt, state.facing);
@@ -139,11 +142,15 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
     @Override public void submit(State state,PoseStack pose,SubmitNodeCollector collector,CameraRenderState camera) {
         collector.submitCustomGeometry(pose, RenderTypes.entityCutout(LEATHER), (transform, consumer) -> {
             float start = state.leatherOffset;
-            leatherVertex(consumer, transform, state, 0, -1, 0, start);
-            leatherVertex(consumer, transform, state, 0, 1, 1, start);
-            leatherVertex(consumer, transform, state, 1, 1, 1, start + UV_LENGTH);
-            leatherVertex(consumer, transform, state, 1, -1, 0, start + UV_LENGTH);
+            // The leather bends down over the last pixel of a free end.
+            float from = !state.ramp && state.backExposed ? 1 / 16f : 0;
+            float to = !state.ramp && state.frontExposed ? 15 / 16f : 1;
+            leatherVertex(consumer, transform, state, from, -1, 0, start + from * UV_LENGTH);
+            leatherVertex(consumer, transform, state, from, 1, 1, start + from * UV_LENGTH);
+            leatherVertex(consumer, transform, state, to, 1, 1, start + to * UV_LENGTH);
+            leatherVertex(consumer, transform, state, to, -1, 0, start + to * UV_LENGTH);
         });
+        submitDrums(state, pose, collector);
         if (!state.ramp && (state.frontExposed || state.backExposed)) submitRollers(state, pose, collector);
         if (state.item.isEmpty()) return;
         pose.pushPose();
@@ -159,6 +166,27 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
         state.item.submit(pose,collector,state.lightCoords,OverlayTexture.NO_OVERLAY,0);
         pose.popPose();
     }
+    private static void submitDrums(State state, PoseStack pose, SubmitNodeCollector collector) {
+        pose.pushPose();
+        pose.translate(.5, 0, .5);
+        pose.mulPose(Axis.YP.rotationDegrees(180 - state.facing.toYRot()));
+        pose.translate(-.5, 0, -.5);
+        if (!state.ramp) ProcessAssembly.CONVEYOR.submit(pose, state.turns, collector, state.lightCoords);
+        else for (float along : new float[] { 5.17f, 16.5f }) {
+            // The ramp keeps the heights of the level belt, seen at 45 degrees.
+            float size = (float) Math.sqrt(.5);
+            pose.pushPose();
+            pose.translate(.5, 4 / 16f, .5);
+            pose.mulPose(Axis.XP.rotationDegrees(45));
+            pose.translate(0, -4 * size / 16, (along - 8) / 16);
+            pose.scale(1, size, size);
+            pose.translate(-.5, -.5, -.5);
+            ProcessAssembly.CONVEYOR.submit(pose, state.turns, collector, state.lightCoords);
+            pose.popPose();
+        }
+        pose.popPose();
+    }
+
     private double handoffEntry(MechanicalConveyorBlockEntity belt, ItemStack packet,
             double fraction, double time, double omega) {
         if (Math.abs(omega) <= 1e-3) return fraction;
@@ -203,21 +231,22 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
 
     private static void rollerFace(VertexConsumer consumer, PoseStack.Pose transform, State state, boolean front) {
         float phase = state.leatherOffset;
-        float bottom = phase + (front ? UV_REPEAT : 0);
-        float top = phase + (front ? 0 : UV_REPEAT);
+        float drop = (ROLLER_HIGH - ROLLER_LOW) * UV_LENGTH;
+        float top = phase + (front ? UV_LENGTH - drop : drop);
+        float bottom = phase + (front ? UV_LENGTH : 0);
         int side = front ? -1 : 1;
-        rollerVertex(consumer, transform, state, front, -side, SURFACE_HEIGHT - 5.25f / 16, 0, bottom);
-        rollerVertex(consumer, transform, state, front, side, SURFACE_HEIGHT - 5.25f / 16, 1, bottom);
-        rollerVertex(consumer, transform, state, front, side, SURFACE_HEIGHT - 1.0f / 16, 1, top);
-        rollerVertex(consumer, transform, state, front, -side, SURFACE_HEIGHT - 1.0f / 16, 0, top);
+        rollerVertex(consumer, transform, state, front, -side, ROLLER_LOW, 0, bottom);
+        rollerVertex(consumer, transform, state, front, side, ROLLER_LOW, 1, bottom);
+        rollerVertex(consumer, transform, state, front, side, ROLLER_HIGH, 1, top);
+        rollerVertex(consumer, transform, state, front, -side, ROLLER_HIGH, 0, top);
     }
 
     private static void rollerVertex(VertexConsumer consumer, PoseStack.Pose transform, State state,
             boolean front, int side, float y, float u, float v) {
         Direction normal = front ? state.facing : state.facing.getOpposite();
         Direction cross = state.facing.getClockWise();
-        float width = side * (5.75f / 16);
-        float length = .5f - .23f / 16;
+        float width = side * HALF_WIDTH;
+        float length = END;
         float x = .5f + normal.getStepX() * length + cross.getStepX() * width;
         float z = .5f + normal.getStepZ() * length + cross.getStepZ() * width;
         consumer.addVertex(transform, x, y, z).setColor(0xFFFFFFFF)
@@ -228,7 +257,7 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
     private static void leatherVertex(VertexConsumer consumer, PoseStack.Pose transform, State state,
             float travel, int side, float u, float v) {
         Direction cross = state.facing.getClockWise();
-        float width = side * (5.75f / 16);
+        float width = side * HALF_WIDTH;
         float x = .5f + state.facing.getStepX() * (travel - .5f) + cross.getStepX() * width;
         float z = .5f + state.facing.getStepZ() * (travel - .5f) + cross.getStepZ() * width;
         consumer.addVertex(transform, x, BELT_HEIGHT + (state.ramp ? travel - 1 : 0), z).setColor(0xFFFFFFFF)

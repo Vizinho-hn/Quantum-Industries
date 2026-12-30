@@ -1,0 +1,44 @@
+{
+  "parent": "quantumindustries:block/copper_busbar",
+  "textures": {
+    "energy": "quantumindustries:block/cable_energy",
+    "particle": "quantumindustries:block/cable_energy"
+  },
+  "elements": [
+    {
+      "name": "energy",
+      "from": [
+        6.25,
+        6.25,
+        0.25
+      ],
+      "to": [
+        9.75,
+        9.75,
+        15.75
+      ],
+      "light_emission": 15,
+      "shade": false,
+      "faces": {
+        "north": {
+          "texture": "#energy"
+        },
+        "east": {
+          "texture": "#energy"
+        },
+        "south": {
+          "texture": "#energy"
+        },
+        "west": {
+          "texture": "#energy"
+        },
+        "up": {
+          "texture": "#energy"
+        },
+        "down": {
+          "texture": "#energy"
+        }
+      }
+    }
+  ]
+}

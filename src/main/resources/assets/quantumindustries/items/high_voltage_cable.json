@@ -1,6 +1,15 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "quantumindustries:block/high_voltage_cable"
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "quantumindustries:block/high_voltage_cable"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "quantumindustries:block/high_voltage_cable_energy"
+      }
+    ]
   }
 }

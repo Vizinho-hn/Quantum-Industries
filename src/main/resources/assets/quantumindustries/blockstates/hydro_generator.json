@@ -1,7 +1,34 @@
 {
   "variants": {
-    "": {
+    "formed=false": {
       "model": "quantumindustries:block/hydro_generator"
+    },
+    "formed=true,part=0": {
+      "model": "quantumindustries:block/hydro_generator_part"
+    },
+    "formed=true,part=1": {
+      "model": "quantumindustries:block/hydro_generator_part"
+    },
+    "formed=true,part=2": {
+      "model": "quantumindustries:block/hydro_generator_part"
+    },
+    "formed=true,part=3": {
+      "model": "quantumindustries:block/hydro_generator_part"
+    },
+    "formed=true,part=4": {
+      "model": "quantumindustries:block/hydro_generator_large"
+    },
+    "formed=true,part=5": {
+      "model": "quantumindustries:block/hydro_generator_part"
+    },
+    "formed=true,part=6": {
+      "model": "quantumindustries:block/hydro_generator_part"
+    },
+    "formed=true,part=7": {
+      "model": "quantumindustries:block/hydro_generator_part"
+    },
+    "formed=true,part=8": {
+      "model": "quantumindustries:block/hydro_generator_part"
     }
   }
 }

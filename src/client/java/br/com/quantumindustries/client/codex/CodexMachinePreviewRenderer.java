@@ -1,16 +1,16 @@
 package br.com.quantumindustries.client.codex;
 
+import br.com.quantumindustries.block.IndustrialConversionBlock;
 import br.com.quantumindustries.block.SteamHeadBlock;
 import br.com.quantumindustries.client.render.MachinePose;
 import br.com.quantumindustries.client.renderer.BiofuelTankRenderer;
-import br.com.quantumindustries.client.renderer.CombustionGeneratorTankRenderer;
 import br.com.quantumindustries.block.EmpiricalAssayBenchBlock;
 import br.com.quantumindustries.block.MechanicalConveyorBlock;
 import br.com.quantumindustries.client.kinetic.QksBlockEntityRenderer;
 import br.com.quantumindustries.client.kinetic.QksCompiledModel;
 import br.com.quantumindustries.client.render.ConversionMachineRenderer;
 import br.com.quantumindustries.client.render.ProcessAssembly;
-import br.com.quantumindustries.client.render.ThermalRack;
+import br.com.quantumindustries.client.render.ThermalModuleRenderer;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.client.kinetic.QksModelCache;
 import com.mojang.blaze3d.platform.Lighting;
@@ -77,7 +77,7 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
             Map.entry("large_cogwheel", new QksSpec("large_cogwheel", tex("large_cogwheel"))),
             Map.entry("iron_flywheel", new QksSpec("iron_flywheel", tex("iron_flywheel_a"))),
             Map.entry("mechanical_pulley", new QksSpec("mechanical_pulley", tex("mechanical_pulley"))),
-            Map.entry("jaw_crusher", new QksSpec("jaw_crusher_compact", tex("jaw_crusher_a"))),
+            Map.entry("jaw_crusher", new QksSpec("jaw_crusher_compact", tex("jaw_crusher_compact"))),
             Map.entry("wind_turbine", new QksSpec("wind_turbine", tex("wind_turbine"))),
             Map.entry("mainspring_drum", new QksSpec("mainspring_drum", tex("mainspring_drum")))
     );
@@ -180,7 +180,8 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
                     || assembly == ProcessAssembly.ORIGIN_BEACON || assembly == ProcessAssembly.RESONANCE_PYLON
                     || assembly == ProcessAssembly.QUANTUM_COMPUTER
                     || assembly == ProcessAssembly.EJECTOR
-                    || assembly == ProcessAssembly.ACCUMULATOR || assembly == ProcessAssembly.PUMP
+                    || assembly == ProcessAssembly.ACCUMULATOR || assembly == ProcessAssembly.PUMP || assembly == ProcessAssembly.LONG_PUMP
+                    || assembly == ProcessAssembly.SUBMERSIBLE_PUMP
                     || assembly == ProcessAssembly.VAT || assembly == ProcessAssembly.BIOFUEL
                     || assembly == ProcessAssembly.PIEZO || assembly == ProcessAssembly.RELAY
                     ? MachinePose.IDLE : new MachinePose(false, angle / 360, 0);
@@ -207,7 +208,7 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
         var model = QksModelCache.get(spec.modelPath());
         var consumer = buffers.getBuffer((color >>> 24) < 255
                 ? RenderTypes.entityTranslucent(spec.texture()) : RenderTypes.entityCutout(spec.texture()));
-        Axis rotorAxis = key.getPath().endsWith("sawmill") || key.getPath().equals("manual_dynamo") ? Axis.XP : Axis.ZP;
+        Axis rotorAxis = key.getPath().endsWith("sawmill") || key.getPath().equals("manual_dynamo") || key.getPath().equals("jaw_crusher") ? Axis.XP : Axis.ZP;
         float rotorAngle = br.com.quantumindustries.client.kinetic.QksBlockEntityRenderer.worldAxisSign(
                 rotorAxis == Axis.XP ? Direction.Axis.X : Direction.Axis.Z, facing) * angle;
         for (String root : model.rootBoneNames()) submitQksBone(model, root, pose, consumer, rotorAngle, rotorAxis, color);
@@ -228,22 +229,15 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
             MachinePose motion, int color) {
         String name = assembly(state);
         var process = ProcessAssembly.of(state);
-        boolean combustion = state.is(ModBlocks.COMBUSTION_GENERATOR.get());
         boolean biofuel = process == ProcessAssembly.VAT || process == ProcessAssembly.BIOFUEL;
-        if (name == null && process == null && !(combustion && motion.fill() > 0)) return;
-        var facing = state.getValueOrElse(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+        if (name == null && process == null) return;
+        var facing = state.getBlock() instanceof IndustrialConversionBlock ? IndustrialConversionBlock.front(state)
+                : state.getValueOrElse(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
         pose.pushPose();
         pose.translate(.5, 0, .5);
         pose.mulPose(Axis.YP.rotationDegrees((biofuel ? 0 : 180) - facing.toYRot()));
         pose.translate(-.5, 0, -.5);
-        if (combustion) {
-            CombustionGeneratorTankRenderer.preview(motion.fill(), pose, buffers);
-            if (process == null) {
-                pose.popPose();
-                return;
-            }
-        }
-        var texture = process != null ? process.texture : tex(name + "_atlas");
+        var texture = process != null ? process.texture : tex(state.is(ModBlocks.MANUAL_GRAIN_MILL.get()) ? name + "_atlas" : name);
         var consumer = buffers.getBuffer((color >>> 24) < 255
                 ? RenderTypes.entityTranslucent(texture) : RenderTypes.entityCutout(texture));
         if (process != null) {
@@ -263,7 +257,7 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
             java.util.function.Consumer<QksCompiledModel.CompiledBone> draw =
                     bone -> QksCompiledModel.submitBone(bone, pose.last(), consumer, FULL_BRIGHT, color);
             if (name.equals("steam_boiler")) ConversionMachineRenderer.submitBoiler(pose, motion, draw, draw);
-            else ThermalRack.submit(pose, motion, draw, draw);
+            else ThermalModuleRenderer.submit(pose, motion, draw);
         } else {
             QksCompiledModel.submitBone(QksModelCache.get(name).bone("runner"), pose.last(), consumer, FULL_BRIGHT, color);
         }
@@ -274,11 +268,12 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
         BlockState base = block.defaultBlockState();
         if (base.hasProperty(BlockStateProperties.LIT)) base = base.setValue(BlockStateProperties.LIT, motion.active());
         if (base.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
-            base = base.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH);
+            base = base.setValue(BlockStateProperties.HORIZONTAL_FACING,
+                    IndustrialConversionBlock.outletBehind(base) ? Direction.NORTH : Direction.SOUTH);
         }
         if (motion.extended() && (base.is(ModBlocks.STEAM_ENGINE.get()) || base.is(ModBlocks.STEAM_BOILER.get()))) {
             BlockState head = ModBlocks.STEAM_HEAD.get().defaultBlockState()
-                    .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH)
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING, IndustrialConversionBlock.facing(base))
                     .setValue(SteamHeadBlock.BOILER, base.is(ModBlocks.STEAM_BOILER.get()));
             return List.of(new PlacedState(base, 0, 0, 0), new PlacedState(head, 0, 1, 0));
         }
@@ -663,6 +658,7 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
         pose.pushPose();
         pose.translate(bone.pivotX(), bone.pivotY(), bone.pivotZ());
         if ("rotor".equals(name) && angle != 0) pose.mulPose(rotorAxis.rotationDegrees(angle));
+        if ("roller".equals(name) && angle != 0) pose.mulPose(rotorAxis.rotationDegrees(-angle));
         if (bone.defaultRotZ() != 0) pose.mulPose(Axis.ZP.rotationDegrees(bone.defaultRotZ()));
         if (bone.defaultRotY() != 0) pose.mulPose(Axis.YP.rotationDegrees(bone.defaultRotY()));
         if (bone.defaultRotX() != 0) pose.mulPose(Axis.XP.rotationDegrees(bone.defaultRotX()));

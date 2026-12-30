@@ -134,6 +134,7 @@ public final class ClientInspectionCache {
                 || be instanceof EnergyInspectable
                 || be instanceof ThermalInspectable
                 || be instanceof FluidInspectable
+                || be instanceof br.com.quantumindustries.block.entity.GasTankBlockEntity
                 || be instanceof PneumaticTubeBlockEntity
                 || be instanceof ConfigurableConduit;
     }
@@ -161,7 +162,7 @@ public final class ClientInspectionCache {
             clear();
             return;
         }
-        BlockPos pos = hit.getBlockPos();
+        BlockPos pos = br.com.quantumindustries.block.entity.MachinePartBlockEntity.target(level, hit.getBlockPos());
         if (!isInspectable(level.getBlockEntity(pos))) {
             clear();
             return;

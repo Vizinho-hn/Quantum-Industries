@@ -45,11 +45,26 @@ public class ModItems {
     public static final DeferredItem<Item> ORGANIC_RESIDUE = ITEMS.registerSimpleItem("organic_residue");
     public static final DeferredItem<BlockItem> THERMAL_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.THERMAL_GENERATOR);
     public static final DeferredItem<BlockItem> COMBUSTION_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.COMBUSTION_GENERATOR);
+    public static final DeferredItem<BlockItem> FREIGHT_LIFT = workshopItem(ModBlocks.FREIGHT_LIFT);
+    public static final DeferredItem<BlockItem> LIFT_GUIDE = workshopItem(ModBlocks.LIFT_GUIDE);
+    public static final DeferredItem<BlockItem> SORTING_TURNTABLE = workshopItem(ModBlocks.SORTING_TURNTABLE);
+    public static final DeferredItem<BlockItem> BATCH_SCALE = workshopItem(ModBlocks.BATCH_SCALE);
+    private static DeferredItem<BlockItem> workshopItem(net.neoforged.neoforge.registries.DeferredBlock<?> block) {
+        String id = block.getId().getPath();
+        return ITEMS.registerItem(id, properties -> new br.com.quantumindustries.item.WorkshopBlockItem(
+                block.get(), id, properties.useBlockDescriptionPrefix()));
+    }
+
+    public static final DeferredItem<Item> WORKSHOP_TONGS = ITEMS.registerItem("workshop_tongs",
+            p -> new br.com.quantumindustries.item.WorkshopToolItem(p, false));
+    public static final DeferredItem<Item> SETTING_GAUGE = ITEMS.registerItem("setting_gauge",
+            p -> new br.com.quantumindustries.item.WorkshopToolItem(p, true));
     public static final DeferredItem<BlockItem> MECHANICAL_CONVEYOR = ITEMS.registerSimpleBlockItem(ModBlocks.MECHANICAL_CONVEYOR);
     public static final DeferredItem<BlockItem> COMPACT_GEARBOX = ITEMS.registerSimpleBlockItem(ModBlocks.COMPACT_GEARBOX);
     public static final DeferredItem<BlockItem> ELECTRICAL_NETWORK_ANALYZER = ITEMS.registerSimpleBlockItem(ModBlocks.ELECTRICAL_NETWORK_ANALYZER);
     public static final DeferredItem<BlockItem> WIND_TURBINE = ITEMS.registerSimpleBlockItem(ModBlocks.WIND_TURBINE);
     public static final DeferredItem<BlockItem> SOLAR_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.SOLAR_PANEL);
+    public static final DeferredItem<BlockItem> ADVANCED_SOLAR_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.ADVANCED_SOLAR_PANEL);
     public static final DeferredItem<BlockItem> RADIO_TOWER = ITEMS.registerSimpleBlockItem(ModBlocks.RADIO_TOWER);
     public static final DeferredItem<BlockItem> INDUSTRIAL_CIRCUIT_SWITCH = ITEMS.registerSimpleBlockItem(ModBlocks.INDUSTRIAL_CIRCUIT_SWITCH);
 
@@ -238,6 +253,7 @@ public class ModItems {
     public static final DeferredItem<BlockItem> CRYOGENIC_INLET = ITEMS.registerSimpleBlockItem(ModBlocks.CRYOGENIC_INLET);
     public static final DeferredItem<BlockItem> MATERIAL_INLET = ITEMS.registerSimpleBlockItem(ModBlocks.MATERIAL_INLET);
     public static final DeferredItem<BlockItem> MATERIAL_OUTLET = ITEMS.registerSimpleBlockItem(ModBlocks.MATERIAL_OUTLET);
+    public static final DeferredItem<BlockItem> CONSTRUCTION_DOCK = ITEMS.registerSimpleBlockItem(ModBlocks.CONSTRUCTION_DOCK);
     public static final DeferredItem<BlockItem> CALIBRATION_CHAMBER = ITEMS.registerSimpleBlockItem(ModBlocks.CALIBRATION_CHAMBER);
     public static final DeferredItem<BlockItem> CABINET_CONSOLE = ITEMS.registerSimpleBlockItem(ModBlocks.CABINET_CONSOLE);
     public static final DeferredItem<Item> OPTICAL_CAPSULE = ITEMS.registerSimpleItem("optical_capsule");
@@ -424,7 +440,10 @@ public class ModItems {
     public static final DeferredItem<BlockItem> REFRACTORY_PIPE = ITEMS.registerSimpleBlockItem(ModBlocks.REFRACTORY_PIPE);
     public static final DeferredItem<BlockItem> CLOSED_REFRACTORY_PIPE = ITEMS.registerSimpleBlockItem(ModBlocks.CLOSED_REFRACTORY_PIPE);
     public static final DeferredItem<BlockItem> PERISTALTIC_PUMP = ITEMS.registerSimpleBlockItem(ModBlocks.PERISTALTIC_PUMP);
+    public static final DeferredItem<BlockItem> SUBMERSIBLE_PUMP = ITEMS.registerSimpleBlockItem(ModBlocks.SUBMERSIBLE_PUMP);
     public static final DeferredItem<BlockItem> SETTLING_VAT = ITEMS.registerSimpleBlockItem(ModBlocks.SETTLING_VAT);
+    public static final DeferredItem<BlockItem> FLUID_TANK = ITEMS.registerSimpleBlockItem(ModBlocks.FLUID_TANK);
+    public static final DeferredItem<BlockItem> GAS_TANK = ITEMS.registerSimpleBlockItem(ModBlocks.GAS_TANK);
     public static final DeferredItem<Item> GALVANIC_ELECTROLYTE = ITEMS.registerItem("galvanic_electrolyte",
             properties -> new br.com.quantumindustries.item.ComponentMaterialItem(Component.translatable("tooltip.quantumindustries.galvanic_electrolyte.title"),
                     java.util.List.of(Component.translatable("tooltip.quantumindustries.galvanic_electrolyte.spec_0"), Component.translatable("tooltip.quantumindustries.galvanic_electrolyte.spec_1")),

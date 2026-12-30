@@ -12,7 +12,6 @@ import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -25,6 +24,12 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class ElectromechanicalPressRenderer implements BlockEntityRenderer<ElectromechanicalPressBlockEntity, ElectromechanicalPressRenderer.State> {
+    /** Heights in sixteenths of a block: the top of the anvil, the face of the raised die and a bar. */
+    private static final float ANVIL = 3.5f, DIE = 6.5f, BAR = 1.5f;
+    /** Middle of the metal, towards the front so that the die does not hide it. */
+    private static final float DEPTH = 5.75f;
+    private static final int SHEETS = 4;
+
     private final ItemModelResolver models;
 
     public ElectromechanicalPressRenderer(BlockEntityRendererProvider.Context context) {
@@ -35,7 +40,8 @@ public final class ElectromechanicalPressRenderer implements BlockEntityRenderer
         final ItemStackRenderState workpiece = new ItemStackRenderState();
         Direction facing = Direction.NORTH;
         float pressRatio;
-        boolean hasOutput;
+        final MetalStock metal = new MetalStock();
+        boolean sheets;
     }
 
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
@@ -49,14 +55,18 @@ public final class ElectromechanicalPressRenderer implements BlockEntityRenderer
         BlockEntityRenderer.super.extractRenderState(press, state, partialTick, camera, overlay);
         state.workpiece.clear();
         state.pressRatio = 0.0f;
-        state.hasOutput = false;
+        state.metal.clear();
+        state.sheets = false;
         if (press.getLevel() == null) return;
         ItemStack shown = press.input().isEmpty() ? press.output() : press.input();
         state.facing = press.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
-        state.hasOutput = press.input().isEmpty() && !press.output().isEmpty();
+        state.sheets = press.input().isEmpty();
         state.pressRatio = press.strokePhase(partialTick);
         if (shown.isEmpty()) return;
-        models.updateForTopItem(state.workpiece, shown.copyWithCount(1), ItemDisplayContext.FIXED, press.getLevel(), null, 0);
+        // Several sheets share one picture with other materials, so the colour comes from their ingot.
+        ItemStack metal = br.com.quantumindustries.material.FormingMaterials.pressSource(shown);
+        models.updateForTopItem(state.workpiece, metal.copyWithCount(1), ItemDisplayContext.FIXED, press.getLevel(), null, 0);
+        state.metal.set(metal, state.workpiece, state.sheets ? Math.min(SHEETS, (shown.getCount() + 3) / 4) : 1);
     }
 
     @Override public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
@@ -65,12 +75,18 @@ public final class ElectromechanicalPressRenderer implements BlockEntityRenderer
         pose.mulPose(Axis.YP.rotationDegrees(180 - state.facing.toYRot()));
         pose.translate(-.5f, 0, -.5f);
         ProcessAssembly.PRESS.submit(pose, state.pressRatio, collector, state.lightCoords);
-        if (!state.workpiece.isEmpty()) {
-            float thickness = state.hasOutput ? .32f : .45f - .17f * ProcessAssembly.stroke(state.pressRatio);
-            pose.translate(.5f, 4.48f / 16, 7f / 16);
-            pose.mulPose(Axis.XP.rotationDegrees(90));
-            pose.scale(.46f, .46f, thickness);
-            state.workpiece.submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+        if (state.sheets) {
+            for (int i = 0; i < state.metal.count(); i++)
+                state.metal.submitPressed(pose, collector, state.lightCoords, 8, ANVIL + .5f * i, DEPTH, i % 2 == 0 ? 0 : 7, 5, 5, .5f);
+        } else if (state.metal.count() > 0) {
+            // The die flattens the bar on its way down, and the sheet stays flat when it goes up again.
+            float die = DIE - ProcessAssembly.PRESS_STROKE * ProcessAssembly.stroke(state.pressRatio);
+            float height = state.pressRatio < .5f ? die - ANVIL : .5f;
+            if (height >= BAR) state.metal.submitBar(pose, collector, state.lightCoords, 8, ANVIL, DEPTH, 1.4f);
+            else {
+                float flat = (BAR - height) / (BAR - .5f);
+                state.metal.submitPressed(pose, collector, state.lightCoords, 8, ANVIL, DEPTH, 0, 4.2f + .8f * flat, 2.8f + 2.2f * flat, height);
+            }
         }
         pose.popPose();
     }

@@ -19,6 +19,6 @@ A Chave de Configuração ajusta cada face entre transferência bidirecional, Pu
 
 A pressão é um valor de jogo calculado a partir da quantidade relativa à capacidade e da temperatura em Kelvin. A referência é 400 kPa em um duto cheio a 100 °C. A caldeira fornece uma diferença de pressão na saída. O vapor desta versão mantém 100 °C no transporte. O modelo não simula condensação, trocas de calor entre dutos ou explosões. Quando o destino para de aceitar vapor, a pressão se equilibra e a produção para quando a caldeira enche. Quebrar um duto libera o vapor armazenado.
 
-O vapor das caldeiras antigas continua no mesmo campo do save. Ligações diretas da saída frontal com o motor adjacente continuam disponíveis. O novo duto salva separadamente o tipo de gás, a quantidade e os modos por face. As redes existentes preservam seus IDs e suas capacidades.
+O vapor das caldeiras antigas continua no mesmo campo do save. Ligações diretas da saída com o motor adjacente continuam disponíveis. O novo duto salva separadamente o tipo de gás, a quantidade e os modos por face. As redes existentes preservam seus IDs e suas capacidades.
 
-O modelo editável do duto fica em `design/mechanical/gas_pipe.bbmodel`.
+O vapor aparece dentro do vidro do duto e fica mais claro conforme a pressão sobe. Os modelos editáveis ficam em `design/mechanical/gas_pipe*.bbmodel`.

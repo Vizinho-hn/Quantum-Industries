@@ -1,0 +1,44 @@
+{
+  "textures": {
+    "energy": "quantumindustries:block/cable_energy",
+    "particle": "quantumindustries:block/cable_energy"
+  },
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "name": "energy",
+      "from": [
+        5.75,
+        5.75,
+        5.75
+      ],
+      "to": [
+        10.25,
+        10.25,
+        10.25
+      ],
+      "light_emission": 15,
+      "shade": false,
+      "faces": {
+        "north": {
+          "texture": "#energy"
+        },
+        "east": {
+          "texture": "#energy"
+        },
+        "south": {
+          "texture": "#energy"
+        },
+        "west": {
+          "texture": "#energy"
+        },
+        "up": {
+          "texture": "#energy"
+        },
+        "down": {
+          "texture": "#energy"
+        }
+      }
+    }
+  ]
+}

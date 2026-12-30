@@ -95,10 +95,16 @@ public final class FluidPipeSightRenderer implements BlockEntityRenderer<FluidPi
     }
 
     @Override public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        draw(state, pose, collector);
+    }
+
+    /** The contents of one pipe. The steam duct uses it too. */
+    static void draw(State state, PoseStack pose, SubmitNodeCollector collector) {
         if (state.amount <= 0 && state.throughFlow <= 0) return;
-        float bottom = state.amount > 0 ? .34f : .42f;
-        float h = .36f + .24f * state.amount / FluidPipeBlockEntity.CAPACITY;
-        if (state.throughFlow > 0) h = Math.max(h, .49f + .06f * state.throughFlow / FluidPipeBlockEntity.MAX_RATE);
+        float low = .36f, high = .64f;
+        float bottom = state.amount > 0 ? low : .42f;
+        float h = low + .02f + (high - low - .02f) * state.amount / FluidPipeBlockEntity.CAPACITY;
+        if (state.throughFlow > 0) h = Math.max(h, .49f + .06f * Math.min(1f, state.throughFlow / (float) FluidPipeBlockEntity.MAX_RATE));
         float top = h;
         int light = state.lava ? 0xf000f0 : state.lightCoords;
         int arms = state.amount <= 0 ? bit(state.inlet) | bit(state.outlet) : state.connections;
@@ -109,19 +115,19 @@ public final class FluidPipeSightRenderer implements BlockEntityRenderer<FluidPi
         collector.submitCustomGeometry(pose, RenderTypes.entityCutout(FLUID), (transform, out) -> {
             Direction centerFlow = state.outlet != null ? state.outlet
                     : state.inlet == null ? null : state.inlet.getOpposite();
-            box(transform, out, state.color, light, .38f, bottom, .38f, .62f, top, .62f, openFaces, state, centerFlow);
+            box(transform, out, state.color, light, low, bottom, low, high, top, high, openFaces, state, centerFlow);
             for (Direction dir : Direction.values()) {
                 if ((openFaces & bit(dir)) == 0) continue;
-                float end = (state.reducers & bit(dir)) == 0 ? .01f : .18f;
+                float end = (state.reducers & bit(dir)) == 0 ? 0 : .19f;
                 int innerFace = bit(dir.getOpposite());
                 Direction flow = dir == state.outlet ? dir : dir == state.inlet ? dir.getOpposite() : null;
                 switch (dir) {
-                    case WEST -> box(transform, out, state.color, light, end, bottom, .38f, .38f, top, .62f, innerFace, state, flow);
-                    case EAST -> box(transform, out, state.color, light, .62f, bottom, .38f, 1 - end, top, .62f, innerFace, state, flow);
-                    case NORTH -> box(transform, out, state.color, light, .38f, bottom, end, .62f, top, .38f, innerFace, state, flow);
-                    case SOUTH -> box(transform, out, state.color, light, .38f, bottom, .62f, .62f, top, 1 - end, innerFace, state, flow);
-                    case DOWN -> box(transform, out, state.color, light, .38f, .01f, .38f, .62f, bottom, .62f, innerFace, state, flow);
-                    case UP -> box(transform, out, state.color, light, .38f, top, .38f, .62f, .99f, .62f, innerFace, state, flow);
+                    case WEST -> box(transform, out, state.color, light, end, bottom, low, low, top, high, innerFace, state, flow);
+                    case EAST -> box(transform, out, state.color, light, high, bottom, low, 1 - end, top, high, innerFace, state, flow);
+                    case NORTH -> box(transform, out, state.color, light, low, bottom, end, high, top, low, innerFace, state, flow);
+                    case SOUTH -> box(transform, out, state.color, light, low, bottom, high, high, top, 1 - end, innerFace, state, flow);
+                    case DOWN -> box(transform, out, state.color, light, low, 0, low, high, bottom, high, innerFace, state, flow);
+                    case UP -> box(transform, out, state.color, light, low, top, low, high, 1, high, innerFace, state, flow);
                 }
             }
         });
@@ -165,6 +171,8 @@ public final class FluidPipeSightRenderer implements BlockEntityRenderer<FluidPi
         for (int face = 0; face < FACES.length; face++) {
             if ((hidden & bit(SIDES[face])) != 0) continue;
             int[] normal = NORMALS[face];
+            // Behind glass every face takes the light from above, or the sides turn too dark to read.
+            int[] shade = state == null ? normal : NORMALS[4];
             for (int vertex = 0; vertex < 4; vertex++) {
                 int corner = FACES[face][vertex];
                 float x = (corner & 1) == 0 ? x0 : x1;
@@ -172,8 +180,10 @@ public final class FluidPipeSightRenderer implements BlockEntityRenderer<FluidPi
                 float z = (corner & 4) == 0 ? z0 : z1;
                 out.addVertex(pose, x, y, z)
                         .setColor(flow == null ? color : flowColor(state, flow, x, y, z))
-                        .setUv(vertex >= 2 ? 1 : 0, vertex == 0 || vertex == 3 ? 1 : 0)
-                        .setOverlay(655360).setLight(light).setNormal(pose, normal[0], normal[1], normal[2]);
+                        // Inside a pipe the texture keeps one scale, instead of stretching over each face.
+                        .setUv(state == null ? vertex >= 2 ? 1 : 0 : normal[0] == 0 ? x : z,
+                                state == null ? vertex == 0 || vertex == 3 ? 1 : 0 : normal[1] == 0 ? 1 - y : z)
+                        .setOverlay(655360).setLight(light).setNormal(pose, shade[0], shade[1], shade[2]);
             }
         }
     }

@@ -36,6 +36,12 @@ public final class FormingMaterials {
         return ItemStack.EMPTY;
     }
 
+    /** The metal a sheet was pressed from, or the stack itself when it is not a sheet of metal. */
+    public static ItemStack pressSource(ItemStack sheet) {
+        for (var metal : Metals.ALL) if (sheet.is(metal.sheet().get())) return new ItemStack(metal.ingot().get());
+        return sheet;
+    }
+
     private static final class Metals {
         private static final List<Metal> ALL = List.of(
                 new Metal("iron", () -> Items.IRON_INGOT, ModItems.IRON_SHEET),

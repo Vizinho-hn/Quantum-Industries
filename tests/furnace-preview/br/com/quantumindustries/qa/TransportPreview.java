@@ -1,0 +1,228 @@
+package br.com.quantumindustries.qa;
+
+import br.com.quantumindustries.block.MechanicalConveyorBlock;
+import br.com.quantumindustries.block.PeristalticPumpBlock;
+import br.com.quantumindustries.block.entity.BellowsEjectorBlockEntity;
+import br.com.quantumindustries.block.entity.GravitationalSorterBlockEntity;
+import br.com.quantumindustries.block.entity.FluidPipeBlockEntity;
+import br.com.quantumindustries.block.entity.MechanicalConveyorBlockEntity;
+import br.com.quantumindustries.block.entity.PeristalticPumpBlockEntity;
+import br.com.quantumindustries.block.entity.SubmersiblePumpBlockEntity;
+import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.logistics.ConnectionMode;
+import java.nio.file.Files;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+/** Pictures of the transport machines between their pipes, from three quarters and from the side. */
+@EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
+public final class TransportPreview {
+    private static final boolean ON = Boolean.getBoolean("quantumindustries.transportPreview");
+    private static final BlockPos POS = FurnacePreview.POS;
+
+    private enum Machine { PUMP, TOAD, POOL, IDLE, EJECTOR, OUT, SORTER, CONVEYOR, RAMP }
+    /** Name of the picture, scene, and place of the camera next to the block. Same scenes stay together. */
+    private record Shot(String name, Machine machine, double x, double y, double z) {}
+    private static final Shot[] SHOTS = {
+        new Shot("pump", Machine.PUMP, -1.7, 1.7, -2.1), new Shot("pump-side", Machine.PUMP, .2, .9, -2.6),
+        new Shot("pump-front", Machine.PUMP, -2.8, 1.1, -.3), new Shot("pump-back", Machine.PUMP, 1.6, 1.8, 1.9),
+        new Shot("toad", Machine.TOAD, -1, 1.9, -1.3), new Shot("toad-side", Machine.TOAD, .5, .7, -1.5),
+        new Shot("pool", Machine.POOL, 2.9, 2.6, -3.4), new Shot("pool-side", Machine.POOL, .5, 1.1, -3.9),
+        new Shot("ejector-idle", Machine.IDLE, -1.1, 1.9, -1.6), new Shot("ejector-idle-side", Machine.IDLE, .5, .7, -1.6),
+        new Shot("ejector", Machine.EJECTOR, -1.1, 1.9, -1.6), new Shot("ejector-side", Machine.EJECTOR, .5, .7, -1.6),
+        new Shot("ejector-out", Machine.OUT, .5, .7, -1.6),
+        new Shot("sorter", Machine.SORTER, -1.2, 2.3, -1.3), new Shot("sorter-side", Machine.SORTER, -1.6, .9, .5),
+        new Shot("sorter-back", Machine.SORTER, 2.2, 1.9, 2.1),
+        new Shot("conveyor", Machine.CONVEYOR, 2.3, 2.1, -1.6), new Shot("conveyor-side", Machine.CONVEYOR, .5, .6, -2),
+        new Shot("conveyor-end", Machine.CONVEYOR, -2.7, 1.6, -1.2),
+        new Shot("ramp", Machine.RAMP, 1.5, 2.2, -2.4), new Shot("ramp-side", Machine.RAMP, .1, 1, -2.9),
+        new Shot("item", Machine.RAMP, .1, 1, -2.9),
+    };
+
+    private static volatile boolean ready, captured;
+    private static volatile int requested, applied = -1, age;
+    private static int ticks, frames;
+    private static boolean saving;
+
+    private static String name(int shot) {
+        return SHOTS[shot].name();
+    }
+
+    @SubscribeEvent public static void server(PlayerTickEvent.Post event) {
+        if (!ready || !(event.getEntity() instanceof ServerPlayer player)) return;
+        if (++ticks == 1) {
+            var server = player.level().getServer();
+            for (String line : new String[] {"time set noon", "weather clear"})
+                server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), line);
+            FurnacePreview.stand(player);
+            player.getInventory().clearContent();
+            int slot = 0;
+            for (var block : List.of(ModBlocks.PERISTALTIC_PUMP, ModBlocks.SUBMERSIBLE_PUMP, ModBlocks.BELLOWS_EJECTOR, ModBlocks.GRAVITATIONAL_SORTER,
+                    ModBlocks.MECHANICAL_CONVEYOR)) player.getInventory().setItem(slot++, new ItemStack(block.get()));
+        }
+        if (ticks < 30) return;
+        var shot = SHOTS[requested];
+        if (applied != requested) {
+            age = 0;
+            if (applied < 0 || SHOTS[applied].machine() != shot.machine()) {
+                run(player, "tick unfreeze");
+                build(shot.machine(), player.level());
+            } else age = 60;
+            FurnacePreview.look(player, POS, POS.getX() + shot.x(), POS.getY() + shot.y(), POS.getZ() + shot.z());
+            applied = requested;
+        }
+        age++;
+        // The world stops while the item is on its way, so that every picture shows the same moment.
+        if (age == 40) act(shot.machine(), player.level());
+        if (age == (shot.machine() == Machine.SORTER ? 45 : shot.machine() == Machine.OUT ? 43 : 41)) run(player, "tick freeze");
+    }
+
+    private static void run(ServerPlayer player, String line) {
+        var server = player.level().getServer();
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), line);
+    }
+
+    /** Everything runs from east to west. */
+    private static void build(Machine machine, ServerLevel level) {
+        FurnacePreview.clear(level);
+        for (int x = -4; x <= 4; x++) for (int y = 0; y <= 2; y++) for (int z = -3; z <= 5; z++)
+            level.setBlock(POS.offset(x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        BlockState body = switch (machine) {
+            case PUMP -> ModBlocks.PERISTALTIC_PUMP.get().defaultBlockState();
+            case TOAD, POOL -> ModBlocks.SUBMERSIBLE_PUMP.get().defaultBlockState();
+            case IDLE, EJECTOR, OUT -> ModBlocks.BELLOWS_EJECTOR.get().defaultBlockState();
+            case SORTER -> ModBlocks.GRAVITATIONAL_SORTER.get().defaultBlockState();
+            case CONVEYOR, RAMP -> ModBlocks.MECHANICAL_CONVEYOR.get().defaultBlockState();
+        };
+        if (machine == Machine.TOAD || machine == Machine.POOL) {
+            toad(level, body, machine == Machine.POOL);
+            return;
+        }
+        body = body.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST);
+        if (machine == Machine.PUMP) body = body.setValue(PeristalticPumpBlock.FORMED, true);
+        level.setBlock(POS, body, Block.UPDATE_ALL);
+        body.getBlock().setPlacedBy(level, POS, body, null, ItemStack.EMPTY);
+        var tube = ModBlocks.PNEUMATIC_TUBE.get().defaultBlockState();
+        if (machine == Machine.CONVEYOR || machine == Machine.RAMP) {
+            boolean ramp = machine == Machine.RAMP;
+            for (int x : new int[] {2, 1}) put(level, body, POS.offset(x, 0, 0));
+            if (ramp) level.setBlock(POS, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            put(level, ramp ? body.setValue(MechanicalConveyorBlock.RAMP, true) : body, ramp ? POS.above() : POS);
+            for (int x : new int[] {-1, -2}) put(level, body, POS.offset(x, ramp ? 1 : 0, 0));
+            for (int z : new int[] {1, 2}) put(level, ModBlocks.MECHANICAL_SHAFT_BLOCK.get().defaultBlockState()
+                    .setValue(BlockStateProperties.AXIS, Direction.Axis.Z), POS.offset(1, 0, z));
+            var wheel = POS.offset(1, 0, 3);
+            level.setBlock(wheel, ModBlocks.PRIMITIVE_WATER_WHEEL.get().defaultBlockState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH), Block.UPDATE_ALL);
+            level.setBlock(wheel.below(), Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 8), Block.UPDATE_ALL);
+            level.setBlock(wheel.below().west(), Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
+            return;
+        }
+        for (int x : machine == Machine.PUMP ? new int[] {1, 2} : new int[] {-2, -1, 1, 2}) put(level, machine == Machine.PUMP ? ModBlocks.GLASS_PIPE.get().defaultBlockState()
+                : (machine == Machine.EJECTOR || machine == Machine.IDLE || machine == Machine.OUT) && x > 0 ? (x == 1 ? Blocks.CHEST : Blocks.AIR).defaultBlockState() : tube, POS.offset(x, 0, 0));
+        if (machine == Machine.SORTER) put(level, tube, POS.north());
+        if (level.getBlockEntity(POS.east()) instanceof ChestBlockEntity chest) chest.setItem(0, new ItemStack(Items.IRON_INGOT, 64));
+        put(level, level.getBlockState(POS), POS);
+        if (machine == Machine.PUMP) {
+            // A walled tank with three sources.
+            for (int x = 2; x <= 4; x++) for (int z = -2; z <= 2; z++)
+                if (x != 3 && z != 0 || x == 4 || Math.abs(z) == 2) level.setBlock(POS.offset(x, 0, z), Blocks.GLASS.defaultBlockState(), Block.UPDATE_ALL);
+            for (int z = -1; z <= 1; z++) level.setBlock(POS.offset(3, 0, z), Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
+            pull(level, POS.east(2), Direction.EAST);
+            put(level, ModBlocks.GLASS_PIPE.get().defaultBlockState(), POS.offset(0, 1, 0));
+            for (int x : new int[] {0, -1, -2}) put(level, ModBlocks.GLASS_PIPE.get().defaultBlockState(), POS.offset(x, 2, 0));
+            level.setBlock(POS.offset(-3, 2, 0), ModBlocks.SETTLING_VAT.get().defaultBlockState(), Block.UPDATE_ALL);
+            put(level, level.getBlockState(POS.offset(-2, 2, 0)), POS.offset(-2, 2, 0));
+            put(level, ModBlocks.COPPER_BUSBAR.get().defaultBlockState(), POS.offset(-1, 0, 1));
+            put(level, ModBlocks.COPPER_BUSBAR.get().defaultBlockState(), POS.offset(-1, 0, 2));
+            level.setBlock(POS.offset(-1, 0, 3), ModBlocks.CREATIVE_ENERGY_SOURCE.get().defaultBlockState(), Block.UPDATE_ALL);
+        }
+    }
+
+    private static void pull(ServerLevel level, BlockPos at, Direction side) {
+        var pipe = (FluidPipeBlockEntity) level.getBlockEntity(at);
+        pipe.connectionModes().set(side, ConnectionMode.PULL);
+        pipe.connectionChanged();
+    }
+
+    /** Alone on the floor, or at the bottom of a pool with a pipe that climbs over the wall. */
+    private static void toad(ServerLevel level, BlockState body, boolean pool) {
+        if (pool) for (int x = -2; x <= 2; x++) for (int y = 0; y <= 1; y++) for (int z = -2; z <= 2; z++)
+            level.setBlock(POS.offset(x, y, z), (Math.abs(x) == 2 || Math.abs(z) == 2 ? Blocks.GLASS : Blocks.WATER).defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(POS, body.setValue(BlockStateProperties.WATERLOGGED, pool), Block.UPDATE_ALL);
+        if (!pool) return;
+        var pipe = ModBlocks.GLASS_PIPE.get().defaultBlockState();
+        put(level, pipe.setValue(BlockStateProperties.WATERLOGGED, true), POS.above());
+        for (int x : new int[] {0, -1, -2}) put(level, pipe, POS.offset(x, 2, 0));
+        level.setBlock(POS.offset(-3, 2, 0), ModBlocks.SETTLING_VAT.get().defaultBlockState(), Block.UPDATE_ALL);
+        put(level, level.getBlockState(POS.offset(-2, 2, 0)), POS.offset(-2, 2, 0));
+        put(level, ModBlocks.COPPER_BUSBAR.get().defaultBlockState(), POS.east());
+        put(level, ModBlocks.COPPER_BUSBAR.get().defaultBlockState(), POS.east(2));
+        level.setBlock(POS.east(3), ModBlocks.CREATIVE_ENERGY_SOURCE.get().defaultBlockState(), Block.UPDATE_ALL);
+    }
+
+    private static void act(Machine machine, ServerLevel level) {
+        var entity = level.getBlockEntity(POS);
+        if (entity instanceof PeristalticPumpBlockEntity pump && pump.status() != PeristalticPumpBlockEntity.Status.RUNNING)
+            throw new AssertionError("The pump is " + pump.status());
+        if (machine == Machine.POOL && entity instanceof SubmersiblePumpBlockEntity pump && pump.status() != SubmersiblePumpBlockEntity.Status.RUNNING)
+            throw new AssertionError("The submersible pump is " + pump.status());
+        if (machine != Machine.IDLE && entity instanceof BellowsEjectorBlockEntity ejector && !ejector.pulse(1, false)) throw new AssertionError("The ejector did not blow.");
+        if (entity instanceof GravitationalSorterBlockEntity sorter) sorter.accept(new ItemStack(Items.IRON_INGOT), Direction.EAST);
+        var belt = POS.offset(1, 0, 0);
+        if (level.getBlockEntity(belt) instanceof MechanicalConveyorBlockEntity conveyor) {
+            conveyor.accept(new ItemStack(Items.IRON_INGOT), Direction.EAST);
+            org.slf4j.LoggerFactory.getLogger("TRANSPORT").info("TRANSPORT {} speed={}", machine, conveyor.angularVelocity());
+        }
+        if (level.getBlockEntity(POS.above()) instanceof MechanicalConveyorBlockEntity ramp) ramp.accept(new ItemStack(Items.IRON_INGOT), Direction.EAST);
+    }
+
+    private static void put(ServerLevel level, BlockState state, BlockPos pos) {
+        level.setBlock(pos, Block.updateFromNeighbourShapes(state, level, pos), Block.UPDATE_ALL);
+    }
+
+    @SubscribeEvent public static void client(ClientTickEvent.Post event) throws Exception {
+        if (!ON) return;
+        var game = Minecraft.getInstance();
+        if (game.level == null || game.player == null) return;
+        if (!ready && game.screen == null && game.getOverlay() == null) ready = true;
+        if (requested != applied) return;
+        FurnacePreview.aim(game.player, POS);
+        if (captured) {
+            saving = captured = false;
+            frames = 0;
+            if (requested == SHOTS.length - 1) {
+                Files.writeString(game.gameDirectory.toPath().resolve("capture-complete.txt"), "PASS " + SHOTS.length + " views");
+                game.stop();
+            } else requested++;
+            return;
+        }
+        boolean item = name(requested).equals("item");
+        if (item && frames == 0)
+            game.setScreen(new CreativeModeInventoryScreen(game.player, game.player.connection.enabledFeatures(), false));
+        game.options.hideGui = !item;
+        if (++frames > 900) throw new AssertionError("Timed out at " + name(requested));
+        if (saving || age < 70 || frames < (requested == 0 ? 100 : 20)) return;
+        saving = true;
+        Screenshot.grab(game.gameDirectory, name(requested) + ".png", game.getMainRenderTarget(), 1, message -> captured = true);
+    }
+}

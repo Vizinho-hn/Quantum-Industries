@@ -37,12 +37,13 @@ public final class DynamoInspectionHud {
                 || hit.getType() != HitResult.Type.BLOCK) return;
 
         br.com.quantumindustries.client.gui.Stage.enter(minecraft.level.getBlockState(hit.getBlockPos()).getBlock());
-        var blockEntity = minecraft.level.getBlockEntity(hit.getBlockPos());
+        var target = br.com.quantumindustries.block.entity.MachinePartBlockEntity.target(minecraft.level, hit.getBlockPos());
+        var blockEntity = minecraft.level.getBlockEntity(target);
         boolean hasGoggles = player.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.ENERGY_INSPECTION_GOGGLES.get());
 
         if (hasGoggles && blockEntity != null) {
             boolean shift = player.isShiftKeyDown();
-            InspectionSnapshot snap = ClientInspectionCache.forPos(hit.getBlockPos());
+            InspectionSnapshot snap = ClientInspectionCache.forPos(target);
             if (blockEntity instanceof RotaryConversionBlockEntity rotor && rotor.isGenerator()) {
                 if (shift) {
                     AlternatorInspectionHud.draw(g, minecraft, rotor,

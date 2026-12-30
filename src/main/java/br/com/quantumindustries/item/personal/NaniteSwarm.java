@@ -2,6 +2,7 @@ package br.com.quantumindustries.item.personal;
 
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.QuantumIndustries;
+import br.com.quantumindustries.facility.SuitTerminal;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Locale;
@@ -90,6 +91,17 @@ public final class NaniteSwarm {
         alert(user);
         return true;
     }
+    /** A suit that already carries nanites asks the paired computer for a capsule when it runs low. */
+    private static void refill(ServerPlayer user) {
+        var plate = plate(user);
+        var s = read(plate);
+        // Another dimension is only woken for a fight. Mining and repairs wait for the link to be up.
+        boolean fight = s.effect == Mode.BARRIER && user.level().getGameTime() - s.started < 200;
+        if (s.mode == Mode.OFF || s.units > DOSE || !PhaseDrive.tag(plate).contains(UNITS)
+                || !SuitTerminal.draw(user, ModItems.NANITE_CELL.get(), fight)) return;
+        CustomData.update(DataComponents.CUSTOM_DATA, plate, data -> data.putInt(UNITS, s.units + DOSE));
+        alert(user);
+    }
     public static void control(ServerPlayer user, boolean inspect) {
         if (!PhaseDrive.available(user)) return;
         if (!enabled(user)) { user.sendOverlayMessage(PhaseDrive.tr("incomplete")); return; }
@@ -122,8 +134,8 @@ public final class NaniteSwarm {
     public static void intercept(LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer user) || !enabled(user) || user.isCreative()
                 || event.getAmount() < 1 || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-                || event.getSource().is(DamageTypeTags.BYPASSES_ARMOR)
-                || event.getSource().getDirectEntity() == null || event.getSource().getDirectEntity() == user) return;
+                || !event.getSource().is(DamageTypeTags.IS_FALL) && (event.getSource().is(DamageTypeTags.BYPASSES_ARMOR)
+                || event.getSource().getDirectEntity() == null || event.getSource().getDirectEntity() == user)) return;
         var armor = plate(user);
         var s = read(armor);
         if (!s.accepts(Mode.BARRIER) || user.level().getGameTime() < s.ready) return;
@@ -201,6 +213,7 @@ public final class NaniteSwarm {
     }
     @SubscribeEvent public static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer user)) return;
+        if (user.tickCount % 40 == 20 && enabled(user) && !user.isCreative()) refill(user);
         var task = JOBS.get(user);
         if (task != null) {
             if (!task.advance(user)) JOBS.remove(user);

@@ -3,42 +3,57 @@ package br.com.quantumindustries.client.gui;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.menu.PressMenu;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import static br.com.quantumindustries.block.entity.ElectromechanicalPressBlockEntity.*;
-import static br.com.quantumindustries.client.gui.WorkshopTheme.*;
+import net.minecraft.world.item.ItemStack;
 
-public final class PressScreen extends QuiProcessScreen<PressMenu> {
-    private boolean details;
-    public PressScreen(PressMenu menu,Inventory inv,Component title){
-        super(menu,inv,title,ModBlocks.ELECTROMECHANICAL_PRESS.get());
+import static br.com.quantumindustries.block.entity.ElectromechanicalPressBlockEntity.CAPACITY;
+import static br.com.quantumindustries.block.entity.ElectromechanicalPressBlockEntity.ENERGY_PER_TICK;
+import static br.com.quantumindustries.menu.PressMenu.Layout.*;
+
+public final class PressScreen extends PanelScreen<PressMenu> {
+    public PressScreen(PressMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title, ModBlocks.ELECTROMECHANICAL_PRESS.get(), WIDTH, HEIGHT);
     }
-    @Override protected void init() {
-        super.init();
-        if(connectionControls(menu.position,true))return;
-        tab("inspect_model","i",390,50,20,18,()->details,()->details=!details);
-        tab("process",null,7,28,186,17,()->!details,()->details=false);
-        tab("diagnostics",null,197,28,186,17,()->details,()->details=true);
+
+    @Override protected Rect2i recipeArea() { return new Rect2i(PROGRESS_X, PROGRESS_Y, PROGRESS_W, PROGRESS_H); }
+
+    @Override protected void drawMain(GuiGraphicsExtractor g, int mx, int my, float partial) {
+        var result = menu.result();
+        tube(g, ENERGY_X, ENERGY_Y, menu.energy(), CAPACITY);
+        label(g, Component.literal(rate() + " FE/t"), RATE_X, RATE_Y, RATE_W, look.pencil());
+        slot(g, INPUT_X, INPUT_Y, true);
+        slot(g, OUTPUT_X, OUTPUT_Y, true);
+        arrow(g, PROGRESS_X, PROGRESS_Y, menu.progress(), menu.duration());
+        if (!result.isEmpty()) {
+            var made = made(result);
+            int length = Math.min(RESULT_W, font.width(made));
+            label(g, made, RESULT_X + (RESULT_W - length) / 2, RESULT_Y, length, look.pencil());
+        }
+        label(g, playerInventoryTitle, 9, STATUS_Y, STATUS_X - 11, look.pencil());
+        var status = result.isEmpty() ? null : menu.outputBlocked() ? tr("output_full") : menu.energy() < ENERGY_PER_TICK ? noPower() : null;
+        if (status != null) labelRight(g, status, STATUS_X + STATUS_W, STATUS_Y, STATUS_W, look.alert());
+        if (over(ENERGY_X, ENERGY_Y, ENERGY_W, ENERGY_H, mx, my)) energyHint(g, menu.energy(), CAPACITY, String.valueOf(rate()));
+        else if (over(PROGRESS_X, PROGRESS_Y, PROGRESS_W, PROGRESS_H, mx, my)) progressHint(g, menu.progress(), menu.duration());
     }
-    @Override public void extractContents(GuiGraphicsExtractor g,int mx,int my,float pt) {
-        var result=menu.result();
-        String state=result.isEmpty()?"no_input":menu.outputBlocked()?"output_full":menu.energy()<ENERGY_PER_TICK?"no_power":"running";
-        boolean running=state.equals("running");
-        int statusColor=running?GOOD:result.isEmpty()?IDLE:POWER;
-        frame(g,tr(state),statusColor);
-        if(connections){drawConnections(g);finish(g,mx,my,pt);return;}
-        processLane(g);
-        timeline(g,menu.progress(),menu.duration(),tr("cycle",result.isEmpty()?"—":decimal(menu.duration()/20.0)+" s"),
-                tr("remaining",running?decimal((menu.duration()-menu.progress())/20.0)+" s":"—"));
-        panelAt(g,7,151,138,36); panelAt(g,148,151,110,36);panelAt(g,261,151,123,36);
-        text(g,tr("energy"),14,157,POWER);
-        value(g,menu.energy()+" / "+CAPACITY+" FE",14,169,TEXT);
-        bar(g,14,177,122,7,menu.energy(),CAPACITY,POWER);
-        text(g,tr(details?"cost":"production"),155,157,MUTED);
-        value(g,result.isEmpty()?"—":details?menu.duration()*ENERGY_PER_TICK+" FE":result.getCount()*1200/menu.duration()+" / min",155,173,POWER);
-        text(g,tr(details?"per_cycle":"status"),268,157,MUTED);
-        if(details)value(g,result.isEmpty()?"—":"×"+result.getCount()+" · "+ENERGY_PER_TICK+" FE/t",268,173,TEXT);
-        else text(g,tr(state),268,173,statusColor);
-        finish(g,mx,my,pt);
+
+    private static Component made(ItemStack result) {
+        return result.getCount() == 1 ? result.getHoverName() : result.getHoverName().copy().append(" ×" + result.getCount());
+    }
+
+    private int rate() {
+        return menu.result().isEmpty() || menu.outputBlocked() || menu.energy() < ENERGY_PER_TICK ? 0 : ENERGY_PER_TICK;
+    }
+
+    @Override protected void drawDetails(GuiGraphicsExtractor g, int mx, int my) {
+        var result = menu.result();
+        boolean none = result.isEmpty();
+        row(g, 0, tr("panel.product"), none ? "—" : made(result).getString());
+        row(g, 1, tr("per_cycle"), none ? "—" : menu.duration() * ENERGY_PER_TICK + " FE");
+        row(g, 2, tr("panel.duration"), none ? "—" : decimal(menu.duration() / 20d) + " s");
+        row(g, 3, tr("production"), none ? "—" : result.getCount() * 1200 / menu.duration() + " / min");
+        row(g, 4, tr("panel.energy"), menu.energy() + " / " + CAPACITY + " FE");
+        label(g, playerInventoryTitle, 9, STATUS_Y, STATUS_X - 11, look.pencil());
     }
 }

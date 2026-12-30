@@ -42,6 +42,14 @@ public final class HydroTurbineBlockEntity extends BlockEntity implements Machin
     }
 
     public Direction front() { return getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING); }
+    /** From the middle of the machine to the block outside of it. */
+    private int reach() { return getBlockState().getValue(Footprint.FORMED) ? 2 : 1; }
+    public BlockPos outlet() { return worldPosition.relative(front(), reach()); }
+    private boolean signal(ServerLevel server) {
+        for (var pos : ((HydroTurbineBlock) getBlockState().getBlock()).cells(worldPosition, getBlockState()))
+            if (server.hasNeighborSignal(pos) || server.hasNeighborSignal(pos.above())) return true;
+        return false;
+    }
     public void pipeChanged() { nextSearch = 0; }
 
     /** Follows the penstock from the back of the case to the nearest intake. */
@@ -49,7 +57,7 @@ public final class HydroTurbineBlockEntity extends BlockEntity implements Machin
         intake = null;
         pipes = 0;
         crest = worldPosition.getY();
-        var start = worldPosition.relative(front().getOpposite());
+        var start = worldPosition.relative(front().getOpposite(), reach());
         var from = new HashMap<BlockPos, BlockPos>();
         var queue = new ArrayDeque<BlockPos>();
         from.put(start, start);
@@ -82,7 +90,7 @@ public final class HydroTurbineBlockEntity extends BlockEntity implements Machin
         }
         var before = condition;
         flow = power = spent = 0;
-        signal = server.hasNeighborSignal(worldPosition) || server.hasNeighborSignal(worldPosition.above());
+        signal = signal(server);
         condition = run(server);
         if (condition != Condition.RUNNING) remainder = 0;
         if (flow > 0) effects(server);
@@ -105,7 +113,7 @@ public final class HydroTurbineBlockEntity extends BlockEntity implements Machin
         if (!(server.getBlockEntity(worldPosition.above()) instanceof HydroGeneratorBlockEntity generator)) return Condition.NO_GENERATOR;
         if (crest >= lake.getBlockPos().getY() + lake.depth()) return Condition.SIPHON;
         if (head < HydroModel.MIN_HEAD) return Condition.LOW_HEAD;
-        var outlet = worldPosition.relative(front());
+        var outlet = outlet();
         if (server.getBlockState(outlet).isFaceSturdy(server, outlet, front().getOpposite())) return Condition.TAILRACE;
         if (!automatic && gate == 0) return Condition.CLOSED;
         if (pumping()) return lift(server, lake, generator, outlet);
@@ -150,7 +158,7 @@ public final class HydroTurbineBlockEntity extends BlockEntity implements Machin
 
     private void effects(ServerLevel server) {
         long time = server.getGameTime() + worldPosition.asLong();
-        var out = worldPosition.relative(front());
+        var out = outlet();
         if (Math.floorMod(time, 3) == 0) server.sendParticles(ParticleTypes.SPLASH, out.getX() + .5 - .3 * front().getStepX(),
                 out.getY() + .15, out.getZ() + .5 - .3 * front().getStepZ(), 2 + (int) (6 * flow / HydroModel.FULL_FLOW), .22, .05, .22, 0);
         if (Math.floorMod(time, 60) == 0) server.playSound(null, worldPosition, SoundEvents.WATER_AMBIENT, SoundSource.BLOCKS, .5f, .7f);

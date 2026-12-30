@@ -22,7 +22,7 @@ public final class GasTransporterBlockEntity extends BlockEntity implements Conf
     public static final int CAPACITY = 200, MAX_RATE = 20, MAX_KPA = 400;
     private final ConnectionModes modes = new ConnectionModes();
     private IndustrialGas gas;
-    private int amount, received, sent, lastFlow;
+    private int amount, received, sent, lastFlow, sentAmount;
     private Direction lastDirection;
     private Direction visualDirection;
     private long budgetTick = Long.MIN_VALUE;
@@ -79,6 +79,25 @@ public final class GasTransporterBlockEntity extends BlockEntity implements Conf
                         Math.max(0, (boiler.outletPressureKpa() - pressureKpa()) / 4));
                 int taken = boiler.takeSteam(Math.min(offer, boiler.steam()), face);
                 if (taken > 0) add(IndustrialGas.STEAM, taken, face);
+            } else if (neighbor instanceof GasTankBlockEntity tank && tank.acceptsFace(face)) {
+                if (tank.gas() != null && tank.pressureKpa() > pressureKpa() && connectionMode(side).allowsInput()) {
+                    int offer = Math.min(room(tank.gas(), side, now),
+                            Math.max(1, (tank.pressureKpa() - pressureKpa()) / 4));
+                    int taken = tank.extractGas(tank.gas(), offer, face);
+                    if (taken > 0) add(tank.gas(), taken, face);
+                } else if (amount > 0 && sent < MAX_RATE && connectionMode(side).allowsOutput()
+                        && pressureKpa() > tank.pressureKpa()) {
+                    int offer = Math.min(Math.min(amount, MAX_RATE - sent),
+                            Math.max(1, (pressureKpa() - tank.pressureKpa()) / 4));
+                    int moved = tank.insertGas(gas, offer, face);
+                    if (moved > 0) {
+                        amount -= moved;
+                        sent += moved;
+                        lastDirection = side;
+                        if (amount == 0) gas = null;
+                        setChanged();
+                    }
+                }
             } else if (amount > 0 && sent < MAX_RATE && connectionMode(side).allowsOutput()) {
                 int offer = Math.min(Math.min(amount, MAX_RATE - sent), MAX_RATE / 2);
                 int moved = 0;
@@ -98,13 +117,15 @@ public final class GasTransporterBlockEntity extends BlockEntity implements Conf
             }
         }
         int flow = Math.max(sent, received);
-        if (lastFlow != flow || visualDirection != lastDirection || flow > 0 && now % 5 == 0) {
+        // A dead end that ticks before its supplier sees no flow of its own, only a new amount.
+        if (lastFlow != flow || visualDirection != lastDirection || (flow > 0 || amount != sentAmount) && now % 5 == 0) {
             lastFlow = flow;
             visualDirection = lastDirection;
             sync();
         }
     }
     private void sync() {
+        sentAmount = amount;
         setChanged();
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }

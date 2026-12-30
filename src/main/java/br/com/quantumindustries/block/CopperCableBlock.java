@@ -45,6 +45,8 @@ public class CopperCableBlock extends BaseEntityBlock {
             Direction.NORTH, NORTH, Direction.SOUTH, SOUTH,
             Direction.EAST, EAST, Direction.WEST, WEST,
             Direction.UP, UP, Direction.DOWN, DOWN);
+    /** Shows the energy inside. It follows the measured flow and never changes the network. */
+    public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
     private static final VoxelShape CORE_SHAPE = Block.box(5.25, 5.25, 5.25, 10.75, 10.75, 10.75);
     private static final Map<Direction, VoxelShape> ARM_SHAPES = Map.of(
@@ -77,6 +79,7 @@ public class CopperCableBlock extends BaseEntityBlock {
         for (BooleanProperty property : PROPERTY_BY_DIRECTION.values()) {
             if (state.hasProperty(property)) state = state.setValue(property, false);
         }
+        if (state.hasProperty(LIT)) state = state.setValue(LIT, false);
         registerDefaultState(state);
     }
 
@@ -85,7 +88,7 @@ public class CopperCableBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(NORTH, SOUTH, EAST, WEST, UP, DOWN);
+        builder.add(NORTH, SOUTH, EAST, WEST, UP, DOWN, LIT);
     }
 
     @Override

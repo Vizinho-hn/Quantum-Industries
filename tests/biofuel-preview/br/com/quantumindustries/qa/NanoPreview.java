@@ -36,7 +36,7 @@ import static br.com.quantumindustries.qa.SupplyLinePreview.camera;
 /** Fits full and individual pieces on normal avatar render states and on the local player. */
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class NanoPreview extends FactoryScene<NanoPreview.Shot> {
-    enum Shot { SUIT, DETAIL, PROFILE, PIECES, LAUNCH, EQUIPPED, BACK, VEIN, BARRIER, REPAIR, OFF, HAND, RESTORED }
+    enum Shot { SUIT, DETAIL, PROFILE, FLOWER, REAR, PIECES, LAUNCH, EQUIPPED, BACK, VEIN, BARRIER, REPAIR, OFF, HAND, RESTORED }
     private static final NanoPreview RUN = "nano".equals(System.getProperty("quantumindustries.productionPreview"))
             ? new NanoPreview() : null;
     private static final BlockPos SITE = ORIGIN.above(24);
@@ -142,6 +142,18 @@ public final class NanoPreview extends FactoryScene<NanoPreview.Shot> {
                 models[2].discard();
                 models[2]=null;
                 camera(p,SITE,2.46,141,4,.99);
+            }
+            case FLOWER -> {
+                models[1].discard();
+                models[1]=null;
+                display(level,1,0,100,15);
+                camera(p,SITE,1.7,180,1,1.1);
+            }
+            case REAR -> {
+                models[1].discard();
+                models[1]=null;
+                display(level,1,0,150,15);
+                camera(p,SITE,2.46,180,3,1);
             }
             case PIECES -> {
                 for(int i=0;i<4;i++) display(level,i,(i-1.5)*1.18,0,1 << i);

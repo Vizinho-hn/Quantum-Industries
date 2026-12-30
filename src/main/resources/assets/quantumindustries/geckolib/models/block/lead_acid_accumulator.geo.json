@@ -4,101 +4,91 @@
     {
       "description": {
         "identifier": "geometry.lead_acid_accumulator",
-        "texture_width": 64,
-        "texture_height": 64
+        "texture_width": 128,
+        "texture_height": 128
       },
       "bones": [
         {
-          "name": "needle",
+          "name": "level",
           "pivot": [
             0,
-            6,
-            -6.75
+            3.5,
+            -7
           ],
           "cubes": [
             {
               "origin": [
-                -0.25,
-                6.75,
-                -7
+                -1.0,
+                3.5,
+                -7.0
               ],
               "size": [
-                0.5,
-                3.5,
+                2.0,
+                8.0,
                 0.5
               ],
               "uv": {
                 "north": {
                   "uv": [
-                    48,
-                    40
+                    70,
+                    0
                   ],
                   "uv_size": [
-                    1,
-                    7
-                  ]
-                },
-                "west": {
-                  "uv": [
-                    50,
-                    24
-                  ],
-                  "uv_size": [
-                    1,
-                    7
+                    4,
+                    16
                   ]
                 },
                 "south": {
                   "uv": [
-                    50,
-                    24
+                    70,
+                    0
+                  ],
+                  "uv_size": [
+                    4,
+                    16
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    74,
+                    0
                   ],
                   "uv_size": [
                     1,
-                    7
+                    16
                   ]
                 },
                 "east": {
                   "uv": [
-                    50,
-                    24
+                    74,
+                    0
                   ],
                   "uv_size": [
                     1,
-                    7
+                    16
                   ]
                 },
                 "up": {
                   "uv": [
-                    51,
-                    25
+                    62,
+                    23
                   ],
                   "uv_size": [
-                    -1,
+                    -4,
                     -1
                   ]
                 },
                 "down": {
                   "uv": [
-                    51,
-                    25
+                    62,
+                    23
                   ],
                   "uv_size": [
-                    -1,
+                    -4,
                     -1
                   ]
                 }
-              },
-              "pivot": [
-                0,
-                6,
-                -6.75
-              ],
-              "rotation": [
-                0,
-                0,
-                65
-              ]
+              }
             }
           ]
         }

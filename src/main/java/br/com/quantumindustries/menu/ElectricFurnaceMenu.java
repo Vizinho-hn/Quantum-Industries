@@ -19,6 +19,21 @@ import net.minecraft.world.item.ItemStack;
 public final class ElectricFurnaceMenu extends PortConfigurationMenu {
     private static final int DATA_COUNT = 22;
 
+    /** Places of the panel, shared by the slots and the drawing. Areas without a height hold one line of text. */
+    public static final class Layout {
+        public static final int WIDTH = 180, HEIGHT = 180, TAB_WIDTH = 22;
+        public static final int INPUT_X = 45, INPUT_Y = 41, OUTPUT_X = 127, OUTPUT_Y = 41, HEATER_X = 86, HEATER_Y = 61;
+        public static final int INVENTORY_X = 10, INVENTORY_Y = 95, HOTBAR_Y = 153;
+        public static final int TITLE_X = 9, TITLE_Y = 8, TITLE_W = 162;
+        public static final int STATUS_X = 68, STATUS_Y = 83, STATUS_W = 103;
+        public static final int PROGRESS_X = 69, PROGRESS_Y = 40, PROGRESS_W = 50, PROGRESS_H = 18;
+        public static final int TEMPERATURE_X = 74, TEMPERATURE_Y = 27, TEMPERATURE_W = 60;
+        public static final int ENERGY_X = 9, ENERGY_Y = 22, ENERGY_W = 11, ENERGY_H = 44;
+        public static final int RATE_X = 9, RATE_Y = 69, RATE_W = 60;
+
+        private Layout() {}
+    }
+
     private final ContainerLevelAccess access;
     private final ElectricFurnaceBlockEntity furnace;
     private final ContainerData data;
@@ -61,7 +76,7 @@ public final class ElectricFurnaceMenu extends PortConfigurationMenu {
             @Override public int getCount() { return DATA_COUNT; }
         };
 
-        addSlot(new Slot(items, ElectricFurnaceBlockEntity.INPUT_SLOT, 61, 86) {
+        addSlot(new Slot(items, ElectricFurnaceBlockEntity.INPUT_SLOT, Layout.INPUT_X, Layout.INPUT_Y) {
             @Override public boolean isActive() { return !showingFaces; }
 
             @Override
@@ -77,13 +92,15 @@ public final class ElectricFurnaceMenu extends PortConfigurationMenu {
                 if (furnace != null) furnace.onInputTaken();
             }
         });
-        addSlot(new Slot(items, ElectricFurnaceBlockEntity.OUTPUT_SLOT, 314, 86) {
+        addSlot(new Slot(items, ElectricFurnaceBlockEntity.OUTPUT_SLOT, Layout.OUTPUT_X, Layout.OUTPUT_Y) {
             @Override public boolean isActive() { return !showingFaces; }
 
             @Override public boolean mayPlace(ItemStack stack) { return false; }
             @Override public boolean mayPickup(Player taker) { return allowed(taker); }
         });
-        addSlot(new Slot(items, ElectricFurnaceBlockEntity.HEATER_SLOT, 347, 223) {
+        addSlot(new Slot(items, ElectricFurnaceBlockEntity.HEATER_SLOT, Layout.HEATER_X, Layout.HEATER_Y) {
+            @Override public boolean isActive() { return !showingFaces; }
+
             @Override public int getMaxStackSize() { return 1; }
 
             @Override
@@ -98,11 +115,11 @@ public final class ElectricFurnaceMenu extends PortConfigurationMenu {
         });
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
-                addSlot(new Slot(inventory, 9 + row * 9 + column, 128 + column * 18, 200 + row * 18));
+                addSlot(carried(inventory, 9 + row * 9 + column, Layout.INVENTORY_X + column * 18, Layout.INVENTORY_Y + row * 18));
             }
         }
         for (int column = 0; column < 9; column++) {
-            addSlot(new Slot(inventory, column, 128 + column * 18, 258));
+            addSlot(carried(inventory, column, Layout.INVENTORY_X + column * 18, Layout.HOTBAR_Y));
         }
         addDataSlots(data);
     }

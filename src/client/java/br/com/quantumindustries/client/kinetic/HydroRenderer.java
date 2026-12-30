@@ -1,5 +1,6 @@
 package br.com.quantumindustries.client.kinetic;
 
+import br.com.quantumindustries.block.MultiCell;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.hydro.HydroGeneratorBlockEntity;
 import br.com.quantumindustries.hydro.HydroTurbineBlockEntity;
@@ -24,7 +25,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class HydroRenderer<T extends BlockEntity> implements BlockEntityRenderer<T, HydroRenderer.State> {
     private final String model, bone;
-    private final Identifier texture;
+    private final Identifier texture, largeTexture;
     private final BiFunction<T, Float, Float> angle;
 
     private HydroRenderer(String model, String bone, BiFunction<T, Float, Float> angle) {
@@ -32,9 +33,10 @@ public final class HydroRenderer<T extends BlockEntity> implements BlockEntityRe
         this.bone = bone;
         this.angle = angle;
         texture = Identifier.fromNamespaceAndPath("quantumindustries", "textures/block/" + model + ".png");
+        largeTexture = Identifier.fromNamespaceAndPath("quantumindustries", "textures/block/" + model + "_large.png");
     }
 
-    public static final class State extends BlockEntityRenderState { float angle; }
+    public static final class State extends BlockEntityRenderState { float angle; boolean large; }
 
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
@@ -49,14 +51,15 @@ public final class HydroRenderer<T extends BlockEntity> implements BlockEntityRe
             ModelFeatureRenderer.CrumblingOverlay overlay) {
         BlockEntityRenderer.super.extractRenderState(machine, state, partial, camera, overlay);
         state.angle = angle.apply(machine, partial);
+        state.large = ((MultiCell) machine.getBlockState().getBlock()).cells(machine.getBlockPos(), machine.getBlockState()).size() > 1;
     }
     @Override public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
-        var part = QksModelCache.get(model).bone(bone);
+        var part = QksModelCache.get(state.large ? model + "_large" : model).bone(bone);
         pose.pushPose();
         pose.translate(.5, 0, .5);
         pose.mulPose(Axis.YP.rotationDegrees(state.angle));
         pose.translate(-.5, 0, -.5);
-        collector.submitCustomGeometry(pose, RenderTypes.entityCutout(texture),
+        collector.submitCustomGeometry(pose, RenderTypes.entityCutout(state.large ? largeTexture : texture),
                 (transform, out) -> QksCompiledModel.submitBone(part, transform, out, state.lightCoords));
         pose.popPose();
     }

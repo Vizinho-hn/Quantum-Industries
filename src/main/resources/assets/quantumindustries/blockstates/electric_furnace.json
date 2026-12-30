@@ -1,34 +1,316 @@
 {
-  "variants": {
-    "facing=north,lit=false": {
-      "model": "quantumindustries:block/electric_furnace"
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace"
+      }
     },
-    "facing=north,lit=true": {
-      "model": "quantumindustries:block/electric_furnace_lit"
+    {
+      "when": {
+        "facing": "north",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_lit"
+      }
     },
-    "facing=east,lit=false": {
-      "model": "quantumindustries:block/electric_furnace",
-      "y": 90
+    {
+      "when": {
+        "facing": "east",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace",
+        "y": 90
+      }
     },
-    "facing=east,lit=true": {
-      "model": "quantumindustries:block/electric_furnace_lit",
-      "y": 90
+    {
+      "when": {
+        "facing": "east",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_lit",
+        "y": 90
+      }
     },
-    "facing=south,lit=false": {
-      "model": "quantumindustries:block/electric_furnace",
-      "y": 180
+    {
+      "when": {
+        "facing": "south",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace",
+        "y": 180
+      }
     },
-    "facing=south,lit=true": {
-      "model": "quantumindustries:block/electric_furnace_lit",
-      "y": 180
+    {
+      "when": {
+        "facing": "south",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_lit",
+        "y": 180
+      }
     },
-    "facing=west,lit=false": {
-      "model": "quantumindustries:block/electric_furnace",
-      "y": 270
+    {
+      "when": {
+        "facing": "west",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace",
+        "y": 270
+      }
     },
-    "facing=west,lit=true": {
-      "model": "quantumindustries:block/electric_furnace_lit",
-      "y": 270
+    {
+      "when": {
+        "facing": "west",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_lit",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_lid_up"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_lid_up",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_lid_up",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_lid_up",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "down": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_port_down"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "down": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_port_down",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "down": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_port_down",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "down": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_port_down",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "east": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_port_east"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "south": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_port_east",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "west": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_port_east",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "north": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_port_east",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "south": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_port_south"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "west": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_port_south",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "north": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_port_south",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "east": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_port_south",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_port_up"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_port_up",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_port_up",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_port_up",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "west": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_port_west"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "north": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_port_west",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "east": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_port_west",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "south": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/electric_furnace_port_west",
+        "y": 270
+      }
     }
-  }
+  ]
 }

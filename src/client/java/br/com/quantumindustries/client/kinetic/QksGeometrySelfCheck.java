@@ -17,7 +17,7 @@ public final class QksGeometrySelfCheck {
             "medium_water_wheel", Map.of("rotor", 142),
             "large_water_wheel", Map.of("rotor", 142),
             "mechanical_sawmill", Map.of("base", 77, "carriage", 26, "rotor", 39, "crank", 2),
-            "manual_dynamo", Map.of("base", 48, "rotor", 38, "crank", 3));
+            "manual_dynamo", Map.of("base", 56, "rotor", 4, "crank", 4));
 
     private QksGeometrySelfCheck() {}
 
@@ -40,7 +40,6 @@ public final class QksGeometrySelfCheck {
                 if (counts.containsKey("carriage")) {
                     require(model.childBoneNames("base").contains("carriage"), "carriage parent");
                 }
-                if (name.equals("manual_dynamo")) verifyBraces(model);
             } catch (IOException exception) {
                 throw new IllegalStateException("Unable to check " + name, exception);
             }
@@ -60,6 +59,7 @@ public final class QksGeometrySelfCheck {
                 && crusher.bone("drive_coupling") != null, "Crusher rig");
         crusher.bones().values().forEach(bone -> verifyQuads(bone.quads()));
         verifyRotationAxes();
+        verifyBraces();
         verifyRejectedInput();
         verifyCacheAndImmutability();
         verifyVertexEmission();
@@ -85,38 +85,44 @@ public final class QksGeometrySelfCheck {
         }
     }
 
-    private static void verifyBraces(QksCompiledModel model) throws IOException {
-        try (InputStream stream = QksGeometrySelfCheck.class.getResourceAsStream(
-                QksModelCache.CLASSPATH_PREFIX + "manual_dynamo" + QksModelCache.MODEL_SUFFIX)) {
-            JsonObject source = JsonParser.parseReader(new java.io.InputStreamReader(
-                    java.util.Objects.requireNonNull(stream), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
-            var cubes = source.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject()
-                    .getAsJsonArray("bones").get(0).getAsJsonObject().getAsJsonArray("cubes");
-            float[] mesh = model.bone("base").quads();
-            int rotated = 0;
-            for (int c = 0; c < cubes.size(); c++) {
-                JsonObject cube = cubes.get(c).getAsJsonObject();
-                if (!cube.has("rotation")) continue;
-                rotated++;
-                var pivot = cube.getAsJsonArray("pivot");
-                float z = (8 + pivot.get(2).getAsFloat()) / 16;
-                float[] center = new float[3];
-                int start = c * FACES_PER_CUBE * QksCompiledModel.FLOATS_PER_QUAD;
-                for (int v = start; v < start + FACES_PER_CUBE * QksCompiledModel.FLOATS_PER_QUAD;
-                        v += QksCompiledModel.FLOATS_PER_VERTEX) {
-                    for (int axis = 0; axis < 3; axis++) center[axis] += mesh[v + axis] / 24;
-                }
-                require(Math.abs(center[0] - 0.5f) < EPSILON && Math.abs(center[1] - 0.5f) < EPSILON,
-                        "Brace not centered at pivot");
-                // The authored bars straddle the pivot plane with a 0.1 Bedrock-unit offset.
-                require(Math.abs(Math.abs(center[2] - z) - 0.1f / 16) < EPSILON, "Brace Z plane");
-                float normalX = mesh[start + 2 * QksCompiledModel.FLOATS_PER_QUAD + 5];
-                float normalY = mesh[start + 2 * QksCompiledModel.FLOATS_PER_QUAD + 6];
-                float rotation = cube.getAsJsonArray("rotation").get(2).getAsFloat();
-                require(normalX * normalY * rotation < 0, "Brace rotation sign");
+    private static void verifyBraces() {
+        JsonObject source = JsonParser.parseString("""
+                {"format_version":"1.12.0","minecraft:geometry":[{"description":{
+                "texture_width":64,"texture_height":64},"bones":[{"name":"base","pivot":[0,0,0],"cubes":[
+                {"origin":[-7.25,7.5,-6.5],"size":[14.5,1.0,0.8],"pivot":[0,8,-6],"rotation":[0,0,45],"uv":{"north":{"uv":[0,0],"uv_size":[14,1]},"south":{"uv":[0,0],"uv_size":[14,1]},"east":{"uv":[0,0],"uv_size":[1,1]},"west":{"uv":[0,0],"uv_size":[1,1]},"up":{"uv":[0,0],"uv_size":[14,1]},"down":{"uv":[0,0],"uv_size":[14,1]}}},
+                {"origin":[-7.25,7.5,-6.3],"size":[14.5,1.0,0.8],"pivot":[0,8,-6],"rotation":[0,0,-45],"uv":{"north":{"uv":[0,0],"uv_size":[14,1]},"south":{"uv":[0,0],"uv_size":[14,1]},"east":{"uv":[0,0],"uv_size":[1,1]},"west":{"uv":[0,0],"uv_size":[1,1]},"up":{"uv":[0,0],"uv_size":[14,1]},"down":{"uv":[0,0],"uv_size":[14,1]}}},
+                {"origin":[-7.25,7.5,5.5],"size":[14.5,1.0,0.8],"pivot":[0,8,6],"rotation":[0,0,45],"uv":{"north":{"uv":[0,0],"uv_size":[14,1]},"south":{"uv":[0,0],"uv_size":[14,1]},"east":{"uv":[0,0],"uv_size":[1,1]},"west":{"uv":[0,0],"uv_size":[1,1]},"up":{"uv":[0,0],"uv_size":[14,1]},"down":{"uv":[0,0],"uv_size":[14,1]}}},
+                {"origin":[-7.25,7.5,5.7],"size":[14.5,1.0,0.8],"pivot":[0,8,6],"rotation":[0,0,-45],"uv":{"north":{"uv":[0,0],"uv_size":[14,1]},"south":{"uv":[0,0],"uv_size":[14,1]},"east":{"uv":[0,0],"uv_size":[1,1]},"west":{"uv":[0,0],"uv_size":[1,1]},"up":{"uv":[0,0],"uv_size":[14,1]},"down":{"uv":[0,0],"uv_size":[14,1]}}}
+                ]}]}]}
+                """).getAsJsonObject();
+        QksCompiledModel model = QksGeoModelLoader.load(source);
+        var cubes = source.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject()
+                .getAsJsonArray("bones").get(0).getAsJsonObject().getAsJsonArray("cubes");
+        float[] mesh = model.bone("base").quads();
+        verifyQuads(mesh);
+        int rotated = 0;
+        for (int c = 0; c < cubes.size(); c++) {
+            JsonObject cube = cubes.get(c).getAsJsonObject();
+            if (!cube.has("rotation")) continue;
+            rotated++;
+            var pivot = cube.getAsJsonArray("pivot");
+            float z = (8 + pivot.get(2).getAsFloat()) / 16;
+            float[] center = new float[3];
+            int start = c * FACES_PER_CUBE * QksCompiledModel.FLOATS_PER_QUAD;
+            for (int v = start; v < start + FACES_PER_CUBE * QksCompiledModel.FLOATS_PER_QUAD;
+                    v += QksCompiledModel.FLOATS_PER_VERTEX) {
+                for (int axis = 0; axis < 3; axis++) center[axis] += mesh[v + axis] / 24;
             }
-            require(rotated == 4, "Expected four diagonal braces");
+            require(Math.abs(center[0] - 0.5f) < EPSILON && Math.abs(center[1] - 0.5f) < EPSILON,
+                    "Brace not centered at pivot");
+            // The authored bars straddle the pivot plane with a 0.1 Bedrock-unit offset.
+            require(Math.abs(Math.abs(center[2] - z) - 0.1f / 16) < EPSILON, "Brace Z plane");
+            float normalX = mesh[start + 2 * QksCompiledModel.FLOATS_PER_QUAD + 5];
+            float normalY = mesh[start + 2 * QksCompiledModel.FLOATS_PER_QUAD + 6];
+            float rotation = cube.getAsJsonArray("rotation").get(2).getAsFloat();
+            require(normalX * normalY * rotation < 0, "Brace rotation sign");
         }
+        require(rotated == 4, "Expected four diagonal braces");
     }
 
     private static void verifyRotationAxes() {

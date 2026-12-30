@@ -179,6 +179,74 @@ Mantenha os dois postos e o caminho carregados. Faltou energia ou algo bloqueou 
 
 [Ver o envio e a resposta](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/retorno.mp4). Os sons da partida foram sincronizados com as capturas na edição. Os modelos da [estação](../design/industrial/return_station.bbmodel) e da [antena](../design/industrial/return_antenna.bbmodel) abrem no Blockbench. O ensaio de cliente usa `-PproductionPreview=relay`. O cenário `bash tools/verify-expansion.sh relay` executa os dois pedidos do torno e usa dois operadores simulados, interrompe o sinal, salva durante a devolução e confere a entrega após reiniciar.
 
+## Montagem das megaestruturas
+
+1. Com a máquina desligada, instale uma **Doca de Montagem** imediatamente abaixo do console. Escolha o tamanho na aba **Planta**. No criativo, os drones dispensam a doca.
+2. Confira a lista em **Materiais**. **Abastecer doca** transfere da mochila somente o que falta para a obra, descontando as peças já instaladas e as reservas. Os 27 espaços também aceitam funis.
+3. Acione **Drones** e permaneça na mesma dimensão, a até 64 blocos do console. Duas ou quatro unidades montam de baixo para cima. Cada peça sai da doca quando o bloco é instalado. **Montar** conserva o modo manual por andar.
+4. **Pausar** interrompe a equipe e conserva os blocos instalados. Reponha um material em falta ou remova um obstáculo para a equipe prosseguir. Se a colocação foi negada, resolva a autorização e acione **Drones** novamente. Instale dissipadores opcionais à parte e ligue a máquina quando quiser.
+
+### Maquete 3D
+
+![Vista completa do Cérebro de Matriosca na aba Planta](qa/expansao/maquete-3d.jpg)
+
+Abra **Planta → Maquete 3D** ou a aba com o cubo nos reatores. A maquete mostra os modelos dos blocos previstos para cada posição. Use **V** ou o botão no canto superior esquerdo para alternar entre as texturas e o diagrama por cores. Arraste para girar, role ou use **−** e **+** para cortar andares. A mudança de câmera vale só para você.
+
+- **Obra** distingue as peças instaladas em verde, as ausentes em âmbar e as incorretas em vermelho. Durante a montagem, a vista acompanha o andar ativo. Um corte manual suspende o acompanhamento. Use **Restaurar** para voltar.
+- Clique na linha de uma peça em **Materiais** para realçar só as posições dela na maquete. O contador mostra quantas já foram instaladas e quantas faltam. Use **Restaurar** para rever o conjunto.
+- **Localizar** corta até a primeira pendência indicada pelo console e destaca o ponto. Confira a coordenada, o bloco esperado e a orientação antes de corrigir a montagem.
+- **Um andar** deixa visível só a camada selecionada. Clique em um cubo para consultar nome, posição e orientação. Selecione uma peça antes de ativar **Um andar** para abrir a camada dela. Clique de novo na peça ou no fundo para desfazer a seleção. Em reatores, passe o mouse sobre as coordenadas para conferir o encaixe.
+- Selecione uma peça e use **Z** ou clique no fator de ampliação para percorrer **1×, 2×, 4× e 8×**. Use `[` e `]` para avançar entre peças do mesmo tipo. O corte acompanha a peça selecionada.
+- Com a maquete em foco, use as setas para girar, Page Up e Page Down para percorrer os andares, **F** para isolar uma camada, **M** para alternar a marca no mundo, espaço para mudar de modo e Home para restaurar a vista.
+
+### Como encontrar um encaixe no mundo
+
+**Para seguir a sequência inteira**, use **Guiar** ou pressione **G** na Maquete 3D e feche a tela. Quando o encaixe está vazio, aparece uma prévia da peça. Uma porta invertida recebe a instrução de giro. O guia só muda de alvo quando o console comunica a próxima pendência. Ao concluir a obra, a marca fica verde e desaparece. Para parar antes, abra a maquete e pressione **G** de novo.
+
+**Para marcar uma única posição**, siga estes passos.
+
+1. Na maquete, selecione uma peça ou use **Localizar** para ir à primeira pendência. Aperte **Marcar** e feche o console. Na **Planta 2D**, basta clicar no quadrado da peça. O norte fica no alto, as setas indicam a orientação e as hachuras indicam onde deixar espaço livre.
+2. Siga o indicador na borda da tela até aparecer a mira. Leia a distância e, se houver, a face exigida. A seta no contorno mostra para onde a peça deve apontar. Na imagem, a Entrada de Carga deve ficar voltada para o sul.
+3. Corrija a posição em vermelho ou instale a peça que falta em ciano. Ao resolver a pendência, a marca fica verde por cerca de um segundo e meio e se apaga. Quando os drones estão em serviço, eles também podem concluir o encaixe.
+
+![Entrada de Carga a cinco blocos, voltada para o sul](qa/expansao/marca-na-obra.jpg)
+
+**Exemplo de obstrução.** A Câmara de Calibração exige um vão vazio. Se houver ouro ali, o console pede para liberar o vão e os drones aguardam. Remova o ouro se quiser liberar o espaço. Não é preciso fornecer um item para preencher o vão.
+
+| Obra aguardando | Espaço liberado |
+| --- | --- |
+| ![A marca vermelha aponta o bloco de ouro](qa/expansao/vao-obstruido.jpg) | ![A marca verde confirma que o vão ficou livre](qa/expansao/vao-livre.jpg) |
+
+Cada jogador mantém uma única marca por vez, por até dois minutos de jogo em cada posição. Para removê-la antes, use **Desmarcar** ou clique novamente no mesmo quadrado em 2D. **F1** oculta a indicação junto com a interface. Sair do mundo, morrer, mudar de dimensão, retirar ou descarregar o console ou trocar a planta encerra a indicação. Marcar uma posição mantém o projetor, o andar compartilhado e a fila dos drones como estão.
+
+### Planejamento fora do jogo
+
+Baixe o arquivo [maquetes.html](maquetes.html) e abra-o no navegador. No GitHub, use o botão para baixar o arquivo bruto. As 39 configurações das 15 máquinas já estão no arquivo. O visor funciona sem servidor e sem abrir o mundo.
+
+- Escolha o tamanho e a **Frente do console**. A posição do console é a referência das coordenadas. Gire a vista para observar a planta sem mudar a orientação escolhida.
+- **Texturas** ou **V** alterna os modelos do mod em repouso e o diagrama por cores. Os blocos do jogo base aparecem em cores simples. Clique numa peça e use **Z** para ampliar. Use as setas do contador ou `[` e `]` para percorrer as posições dela.
+- Use **De cima** para abrir o mapa com o norte no alto e **Um andar** para isolar a camada. A lista de materiais permite localizar todas as ocorrências de uma peça.
+- Com X, Y e Z em zero, as posições são relativas ao console. Informe as coordenadas dele no mundo para obter as posições absolutas.
+- **Lista de materiais** gera um TXT com pilhas e sobras. **Posições CSV** inclui faces, peças opcionais e vãos. Os arquivos cobrem a planta inteira, mesmo se estiver vendo um único andar. O visor mostra a necessidade total do projeto, sem descontar o estoque da doca ou blocos já instalados.
+
+![Maquete offline do Cérebro de Matriosca com a lista de materiais](qa/expansao/maquetes-offline.jpg)
+
+<details>
+<summary>Como conferir ou atualizar as plantas do visor</summary>
+
+Use um mundo descartável do Minecraft 26.1.2 como origem e diretórios de teste separados. A cena de cliente salva cada planta em coordenadas relativas, sem dados de jogadores.
+
+```bash
+./gradlew --no-configuration-cache -I tests/biofuel-preview.init.gradle runClient \
+  -PproductionPreview=blueprints -PbiofuelPreviewDir=build/qa-plantas \
+  -PbiofuelSeed=/caminho/do/mundo-descartavel
+python3 tools/export-maquetes.py build/qa-plantas/assembly-plans --check
+```
+
+Para substituir os dados do HTML após alterar um projeto, repita o comando Python sem `--check` e revise a diferença. A cena `assembly-guide` verifica a entrega com marca ativa, o vão bloqueado e a retomada. A cena `megastructures` mostra os quadros de Invar sozinhos e em conjunto.
+
+</details>
+
 ## Computação em paralelo
 
 [![Câmara em serviço, três gabinetes e quatro tornos](qa/expansao/gabinetes.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/gabinetes.mp4)
@@ -402,6 +470,16 @@ O anel usa quatro ímãs de curvatura para mudar a direção do feixe e quatro c
 4. Desligue a alimentação ao fim do terceiro setor. Verifique que o console guarda o lote e as marcas. Ao restabelecer o fornecimento, o feixe conclui o setor restante. Falta de espaço, de nitrogênio ou de uma região carregada também suspende a operação.
 5. Inverta uma guia durante outra volta. Ao detectar a falha física o console aponta a coordenada, descarta as marcas da volta e conserva os cartuchos. Ao corrigir a guia, a volta recomeça. O histórico de leituras e os gastos anteriores permanecem. Para recuperar os cartuchos, pare e use **Desengatar**.
 
+### Difração do quartzo
+
+![Coroa de sensores e projeção dos quatro anéis no síncrotron](qa/expansao/coroa-difracao.jpg)
+
+A coroa sobre a câmara tem 12, 20 ou 28 sensores. Ela aparece quando a planta está completa, sem exigir novas peças. O traço âmbar acompanha a leitura em curso. Cada setor só ganha a cor definitiva depois da confirmação do console. Uma pausa de energia suspende a varredura e conserva as marcas.
+
+Na aba **Difração**, compare os três comprimentos de onda. A borda acompanha a volta real. Os quatro anéis internos são uma simulação de difração de pó de quartzo α, usando quatro famílias de planos selecionadas. Passe o mouse sobre a linha ou o anel para associá-los. Os títulos das colunas explicam as unidades. O painel local pode mudar de λ sem afetar a fase de RF, os custos, os produtos ou a referência de 1,5406 Å projetada no mundo.
+
+Para primeira ordem, a lei de Bragg dá **λ = 2d sen θ**. O feixe é desviado de **2θ**. Num detector plano a **L = 100 mm**, o raio é **R = L tan(2θ)**. No plano (112), passar de 1,00 para 1,5406 Å aumenta o raio de 62,3 para 119,8 mm. A simulação usa a célula hexagonal com a ≈ 4,913 Å e c ≈ 5,405 Å. Ela prevê as posições dos anéis. As cores, os setores e a escala da projeção são recursos visuais do jogo. A intensidade e a composição mineral não são medidas.
+
 ### De onde vem a curva
 
 O campo elétrico de uma cavidade de radiofrequência oscila. A energia recebida por uma partícula depende da fase no instante em que ela cruza a cavidade. Na convenção desta bancada, o ganho relativo ideal cresce com o seno da fase até 90°. Um síncrotron real combina várias condições de estabilidade e sincroniza os campos com o feixe. O maior ganho instantâneo pode não ser o ajuste mais estável.
@@ -434,6 +512,22 @@ Reproduza a cena com `-PproductionPreview=ring` e a interrupção com reinício 
 
 O campo consome energia e N₂ mesmo com a saída cheia ou sem chips. A leitura custa recursos adicionais. Se quiser gastar menos por processador, prepare o lote completo antes de ativar o anel.
 
+### O que mostram os detectores
+
+![Armadilha de nove blocos com solenoides, cabeças de detecção e medidor da reserva](qa/expansao/camara-penning.jpg)
+
+A armadilha completa ganha dois solenoides de cobre, detectores opostos e uma régua com cinco luzes em cada face. Cada luz representa até 20 ticks de reserva. A luz fica âmbar quando a reserva cai e laranja abaixo de 55 ticks. A estrutura menor deixa dois vãos na bobina inferior para as aletas. O acabamento acompanha a planta de 5, 7 ou 9 blocos sem exigir outros materiais.
+
+Em **Sinais**, **Ao vivo** lê a janela escolhida em **Operação**. Compare 150, 300 e 600 ps sem alterar o consumo. Passe o mouse pela curva para medir outro ponto. **Rever par** só fica disponível depois da primeira análise. A animação representa o evento do último lote em câmera lenta. Ela não repete a produção.
+
+![Repetição de um evento na aba Sinais com a curva ideal em 600 ps](qa/expansao/sinais-positrons.jpg)
+
+| Janela | Eventos no modelo ideal | Ritmo sem aletas | Ritmo com todas as aletas ativas |
+| --- | ---: | ---: | ---: |
+| 150 ps | 71,3% | 65% | 71% |
+| 300 ps | 91,8% | 84% | 92% |
+| 600 ps | 99,3% | 91% | 100% |
+
 ### Duas escalas de tempo
 
 **A reserva de campo** dura até 100 ticks, cinco segundos a 20 ticks por segundo. Se o suprimento cair, reponha energia e nitrogênio enquanto a barra diminui. A recarga consome recursos e tem prioridade sobre a leitura. O tempo conta inclusive quando a região sai de simulação e o restante do mundo continua rodando. Pausar o servidor inteiro congela o relógio.
@@ -457,6 +551,8 @@ Reproduza a cena com `-PproductionPreview=trap` e a queda de energia através de
 ## Do calor à eletricidade
 
 [Ver a central funcionando no Minecraft](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-ciencia/oficina/fissao.mp4)
+
+Com a estrutura completa, quatro linhas de vapor chegam à tampa. Quando a turbina gira, acompanhe o rendimento no ponteiro da fachada. Se as duas luzes piscarem em vermelho, confira o sinal de redstone e o estado da central antes do rearme.
 
 **Se já tem um Reator de Núcleo**, finalize a carga, pare o equipamento e retire os itens das portas. Guarde as peças de ametista para o ciclo de ressonância. Use o console antigo como ingrediente da Central de Fissão. Reaproveite as paredes, os vidros e as portas na mesma escala. Substitua o centro por um Vaso de Fissão. A planta indica onde colocar o Gerador de Vapor, a Turbina com Alternador e o Condensador atrás da janela. A planta mostra também quais aletas de resfriamento são opcionais.
 
@@ -760,6 +856,37 @@ A previsão usa uma **cadeia de Markov**. Para cada ação, o traje conta o que 
 
 A câmara precisa estar ligada, abastecida e pronta. O servidor tenta abrir por até cinco segundos.
 
+### O traje se adapta
+
+Com as quatro peças e o vínculo do terminal, o traje reage sozinho e busca o que precisa no estoque do Computador Quântico. Os cilindros vazios voltam para o mesmo estoque. Se ele estiver cheio, ficam com você.
+
+| Situação | O que muda | Consumo |
+| --- | --- | --- |
+| Cabeça na água | Visor azul, tanques curtos nas costas e nadadeiras. Você respira, anda sem o freio da água e nada 50% mais rápido. | Um Cilindro de Oxigênio dura 60 s. O traje guarda até 120 s. |
+| Fogo ou lava | Placas claras e visor dourado. O dano de fogo é cancelado e a chama apaga ao sair da lava. | Um Cilindro de Nitrogênio dura 30 s. O traje guarda até 60 s. |
+| Voo | Pulo duplo liga o núcleo gravitacional das costas. Correr no ar acende os propulsores das botas e das mãos e dobra a velocidade. | O mesmo nitrogênio. Um cilindro dura 120 s, e os propulsores gastam três vezes mais. O traje guarda até 240 s. |
+| Queda | O campo anula o impacto. Quem cai para fora do mundo é lançado para cima, já voando. | Nenhum, com reserva de voo. |
+| Ataque | Luzes brancas e um escudo de hexágonos. A absorção é a da [Barreira](#nanitas-no-traje). | Quatro nanitas. Com 64 ou menos, o traje busca outra cápsula. |
+
+**H liga a camuflagem.** As nanitas encolhem até sumir e a sua skin aparece, na terceira pessoa e na mão. A proteção continua valendo, e só se monta a peça que a situação pede:
+
+| Situação | O que aparece |
+| --- | --- |
+| Voar | Núcleo nas costas e botas. Os propulsores acrescentam as manoplas. |
+| Monstro mirando em você a até 6 blocos | O peitoral para a frente e as costas, a manopla do lado do ataque, o capacete para quem vem de cima ou as botas para bichos baixos. |
+| Projétil a caminho | A peça que ele vai atingir. |
+| Água | Capacete e cilindros. Ao nadar, também as botas com nadadeiras. |
+| Queda de mais de quatro blocos | Botas. |
+| Fogo, lava, explosão, creeper por perto ou ataque com até 30% da vida | O traje inteiro. |
+
+O escudo cobre só o lado do golpe. Cada peça some 1,5 segundo depois de deixar de ser necessária. Os monstros continuam enxergando você normalmente.
+
+A reserva fica no peitoral e continua valendo com a câmara desligada ou fora de alcance. Outra dimensão segue a regra do terminal e exige a Matriosca. Poções de respiração e de resistência ao fogo poupam a reserva. As nanitas entram no abastecimento automático depois da primeira cápsula, e o modo **Desligado** suspende a busca. Se o nitrogênio acabar no ar, o pouso seguinte ainda é protegido. O dano do vazio e o comando administrativo de morte passam pelo traje.
+
+Nenhuma tecnologia conhecida anula a gravidade, e o núcleo é ficção de Minecraft. Os propulsores têm base real: a mochila espacial MMU da NASA se movia com jatos de nitrogênio frio.
+
+O servidor é testado por `bash tools/verify-expansion.sh quantum --offline`, e o cliente integrado usa `-PproductionPreview=adapt`.
+
 ### Área sempre carregada
 
 O Console de Computação e o Cérebro de Matriosca carregam 5 × 5 chunks em volta de si enquanto estiverem ligados. A oficina continua produzindo com você longe, em outra dimensão ou com o terminal fechado. O dono precisa estar conectado ao servidor para as máquinas ligadas por cabo, a rede ME e as velocidades reservadas. Desligar ou quebrar o console libera a área. O carregamento é salvo com o mundo e não cobra FE à parte.
@@ -816,7 +943,7 @@ Vista as quatro peças e use uma cápsula na mão. Ela precisa de espaço para t
 | --- | --- | --- |
 | Automático | Combina as três funções. A previsão da IA pode ampliar a próxima ação. | O reparo automático preserva as quatro últimas nanitas. |
 | Mineração | Quebre um minério com a ferramenta adequada. O enxame segue até sete blocos extras iguais, ligados por uma face e dentro do alcance. Agache para limitar a quebra a um bloco. | Uma nanita por bloco extra, com uso normal da ferramenta. |
-| Barreira | Intercepta um ataque direto ou projétil elegível. Absorve até 12 pontos de dano e deixa passar o excedente. | Quatro nanitas. Recarga de quatro segundos. |
+| Barreira | Intercepta um ataque direto, um projétil elegível ou uma queda que o núcleo gravitacional não freou. Absorve até 12 pontos de dano e deixa passar o excedente. | Quatro nanitas. Recarga de quatro segundos. |
 | Reparo | Pare em solo firme. A cada dois segundos o enxame recupera até oito pontos de durabilidade da peça proporcionalmente mais gasta. | Uma nanita por reparo. |
 | Desligado | Suspende os efeitos e oculta o enxame. | Nenhum. |
 
@@ -865,7 +992,7 @@ O cenário de interrupção é `bash tools/verify-expansion.sh isotope --offline
 - De frente para o console, conecte, da esquerda para a direita, **FE de partida, deutério, console, hélio-3 e N₂**.
 - Nas laterais, ligue as saídas de FE a consumidores ou acumuladores. Uma porta transfere até 131.072 FE/t. A vazão dos cabos e dos consumidores pode ser menor, e o Cabo de Alta Tensão leva a potência inteira das oito portas. Use ramais independentes e veja a reserva na aba **Plasma**.
 - Atrás, recolha o cilindro de hélio-4 e o cilindro vazio. As posições seguem as colunas das entradas de deutério e hélio-3, respectivamente. Recolha também os cilindros vazios da porta de nitrogênio.
-- Confira os espaços livres da planta, ligue o reator e observe os arcos. Durante a partida, a luz é azul. Quando o anel fica rosa, a central está produzindo. As cores ajudam a acompanhar o ciclo de longe.
+- Confira os espaços livres da planta, ligue o reator e observe os arcos. Durante a partida, a luz é azul. Quando o anel fica rosa, a central está produzindo. Nos oito arcos de cobre, observe também as faixas de carga. Elas avançam em âmbar durante a partida e ficam azuis com o campo cheio em espera ou verde-água em geração.
 
 ### Energia por par de cilindros
 

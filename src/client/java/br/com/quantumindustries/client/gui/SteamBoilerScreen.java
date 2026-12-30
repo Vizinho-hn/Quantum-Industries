@@ -1,87 +1,54 @@
 package br.com.quantumindustries.client.gui;
 
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.logistics.ConnectionMode;
 import br.com.quantumindustries.menu.SteamBoilerMenu;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 import static br.com.quantumindustries.block.entity.SteamBoilerBlockEntity.*;
-import static br.com.quantumindustries.client.gui.WorkshopTheme.*;
+import static br.com.quantumindustries.menu.SteamBoilerMenu.Layout.*;
 
-public final class SteamBoilerScreen extends QuiConversionScreen<SteamBoilerMenu> {
+public final class SteamBoilerScreen extends SteamPanelScreen<SteamBoilerMenu> {
     public SteamBoilerScreen(SteamBoilerMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, ModBlocks.STEAM_BOILER.get());
+        super(menu, inventory, title, ModBlocks.STEAM_BOILER.get(), WIDTH, HEIGHT);
     }
 
-    @Override String port(Direction face, Direction front) {
-        return face == front ? "steam.outlet" : "steam.water_fuel";
+    @Override protected Port fixedPort(Direction side) {
+        return side == front().getOpposite() ? new Port("steam.outlet", ConnectionMode.PUSH) : new Port("steam.water_fuel", ConnectionMode.PULL);
     }
 
-    private String status() {
-        if (menu.production() > 0) return "running";
-        if (menu.steam() > STEAM_CAPACITY - WATER_PER_TICK) return "steam.full";
-        if (menu.water() < WATER_PER_TICK) return "steam.low_water";
-        if (menu.fuelTicks() == 0) return "steam.low_fuel";
-        return "standby";
+    private Component status() {
+        if (menu.production() > 0) return null;
+        if (menu.steam() > STEAM_CAPACITY - WATER_PER_TICK) return tr("steam.full");
+        if (menu.water() < WATER_PER_TICK) return tr("steam.low_water");
+        return menu.fuelTicks() == 0 ? tr("steam.low_fuel") : null;
     }
 
-    private String duration(int ticks) { return decimal(ticks / 20d) + " s"; }
-
-    @Override public void extractContents(GuiGraphicsExtractor g, int mx, int my, float pt) {
-        String status = status();
-        int tint = menu.production() > 0 ? GOOD : status.equals("steam.full") ? GAS : POWER;
-        frame(g, tr(status), tint);
-        if (page == Page.PORTS) {
-            drawPorts(g);
-        } else {
-            fuel(g);
-            switch (page) {
-                case MONITOR -> {
-                    meterCard(g, 46, "thermal.water", menu.water() + " / " + WATER_CAPACITY + " mB",
-                            menu.water(), WATER_CAPACITY, COLD, tr("steam.used", menu.production() + " mB/t"));
-                    meterCard(g, 119, "thermal.steam", menu.steam() + " / " + STEAM_CAPACITY + " uV",
-                            menu.steam(), STEAM_CAPACITY, GAS, tr("steam.sent", menu.exported() + " uV/t"));
-                    preview(g, 25, tr("steam.production"), menu.production() + " uV/t", tint);
-                }
-                case SUPPLY -> {
-                    section(g, "steam.boiler_supply");
-                    hint(g, 0, new ItemStack(Items.WATER_BUCKET), "thermal.water", tr("steam.water_hint"));
-                    hint(g, 1, new ItemStack(Items.COAL), "thermal.fuel", tr("steam.fuel_hint", duration(BURN_TICKS)));
-                    hint(g, 2, new ItemStack(ModBlocks.GAS_TRANSPORTER.get()), "steam.outlet",
-                            tr("steam.boiler_hint", direction(front())));
-                }
-                case DIAGNOSTICS -> {
-                    section(g, "diagnostics");
-                    row(g, 0, tr("status"), tr(status), tint);
-                    row(g, 1, "steam.water_use", menu.production() + " mB/t", COLD);
-                    row(g, 2, "steam.production", menu.production() + " uV/t", GAS);
-                    row(g, 3, "steam.export", menu.exported() + " uV/t", GAS);
-                    row(g, 4, "steam.fuel_time", duration(menu.fuelTicks()), POWER);
-                    row(g, 5, tr("steam.outlet"), direction(front()), ACCENT);
-                }
-                default -> {}
-            }
-        }
-        finish(g, mx, my, pt);
+    @Override protected void drawMain(GuiGraphicsExtractor g, int mx, int my, float partial) {
+        tank(g, WATER_X, WATER_Y, menu.water(), WATER_CAPACITY, Fill.WATER);
+        labelMiddle(g, tr("thermal.water"), WATER_TEXT_X, WATER_TEXT_Y, WATER_TEXT_W, look.pencil());
+        labelMiddle(g, Component.literal(menu.production() + " uV/t"), RATE_X, RATE_Y, RATE_W, look.pencil());
+        arrow(g, PROGRESS_X, PROGRESS_Y, menu.production(), WATER_PER_TICK);
+        slot(g, FUEL_X, FUEL_Y, false);
+        flame(g, FLAME_X, FLAME_Y, menu.burnTicks(), BURN_TICKS);
+        tank(g, STEAM_X, STEAM_Y, menu.steam(), STEAM_CAPACITY, Fill.STEAM);
+        labelMiddle(g, tr("thermal.steam"), STEAM_TEXT_X, STEAM_TEXT_Y, STEAM_TEXT_W, look.pencil());
+        footer(g, STATUS_X, STATUS_Y, STATUS_W, status());
+        if (over(WATER_X, WATER_Y, WATER_W, WATER_H, mx, my)) tooltip(g, tr("thermal.water"), Component.literal(menu.water() + " / " + WATER_CAPACITY + " mB"));
+        else if (over(STEAM_X, STEAM_Y, STEAM_W, STEAM_H, mx, my))
+            tooltip(g, tr("thermal.steam"), Component.literal(menu.steam() + " / " + STEAM_CAPACITY + " uV"), Component.literal(menu.pressure() + " kPa"));
+        else if (over(FLAME_X, FLAME_Y, FLAME_W, FLAME_H, mx, my)) tooltip(g, tr("remaining", BurnerScreen.time(menu.burnTicks() / 20)));
     }
 
-    private void fuel(GuiGraphicsExtractor g) {
-        panelAt(g, 263, 46, 121, 64);
-        fitted(g, tr("thermal.fuel"), 270, 52, 79, .9f, MUTED);
-        fitted(g, Component.literal("×" + menu.fuel()), 270, 65, 78, 1f, POWER);
-        fitted(g, tr("steam.burning", duration(menu.burnTicks())), 270, 79, 107, .86f, TEXT);
-        bar(g, 270, 94, 107, 8, menu.burnTicks(), BURN_TICKS, HOT);
-        panelAt(g, 263, 113, 121, 75);
-        fitted(g, tr("thermal.pressure"), 270, 120, 107, .9f, MUTED);
-        gauge(g, leftPos + 270, topPos + 131, menu.pressure(),
-                br.com.quantumindustries.block.entity.GasTransporterBlockEntity.MAX_KPA);
-        fitted(g, Component.literal(menu.pressure() + " kPa"), 324, 140, 53, 1f, GAS);
-        fitted(g, tr("steam.autonomy"), 270, 163, 73, .8f, MUTED);
-        fitted(g, Component.literal(duration(menu.remainingTicks())), 345, 163, 32, .85f, TEXT);
-        fitted(g, tr("steam.free_output"), 270, 175, 107, .8f, IDLE);
+    @Override protected void drawDetails(GuiGraphicsExtractor g, int mx, int my) {
+        row(g, 0, tr("steam.water_use"), menu.production() + " mB/t");
+        row(g, 1, tr("steam.export"), menu.exported() + " uV/t");
+        row(g, 2, tr("thermal.pressure"), menu.pressure() + " kPa");
+        row(g, 3, tr("thermal.autonomy"), menu.remainingTicks() == 0 ? "—" : BurnerScreen.time(menu.remainingTicks() / 20));
+        heightChoice(g);
+        footer(g, STATUS_X, STATUS_Y, STATUS_W, null);
     }
 }

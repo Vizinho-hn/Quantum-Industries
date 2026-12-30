@@ -1,6 +1,0 @@
-{
-  "parent": "quantumindustries:block/wire_drawing_bench",
-  "textures": {
-    "atlas": "quantumindustries:block/wire_drawing_bench_running"
-  }
-}

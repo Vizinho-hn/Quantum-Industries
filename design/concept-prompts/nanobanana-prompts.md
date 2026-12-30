@@ -76,6 +76,9 @@ Every part must have a visible mechanical purpose. Show 4 views on a plain dark-
 ```
 
 ### B4. Fornalha Elétrica — `electric_furnace`
+
+Aprovada em aço claro, com tijolo só na câmara e cobre nos seis lados. Referência: `design/concept-art/electric_furnace_steel.png`.
+
 ```text
 Concept art of a Minecraft mod machine block called "Electric Furnace", with the finish quality of the Oritech mod (chunky layered casings, beveled panels, readable moving parts) and the pixel-art density of the attached reference images, without copying any existing block. Industrial materials: kilned refractory firebrick, riveted gunmetal steel, glowing constantan resistance coils, brushed copper, white porcelain insulators. Blocky voxel geometry on a 16×16×16 pixel grid, crisp pixel-art textures with stepped shading.
 A resistive electric furnace that fills a 1×1×1 block: a firebrick chamber wrapped in a riveted steel shell, a heavy iron door on the front with a small glass inspection window showing orange glowing coils inside, a vertical row of porcelain insulators holding copper bus leads on the back face (power input), a brass temperature dial, and a small exhaust vent on top. Provide one extra isometric view in the "lit" state with warm orange glow from the window.

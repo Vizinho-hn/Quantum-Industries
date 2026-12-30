@@ -96,6 +96,8 @@ Consulte o [Sistema de pesquisa científica](docs/RESEARCH_SYSTEM.md), a [arquit
 - [x] [Banco Atômico de três blocos](docs/DO_GRAO_AS_ESTRELAS.md#arquivo-de-matéria), Analisador de Materiais, cápsulas, seis blueprints e recuperação de matérias-primas.
 - [x] Torno de Precisão, Célula Eletrolítica e [linha de ar em três dimensões](docs/DO_GRAO_AS_ESTRELAS.md#a-linha-de-ar) com 21 lotes iniciais, seis painéis, coluna de dois blocos e categorias no JEI.
 - [x] Moinho de Pedra e Prensa Mecânica de Fuso com operação manual, entrada QKS, tubos, receitas no JEI e [produção de graxa e filtros](docs/DO_GRAO_AS_ESTRELAS.md).
+- [x] [Automação da oficina da Era I](docs/ERA1_MECHANICAL.md#do-moinho-à-prensa) com Mesa Desviadora, Balança de Lotes, Elevador de Carga, Guia de Elevação, Tenaz e Gabarito de Oficina.
+- [ ] Conferir no cliente local as animações da linha do moinho à prensa, o encaixe das guias e a leitura das ferramentas em primeira pessoa.
 - [ ] Guincho de Mineração e Bomba Mecânica.
 - [ ] Ciência aplicada ao cotidiano: validar Moedor Manual de Grãos, farinha, massa e Pão Rústico em survival; modelo 3D provisório e ícones temporários.
 - [ ] Testar processo manual (4 giros), 2 trigos + água → pão, devolução de balde, drops no break, save/reload, som/UI e interação multiplayer.

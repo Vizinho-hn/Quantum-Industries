@@ -60,7 +60,8 @@ public final class CombustionGeneratorMenu extends PortConfigurationMenu {
         };
 
         // Slot 0: Solid fuel (coal, charcoal, coal block, wood, blaze rod)
-        addSlot(new Slot(items, CombustionGeneratorBlockEntity.SOLID_SLOT, 314, 226) {
+        addSlot(new Slot(items, CombustionGeneratorBlockEntity.SOLID_SLOT, BurnerLayout.FUEL_X, BurnerLayout.FUEL_Y) {
+            @Override public boolean isActive() { return !showingFaces; }
             @Override public boolean mayPlace(ItemStack stack) {
                 return allowed(inv.player) && CombustionGeneratorModel.isSolidFuel(stack);
             }
@@ -68,7 +69,8 @@ public final class CombustionGeneratorMenu extends PortConfigurationMenu {
         });
 
         // Slot 1: Lava bucket input
-        addSlot(new Slot(items, CombustionGeneratorBlockEntity.LAVA_BUCKET_SLOT, 344, 226) {
+        addSlot(new Slot(items, CombustionGeneratorBlockEntity.LAVA_BUCKET_SLOT, BurnerLayout.LAVA_X, BurnerLayout.LAVA_Y) {
+            @Override public boolean isActive() { return !showingFaces; }
             @Override public boolean mayPlace(ItemStack stack) {
                 return allowed(inv.player) && CombustionGeneratorModel.isLavaContainer(stack);
             }
@@ -77,20 +79,15 @@ public final class CombustionGeneratorMenu extends PortConfigurationMenu {
         });
 
         // Slot 2: Empty bucket return (take-only)
-        addSlot(new Slot(items, CombustionGeneratorBlockEntity.BUCKET_OUT_SLOT, 374, 226) {
+        addSlot(new Slot(items, CombustionGeneratorBlockEntity.BUCKET_OUT_SLOT, BurnerLayout.EMPTY_X, BurnerLayout.EMPTY_Y) {
+            @Override public boolean isActive() { return !showingFaces; }
             @Override public boolean mayPlace(ItemStack stack) { return false; }
             @Override public boolean mayPickup(Player player) { return allowed(player); }
         });
 
-        // Player inventory (clean QUI footer layout inside 416x282)
-        for (int r = 0; r < 3; r++) {
-            for (int c = 0; c < 9; c++) {
-                addSlot(new Slot(inv, 9 + r * 9 + c, 128 + c * 18, 203 + r * 18));
-            }
-        }
-        for (int c = 0; c < 9; c++) {
-            addSlot(new Slot(inv, c, 128 + c * 18, 259));
-        }
+        for (int i = 0; i < 36; i++)
+            addSlot(carried(inv, (i + 9) % 36, BurnerLayout.INVENTORY_X + i % 9 * 18,
+                    i < 27 ? BurnerLayout.INVENTORY_Y + i / 9 * 18 : BurnerLayout.HOTBAR_Y));
         addDataSlots(data);
     }
 
@@ -133,6 +130,7 @@ public final class CombustionGeneratorMenu extends PortConfigurationMenu {
         if (!allowed(player) || index < 0 || index >= slots.size() || !slots.get(index).hasItem()) {
             return ItemStack.EMPTY;
         }
+        if (showingFaces) return moveWithinInventory(player, index);
         Slot slot = slots.get(index);
         ItemStack stack = slot.getItem();
         ItemStack copy = stack.copy();

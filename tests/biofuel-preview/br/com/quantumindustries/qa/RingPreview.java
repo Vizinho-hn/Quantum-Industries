@@ -6,6 +6,8 @@ import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.facility.Facility;
 import br.com.quantumindustries.facility.ServiceHatch;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,7 +34,8 @@ import static br.com.quantumindustries.qa.SupplyLinePreview.camera;
 
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class RingPreview extends FactoryScene<RingPreview.View> {
-    enum View { PLANTS, ARC, PLAN, PARTS, BASIC, PHASE, TURN, REPAIR, LAP, CORNER, BREAK, RETURN, READY, OUTPUT, LAB, OPTIMUM }
+    enum View { PLANTS, ARC, PLAN, MODEL, ROTATE, PARTS, BASIC, PHASE, TURN, FAULT_MAP, FAULT_MODEL, LOCATE, REPAIR, LAP, CORNER, BREAK, RETAINED,
+        RETURN, DETECTOR, READY, DIFFRACTION, SHORT, MEDIUM, REFERENCE, COUPLING, OUTPUT, LAB, OPTIMUM }
     private static final RingPreview RUN = "ring".equals(System.getProperty("quantumindustries.productionPreview"))
             ? new RingPreview() : null;
     private volatile boolean shot;
@@ -54,15 +57,16 @@ public final class RingPreview extends FactoryScene<RingPreview.View> {
 
     @Override protected boolean screen(View v) {
         return switch (v) {
-            case PLAN, PARTS, BASIC, PHASE, TURN, REPAIR, BREAK, READY, LAB, OPTIMUM -> true;
+            case PLAN, MODEL, ROTATE, PARTS, BASIC, PHASE, TURN, FAULT_MAP, FAULT_MODEL, LOCATE, REPAIR, BREAK, RETAINED, READY, DIFFRACTION,
+                    SHORT, MEDIUM, REFERENCE, COUPLING, LAB, OPTIMUM -> true;
             default -> false;
         };
     }
     @Override protected boolean clip(View v) {
-        return v == View.ARC || v == View.LAP || v == View.CORNER || v == View.RETURN;
+        return v == View.ARC || v == View.LAP || v == View.CORNER || v == View.RETURN || v == View.DETECTOR;
     }
     @Override protected String result() {
-        return "Synchrotron. 9, 15 and 21 blocks, guide fault, RF controls, power pause, four witnesses.";
+        return "Synchrotron. 9, 15 and 21 blocks, 3D model, local cut and guide location, RF controls, power pause, four witnesses, local quartz diffraction at three wavelengths.";
     }
     private void setup(ServerPlayer p, ServerLevel level) {
         br.com.quantumindustries.engineering.TechnologyCatalog.validate();
@@ -124,11 +128,15 @@ public final class RingPreview extends FactoryScene<RingPreview.View> {
         if (age == 9 && (v == View.PLAN || v == View.BREAK || v == View.READY)) click(p, BASE);
         if (v == View.ARC) camera(p, FOCUS.east(23), 13.7, 143f + age * .32f, 29, 2.4);
         if (v == View.LAP) camera(p, FOCUS, 16.2, 150f + age * .29f, 39, 3.5);
+        if (v == View.DETECTOR) camera(p, FOCUS, 10.7, 123 + age * .38f, 30, 5.1);
         if (v == View.CORNER) camera(p, BASE.west(10).north(15), 7.5, 218f, 26, 3.3);
         if (v == View.RETURN) camera(p, FOCUS, 16.6, 199f + age * .17f, 35, 3.5);
         shot = switch (v) {
-            case PLANTS -> age > 55;
+            case PLANTS -> age > 130;
             case ARC -> age > 56;
+            case MODEL, ROTATE -> age > 24 && unit.layer() == 3 && unit.cost() == 0;
+            case FAULT_MAP, FAULT_MODEL, LOCATE -> age > 24 && unit.problem() != null
+                    && unit.problem().pos().equals(GUIDE) && unit.samples() == 4 && unit.resets() == 1;
             case BASIC -> age > 16 && unit.efficiency() == 64 && unit.cost() == 800;
             case PHASE -> age > 20 && unit.efficiency() == 91;
             case TURN -> age > 19 && unit.resets() == 1 && unit.faults() == 1;
@@ -136,8 +144,10 @@ public final class RingPreview extends FactoryScene<RingPreview.View> {
             case LAP -> unit.marks() >= 2;
             case CORNER -> age > 56 && unit.marks() == 3;
             case BREAK -> age > 23 && unit.marks() == 3 && unit.condition() == Facility.Condition.POWER;
+            case RETAINED -> age > 18 && unit.marks() == 3 && unit.condition() == Facility.Condition.POWER;
+            case DETECTOR -> age > 61;
             case RETURN -> age > 55 && unit.completed() == 4;
-            case READY -> age > 27 && unit.cost() == 10080 && unit.used() == 840 && unit.cycles() == 1
+            case READY, DIFFRACTION, SHORT, MEDIUM, REFERENCE, COUPLING -> age > 27 && unit.cost() == 10080 && unit.used() == 840 && unit.cycles() == 1
                     && unit.scans() == 4 && output.product().getCount() == 4;
             default -> age > 25;
         };
@@ -156,7 +166,29 @@ public final class RingPreview extends FactoryScene<RingPreview.View> {
                 press(game, "facility.drawing");
                 for (int i = 0; i < 3; i++) press(game, "facility.above");
             }
+            case MODEL, FAULT_MODEL -> press(game, "model.open");
+            case ROTATE -> {
+                var ui = game.screen;
+                double x = BiofuelPanelPreview.canvas(ui, "logicalX", ui.width / 2d - 83);
+                double y = BiofuelPanelPreview.canvas(ui, "logicalY", ui.height / 2d - 23);
+                var left = new MouseButtonInfo(0, 0);
+                var down = new MouseButtonEvent(x, y, left);
+                var drag = new MouseButtonEvent(x + 40, y - 22, left);
+                check(ui.mouseClicked(down, false), "focus scale model");
+                check(ui.mouseDragged(drag, 40, -22), "turn scale model");
+                ui.mouseReleased(drag);
+                check(ui.mouseScrolled(x, y, 0, -1), "local section");
+                press(game, "model.work");
+            }
+            case FAULT_MAP -> press(game, "facility.drawing");
+            case LOCATE -> press(game, "model.focus");
+            case REPAIR -> press(game, "facility.work");
             case PARTS -> press(game, "facility.bill");
+            case RETAINED, DIFFRACTION -> press(game, "diffract.tab");
+            case SHORT -> press(game, "diffract.short");
+            case MEDIUM -> press(game, "diffract.medium");
+            case REFERENCE -> press(game, "diffract.reference");
+            case COUPLING -> press(game, "beam.dock");
             case BASIC -> press(game, "facility.work");
             case PHASE -> { for (int i = 0; i < 9; i++) press(game, "curve.raise"); }
             default -> {}

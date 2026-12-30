@@ -1,20 +1,130 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "quantumindustries:block/hydro_turbine",
-      "y": 0
+    "facing=north,formed=false": {
+      "model": "quantumindustries:block/hydro_turbine"
     },
-    "facing=east": {
+    "facing=north,formed=true,part=0": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=north,formed=true,part=1": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=north,formed=true,part=2": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=north,formed=true,part=3": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=north,formed=true,part=4": {
+      "model": "quantumindustries:block/hydro_turbine_large"
+    },
+    "facing=north,formed=true,part=5": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=north,formed=true,part=6": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=north,formed=true,part=7": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=north,formed=true,part=8": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=east,formed=false": {
       "model": "quantumindustries:block/hydro_turbine",
       "y": 90
     },
-    "facing=south": {
+    "facing=east,formed=true,part=0": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=east,formed=true,part=1": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=east,formed=true,part=2": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=east,formed=true,part=3": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=east,formed=true,part=4": {
+      "model": "quantumindustries:block/hydro_turbine_large",
+      "y": 90
+    },
+    "facing=east,formed=true,part=5": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=east,formed=true,part=6": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=east,formed=true,part=7": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=east,formed=true,part=8": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=south,formed=false": {
       "model": "quantumindustries:block/hydro_turbine",
       "y": 180
     },
-    "facing=west": {
+    "facing=south,formed=true,part=0": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=south,formed=true,part=1": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=south,formed=true,part=2": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=south,formed=true,part=3": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=south,formed=true,part=4": {
+      "model": "quantumindustries:block/hydro_turbine_large",
+      "y": 180
+    },
+    "facing=south,formed=true,part=5": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=south,formed=true,part=6": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=south,formed=true,part=7": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=south,formed=true,part=8": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=west,formed=false": {
       "model": "quantumindustries:block/hydro_turbine",
       "y": 270
+    },
+    "facing=west,formed=true,part=0": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=west,formed=true,part=1": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=west,formed=true,part=2": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=west,formed=true,part=3": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=west,formed=true,part=4": {
+      "model": "quantumindustries:block/hydro_turbine_large",
+      "y": 270
+    },
+    "facing=west,formed=true,part=5": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=west,formed=true,part=6": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=west,formed=true,part=7": {
+      "model": "quantumindustries:block/hydro_turbine_part"
+    },
+    "facing=west,formed=true,part=8": {
+      "model": "quantumindustries:block/hydro_turbine_part"
     }
   }
 }

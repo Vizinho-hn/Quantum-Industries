@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "quantumindustries:block/combustion_generator"
+    "model": "quantumindustries:item/combustion_generator"
   }
 }

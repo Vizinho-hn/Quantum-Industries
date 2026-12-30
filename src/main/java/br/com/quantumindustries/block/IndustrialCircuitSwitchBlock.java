@@ -30,7 +30,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class IndustrialCircuitSwitchBlock extends CopperCableBlock {
     public static final BooleanProperty CLOSED = BooleanProperty.create("closed");
     public static final BooleanProperty REDSTONE_CONTROLLED = BooleanProperty.create("redstone_controlled");
-    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 14, 16);
+    private static final VoxelShape SHAPE = Block.box(1, 0, 0, 15, 16, 16), TURNED = Block.box(0, 0, 1, 16, 16, 15);
 
     public IndustrialCircuitSwitchBlock(Properties properties) {
         super(properties, Grade.INSULATED);
@@ -99,7 +99,7 @@ public final class IndustrialCircuitSwitchBlock extends CopperCableBlock {
     }
 
     @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        return state.getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis() == Direction.Axis.Z ? SHAPE : TURNED;
     }
 
     @Override protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {

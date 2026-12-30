@@ -25,9 +25,16 @@ public final class EnergyPorts {
         if (state.getBlock() instanceof BiofuelMachineBlock)
             return BiofuelMachineBlock.port(state, face) == BiofuelMachineBlock.Port.POWER_OUT;
         if (state.getBlock() instanceof br.com.quantumindustries.hydro.HydroGeneratorBlock)
-            return face == null || face.getAxis().isHorizontal();
+            return br.com.quantumindustries.hydro.HydroGeneratorBlock.terminal(state, face);
+        if (state.getBlock() instanceof br.com.quantumindustries.hydro.HydroTurbineBlock) return false;
+        if (state.getBlock() instanceof br.com.quantumindustries.block.GridBatteryBlock) return face != state.getValue(BlockStateProperties.HORIZONTAL_FACING);
         if (state.getBlock() instanceof br.com.quantumindustries.hydro.FillingPumpBlock)
-            return face == null || face.getAxis() != state.getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis();
+            return br.com.quantumindustries.hydro.FillingPumpBlock.terminal(state, face);
+        if (state.getBlock() instanceof br.com.quantumindustries.block.SubmersiblePumpBlock) return face != Direction.UP;
+        if (state.getBlock() instanceof br.com.quantumindustries.block.PeristalticPumpBlock)
+            return state.getValue(br.com.quantumindustries.block.PeristalticPumpBlock.MOTOR)
+                    ? face != state.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite()
+                    : !state.getValue(br.com.quantumindustries.block.PeristalticPumpBlock.FORMED);
         if (state.getBlock() instanceof ManualDynamoBlock) {
             return face == state.getValue(BlockStateProperties.HORIZONTAL_FACING).getCounterClockWise();
         }
