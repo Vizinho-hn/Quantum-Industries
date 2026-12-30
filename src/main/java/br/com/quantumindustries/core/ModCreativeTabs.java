@@ -282,6 +282,7 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.HYDRO_GENERATOR.get());
                     output.accept(ModItems.FILLING_PUMP.get());
                     output.accept(ModItems.SOLAR_PANEL.get());
+                    output.accept(ModItems.ADVANCED_SOLAR_PANEL.get());
                     output.accept(ModItems.ELECTROMAGNETIC_GENERATOR.get());
                     output.accept(ModItems.ELECTRIC_MOTOR.get());
                     output.accept(ModItems.GAS_TRANSPORTER.get());

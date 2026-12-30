@@ -447,6 +447,12 @@ public class ModBlocks {
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.SolarPanelBlockEntity>> SOLAR_PANEL_ENTITY =
             BLOCK_ENTITIES.register("solar_panel", () -> new BlockEntityType<>(
                     br.com.quantumindustries.block.entity.SolarPanelBlockEntity::new, Set.of(SOLAR_PANEL.get()), false));
+    public static final DeferredBlock<br.com.quantumindustries.block.AdvancedSolarPanelBlock> ADVANCED_SOLAR_PANEL =
+            BLOCKS.registerBlock("advanced_solar_panel", br.com.quantumindustries.block.AdvancedSolarPanelBlock::new,
+                    props -> props.strength(3.0f).sound(SoundType.METAL).noOcclusion());
+    public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.AdvancedSolarPanelBlockEntity>> ADVANCED_SOLAR_PANEL_ENTITY =
+            BLOCK_ENTITIES.register("advanced_solar_panel", () -> new BlockEntityType<>(
+                    br.com.quantumindustries.block.entity.AdvancedSolarPanelBlockEntity::new, Set.of(ADVANCED_SOLAR_PANEL.get()), false));
     public static final DeferredBlock<br.com.quantumindustries.block.RadioTowerBlock> RADIO_TOWER =
             BLOCKS.registerBlock("radio_tower",br.com.quantumindustries.block.RadioTowerBlock::new,props->props.strength(2.5F).noOcclusion());
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>,BlockEntityType<br.com.quantumindustries.block.entity.RadioTowerBlockEntity>> RADIO_TOWER_ENTITY =

@@ -4629,5 +4629,7 @@
   "guidebook.quantumindustries.wind_turbine.subtitle": "Power from the sky",
   "guidebook.quantumindustries.wind_turbine.paragraph_0": "Build the turbine under open sky. Keep a clear 5 by 5 area between the third and the seventh block above the base. An obstacle in the blades applies the brake. The tail turns the rotor into the wind, and the shaft output stays fixed on the base.",
   "guidebook.quantumindustries.wind_turbine.paragraph_1": "The wind changes with time, place and weather. Rain and storms help. The force grows with the square of the speed, up to 40 UM.",
-  "guidebook.quantumindustries.wind_turbine.operation": "Click the base to see the wind and the force. Facing the way the turbine points, the shaft output is on the right. Take the shaft to the Mechanical Harvester or to an alternator, which needs 24 FE to start."
+  "guidebook.quantumindustries.wind_turbine.operation": "Click the base to see the wind and the force. Facing the way the turbine points, the shaft output is on the right. Take the shaft to the Mechanical Harvester or to an alternator, which needs 24 FE to start.",
+  "block.quantumindustries.advanced_solar_panel": "Advanced Solar Panel",
+  "message.quantumindustries.advanced_solar_panel.status": "Solar Tracker: %s FE/t  •  Tilt %s°  •  Sky %s/9"
 }

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "CIC",
+    "IPI"
+  ],
+  "key": {
+    "S": "quantumindustries:solar_panel",
+    "C": "minecraft:copper_ingot",
+    "I": "minecraft:iron_ingot",
+    "P": "minecraft:piston"
+  },
+  "result": {
+    "id": "quantumindustries:advanced_solar_panel",
+    "count": 1
+  }
+}

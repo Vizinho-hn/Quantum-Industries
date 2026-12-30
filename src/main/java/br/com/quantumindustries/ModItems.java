@@ -50,6 +50,7 @@ public class ModItems {
     public static final DeferredItem<BlockItem> ELECTRICAL_NETWORK_ANALYZER = ITEMS.registerSimpleBlockItem(ModBlocks.ELECTRICAL_NETWORK_ANALYZER);
     public static final DeferredItem<BlockItem> WIND_TURBINE = ITEMS.registerSimpleBlockItem(ModBlocks.WIND_TURBINE);
     public static final DeferredItem<BlockItem> SOLAR_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.SOLAR_PANEL);
+    public static final DeferredItem<BlockItem> ADVANCED_SOLAR_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.ADVANCED_SOLAR_PANEL);
     public static final DeferredItem<BlockItem> RADIO_TOWER = ITEMS.registerSimpleBlockItem(ModBlocks.RADIO_TOWER);
     public static final DeferredItem<BlockItem> INDUSTRIAL_CIRCUIT_SWITCH = ITEMS.registerSimpleBlockItem(ModBlocks.INDUSTRIAL_CIRCUIT_SWITCH);
 

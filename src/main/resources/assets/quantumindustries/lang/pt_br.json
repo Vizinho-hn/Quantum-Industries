@@ -4629,5 +4629,7 @@
   "guidebook.quantumindustries.wind_turbine.subtitle": "Força que vem do céu",
   "guidebook.quantumindustries.wind_turbine.paragraph_0": "Monte a turbina a céu aberto. Reserve uma área livre de 5 por 5 entre o terceiro e o sétimo bloco acima da base. Um obstáculo nas pás aciona o freio. A cauda vira o rotor para o vento, e a saída do eixo fica parada na base.",
   "guidebook.quantumindustries.wind_turbine.paragraph_1": "O vento muda com o tempo, o lugar e o clima. Chuva e tempestade ajudam. A força cresce com o quadrado da velocidade, até 40 UM.",
-  "guidebook.quantumindustries.wind_turbine.operation": "Clique na base para ver o vento e a força. Olhando para onde a turbina aponta, a saída do eixo fica à direita. Leve o eixo à Colheitadeira Mecânica ou a um alternador, que precisa de 24 FE para começar."
+  "guidebook.quantumindustries.wind_turbine.operation": "Clique na base para ver o vento e a força. Olhando para onde a turbina aponta, a saída do eixo fica à direita. Leve o eixo à Colheitadeira Mecânica ou a um alternador, que precisa de 24 FE para começar.",
+  "block.quantumindustries.advanced_solar_panel": "Painel Solar Avançado",
+  "message.quantumindustries.advanced_solar_panel.status": "Rastreador Solar: %s FE/t  •  Inclinação %s°  •  Céu %s/9"
 }
