@@ -122,8 +122,8 @@ public final class FluidPipeBlockEntity extends BlockEntity implements FluidInsp
             pressureSide = null;
             changed();
         }
-        pullFromNeighbor(server);
-        if (storedFluid() > 0) pushToNeighbor(server);
+        Direction pulledFrom = pullFromNeighbor(server);
+        if (storedFluid() > 0) pushToNeighbor(server, pulledFrom);
         long time = server.getGameTime();
         if (time - lastFlowTime > 2 && lastFlow != 0) {
             lastFlow = 0;
@@ -134,9 +134,9 @@ public final class FluidPipeBlockEntity extends BlockEntity implements FluidInsp
             syncVisuals();
         }
     }
-    private void pushToNeighbor(ServerLevel server) {
+    private void pushToNeighbor(ServerLevel server, Direction pulledFrom) {
         for(Direction dir: new Direction[]{Direction.DOWN,Direction.NORTH,Direction.SOUTH,Direction.EAST,Direction.WEST,Direction.UP}){
-            if (!connectionMode(dir).allowsOutput() || dir == pressureSide) continue;
+            if (!connectionMode(dir).allowsOutput() || dir == pressureSide || dir == pulledFrom) continue;
             if(dir==Direction.UP&&pressureTicks<=0)continue;
             BlockPos next=worldPosition.relative(dir);
             if(!server.hasChunkAt(next))continue;
@@ -159,8 +159,8 @@ public final class FluidPipeBlockEntity extends BlockEntity implements FluidInsp
             return;
         }
     }
-    private void pullFromNeighbor(ServerLevel server) {
-        if (storedFluid() >= CAPACITY) return;
+    private Direction pullFromNeighbor(ServerLevel server) {
+        if (storedFluid() >= CAPACITY) return null;
         for (Direction side : Direction.values()) {
             ConnectionMode mode = connectionMode(side);
             if (side == Direction.DOWN && pressureTicks <= 0) continue;
@@ -176,8 +176,9 @@ public final class FluidPipeBlockEntity extends BlockEntity implements FluidInsp
             lastFlowTime = server.getGameTime();
             showTransfer(tank.getResource(0), moved, side, null);
             syncVisuals();
-            return;
+            return side;
         }
+        return null;
     }
     private void changed(){setChanged();syncVisuals();}
     private void syncVisuals(){if(level!=null)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),Block.UPDATE_CLIENTS);}
