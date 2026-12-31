@@ -82,8 +82,8 @@ public final class PumpSuction {
                     }
                     continue;
                 }
-                if (mode != ConnectionMode.PULL) continue;
-                if (level.getBlockState(next).isAir() && !next.equals(drainedSource)) {
+                if (mode != ConnectionMode.PULL && mode != ConnectionMode.AUTO) continue;
+                if (mode == ConnectionMode.PULL && level.getBlockState(next).isAir() && !next.equals(drainedSource)) {
                     return new Line(null, false, Fault.AIR, next);
                 }
                 Source candidate = sourceAt(level, next);

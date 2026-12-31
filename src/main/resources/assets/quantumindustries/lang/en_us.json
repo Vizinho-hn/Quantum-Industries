@@ -4452,6 +4452,7 @@
   "item.quantumindustries.suit.camouflage": "%s  •  Hide the suit. Only the piece you need comes back.",
   "item.quantumindustries.suit.low": "Suit  •  %s s of reserve left",
   "item.quantumindustries.suit.out": "Reserve empty. Stock the Quantum Computer with %s.",
+  "item.quantumindustries.suit.no_heat": "No nitrogen — heat shield offline",
   "item.quantumindustries.suit.reserve": "Reserve  •  Water %s s  •  Fire %s s  •  Flight %s s",
   "item.quantumindustries.suit.source": "Draws cylinders and nanites from the paired Quantum Computer.",
   "item.quantumindustries.swarm.auto": "Automatic",

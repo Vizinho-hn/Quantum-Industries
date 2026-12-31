@@ -4452,6 +4452,7 @@
   "item.quantumindustries.suit.camouflage": "%s  •  Camuflar o traje. Só aparece a peça que a situação pede.",
   "item.quantumindustries.suit.low": "Traje  •  Restam %s s de reserva",
   "item.quantumindustries.suit.out": "Reserva esgotada. Abasteça o Computador Quântico com %s.",
+  "item.quantumindustries.suit.no_heat": "Sem nitrogênio — proteção térmica desativada",
   "item.quantumindustries.suit.reserve": "Reserva  •  Água %s s  •  Fogo %s s  •  Voo %s s",
   "item.quantumindustries.suit.source": "Busca cilindros e nanitas no Computador Quântico vinculado.",
   "item.quantumindustries.swarm.auto": "Automático",
