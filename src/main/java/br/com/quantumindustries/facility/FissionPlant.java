@@ -107,6 +107,7 @@ public final class FissionPlant extends GeneratorFacility implements OperatingCu
         if (progress == 0 && input.pull(1).isEmpty()) return Condition.INPUT;
         generate();
         heat = hot();
+        br.com.quantumindustries.radiation.RadiationSystem.onReactorPulse(server, worldPosition);
         if (progress < duration()) return Condition.RUNNING;
         if (!output.put(spent)) throw new IllegalStateException("Spent fuel destination changed");
         cycles++;
@@ -139,6 +140,7 @@ public final class FissionPlant extends GeneratorFacility implements OperatingCu
         super.preRemoveSideEffects(pos, state);
         if (progress > 0 && level instanceof ServerLevel server) {
             Block.popResource(server, pos, new ItemStack(ModItems.SPENT_BUNDLE.get()));
+            br.com.quantumindustries.radiation.RadiationSystem.onReactorBreach(server, pos);
             progress = 0;
         }
     }

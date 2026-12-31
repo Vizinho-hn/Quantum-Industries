@@ -448,6 +448,8 @@ public class ModItems {
     public static final DeferredItem<BlockItem> PRESSURE_RELIEF_VALVE = ITEMS.registerSimpleBlockItem(ModBlocks.PRESSURE_RELIEF_VALVE);
     public static final DeferredItem<BlockItem> GAS_COMPRESSOR = ITEMS.registerSimpleBlockItem(ModBlocks.GAS_COMPRESSOR);
     public static final DeferredItem<BlockItem> PRESSURE_REGULATOR = ITEMS.registerSimpleBlockItem(ModBlocks.PRESSURE_REGULATOR);
+    public static final DeferredItem<Item> GEIGER_COUNTER = ITEMS.registerItem("geiger_counter",
+            br.com.quantumindustries.item.personal.GeigerCounterItem::new);
     public static final DeferredItem<Item> GALVANIC_ELECTROLYTE = ITEMS.registerItem("galvanic_electrolyte",
             properties -> new br.com.quantumindustries.item.ComponentMaterialItem(Component.translatable("tooltip.quantumindustries.galvanic_electrolyte.title"),
                     java.util.List.of(Component.translatable("tooltip.quantumindustries.galvanic_electrolyte.spec_0"), Component.translatable("tooltip.quantumindustries.galvanic_electrolyte.spec_1")),

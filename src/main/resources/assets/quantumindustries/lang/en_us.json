@@ -4686,6 +4686,8 @@
   "gas.quantumindustries.helium3": "Helium-3",
   "gas.quantumindustries.helium4": "Helium-4",
   "gas.quantumindustries.air": "Compressed Air",
+  "item.quantumindustries.geiger_counter": "Geiger Counter",
+  "message.quantumindustries.geiger.readout": "Geiger: %s mSv/h  •  Dose: %s mSv  •  Shielding: %s%%",
   "block.quantumindustries.sorting_turntable": "Sorting Turntable",
   "block.quantumindustries.batch_scale": "Batch Scale",
   "item.quantumindustries.workshop_tongs": "Workshop Tongs",
