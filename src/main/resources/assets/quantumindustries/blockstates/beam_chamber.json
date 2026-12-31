@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "quantumindustries:block/beam_chamber"
+    },
+    "facing=east": {
+      "model": "quantumindustries:block/beam_chamber",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "quantumindustries:block/beam_chamber",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "quantumindustries:block/beam_chamber",
+      "y": 270
+    }
+  }
+}

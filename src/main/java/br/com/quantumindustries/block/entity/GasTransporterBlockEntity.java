@@ -98,6 +98,21 @@ public final class GasTransporterBlockEntity extends BlockEntity implements Conf
                         setChanged();
                     }
                 }
+            } else if (neighbor instanceof br.com.quantumindustries.production.PlantBlockEntity plant) {
+                int offer = room(IndustrialGas.NITROGEN, side, now);
+                if (offer > 0) {
+                    int taken = plant.extractPressurizedGas(IndustrialGas.NITROGEN, offer);
+                    if (taken > 0) add(IndustrialGas.NITROGEN, taken, face);
+                }
+            } else if (neighbor instanceof PressurizedGasTankBlockEntity tank
+                    && tank.gas() != null && tank.amount() > 0
+                    && connectionMode(side).allowsInput()
+                    && (gas == null || gas == tank.gas())
+                    && tank.pressureKpa() > pressureKpa()) {
+                int offer = Math.min(room(tank.gas(), side, now),
+                        Math.max(1, (tank.pressureKpa() - pressureKpa()) / 4));
+                int taken = tank.extractGas(tank.gas(), offer);
+                if (taken > 0) add(tank.gas(), taken, face);
             } else if (amount > 0 && sent < MAX_RATE && connectionMode(side).allowsOutput()) {
                 int offer = Math.min(Math.min(amount, MAX_RATE - sent), MAX_RATE / 2);
                 int moved = 0;
@@ -106,6 +121,10 @@ public final class GasTransporterBlockEntity extends BlockEntity implements Conf
                     if (moved > 0) pipe.add(gas, moved, side);
                 } else if (neighbor instanceof RotaryConversionBlockEntity engine) {
                     moved = engine.receiveGas(gas, offer, face, pressureKpa());
+                } else if (neighbor instanceof br.com.quantumindustries.facility.ServiceHatch hatch) {
+                    moved = hatch.receiveGas(gas, offer, face, pressureKpa());
+                } else if (neighbor instanceof PressurizedGasTankBlockEntity tank) {
+                    moved = tank.receiveGas(gas, offer, face, pressureKpa());
                 }
                 if (moved > 0) {
                     amount -= moved;

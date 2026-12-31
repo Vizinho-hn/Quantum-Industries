@@ -38,7 +38,7 @@ import static net.minecraft.world.level.block.state.properties.BlockStatePropert
 /** Resources live in the hatch, including any gas left after partially emptying a cylinder. */
 public final class ServiceHatch extends BlockEntity implements ProductionPort, EnergyInspectable, MachineStatusInspectable {
     public static final int WATER_CAPACITY = WaterFeed.CAPACITY;
-    public static final int CAPACITY = 64000, RATE = 4096, CYLINDER = 1000;
+    public static final int CAPACITY = 64000, RATE = 4096, CYLINDER = 1000, PIPED_GAS_CAPACITY = 16_000;
     /** Reactors deliver on another scale. Their outlets grow with them, so a pulse fills the same share as before. */
     public static final int REACTOR_SCALE = 256, OUTLET_CAPACITY = CAPACITY * REACTOR_SCALE, OUTLET_RATE = 512 * REACTOR_SCALE;
     private final HatchBlock.Type type;
@@ -190,8 +190,19 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
 
     public int coolant() { return type == CRYOGENIC_INLET ? gas + CYLINDER * feed.getCount() : 0; }
     public boolean available(int amount) {
-        if (!usable() || type != CRYOGENIC_INLET || amount < 0 || amount > CYLINDER) return false;
-        return gas >= amount || feed.is(ModItems.NITROGEN_CYLINDER.get()) && fits(new ItemStack(ModItems.EMPTY_CYLINDER.get()));
+        if (!usable() || type != CRYOGENIC_INLET || amount < 0 || amount > PIPED_GAS_CAPACITY) return false;
+        // A payment opens at most one cylinder.
+        return gas >= amount || gas + CYLINDER >= amount && feed.is(ModItems.NITROGEN_CYLINDER.get()) && fits(new ItemStack(ModItems.EMPTY_CYLINDER.get()));
+    }
+    public int receiveGas(br.com.quantumindustries.gas.IndustrialGas resource, int offer, Direction face, int sourceKpa) {
+        if (!usable() || type != CRYOGENIC_INLET || resource != br.com.quantumindustries.gas.IndustrialGas.NITROGEN
+                || (face != null && face != face()) || offer <= 0) return 0;
+        int accepted = Math.min(offer, Math.max(0, PIPED_GAS_CAPACITY - gas));
+        if (accepted > 0) {
+            gas += accepted;
+            dirty();
+        }
+        return accepted;
     }
     boolean cool(int amount) { return cool(amount, this); }
     boolean available(int amount, ServiceHatch outlet) {
@@ -284,7 +295,7 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
         if (feed.getCount() > inputLimit()) feed.setCount(inputLimit());
         product = type.output() ? in.read("out", ItemStack.CODEC).orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
         store.set(Math.clamp(in.getIntOr("energy", 0), 0, capacity()));
-        gas = type == CRYOGENIC_INLET ? Math.clamp(in.getIntOr("gas", 0), 0, CYLINDER - 1) : 0;
+        gas = type == CRYOGENIC_INLET ? Math.clamp(in.getIntOr("gas", 0), 0, PIPED_GAS_CAPACITY) : 0;
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registry) {
         var tag = saveCustomOnly(registry);

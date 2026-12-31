@@ -1,0 +1,18 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "induction_crucible",
+  "feed": {
+    "id": "quantumindustries:uranium_ingot",
+    "count": 1
+  },
+  "additive": {
+    "id": "quantumindustries:graphite_dust",
+    "count": 2
+  },
+  "result": {
+    "id": "quantumindustries:uranium_pellet",
+    "count": 2
+  },
+  "ticks": 100,
+  "power": 16
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "IMI",
+    "IGI"
+  ],
+  "key": {
+    "S": "quantumindustries:steel_sheet",
+    "I": "minecraft:iron_ingot",
+    "M": "quantumindustries:mechanical_shaft",
+    "G": "quantumindustries:plant_grease"
+  },
+  "result": {
+    "id": "quantumindustries:industrial_piston",
+    "count": 1
+  }
+}

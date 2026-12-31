@@ -220,6 +220,7 @@ Uma fase não deve avançar apenas porque os blocos existem. Os sistemas centrai
 - [x] Implementar a **usina hidrelétrica** com [represa medida, queda, comporta e bombeamento](docs/HIDRELETRICA.md).
 - [x] Implementar o **Cabo de Alta Tensão**, a **Bateria de Alta Tensão**, a **Bomba de Enchimento** e a [escala de energia das grandes usinas](docs/HIDRELETRICA.md#escala-de-energia).
 - [x] Implementar a [Usina Geotérmica do Nether](docs/DO_GRAO_AS_ESTRELAS.md#usina-geotérmica-do-nether) e o envio de energia entre dimensões para uma bateria da base.
+- [x] Ligar a **Mineradora Profunda**, a **Câmara Hidropônica** e o **Reprocessador de Escória** aos tubos e cabos, e a água da Mineradora, da Câmara e da **Torre de Resfriamento** aos canos. Falta criar os modelos próprios, traduzir as leituras e documentar as máquinas no Códice.
 - [x] Implementar **Gerador a Combustão (`combustion_generator`)**: queima combustíveis sólidos (12 FE/t), aceita lava em tanque interno de 4.000 mB via balde ou duto refratário (16 FE/t, 1 mB/2t), co-combustão dupla (24 FE/t), buffer de 2.400 FE / 32 FE/t, pausa automática quando cheio, modelo 3D da industrial (`.bbmodel` + JSON apagado/aceso), HUD QUI completa, receita, Códice, `TechnologyCatalog` e QA in-game em cliente isolado.
 
 - [x] Correção local dos registros ausentes das máquinas industriais, esteira, caixa de engrenagens e chave de circuito; build novamente funcional.

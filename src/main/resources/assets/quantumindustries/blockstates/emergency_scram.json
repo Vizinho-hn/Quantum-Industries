@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "quantumindustries:block/emergency_scram"
+    },
+    "powered=true": {
+      "model": "quantumindustries:block/emergency_scram_triggered"
+    }
+  }
+}

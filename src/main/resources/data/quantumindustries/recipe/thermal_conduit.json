@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CRC",
+    "G G",
+    "CRC"
+  ],
+  "key": {
+    "C": "quantumindustries:copper_sheet",
+    "R": "quantumindustries:ceramic_insulator",
+    "G": "quantumindustries:graphite_dust"
+  },
+  "result": {
+    "id": "quantumindustries:thermal_conduit",
+    "count": 4
+  }
+}

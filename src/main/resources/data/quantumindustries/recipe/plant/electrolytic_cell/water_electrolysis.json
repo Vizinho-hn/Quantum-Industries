@@ -1,0 +1,22 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "electrolytic_cell",
+  "feed": {
+    "id": "minecraft:water_bucket",
+    "count": 1
+  },
+  "additive": {
+    "id": "quantumindustries:empty_cylinder",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:hydrogen_cylinder",
+    "count": 1
+  },
+  "residue": {
+    "id": "minecraft:bucket",
+    "count": 1
+  },
+  "ticks": 100,
+  "power": 16
+}

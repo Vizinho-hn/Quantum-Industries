@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SLS",
+    "RBR",
+    "SIS"
+  ],
+  "key": {
+    "S": "quantumindustries:steel_sheet",
+    "L": "quantumindustries:polished_lens",
+    "R": "minecraft:redstone",
+    "B": "quantumindustries:basic_circuit_board",
+    "I": "quantumindustries:ceramic_insulator"
+  },
+  "result": {
+    "id": "quantumindustries:industrial_sensor",
+    "count": 1
+  }
+}

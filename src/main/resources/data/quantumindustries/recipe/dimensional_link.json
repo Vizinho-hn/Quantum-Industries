@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IPI",
+    "LCL",
+    "SFS"
+  ],
+  "key": {
+    "I": "quantumindustries:invar_frame",
+    "P": "quantumindustries:platinum_contact",
+    "L": "quantumindustries:polished_lens",
+    "C": "quantumindustries:control_case",
+    "S": "quantumindustries:data_socket",
+    "F": "quantumindustries:phase_chip"
+  },
+  "result": {
+    "id": "quantumindustries:dimensional_link",
+    "count": 2
+  }
+}
