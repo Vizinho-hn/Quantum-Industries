@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "ACA",
+    "AAA",
+    "AAA"
+  ],
+  "key": {
+    "A": "minecraft:copper_ingot",
+    "C": "quantumindustries:compressed_air"
+  },
+  "result": {
+    "id": "quantumindustries:scuba_chestplate",
+    "count": 1
+  }
+}

@@ -450,6 +450,34 @@ public class ModItems {
     public static final DeferredItem<BlockItem> PRESSURE_REGULATOR = ITEMS.registerSimpleBlockItem(ModBlocks.PRESSURE_REGULATOR);
     public static final DeferredItem<Item> GEIGER_COUNTER = ITEMS.registerItem("geiger_counter",
             br.com.quantumindustries.item.personal.GeigerCounterItem::new);
+
+    // Industrial suits: Scuba (F), Hazmat/Reactor (G), Exoskeleton (B)
+    public static final DeferredItem<Item> SCUBA_HELMET = ITEMS.registerItem("scuba_helmet",
+            p -> new br.com.quantumindustries.item.personal.IndustrialSuitArmor(p, br.com.quantumindustries.item.personal.IndustrialSuitArmor.Kind.SCUBA, net.minecraft.world.item.equipment.ArmorType.HELMET));
+    public static final DeferredItem<Item> SCUBA_CHESTPLATE = ITEMS.registerItem("scuba_chestplate",
+            p -> new br.com.quantumindustries.item.personal.IndustrialSuitArmor(p, br.com.quantumindustries.item.personal.IndustrialSuitArmor.Kind.SCUBA, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE));
+    public static final DeferredItem<Item> SCUBA_LEGGINGS = ITEMS.registerItem("scuba_leggings",
+            p -> new br.com.quantumindustries.item.personal.IndustrialSuitArmor(p, br.com.quantumindustries.item.personal.IndustrialSuitArmor.Kind.SCUBA, net.minecraft.world.item.equipment.ArmorType.LEGGINGS));
+    public static final DeferredItem<Item> SCUBA_BOOTS = ITEMS.registerItem("scuba_boots",
+            p -> new br.com.quantumindustries.item.personal.IndustrialSuitArmor(p, br.com.quantumindustries.item.personal.IndustrialSuitArmor.Kind.SCUBA, net.minecraft.world.item.equipment.ArmorType.BOOTS));
+
+    public static final DeferredItem<Item> HAZMAT_HELMET = ITEMS.registerItem("hazmat_helmet",
+            p -> new br.com.quantumindustries.item.personal.IndustrialSuitArmor(p, br.com.quantumindustries.item.personal.IndustrialSuitArmor.Kind.HAZMAT, net.minecraft.world.item.equipment.ArmorType.HELMET));
+    public static final DeferredItem<Item> HAZMAT_CHESTPLATE = ITEMS.registerItem("hazmat_chestplate",
+            p -> new br.com.quantumindustries.item.personal.IndustrialSuitArmor(p, br.com.quantumindustries.item.personal.IndustrialSuitArmor.Kind.HAZMAT, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE));
+    public static final DeferredItem<Item> HAZMAT_LEGGINGS = ITEMS.registerItem("hazmat_leggings",
+            p -> new br.com.quantumindustries.item.personal.IndustrialSuitArmor(p, br.com.quantumindustries.item.personal.IndustrialSuitArmor.Kind.HAZMAT, net.minecraft.world.item.equipment.ArmorType.LEGGINGS));
+    public static final DeferredItem<Item> HAZMAT_BOOTS = ITEMS.registerItem("hazmat_boots",
+            p -> new br.com.quantumindustries.item.personal.IndustrialSuitArmor(p, br.com.quantumindustries.item.personal.IndustrialSuitArmor.Kind.HAZMAT, net.minecraft.world.item.equipment.ArmorType.BOOTS));
+
+    public static final DeferredItem<Item> EXOSKELETON_HELMET = ITEMS.registerItem("exoskeleton_helmet",
+            p -> new br.com.quantumindustries.item.personal.IndustrialSuitArmor(p, br.com.quantumindustries.item.personal.IndustrialSuitArmor.Kind.EXOSKELETON, net.minecraft.world.item.equipment.ArmorType.HELMET));
+    public static final DeferredItem<Item> EXOSKELETON_CHESTPLATE = ITEMS.registerItem("exoskeleton_chestplate",
+            p -> new br.com.quantumindustries.item.personal.IndustrialSuitArmor(p, br.com.quantumindustries.item.personal.IndustrialSuitArmor.Kind.EXOSKELETON, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE));
+    public static final DeferredItem<Item> EXOSKELETON_LEGGINGS = ITEMS.registerItem("exoskeleton_leggings",
+            p -> new br.com.quantumindustries.item.personal.IndustrialSuitArmor(p, br.com.quantumindustries.item.personal.IndustrialSuitArmor.Kind.EXOSKELETON, net.minecraft.world.item.equipment.ArmorType.LEGGINGS));
+    public static final DeferredItem<Item> EXOSKELETON_BOOTS = ITEMS.registerItem("exoskeleton_boots",
+            p -> new br.com.quantumindustries.item.personal.IndustrialSuitArmor(p, br.com.quantumindustries.item.personal.IndustrialSuitArmor.Kind.EXOSKELETON, net.minecraft.world.item.equipment.ArmorType.BOOTS));
     public static final DeferredItem<Item> GALVANIC_ELECTROLYTE = ITEMS.registerItem("galvanic_electrolyte",
             properties -> new br.com.quantumindustries.item.ComponentMaterialItem(Component.translatable("tooltip.quantumindustries.galvanic_electrolyte.title"),
                     java.util.List.of(Component.translatable("tooltip.quantumindustries.galvanic_electrolyte.spec_0"), Component.translatable("tooltip.quantumindustries.galvanic_electrolyte.spec_1")),

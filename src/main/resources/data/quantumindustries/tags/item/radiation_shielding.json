@@ -1,4 +1,9 @@
 {
   "replace": false,
-  "values": []
+  "values": [
+    "quantumindustries:hazmat_helmet",
+    "quantumindustries:hazmat_chestplate",
+    "quantumindustries:hazmat_leggings",
+    "quantumindustries:hazmat_boots"
+  ]
 }

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "A A",
+    "B B"
+  ],
+  "key": {
+    "A": "quantumindustries:lead_sheet",
+    "B": "minecraft:black_dye"
+  },
+  "result": {
+    "id": "quantumindustries:hazmat_boots",
+    "count": 1
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "quantumindustries:scuba"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "quantumindustries:scuba"
+      }
+    ]
+  }
+}

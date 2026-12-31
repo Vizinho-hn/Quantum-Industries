@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "AAA",
+    "AGA"
+  ],
+  "key": {
+    "A": "minecraft:copper_ingot",
+    "G": "minecraft:glass_pane"
+  },
+  "result": {
+    "id": "quantumindustries:scuba_helmet",
+    "count": 1
+  }
+}
