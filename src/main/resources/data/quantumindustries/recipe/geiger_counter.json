@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "SGS",
+    "CRC",
+    "SIS"
+  ],
+  "key": {
+    "S": "quantumindustries:steel_sheet",
+    "G": "minecraft:glass_pane",
+    "C": "quantumindustries:copper_coil",
+    "R": "minecraft:redstone",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": { "id": "quantumindustries:geiger_counter", "count": 1 }
+}
