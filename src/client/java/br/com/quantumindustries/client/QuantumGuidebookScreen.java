@@ -4,6 +4,7 @@ import br.com.quantumindustries.client.codex.CodexJeiBridge;
 import br.com.quantumindustries.client.codex.CodexMachinePreviewRenderer;
 import br.com.quantumindustries.client.codex.CodexMachinePreviewState;
 import br.com.quantumindustries.client.codex.CodexTheme;
+import br.com.quantumindustries.client.codex.MiningDiorama;
 import br.com.quantumindustries.client.codex.ScienceLab;
 import br.com.quantumindustries.client.codex.CodexTutorialRuntime;
 import br.com.quantumindustries.menu.QuantumGuidebookMenu;
@@ -56,6 +57,7 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
 
     private float previewYaw = -28.0f;
     private float previewPitch = 26.0f;
+    private long mineStart;
     private float previewZoom = 1.0f;
     private int tutorialCameraStep = -1;
     private boolean tutorialCameraActive;
@@ -190,6 +192,8 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
 
     private void submit3dPreview(GuiGraphicsExtractor g, Chapter chapter) {
         ItemStack stack = chapter.icon().get();
+        boolean mine = chapter.id().equals("mining_winch");
+        if (!mine) mineStart = 0;
         boolean pilot = isMechanicalTutorial(chapter);
         float s = uiScale();
         int sx0 = pilot ? 0 : Math.round(originX() + (STAGE_X + 6) * s);
@@ -200,6 +204,14 @@ public final class QuantumGuidebookScreen extends AbstractContainerScreen<Quantu
 
         if (CodexMachinePreviewRenderer.supports3dPreview(stack.getItem())) {
             ScreenRectangle scissor = new ScreenRectangle(sx0, sy0, sx1 - sx0, sy1 - sy0);
+            if (mine) {
+                long now = System.nanoTime();
+                if (mineStart == 0) mineStart = now;
+                g.submitPictureInPictureRenderState(new CodexMachinePreviewState(stack.getItem(), previewYaw,
+                        previewPitch, MiningDiorama.clock(now - mineStart), sx0, sy0, sx1, sy1,
+                        Math.min(sx1 - sx0, sy1 - sy0) * .415f, scissor));
+                return;
+            }
             float pipScale = Math.min(sx1 - sx0, sy1 - sy0) * 0.74f;
             g.submitPictureInPictureRenderState(new CodexMachinePreviewState(
                     stack.getItem(), previewYaw, previewPitch, pilot,

@@ -246,6 +246,9 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.PRIMITIVE_WATER_WHEEL.get());
                     output.accept(ModItems.SMALL_COGWHEEL.get());
                     output.accept(ModItems.COMPACT_GEARBOX.get());
+                    output.accept(ModItems.MINING_WINCH.get());
+                    output.accept(ModItems.MINE_TRESTLE.get());
+                    output.accept(ModItems.MINE_RAIL.get());
                     output.accept(ModItems.FREIGHT_LIFT.get());
                     output.accept(ModItems.LIFT_GUIDE.get());
                     output.accept(ModItems.SORTING_TURNTABLE.get());

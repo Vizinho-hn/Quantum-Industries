@@ -17,6 +17,61 @@ Para separar a produção, alimente uma **Mesa Desviadora** por cima ou por trá
 
 Use a **Tenaz de Oficina** para retirar a carga. Para inserir uma peça, segure a tenaz na mão principal, coloque o item na outra mão e use a ferramenta enquanto estiver agachado.
 
+## Mina mecânica
+
+A **Bússola de Prospecção** ajuda a escolher o terreno. Para testar a primeira mina, reserve um quadrado plano de 3×3 com quatro blocos de altura livre. O **Guincho de Mineração** abre um poço de verdade atrás dele. Mantenha construções e jogadores fora da área de corte.
+
+| Torre | Área escavada | Profundidade máxima | Eixos entre a caixa e o guincho | Trilhos | Cortes por viagem | Carga do guincho |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3×3 | 1×1 | 12 blocos | 0 | 6 | 1 | 6 UM |
+| 5×5 | 3×3 | 24 blocos | 1 | 10 | 2 | 12 a 14 UM |
+| 7×7 | 5×5 | 36 blocos | 2 | 14 | 3 | 18 a 22 UM |
+
+### Montagem
+
+No Códice, abra **Guincho de Mineração** e arraste a maquete para ver a face dos eixos. O exemplo mostra a torre 3×3 em corte, desde a descida até a descarga de cobre. A maquete funciona mesmo antes de você construir a primeira torre.
+
+Em qualquer tamanho, separe **1 guincho, 1 Caixa de Transmissão Compacta, 11 Cavaletes de Mina** e uma picareta de ferro, diamante ou netherita. Some os eixos e trilhos da tabela. O desenho mostra a primeira camada de cima, com a saída embaixo.
+
+```text
+       3×3          5×5            7×7
+                                 P.....P
+                  P...P          .ooooo.
+      P.P         .ooo.          .ooooo.
+      .o.         .ooo.          .ooooo.
+      CGP         .ooo.          .ooooo.
+       ↓          CEG.P          .ooooo.
+                    ↓            CEEG..P
+                                    ↓
+```
+
+**G** representa o guincho, **C** a caixa de transmissão, **E** os eixos e **P** os pés dos pilares. O **o** marca cada coluna que a broca alcança. Deixe os pontos livres. É possível espelhar a montagem e trazer força pelo outro lado.
+
+1. Coloque o guincho no centro da borda mais próxima de você. O lado com a bandeja fica virado para você. Agache e clique de mão vazia para alternar o tamanho antes de instalar a ferramenta.
+2. Use a caixa de transmissão no guincho. Ela forma o pé de um dos pilares da frente. Depois use os cavaletes quatro vezes e os trilhos duas vezes. Cada clique monta até um pilar ou uma lateral com o material que você segura. As faíscas apontam a próxima peça.
+3. Se montar à mão, apoie cada canto em chão firme. Ponha dois cavaletes sobre a caixa e três em cada outro canto. Na quarta camada, ligue os pilares da frente aos do fundo com duas linhas de trilhos. Use a Chave de Configuração para corrigir a direção. Mantenha o vão central e o espaço sobre o guincho livres.
+4. Ligue uma fonte de rotação à caixa. Na torre 3×3 ela já encosta no tambor. Nas maiores, use os blocos de eixo mecânico no guincho para completar a ligação. Uma transmissão instalada à mão também serve se levar a rotação de um lado ao outro. Encoste uma esteira apontada para fora, um barril ou um baú na frente do guincho.
+5. Use a picareta no guincho. A ponte percorre os trilhos, o carrinho alinha a broca e o cabo desce. A régua de latão acompanha a profundidade. Cada viagem acaba com a caçamba voltando à bandeja.
+
+### Operação e segurança
+
+- **Para recolher a carga**, clique de mão vazia quando a caçamba chegar. A saída automática entrega uma peça a cada quatro ticks. Se o destino encher, a carga espera. Um sinal de redstone freia o movimento e a entrega automática.
+- **Para trocar de picareta**, agache e clique de mão vazia. Se a ferramenta quebrar, a caçamba traz o que já recolheu. Instale outra para seguir. Só quem colocou o guincho pode comandá-lo.
+- **Para ampliar**, espere a ponte voltar, retire a ferramenta e altere o tamanho com outro clique agachado. Reposicione os pilares e os trilhos. A nova área é varrida desde a superfície. Uma passagem por ar não produz itens.
+- **Para acompanhar a linha**, leia o comparador. A faixa de 0 a 13 indica avanço. O sinal 14 indica carga à espera e o 15 indica conclusão. Clique no guincho para consultar o nível, a ferramenta ou a peça que falta.
+- A ferramenta se desgasta ao minerar. O servidor usa as regras de quebra e coleta do jogo. Ele verifica a estrutura antes de cada corte e guarda a viagem, a ferramenta e a carga ao salvar. Remover um suporte interrompe o trabalho. Quebrar o guincho solta a ferramenta e o conteúdo guardado segundo as regras de queda do mundo.
+- A lista `#quantumindustries:winch_mineable` define os terrenos aceitos. Um líquido, uma entidade de bloco, uma obstrução no poço, um material inadequado para a picareta ou uma negativa de proteção encerra aquela coluna até o fim da varredura. A broca segue para as outras. Pedra colocada por um jogador também pode fazer parte da lista. Respeite a área indicada.
+
+### Como separar o cobre da pedra
+
+Deixe a saída livre de receptores até ver cobre bruto na bandeja. Se houver várias pilhas, use a **Tenaz de Oficina** para retirar a da frente. Quando o cobre aparecer, agache e use o **Gabarito de Oficina** no guincho. Ele copia o tipo do item e deixa o material no lugar.
+
+Solte o agachamento e aplique o gabarito a uma **Mesa Desviadora** vazia. Ligue a bandeja à entrada da mesa com a esteira. O cobre sai pela lateral marcada e a pedra segue em frente. Se a picareta tiver Toque Suave, faça a amostra com o bloco de minério que realmente chega à bandeja.
+
+### Por que a torre maior exige mais força?
+
+Para levantar a mesma massa por uma altura maior, a energia necessária cresce com a altura. Uma caçamba que sobe de 20 metros exige, em condições ideais, o dobro do trabalho de uma que sobe de 10 metros. Na oficina, o cabo mais longo exige mais voltas do eixo. A torre maior distribui o percurso de volta entre mais cortes. O jogo acrescenta 2 UM de carga a cada 12 níveis completos para representar o esforço adicional do equipamento. UM é uma unidade da simulação.
+
 ## Auditoria histórica da primeira entrega
 
 Base: `main` em `680a9b3` (Minecraft 26.1.2, NeoForge 26.1.2.125, Java 25).

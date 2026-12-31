@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:mining_winch",
+    "quantumindustries:mine_trestle",
+    "quantumindustries:mine_rail",
     "quantumindustries:sorting_turntable",
     "quantumindustries:batch_scale",
     "quantumindustries:freight_lift",

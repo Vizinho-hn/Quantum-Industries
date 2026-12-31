@@ -123,6 +123,11 @@ public final class ConfigurationWrenchItem extends Item {
             operator.sendOverlayMessage(Component.translatable("gui.quantumindustries.wrench.rotated", rotationLabel(turned)));
             return InteractionResult.SUCCESS;
         }
+        if (level.getBlockEntity(pos) instanceof br.com.quantumindustries.production.MiningWinchBlockEntity winch
+                && player instanceof ServerPlayer user && !winch.canRotate(user)) {
+            user.sendOverlayMessage(Component.translatable("message.quantumindustries.mine.locked"));
+            return InteractionResult.SUCCESS;
+        }
         if (state.getBlock() instanceof br.com.quantumindustries.production.LiftGuideBlock
                 || level.getBlockEntity(pos) instanceof br.com.quantumindustries.production.FreightLiftBlockEntity lift
                 && !lift.canRotate()) {
@@ -143,7 +148,8 @@ public final class ConfigurationWrenchItem extends Item {
         if (level instanceof ServerLevel server && player instanceof ServerPlayer operator) {
             server.setBlock(pos, rotated, Block.UPDATE_ALL);
             MachineFaces.turned(server, pos);
-            if (server.getBlockEntity(pos) instanceof br.com.quantumindustries.block.entity.CompactGearboxBlockEntity)
+            if (server.getBlockEntity(pos) instanceof br.com.quantumindustries.block.entity.CompactGearboxBlockEntity
+                    || server.getBlockEntity(pos) instanceof br.com.quantumindustries.production.MiningWinchBlockEntity)
                 br.com.quantumindustries.mechanical.MechanicalNetwork.invalidate(server);
             operator.sendOverlayMessage(Component.translatable("gui.quantumindustries.wrench.rotated",
                     rotationLabel(rotated)));

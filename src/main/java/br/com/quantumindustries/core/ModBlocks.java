@@ -2,6 +2,9 @@ package br.com.quantumindustries.core;
 
 import br.com.quantumindustries.production.FreightLiftBlock;
 import br.com.quantumindustries.production.FreightLiftBlockEntity;
+import br.com.quantumindustries.production.MiningFrame;
+import br.com.quantumindustries.production.MiningWinchBlock;
+import br.com.quantumindustries.production.MiningWinchBlockEntity;
 import br.com.quantumindustries.production.LiftGuideBlock;
 import br.com.quantumindustries.production.WorkshopFeederBlock;
 import br.com.quantumindustries.production.WorkshopFeederBlockEntity;
@@ -75,6 +78,15 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MillworkBlockEntity>> MILLWORK_ENTITY =
             BLOCK_ENTITIES.register("millwork", () -> new BlockEntityType<>(MillworkBlockEntity::new,
                     Set.of(STONE_MILL.get(), SCREW_PRESS.get()), false));
+    public static final DeferredBlock<MiningWinchBlock> MINING_WINCH = BLOCKS.registerBlock("mining_winch",
+            MiningWinchBlock::new, p -> p.strength(3).noOcclusion().sound(SoundType.WOOD));
+    public static final DeferredBlock<MiningFrame.Trestle> MINE_TRESTLE = BLOCKS.registerBlock("mine_trestle",
+            MiningFrame.Trestle::new, p -> p.strength(2).noOcclusion().sound(SoundType.WOOD));
+    public static final DeferredBlock<MiningFrame.Rail> MINE_RAIL = BLOCKS.registerBlock("mine_rail",
+            MiningFrame.Rail::new, p -> p.strength(2.5f).noOcclusion().sound(SoundType.WOOD));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MiningWinchBlockEntity>> MINING_WINCH_ENTITY =
+            BLOCK_ENTITIES.register("mining_winch", () -> new BlockEntityType<>(MiningWinchBlockEntity::new,
+                    Set.of(MINING_WINCH.get()), false));
     public static final DeferredBlock<FreightLiftBlock> FREIGHT_LIFT = BLOCKS.registerBlock("freight_lift",
             FreightLiftBlock::new, p -> p.strength(3).noOcclusion().sound(SoundType.WOOD));
     public static final DeferredBlock<LiftGuideBlock> LIFT_GUIDE = BLOCKS.registerBlock("lift_guide",

@@ -53,7 +53,8 @@ public final class TechnologyCatalog {
         group(nodes, Family.MECHANICS, 1, "primitive_water_wheel:hydraulic_power", "medium_water_wheel", "large_water_wheel",
                 "mechanical_shaft_block:mechanical_transmission", "compact_gearbox", "small_cogwheel", "large_cogwheel",
                 "mechanical_pulley", "drive_belt", "mechanical_sawmill:rotational_science", "manual_grain_mill",
-                "stone_mill", "screw_press", "mechanical_harvester", "wind_turbine");
+                "stone_mill", "screw_press", "mechanical_harvester", "wind_turbine",
+                "mining_winch", "mine_trestle:mining_winch", "mine_rail:mining_winch");
         group(nodes, Family.STORAGE, 1, "gravity_winch", "mainspring_drum", "iron_flywheel");
         group(nodes, Family.STORAGE, 2, "lead_acid_accumulator:electrical_power", "grid_battery:electrical_power");
         group(nodes, Family.ELECTRICITY, 1, "manual_dynamo:manual_dynamo_design");
@@ -386,6 +387,9 @@ public final class TechnologyCatalog {
                 "electrolytic_cell>minecraft/copper_ingot");
         link(edges, Relation.CRAFT, "copper_impeller>atmospheric_collector", "copper_impeller>air_compressor",
                 "copper_impeller>heat_exchanger", "copper_impeller>cryogenic_column");
+        link(edges, Relation.ENVIRONMENT, "mine_trestle>mining_winch", "mine_rail>mining_winch");
+        link(edges, Relation.MOTION, "mechanical_shaft_block>mining_winch", "compact_gearbox>mining_winch");
+        link(edges, Relation.ITEM, "mining_winch>mechanical_conveyor", "mining_winch>pneumatic_tube");
         link(edges, Relation.MOTION, "mechanical_shaft_block>stone_mill", "mechanical_shaft_block>screw_press",
                 "wind_turbine>mechanical_shaft_block", "mechanical_shaft_block>mechanical_harvester");
         link(edges, Relation.PROCESS, "minecraft/sunflower>stone_mill", "stone_mill>oilseed_meal",

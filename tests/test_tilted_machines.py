@@ -17,6 +17,11 @@ CRANK, ROD = 1.5, 4.5
 # Loose groups are drawn apart: flames, liquids, wire and modules of one slot.
 # A group that tips goes from rest to an angle in degrees. Bounds are given for machines of several blocks.
 MACHINES = {
+    "mechanical/mining_winch": {"turn": {"drum": (0, 1)}, "shaft": "drum"},
+    "mechanical/mine_trestle": {},
+    "mechanical/mine_bridge": {"turn": {"sheave": (0, 1)}, "bounds": ((0, 32), (0, 16), (0, 16))},
+    "mechanical/mine_skip": {"turn": {"cutter": (1, 1)}, "tip": {"bucket": (0, -62)},
+                             "bounds": ((0, 32), (0, 16), (0, 16))},
     "mechanical/jaw_crusher_compact": {"turn": {"rotor": (0, 1), "roller": (0, -1)}, "shaft": "rotor"},
     "mechanical/wire_drawing_bench": {"turn": dict.fromkeys(("feed", "feed_coil", "takeup", "takeup_coil"), (2, 1)),
                                       "loose": {"wire"}, "ports": EDGES},

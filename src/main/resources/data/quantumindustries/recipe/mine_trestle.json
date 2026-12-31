@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LIL",
+    " S ",
+    "LIL"
+  ],
+  "key": {
+    "L": "#minecraft:logs",
+    "I": "minecraft:iron_nugget",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "quantumindustries:mine_trestle",
+    "count": 4
+  }
+}

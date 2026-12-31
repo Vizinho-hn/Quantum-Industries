@@ -3,6 +3,9 @@ package br.com.quantumindustries.client.codex;
 import br.com.quantumindustries.block.IndustrialConversionBlock;
 import br.com.quantumindustries.block.SteamHeadBlock;
 import br.com.quantumindustries.client.render.MachinePose;
+import br.com.quantumindustries.client.render.MiningAssembly;
+import br.com.quantumindustries.production.MiningCycle;
+import br.com.quantumindustries.production.MiningRig;
 import br.com.quantumindustries.client.renderer.BiofuelTankRenderer;
 import br.com.quantumindustries.block.EmpiricalAssayBenchBlock;
 import br.com.quantumindustries.client.kinetic.QksBlockEntityRenderer;
@@ -216,6 +219,7 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
     }
 
     private static String assembly(BlockState state) {
+        if (state.is(ModBlocks.MINING_WINCH.get())) return "mining_winch";
         if (state.is(ModBlocks.THERMOELECTRIC_GENERATOR.get())) return "thermoelectric_generator";
         if (state.is(ModBlocks.STEAM_ENGINE.get())) return "steam_engine";
         if (state.is(ModBlocks.STEAM_HEAD.get()) && !state.getValue(SteamHeadBlock.BOILER)) return "steam_engine_head";
@@ -236,6 +240,11 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
         pose.translate(.5, 0, .5);
         pose.mulPose(Axis.YP.rotationDegrees((biofuel ? 0 : 180) - facing.toYRot()));
         pose.translate(-.5, 0, -.5);
+        if ("mining_winch".equals(name)) {
+            submitMine(pose, buffers, motion, color);
+            pose.popPose();
+            return;
+        }
         var texture = process != null ? process.texture : tex(state.is(ModBlocks.MANUAL_GRAIN_MILL.get()) ? name + "_atlas" : name);
         var consumer = buffers.getBuffer((color >>> 24) < 255
                 ? RenderTypes.entityTranslucent(texture) : RenderTypes.entityCutout(texture));
@@ -263,8 +272,52 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
         pose.popPose();
     }
 
+    private static void submitMine(PoseStack pose, MultiBufferSource buffers, MachinePose motion, int color) {
+        MiningAssembly.Painter paint = (atlas, bone, light) -> QksCompiledModel.submitBone(bone, pose.last(),
+                buffers.getBuffer((color >>> 24) < 255 ? RenderTypes.entityTranslucent(atlas)
+                        : RenderTypes.entityCutout(atlas)), light, color);
+        var scene = motion.extended() ? MiningDiorama.at(motion.fill()) : null;
+        boolean unload = scene != null && scene.phase() == MiningCycle.Phase.UNLOAD;
+        double payout = scene == null ? 0 : scene.head().payout(MiningRig.of(1).depthLimit());
+        MiningAssembly.drive(pose, paint, FULL_BRIGHT, motion.degrees(), unload, payout);
+        if (scene == null) return;
+        MiningAssembly.hoist(pose, paint, 1, scene.head(), true, FULL_BRIGHT, FULL_BRIGHT, null);
+        if (scene.loaded()) {
+            pose.pushPose();
+            MiningAssembly.locatePayload(pose, scene.head(), 4.8);
+            pose.translate(0, -2.4 / 16, 0);
+            pose.scale(1.6f, 3.2f, 1.6f);
+            pose.translate(-.5, 0, -.5);
+            QksCompiledModel.submitBone(QksModelCache.get("metal_stock").bone("heap"), pose.last(),
+                    buffers.getBuffer(RenderTypes.entityCutout(tex("metal_stock"))), FULL_BRIGHT, 0xffcf6435);
+            pose.popPose();
+        }
+    }
+
+    private static List<PlacedState> mineStates(BlockState winch, MachinePose motion) {
+        var views = new ArrayList<PlacedState>();
+        views.add(new PlacedState(winch, 0, 0, 0));
+        for (var mount : MiningRig.of(1).frame()) {
+            var part = switch (mount.part()) {
+                case GEARBOX -> ModBlocks.COMPACT_GEARBOX.get().defaultBlockState();
+                case TRESTLE -> ModBlocks.MINE_TRESTLE.get().defaultBlockState();
+                case RAIL -> ModBlocks.MINE_RAIL.get().defaultBlockState();
+                case SHAFT -> ModBlocks.MECHANICAL_SHAFT_BLOCK.get().defaultBlockState()
+                        .setValue(BlockStateProperties.AXIS, Direction.Axis.X);
+            };
+            // The small tabletop faces south. Expose the ore through a cutaway below the posts.
+            views.add(new PlacedState(part, -mount.x(), mount.y(), -mount.z()));
+            if (mount.y() == 0) views.add(new PlacedState(Blocks.STONE.defaultBlockState(), -mount.x(), -1, -mount.z()));
+        }
+        if (MiningDiorama.at(motion.fill()).hasOre())
+            views.add(new PlacedState(Blocks.COPPER_ORE.defaultBlockState(), 0, -1, -1));
+        return views;
+    }
+
     private static List<PlacedState> previewStates(Block block, MachinePose motion) {
         BlockState base = block.defaultBlockState();
+        if (motion.extended() && base.is(ModBlocks.MINING_WINCH.get()))
+            return mineStates(base.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH), motion);
         if (base.hasProperty(BlockStateProperties.LIT)) base = base.setValue(BlockStateProperties.LIT, motion.active());
         if (base.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
             base = base.setValue(BlockStateProperties.HORIZONTAL_FACING,
@@ -692,7 +745,8 @@ public final class CodexMachinePreviewRenderer extends PictureInPictureRenderer<
                 bounds[1] = Math.min(bounds[1], placed.oy());
                 bounds[2] = Math.min(bounds[2], placed.oz());
                 bounds[3] = Math.max(bounds[3], placed.ox() + 1);
-                bounds[4] = Math.max(bounds[4], placed.oy() + 1);
+                boolean tower = motion.extended() && placed.state().is(ModBlocks.MINING_WINCH.get());
+                bounds[4] = Math.max(bounds[4], placed.oy() + (tower ? 4 : 1));
                 bounds[5] = Math.max(bounds[5], placed.oz() + 1);
             }
             stateQuads.add(quads);
