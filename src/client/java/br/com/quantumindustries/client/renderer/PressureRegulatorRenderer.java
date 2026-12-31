@@ -58,13 +58,13 @@ public final class PressureRegulatorRenderer implements BlockEntityRenderer<Pres
         pose.pushPose();
         pose.translate(0.5, 0.0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(state.yRot));
-        // Centered in the recessed front dial window (y = 8.5, z = 0.85 from north edge)
-        pose.translate(0.0, 8.5 / 16.0, -0.5 + 0.82 / 16.0);
+        // Centered in the recessed front dial window (y = 8.0, z = 1.32 from north edge in front of dial_face at z=1.5)
+        pose.translate(0.0, 8.0 / 16.0, -0.5 + 1.30 / 16.0);
         pose.mulPose(Axis.ZP.rotationDegrees(state.needleDeg));
         collector.submitCustomGeometry(pose, RenderTypes.entityCutout(WHITE), (transform, out) -> {
-            float hw = 0.014f;
-            float len = 0.145f;
-            float tail = -0.025f;
+            float hw = 0.013f;
+            float len = 0.140f;
+            float tail = -0.022f;
             out.addVertex(transform, -hw, tail, 0f).setColor(NEEDLE_COLOR).setUv(0f, 0f)
                     .setOverlay(655360).setLight(state.lightCoords).setNormal(transform, 0f, 0f, -1f);
             out.addVertex(transform, hw, tail, 0f).setColor(NEEDLE_COLOR).setUv(1f, 0f)
