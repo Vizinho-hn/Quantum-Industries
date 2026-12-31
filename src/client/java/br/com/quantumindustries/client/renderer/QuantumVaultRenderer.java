@@ -92,6 +92,10 @@ public final class QuantumVaultRenderer implements BlockEntityRenderer<QuantumVa
         float rise = dissolving ? state.dissolveProgress * 0.18f : 0.0f;
         float scale = 0.50f * (dissolving ? (1.0f - state.dissolveProgress * 0.85f) : 1.0f);
 
+        // The glass case is a full block high, so the projector sits on its lid.
+        pose.pushPose();
+        pose.translate(0, .11, 0);
+
         // 1. Dynamic floating, slowly rotating item centered above the projector
         if (scale > 0.04f) {
             pose.pushPose();
@@ -109,6 +113,7 @@ public final class QuantumVaultRenderer implements BlockEntityRenderer<QuantumVa
             stack.last().normal().set(p.normal());
             drawHologramBeam(stack, v, state.time, fade, state.dissolveProgress);
         });
+        pose.popPose();
     }
 
     private static void drawHologramBeam(PoseStack pose, VertexConsumer out, float time, float fade, float dissolveProgress) {
