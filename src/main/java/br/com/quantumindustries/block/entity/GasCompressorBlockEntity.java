@@ -125,7 +125,7 @@ public final class GasCompressorBlockEntity extends BlockEntity {
                 }
             }
         }
-        // Pull gas from directly adjacent GasTank/GasBottler on inlet
+        // Pull gas from directly adjacent GasTank/GasBottler on inlet, or draw ambient AIR when inlet is open air
         if (inAmount < CAPACITY) {
             Direction inDir = inletSide();
             BlockPos prev = worldPosition.relative(inDir);
@@ -135,16 +135,17 @@ public final class GasCompressorBlockEntity extends BlockEntity {
                 int room = Math.min(PUMP_RATE, CAPACITY - inAmount);
                 if (neighbor instanceof GasTankBlockEntity tank && tank.acceptsFace(face) && tank.gas() != null
                         && (gas == null || gas == tank.gas())) {
-                    int taken = tank.extractGas(tank.gas(), room, face);
-                    if (taken > 0) {
-                        gas = tank.gas() != null ? tank.gas() : gas;
-                        if (gas != null) { inAmount += taken; moved = true; }
-                    }
+                    IndustrialGas srcGas = tank.gas();
+                    int taken = tank.extractGas(srcGas, room, face);
+                    if (taken > 0) { gas = srcGas; inAmount += taken; moved = true; }
                 } else if (neighbor instanceof GasBottlerBlockEntity bottler && bottler.acceptsFace(face) && bottler.gas() != null
                         && (gas == null || gas == bottler.gas())) {
                     IndustrialGas srcGas = bottler.gas();
                     int taken = bottler.extractGas(srcGas, room, face);
                     if (taken > 0) { gas = srcGas; inAmount += taken; moved = true; }
+                } else if (enabled && server.isEmptyBlock(prev) && (gas == null || gas == IndustrialGas.AIR) && outAmount < CAPACITY) {
+                    int drawn = Math.min(10, CAPACITY - inAmount);
+                    if (drawn > 0) { gas = IndustrialGas.AIR; inAmount += drawn; moved = true; }
                 }
             }
         }

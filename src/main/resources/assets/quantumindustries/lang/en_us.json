@@ -4685,6 +4685,7 @@
   "gas.quantumindustries.deuterium": "Deuterium",
   "gas.quantumindustries.helium3": "Helium-3",
   "gas.quantumindustries.helium4": "Helium-4",
+  "gas.quantumindustries.air": "Compressed Air",
   "block.quantumindustries.sorting_turntable": "Sorting Turntable",
   "block.quantumindustries.batch_scale": "Batch Scale",
   "item.quantumindustries.workshop_tongs": "Workshop Tongs",

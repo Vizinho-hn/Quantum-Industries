@@ -4685,6 +4685,7 @@
   "gas.quantumindustries.deuterium": "Deutério",
   "gas.quantumindustries.helium3": "Hélio-3",
   "gas.quantumindustries.helium4": "Hélio-4",
+  "gas.quantumindustries.air": "Ar Comprimido",
   "block.quantumindustries.sorting_turntable": "Mesa Desviadora",
   "block.quantumindustries.batch_scale": "Balança de Lotes",
   "item.quantumindustries.workshop_tongs": "Tenaz de Oficina",
