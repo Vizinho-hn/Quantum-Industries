@@ -336,6 +336,7 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.PHOSPHATE_FERTILIZER.get());
                     output.accept(ModItems.FLUID_TANK.get());
                     output.accept(ModItems.GAS_TANK.get());
+                    output.accept(ModItems.GAS_BOTTLER.get());
                     output.accept(ModItems.HEATED_BRONZE_INGOT.get());
                     output.accept(ModItems.HEATED_BRASS_INGOT.get());
                     output.accept(ModItems.HEATED_STEEL_INGOT.get());

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SPS",
+    "CEC",
+    "IPI"
+  ],
+  "key": {
+    "S": "quantumindustries:steel_sheet",
+    "P": "quantumindustries:gas_pipe",
+    "C": "quantumindustries:copper_coil",
+    "E": "quantumindustries:empty_cylinder",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "quantumindustries:gas_bottler",
+    "count": 1
+  }
+}
