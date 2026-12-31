@@ -18,10 +18,9 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** Renders the stored item above the Quantum Pedestal's central projector as a polished hologram. */
+/** Shows the stored item inside the glass case, between the two projectors. */
 public final class QuantumVaultRenderer implements BlockEntityRenderer<QuantumVaultBlockEntity, QuantumVaultRenderer.State> {
     private static final Identifier HOLO_TEXTURE = Identifier.fromNamespaceAndPath("quantumindustries", "textures/block/quantum_hologram.png");
     private static final float DISSOLVE_TICKS = 14.0f;
@@ -87,19 +86,15 @@ public final class QuantumVaultRenderer implements BlockEntityRenderer<QuantumVa
         if (state.item.isEmpty() || (state.count <= 0 && !dissolving)) return;
 
         float fade = dissolving ? (1.0f - state.dissolveProgress) : 1.0f;
-        float bob = (float) Math.sin(state.time * 0.06f) * 0.030f;
+        float bob = (float) Math.sin(state.time * 0.06f) * 0.020f;
         float angle = (state.time * 1.35f) % 360.0f;
-        float rise = dissolving ? state.dissolveProgress * 0.18f : 0.0f;
-        float scale = 0.50f * (dissolving ? (1.0f - state.dissolveProgress * 0.85f) : 1.0f);
+        float rise = dissolving ? state.dissolveProgress * 0.08f : 0.0f;
+        float scale = 0.52f * (dissolving ? (1.0f - state.dissolveProgress * 0.85f) : 1.0f);
 
-        // The glass case is a full block high, so the projector sits on its lid.
-        pose.pushPose();
-        pose.translate(0, .11, 0);
-
-        // 1. Dynamic floating, slowly rotating item centered above the projector
+        // 1. Dynamic floating, slowly rotating item in the middle of the case
         if (scale > 0.04f) {
             pose.pushPose();
-            pose.translate(0.5, 1.24 + bob + rise, 0.5);
+            pose.translate(0.5, 0.50 + bob + rise, 0.5);
             pose.mulPose(Axis.YP.rotationDegrees(angle));
             pose.scale(scale, scale, scale);
             state.item.submit(pose, collector, FULL_BRIGHT, 655360, 0);
@@ -113,7 +108,6 @@ public final class QuantumVaultRenderer implements BlockEntityRenderer<QuantumVa
             stack.last().normal().set(p.normal());
             drawHologramBeam(stack, v, state.time, fade, state.dissolveProgress);
         });
-        pose.popPose();
     }
 
     private static void drawHologramBeam(PoseStack pose, VertexConsumer out, float time, float fade, float dissolveProgress) {
@@ -126,26 +120,26 @@ public final class QuantumVaultRenderer implements BlockEntityRenderer<QuantumVa
         int colorRing = (alphaRing << 24) | 0x5CEEFF;
         int colorBeam = (alphaBeam << 24) | 0x38E4FF;
 
-        // Hollow glowing projector ring just above the central lens (y = 0.895)
-        addHollowRing(pose, out, 0.15f, 0.895f, colorBase);
+        // Hollow glowing projector ring just above the lower projector
+        addHollowRing(pose, out, 0.16f, 0.18f, colorBase);
 
-        // 2 subtle hollow scanline frames rising smoothly around the item (y = 0.94..1.52)
+        // 2 subtle hollow scanline frames rising smoothly around the item up to the upper projector
         for (int i = 0; i < 2; i++) {
             float phase = ((time * 0.012f) + i * 0.5f) % 1.0f;
-            float scanY = 0.94f + phase * 0.56f + dissolveProgress * 0.14f;
+            float scanY = 0.21f + phase * 0.58f;
             float ringAlpha = (float) Math.sin(phase * Math.PI);
             int a = Math.clamp((int) (160 * ringAlpha * fade), 0, 255);
             if (a > 6) {
-                float r = 0.18f + phase * 0.07f + dissolveProgress * 0.09f;
+                float r = 0.18f + (float) Math.sin(phase * Math.PI) * 0.07f;
                 addHollowRing(pose, out, r, scanY, (a << 24) | 0x7CF6FF);
             }
         }
 
         // 4-sided outer translucent frustum wrapping around the hologram (v=0.49 at bottom -> v=0.0 at top fade)
-        float b = 0.145f; // bottom half-width at projector
-        float t = 0.255f + dissolveProgress * 0.08f; // top half-width
-        float y0 = 0.89f;
-        float y1 = 1.56f + dissolveProgress * 0.16f;
+        float b = 0.16f; // half-width of the projectors
+        float t = 0.25f;
+        float y0 = 0.18f;
+        float y1 = 0.82f;
 
         addFrustumWall(pose, out, 0.5f - b, y0, 0.5f - b, 0.5f + b, y0, 0.5f - b,
                 0.5f + t, y1, 0.5f - t, 0.5f - t, y1, 0.5f - t, 0, 0, -1, colorBeam);
@@ -186,10 +180,5 @@ public final class QuantumVaultRenderer implements BlockEntityRenderer<QuantumVa
                     .setColor(color).setUv(u[i], v[i])
                     .setOverlay(655360).setLight(FULL_BRIGHT).setNormal(pose.last(), nx, ny, nz);
         }
-    }
-
-    @Override
-    public AABB getRenderBoundingBox(QuantumVaultBlockEntity entity) {
-        return new AABB(entity.getBlockPos()).expandTowards(0, 1.0, 0);
     }
 }

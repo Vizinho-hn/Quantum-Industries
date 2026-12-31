@@ -89,7 +89,7 @@ public final class TransportPreview {
         new Shot("catalog-crucible-on", Machine.CRUCIBLE, -.8, 1.9, -1.5), new Shot("catalog-crucible-front-on", Machine.CRUCIBLE, .5, 1.1, -1.7),
         new Shot("catalog-cell-on", Machine.CELL, -.8, 1.9, -1.5), new Shot("catalog-cell-front-on", Machine.CELL, .5, 1.1, -1.7),
         new Shot("catalog-brazier-on", Machine.BRAZIER, -.8, 1.9, -1.5), new Shot("catalog-brazier-front-on", Machine.BRAZIER, .5, 1.1, -1.7),
-        new Shot("catalog-vault-on", Machine.VAULT, -.8, 1.9, -1.5), new Shot("catalog-vault-front-on", Machine.VAULT, .5, 1.1, -1.7),
+        new Shot("catalog-vault-on", Machine.VAULT, -.8, 1.9, -1.5), new Shot("catalog-vault-front-on", Machine.VAULT, .5, 1.1, -1.7), new Shot("catalog-vault-block-on", Machine.VAULT, -.8, 1.9, -1.5),
         new Shot("catalog-a", Machine.CATALOG_A, .5, 2.4, -3.9), new Shot("catalog-b", Machine.CATALOG_B, .5, 2.4, -3.9),
         new Shot("item", Machine.RAMP, .1, 1, -2.9),
     };
@@ -116,7 +116,7 @@ public final class TransportPreview {
             player.getInventory().clearContent();
             int slot = 0;
             for (var block : List.of(ModBlocks.PERISTALTIC_PUMP, ModBlocks.SUBMERSIBLE_PUMP, ModBlocks.BELLOWS_EJECTOR, ModBlocks.GRAVITATIONAL_SORTER,
-                    ModBlocks.MECHANICAL_CONVEYOR)) player.getInventory().setItem(slot++, new ItemStack(block.get()));
+                    ModBlocks.MECHANICAL_CONVEYOR, ModBlocks.QUANTUM_VAULT)) player.getInventory().setItem(slot++, new ItemStack(block.get()));
         }
         if (ticks < 30) return;
         var shot = SHOTS[requested];
@@ -130,7 +130,7 @@ public final class TransportPreview {
                 age = shot.machine() == Machine.FIRED ? -20 : shot.machine() == Machine.SAW ? -60 : age;
             FurnacePreview.look(player, POS, POS.getX() + shot.x(), POS.getY() + shot.y(), POS.getZ() + shot.z());
             if (shot.name().endsWith("-on")) {
-                if (player.level().getBlockEntity(POS) instanceof QuantumVaultBlockEntity vault) vault.setInitialItem(new ItemStack(Items.DIAMOND, 64));
+                if (player.level().getBlockEntity(POS) instanceof QuantumVaultBlockEntity vault) vault.setInitialItem(new ItemStack(shot.name().contains("block") ? Items.DIAMOND_BLOCK : Items.DIAMOND, 64));
                 if (shot.machine() == Machine.BRAZIER) player.level().setBlock(POS, player.level().getBlockState(POS).setValue(BlockStateProperties.LIT, true), Block.UPDATE_ALL);
             }
             applied = requested;
