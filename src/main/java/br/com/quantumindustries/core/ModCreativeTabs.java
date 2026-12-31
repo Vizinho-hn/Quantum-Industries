@@ -341,6 +341,18 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.GAS_COMPRESSOR.get());
                     output.accept(ModItems.PRESSURE_REGULATOR.get());
                     output.accept(ModItems.GEIGER_COUNTER.get());
+                    output.accept(ModItems.SCUBA_HELMET.get());
+                    output.accept(ModItems.SCUBA_CHESTPLATE.get());
+                    output.accept(ModItems.SCUBA_LEGGINGS.get());
+                    output.accept(ModItems.SCUBA_BOOTS.get());
+                    output.accept(ModItems.HAZMAT_HELMET.get());
+                    output.accept(ModItems.HAZMAT_CHESTPLATE.get());
+                    output.accept(ModItems.HAZMAT_LEGGINGS.get());
+                    output.accept(ModItems.HAZMAT_BOOTS.get());
+                    output.accept(ModItems.EXOSKELETON_HELMET.get());
+                    output.accept(ModItems.EXOSKELETON_CHESTPLATE.get());
+                    output.accept(ModItems.EXOSKELETON_LEGGINGS.get());
+                    output.accept(ModItems.EXOSKELETON_BOOTS.get());
                     output.accept(ModItems.HEATED_BRONZE_INGOT.get());
                     output.accept(ModItems.HEATED_BRASS_INGOT.get());
                     output.accept(ModItems.HEATED_STEEL_INGOT.get());
