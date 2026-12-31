@@ -55,8 +55,9 @@ public final class SuitAdaptation {
     private static final float HOVER = .05f, FAST = .1f;
     private static final int THRUST_COST = 3;
     private static final Identifier FIELD = Identifier.fromNamespaceAndPath(QuantumIndustries.MODID, "suit_field");
-    private static final String ACTIVE = "suit_need", UNTIL = "suit_until", RETRY = "suit_retry";
+    private static final String ACTIVE = "suit_need", UNTIL = "suit_until", RETRY = "suit_retry", WARN = "suit_warn_heat";
     private static final int HOLD = 30, LOW = 15;
+    private static final int ATMO_WATER_CAP = 30, ATMO_HEAT_CAP = 15, ATMO_FLIGHT_CAP = 20;
     private static final Identifier SWIM = Identifier.fromNamespaceAndPath(QuantumIndustries.MODID, "suit_swim");
     private SuitAdaptation() {}
 
@@ -273,11 +274,21 @@ public final class SuitAdaptation {
                 spend(user, plate, Need.HEAT);
                 user.level().sendParticles(ParticleTypes.SNOWFLAKE, user.getX(), user.getY() + 1, user.getZ(), 6, .3, .5, .3, .01);
             }
+        } else if (!hot && !user.isCreative() && user.tickCount % 40 == 0) {
+            int heat = reserve(plate, Need.HEAT);
+            if (heat < ATMO_HEAT_CAP) put(plate, Need.HEAT.key(), heat + 1);
         }
         if (wet) {
             boolean spare = user.hasEffect(MobEffects.WATER_BREATHING) || user.hasEffect(MobEffects.CONDUIT_POWER);
             user.setAirSupply(user.getMaxAirSupply());
             if (!spare && diving(user) && user.tickCount % 20 == 0) spend(user, plate, Need.WATER);
+        } else if (!user.isInWater() && !user.isCreative() && user.tickCount % 30 == 0) {
+            int water = reserve(plate, Need.WATER);
+            if (water < ATMO_WATER_CAP) put(plate, Need.WATER.key(), water + 1);
+        }
+        if (!aloft && user.onGround() && !user.isCreative() && user.tickCount % 40 == 0) {
+            int flight = reserve(plate, Need.FLIGHT);
+            if (flight < ATMO_FLIGHT_CAP) put(plate, Need.FLIGHT.key(), flight + 1);
         }
     }
 
@@ -339,7 +350,16 @@ public final class SuitAdaptation {
                 || !event.getSource().is(DamageTypeTags.IS_FIRE)
                 || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         var plate = user.getItemBySlot(EquipmentSlot.CHEST);
-        if (!supplied(user, plate, Need.HEAT)) return;
+        if (!supplied(user, plate, Need.HEAT)) {
+            long now = user.level().getGameTime();
+            var data = user.getPersistentData();
+            long nextWarn = data.getLongOr(WARN, 0);
+            if (now >= nextWarn || nextWarn - now > 60) {
+                data.putLong(WARN, now + 30);
+                user.sendOverlayMessage(tr("no_heat"));
+            }
+            return;
+        }
         user.getPersistentData().putLong(UNTIL, user.level().getGameTime() + HOLD);
         begin(user, plate, Need.HEAT);
         assemble(user, plate);

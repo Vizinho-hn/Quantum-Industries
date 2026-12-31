@@ -127,11 +127,23 @@ public final class FluidPipeBlock extends BaseEntityBlock implements SimpleWater
                     end = direction.getAxis().isHorizontal() ? End.REDUCED : End.FULL;
                 }
             } else if (connected) {
-                var otherMode = neighborState.getBlock() instanceof BiofuelMachineBlock
-                        ? BiofuelMachineBlock.port(neighborState, direction.getOpposite()).fluidMode()
-                        : ConfigurableConduit.modeAt(level, neighbor, direction.getOpposite());
-                if (ownMode.allowsInput() && otherMode.allowsOutput()
-                        || ownMode.allowsOutput() && otherMode.allowsInput()) end = End.FULL;
+                if (!(neighborState.getBlock() instanceof FluidPipeBlock)
+                        && neighborState.getFluidState().isSource()
+                        && (neighborState.getFluidState().is(net.minecraft.tags.FluidTags.WATER)
+                        || neighborState.getFluidState().is(net.minecraft.tags.FluidTags.LAVA))) {
+                    // Only show an arm into open liquid if explicitly set to PULL, or when a dry pipe dips into a pool.
+                    // Submerged pipes in AUTO must not sprout 6 phantom arms into the surrounding lake.
+                    if (ownMode == ConnectionMode.PULL
+                            || (!base.getValue(BlockStateProperties.WATERLOGGED) && ownMode == ConnectionMode.AUTO)) {
+                        end = End.FULL;
+                    }
+                } else {
+                    var otherMode = neighborState.getBlock() instanceof BiofuelMachineBlock
+                            ? BiofuelMachineBlock.port(neighborState, direction.getOpposite()).fluidMode()
+                            : ConfigurableConduit.modeAt(level, neighbor, direction.getOpposite());
+                    if (ownMode.allowsInput() && otherMode.allowsOutput()
+                            || ownMode.allowsOutput() && otherMode.allowsInput()) end = End.FULL;
+                }
             } else if (openMouth) {
                 end = End.FULL;
             }

@@ -162,9 +162,12 @@ public final class FluidPipeBlockEntity extends BlockEntity implements FluidInsp
     private void pullFromNeighbor(ServerLevel server) {
         if (storedFluid() >= CAPACITY) return;
         for (Direction side : Direction.values()) {
-            if (connectionMode(side) != ConnectionMode.PULL || side == Direction.DOWN && pressureTicks <= 0) continue;
+            ConnectionMode mode = connectionMode(side);
+            if (side == Direction.DOWN && pressureTicks <= 0) continue;
             BlockPos sourcePos = worldPosition.relative(side);
             if (!server.hasChunkAt(sourcePos) || server.getBlockEntity(sourcePos) instanceof FluidPipeBlockEntity) continue;
+            boolean isTank = server.getBlockEntity(sourcePos) instanceof FluidTankBlockEntity;
+            if (mode != ConnectionMode.PULL && !(mode == ConnectionMode.AUTO && isTank)) continue;
             var source = FluidTransfer.handler(server, sourcePos, side.getOpposite());
             int moved = FluidTransfer.move(source, tank, MAX_RATE);
             if (moved <= 0) continue;

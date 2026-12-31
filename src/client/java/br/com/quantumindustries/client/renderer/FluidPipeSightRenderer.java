@@ -44,7 +44,7 @@ public final class FluidPipeSightRenderer implements BlockEntityRenderer<FluidPi
             Direction.EAST, Direction.UP, Direction.DOWN};
 
     public static final class State extends BlockEntityRenderState {
-        int amount, throughFlow, color, connections, reducers;
+        int amount, throughFlow, color, connections, reducers, pullMask, pushMask;
         boolean lava;
         Direction inlet, outlet;
         BlockPos position;
@@ -83,10 +83,17 @@ public final class FluidPipeSightRenderer implements BlockEntityRenderer<FluidPi
         state.phase = entity.getLevel() == null ? 0 : (entity.getLevel().getGameTime() % 20 + partial) / 20f;
         state.connections = 0;
         state.reducers = 0;
+        state.pullMask = 0;
+        state.pushMask = 0;
         for (Direction direction : Direction.values()) {
             var end = FluidPipeBlock.end(block, direction);
             int bit = 1 << direction.get3DDataValue();
-            if (end != FluidPipeBlock.End.CLOSED) state.connections |= bit;
+            if (end != FluidPipeBlock.End.CLOSED) {
+                state.connections |= bit;
+                var mode = entity.connectionMode(direction);
+                if (mode == br.com.quantumindustries.logistics.ConnectionMode.PULL) state.pullMask |= bit;
+                else if (mode == br.com.quantumindustries.logistics.ConnectionMode.PUSH) state.pushMask |= bit;
+            }
             if (end == FluidPipeBlock.End.REDUCED) state.reducers |= bit;
         }
         if ((state.connections & bit(state.inlet)) == 0) state.inlet = null;
@@ -96,6 +103,30 @@ public final class FluidPipeSightRenderer implements BlockEntityRenderer<FluidPi
 
     @Override public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         draw(state, pose, collector);
+        if (state.pullMask != 0 || state.pushMask != 0) drawModeBands(state, pose, collector);
+    }
+
+    /** Subtle collar ring showing explicit PULL (cyan) or PUSH (amber) pipe faces. */
+    private static void drawModeBands(State state, PoseStack pose, SubmitNodeCollector collector) {
+        int light = state.lightCoords;
+        collector.submitCustomGeometry(pose, RenderTypes.entityCutout(FLUID), (transform, out) -> {
+            for (Direction dir : Direction.values()) {
+                int mask = bit(dir);
+                boolean pull = (state.pullMask & mask) != 0;
+                boolean push = (state.pushMask & mask) != 0;
+                if (!pull && !push) continue;
+                int tint = pull ? 0xff4bd4ff : 0xffe8963a;
+                float lo = .29f, hi = .71f, t0 = .02f, t1 = .09f;
+                switch (dir) {
+                    case WEST -> box(transform, out, tint, light, t0, lo, lo, t1, hi, hi, 0, null, null);
+                    case EAST -> box(transform, out, tint, light, 1 - t1, lo, lo, 1 - t0, hi, hi, 0, null, null);
+                    case NORTH -> box(transform, out, tint, light, lo, lo, t0, hi, hi, t1, 0, null, null);
+                    case SOUTH -> box(transform, out, tint, light, lo, lo, 1 - t1, hi, hi, 1 - t0, 0, null, null);
+                    case DOWN -> box(transform, out, tint, light, lo, t0, lo, hi, t1, hi, 0, null, null);
+                    case UP -> box(transform, out, tint, light, lo, 1 - t1, lo, hi, 1 - t0, hi, 0, null, null);
+                }
+            }
+        });
     }
 
     /** The contents of one pipe. The steam duct uses it too. */
