@@ -10,7 +10,9 @@ import br.com.quantumindustries.block.entity.GravitationalSorterBlockEntity;
 import br.com.quantumindustries.block.entity.FluidPipeBlockEntity;
 import br.com.quantumindustries.block.entity.MechanicalConveyorBlockEntity;
 import br.com.quantumindustries.block.entity.PeristalticPumpBlockEntity;
+import br.com.quantumindustries.block.entity.QuantumVaultBlockEntity;
 import br.com.quantumindustries.block.entity.SubmersiblePumpBlockEntity;
+import br.com.quantumindustries.production.PlantBlockEntity;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.logistics.ConnectionMode;
 import java.nio.file.Files;
@@ -42,10 +44,11 @@ public final class TransportPreview {
     private static final boolean ON = Boolean.getBoolean("quantumindustries.transportPreview");
     private static final BlockPos POS = FurnacePreview.POS;
 
-    private enum Machine { PUMP, TOAD, POOL, IDLE, EJECTOR, OUT, SORTER, CONVEYOR, RAMP, WORKSHOP, SCALE, TABLE, PRESS, MILL, LIFT, SHOP_A, SHOP_B, SHOP_C, BENCH, KILN, FIRED, SAW }
+    private enum Machine { PUMP, TOAD, POOL, IDLE, EJECTOR, OUT, SORTER, CONVEYOR, RAMP, WORKSHOP, SCALE, TABLE, PRESS, MILL, LIFT, SHOP_A, SHOP_B, SHOP_C, CATALOG_A, CATALOG_B, BENCH, KILN, FIRED, SAW,
+        LATHE, COLUMN, CRUCIBLE, CELL, HARVESTER, BRAZIER, VAULT, DESK, DRAFTING, VAT }
     /** Name of the picture, scene, and place of the camera next to the block. Same scenes stay together. */
     private record Shot(String name, Machine machine, double x, double y, double z) {}
-    private static final Shot[] SHOTS = {
+    private static final Shot[] ALL = {
         new Shot("bench", Machine.BENCH, -.8, 1.9, -1.5), new Shot("bench-back", Machine.BENCH, 1.9, 1.9, 2.4),
         new Shot("kiln", Machine.KILN, -.8, 1.9, -1.5), new Shot("kiln-back", Machine.KILN, 1.9, 1.9, 2.4),
         new Shot("kiln-on", Machine.FIRED, -.8, 1.9, -1.5), new Shot("kiln-front", Machine.FIRED, .5, .8, -1.7), new Shot("kiln-top", Machine.FIRED, .6, 2.6, -.6),
@@ -71,8 +74,28 @@ public final class TransportPreview {
         new Shot("mill", Machine.MILL, -.8, 1.9, -1.5), new Shot("mill-back", Machine.MILL, 1.9, 1.9, 2.4),
         new Shot("lift", Machine.LIFT, -1.9, 2.2, -2.9), new Shot("lift-back", Machine.LIFT, 2.6, 2.2, 3.4),
         new Shot("shop-a", Machine.SHOP_A, .5, 2.4, -3.9), new Shot("shop-b", Machine.SHOP_B, .5, 2.4, -3.9), new Shot("shop-c", Machine.SHOP_C, .5, 2.4, -3.9),
+        new Shot("catalog-lathe", Machine.LATHE, -.8, 1.9, -1.5), new Shot("catalog-lathe-back", Machine.LATHE, 1.9, 1.9, 2.4),
+        new Shot("catalog-column", Machine.COLUMN, -.8, 1.9, -1.5), new Shot("catalog-column-back", Machine.COLUMN, 1.9, 1.9, 2.4),
+        new Shot("catalog-crucible", Machine.CRUCIBLE, -.8, 1.9, -1.5), new Shot("catalog-crucible-back", Machine.CRUCIBLE, 1.9, 1.9, 2.4),
+        new Shot("catalog-cell", Machine.CELL, -.8, 1.9, -1.5), new Shot("catalog-cell-back", Machine.CELL, 1.9, 1.9, 2.4),
+        new Shot("catalog-harvester", Machine.HARVESTER, -.8, 1.9, -1.5), new Shot("catalog-harvester-back", Machine.HARVESTER, 1.9, 1.9, 2.4),
+        new Shot("catalog-brazier", Machine.BRAZIER, -.8, 1.9, -1.5), new Shot("catalog-brazier-back", Machine.BRAZIER, 1.9, 1.9, 2.4),
+        new Shot("catalog-vault", Machine.VAULT, -.8, 1.9, -1.5), new Shot("catalog-vault-back", Machine.VAULT, 1.9, 1.9, 2.4),
+        new Shot("catalog-desk", Machine.DESK, -.8, 1.9, -1.5), new Shot("catalog-desk-back", Machine.DESK, 1.9, 1.9, 2.4),
+        new Shot("catalog-drafting", Machine.DRAFTING, -.8, 1.9, -1.5), new Shot("catalog-drafting-back", Machine.DRAFTING, 1.9, 1.9, 2.4),
+        new Shot("catalog-vat", Machine.VAT, -.8, 1.9, -1.5), new Shot("catalog-vat-back", Machine.VAT, 1.9, 1.9, 2.4),
+        new Shot("catalog-lathe-on", Machine.LATHE, -.8, 1.9, -1.5), new Shot("catalog-lathe-front-on", Machine.LATHE, .5, 1.1, -1.7),
+        new Shot("catalog-column-on", Machine.COLUMN, -.8, 1.9, -1.5), new Shot("catalog-column-front-on", Machine.COLUMN, .5, 1.1, -1.7),
+        new Shot("catalog-crucible-on", Machine.CRUCIBLE, -.8, 1.9, -1.5), new Shot("catalog-crucible-front-on", Machine.CRUCIBLE, .5, 1.1, -1.7),
+        new Shot("catalog-cell-on", Machine.CELL, -.8, 1.9, -1.5), new Shot("catalog-cell-front-on", Machine.CELL, .5, 1.1, -1.7),
+        new Shot("catalog-brazier-on", Machine.BRAZIER, -.8, 1.9, -1.5), new Shot("catalog-brazier-front-on", Machine.BRAZIER, .5, 1.1, -1.7),
+        new Shot("catalog-vault-on", Machine.VAULT, -.8, 1.9, -1.5), new Shot("catalog-vault-front-on", Machine.VAULT, .5, 1.1, -1.7),
+        new Shot("catalog-a", Machine.CATALOG_A, .5, 2.4, -3.9), new Shot("catalog-b", Machine.CATALOG_B, .5, 2.4, -3.9),
         new Shot("item", Machine.RAMP, .1, 1, -2.9),
     };
+
+    /** QI_SHOTS keeps only the views whose name matches, for a quick look at one lot. */
+    private static final Shot[] SHOTS = java.util.Arrays.stream(ALL).filter(shot -> shot.name().matches(java.util.Objects.requireNonNullElse(System.getenv("QI_SHOTS"), ".*"))).toArray(Shot[]::new);
 
     private static volatile boolean ready, captured;
     private static volatile int requested, applied = -1, age;
@@ -106,6 +129,10 @@ public final class TransportPreview {
             if (shot.machine() != SHOTS[Math.max(0, applied)].machine())
                 age = shot.machine() == Machine.FIRED ? -20 : shot.machine() == Machine.SAW ? -60 : age;
             FurnacePreview.look(player, POS, POS.getX() + shot.x(), POS.getY() + shot.y(), POS.getZ() + shot.z());
+            if (shot.name().endsWith("-on")) {
+                if (player.level().getBlockEntity(POS) instanceof QuantumVaultBlockEntity vault) vault.setInitialItem(new ItemStack(Items.DIAMOND, 64));
+                if (shot.machine() == Machine.BRAZIER) player.level().setBlock(POS, player.level().getBlockState(POS).setValue(BlockStateProperties.LIT, true), Block.UPDATE_ALL);
+            }
             applied = requested;
         }
         age++;
@@ -127,7 +154,19 @@ public final class TransportPreview {
         for (int x = -4; x <= 4; x++) for (int y = 0; y <= 2; y++) for (int z = -3; z <= 5; z++)
             level.setBlock(POS.offset(x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         if (machine.ordinal() >= Machine.BENCH.ordinal()) {
-            var block = machine == Machine.BENCH ? ModBlocks.FORMING_BENCH.get() : machine == Machine.SAW ? ModBlocks.MECHANICAL_SAWMILL.get() : ModBlocks.BELLOWS_ALLOY_KILN.get();
+            var block = machine == Machine.BENCH ? ModBlocks.FORMING_BENCH.get() : machine == Machine.SAW ? ModBlocks.MECHANICAL_SAWMILL.get() : switch (machine) {
+                case LATHE -> ModBlocks.PRECISION_LATHE.get();
+                case COLUMN -> ModBlocks.CRYOGENIC_COLUMN.get();
+                case CRUCIBLE -> ModBlocks.INDUCTION_CRUCIBLE.get();
+                case CELL -> ModBlocks.ELECTROLYTIC_CELL.get();
+                case HARVESTER -> ModBlocks.MECHANICAL_HARVESTER.get();
+                case BRAZIER -> ModBlocks.BELLOWS_BRAZIER.get();
+                case VAULT -> ModBlocks.QUANTUM_VAULT.get();
+                case DESK -> ModBlocks.RESEARCH_TABLE.get();
+                case DRAFTING -> ModBlocks.RESEARCH_TABLE_TIER_1.get();
+                case VAT -> ModBlocks.SETTLING_VAT.get();
+                default -> ModBlocks.BELLOWS_ALLOY_KILN.get();
+            };
             put(level, block.defaultBlockState().trySetValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH), POS);
             if (machine != Machine.SAW) return;
             for (int x : new int[] {1, 2}) put(level, ModBlocks.MECHANICAL_SHAFT_BLOCK.get().defaultBlockState()
@@ -144,6 +183,8 @@ public final class TransportPreview {
             var row = switch (machine) {
                 case SHOP_A -> List.of(ModBlocks.MECHANICAL_SAWMILL, ModBlocks.SMALL_COGWHEEL, ModBlocks.LARGE_COGWHEEL, ModBlocks.MECHANICAL_PULLEY, ModBlocks.IRON_FLYWHEEL);
                 case SHOP_B -> List.of(ModBlocks.MAINSPRING_DRUM, ModBlocks.MANUAL_GRAIN_MILL, ModBlocks.FORMING_BENCH, ModBlocks.BELLOWS_ALLOY_KILN, ModBlocks.MANUAL_DYNAMO);
+                case CATALOG_A -> List.of(ModBlocks.PRECISION_LATHE, ModBlocks.CRYOGENIC_COLUMN, ModBlocks.INDUCTION_CRUCIBLE, ModBlocks.ELECTROLYTIC_CELL, ModBlocks.MECHANICAL_HARVESTER);
+                case CATALOG_B -> List.of(ModBlocks.BELLOWS_BRAZIER, ModBlocks.QUANTUM_VAULT, ModBlocks.RESEARCH_TABLE, ModBlocks.RESEARCH_TABLE_TIER_1, ModBlocks.SETTLING_VAT);
                 default -> List.of(ModBlocks.GRAVITY_WINCH, ModBlocks.MECHANICAL_HARVESTER, ModBlocks.SCREW_PRESS, ModBlocks.BELLOWS_EJECTOR, ModBlocks.GRAVITATIONAL_SORTER);
             };
             for (int i = 0; i < row.size(); i++) put(level, row.get(i).get().defaultBlockState()
@@ -292,6 +333,14 @@ public final class TransportPreview {
                 game.stop();
             } else requested++;
             return;
+        }
+        // A look at the moving parts only. The production tests cover the real work.
+        if (name(requested).endsWith("-on") && game.level.getBlockEntity(POS) instanceof PlantBlockEntity plant) {
+            for (var value : java.util.Map.of("progress", 50, "duration", 100, "cycleTick", 7, "reason", PlantBlockEntity.Reason.RUNNING).entrySet()) {
+                var field = PlantBlockEntity.class.getDeclaredField(value.getKey());
+                field.setAccessible(true);
+                field.set(plant, value.getValue());
+            }
         }
         boolean item = name(requested).equals("item");
         if (item && frames == 0)
