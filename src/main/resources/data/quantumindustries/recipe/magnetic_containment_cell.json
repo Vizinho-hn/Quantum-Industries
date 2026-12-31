@@ -7,8 +7,8 @@
     "RFR"
   ],
   "key": {
-    "R": "quantumindustries:refractory_alloy",
-    "F": "quantumindustries:field_coil",
+    "R": "quantumindustries:tungsten_ingot",
+    "F": "quantumindustries:toroidal_coil",
     "G": "minecraft:tinted_glass",
     "C": "quantumindustries:ceramic_insulator"
   },

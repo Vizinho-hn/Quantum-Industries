@@ -7,8 +7,8 @@
     "PFP"
   ],
   "key": {
-    "P": "quantumindustries:platinum_contact",
-    "F": "quantumindustries:flux_coil",
+    "P": "quantumindustries:platinum_ingot",
+    "F": "quantumindustries:excitation_coil",
     "C": "quantumindustries:constantan_coil",
     "N": "quantumindustries:cooled_wafer"
   },

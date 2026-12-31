@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "quantumindustries:item/plasma_cell"
-  }
-}
