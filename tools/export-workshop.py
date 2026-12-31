@@ -13,6 +13,9 @@ ASSETS = ROOT / "src/main/resources/assets/quantumindustries"
 # Groups in this list are submitted by the block entity renderer only, never baked twice.
 PROJECTS = {
     "industrial/gas_bottler": (),
+    "industrial/pressure_relief_valve": (),
+    "industrial/gas_compressor": (),
+    "industrial/pressure_regulator": (),
     "industrial/fusion_plant": ("dial",),
     "industrial/particle_converter": (),
     "industrial/tokamak_solenoid": (),

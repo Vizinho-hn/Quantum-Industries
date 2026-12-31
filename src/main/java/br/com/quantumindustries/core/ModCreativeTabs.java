@@ -337,6 +337,9 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.FLUID_TANK.get());
                     output.accept(ModItems.GAS_TANK.get());
                     output.accept(ModItems.GAS_BOTTLER.get());
+                    output.accept(ModItems.PRESSURE_RELIEF_VALVE.get());
+                    output.accept(ModItems.GAS_COMPRESSOR.get());
+                    output.accept(ModItems.PRESSURE_REGULATOR.get());
                     output.accept(ModItems.HEATED_BRONZE_INGOT.get());
                     output.accept(ModItems.HEATED_BRASS_INGOT.get());
                     output.accept(ModItems.HEATED_STEEL_INGOT.get());

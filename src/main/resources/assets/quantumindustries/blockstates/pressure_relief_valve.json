@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "quantumindustries:block/pressure_relief_valve" }
+  }
+}

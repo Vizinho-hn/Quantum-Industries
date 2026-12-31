@@ -77,6 +77,12 @@ public final class GasTransporterBlock extends BaseEntityBlock {
                 } else if (other.getBlock() instanceof GasTankBlock || other.getBlock() instanceof GasBottlerBlock) {
                     connected = face != other.getValue(BlockStateProperties.HORIZONTAL_FACING)
                             && (own.allowsInput() || own.allowsOutput());
+                } else if (other.getBlock() instanceof GasCompressorBlock || other.getBlock() instanceof PressureRegulatorBlock) {
+                    var facing = other.getValue(BlockStateProperties.HORIZONTAL_FACING);
+                    connected = (face == facing.getClockWise() || face == facing.getCounterClockWise())
+                            && (own.allowsInput() || own.allowsOutput());
+                } else if (other.getBlock() instanceof PressureReliefValveBlock) {
+                    connected = side == Direction.UP && own.allowsOutput();
                 } else if (other.getBlock() instanceof IndustrialConversionBlock machine) {
                     var facing = IndustrialConversionBlock.facing(other);
                     connected = machine.kind() == IndustrialConversionBlock.Kind.BOILER

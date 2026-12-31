@@ -33,6 +33,15 @@ public final class GasTransporterBlockEntity extends BlockEntity implements Conf
     public IndustrialGas gas() { return gas; }
     public int amount() { return amount; }
     public int pressureKpa() { return gas == null ? 0 : gas.pressureKpa(amount, CAPACITY); }
+
+    public int ventGas(int offer) {
+        if (amount <= 0 || offer <= 0) return 0;
+        int taken = Math.min(offer, amount);
+        amount -= taken;
+        if (amount == 0) gas = null;
+        sync();
+        return taken;
+    }
     public Direction flowDirection() { return visualDirection; }
     public int flow() { return lastFlow; }
     @Override public ConnectionModes connectionModes() { return modes; }
@@ -109,6 +118,47 @@ public final class GasTransporterBlockEntity extends BlockEntity implements Conf
                     int offer = Math.min(Math.min(amount, MAX_RATE - sent),
                             Math.max(1, (pressureKpa() - bottler.pressureKpa()) / 4));
                     int moved = bottler.insertGas(gas, offer, face);
+                    if (moved > 0) {
+                        amount -= moved;
+                        sent += moved;
+                        lastDirection = side;
+                        if (amount == 0) gas = null;
+                        setChanged();
+                    }
+                }
+            } else if (neighbor instanceof GasCompressorBlockEntity comp && comp.acceptsSide(face)) {
+                if (face == comp.outletSide() && comp.gas() != null && comp.outPressureKpa() > pressureKpa()
+                        && connectionMode(side).allowsInput()) {
+                    int offer = Math.min(room(comp.gas(), side, now),
+                            Math.max(1, (comp.outPressureKpa() - pressureKpa()) / 4));
+                    IndustrialGas srcGas = comp.gas();
+                    int taken = comp.extractGas(srcGas, offer, face);
+                    if (taken > 0) add(srcGas, taken, face);
+                } else if (face == comp.inletSide() && amount > 0 && sent < MAX_RATE
+                        && connectionMode(side).allowsOutput()) {
+                    int offer = Math.min(amount, MAX_RATE - sent);
+                    int moved = comp.insertGas(gas, offer, face);
+                    if (moved > 0) {
+                        amount -= moved;
+                        sent += moved;
+                        lastDirection = side;
+                        if (amount == 0) gas = null;
+                        setChanged();
+                    }
+                }
+            } else if (neighbor instanceof PressureRegulatorBlockEntity reg && reg.acceptsSide(face)) {
+                if (face == reg.outletSide() && reg.gas() != null && reg.outletPressureKpa() > pressureKpa()
+                        && connectionMode(side).allowsInput()) {
+                    int offer = Math.min(room(reg.gas(), side, now),
+                            Math.max(1, (reg.outletPressureKpa() - pressureKpa()) / 4));
+                    IndustrialGas srcGas = reg.gas();
+                    int taken = reg.extractGas(srcGas, offer, face);
+                    if (taken > 0) add(srcGas, taken, face);
+                } else if (face == reg.inletSide() && amount > 0 && sent < MAX_RATE
+                        && connectionMode(side).allowsOutput() && pressureKpa() > reg.pressureKpa()) {
+                    int offer = Math.min(Math.min(amount, MAX_RATE - sent),
+                            Math.max(1, (pressureKpa() - reg.pressureKpa()) / 4));
+                    int moved = reg.insertGas(gas, offer, face);
                     if (moved > 0) {
                         amount -= moved;
                         sent += moved;

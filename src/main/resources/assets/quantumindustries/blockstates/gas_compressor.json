@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "quantumindustries:block/gas_compressor" },
+    "facing=east":  { "model": "quantumindustries:block/gas_compressor", "y": 90 },
+    "facing=south": { "model": "quantumindustries:block/gas_compressor", "y": 180 },
+    "facing=west":  { "model": "quantumindustries:block/gas_compressor", "y": 270 }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    " B ",
+    "IPI"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "B": "quantumindustries:brass_ingot",
+    "I": "minecraft:iron_ingot",
+    "P": "quantumindustries:gas_pipe"
+  },
+  "result": { "id": "quantumindustries:pressure_relief_valve", "count": 1 }
+}
