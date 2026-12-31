@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -24,6 +25,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.api.distmarker.Dist;
@@ -35,6 +37,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 public final class MechanicalConveyorRenderer implements BlockEntityRenderer<MechanicalConveyorBlockEntity,MechanicalConveyorRenderer.State> {
     private static final Identifier LEATHER = Identifier.fromNamespaceAndPath(
             "quantumindustries", "textures/block/mechanical_conveyor_leather.png");
+    private static final Identifier SHADOW = Identifier.withDefaultNamespace("textures/misc/shadow.png");
     // The texture holds four copies of one block of leather, so the UV window never splits the mesh.
     private static final float UV_LENGTH = .25f;
     /** Half the width of the leather, and the plane of its end above each drum. */
@@ -49,6 +52,9 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
     private static final float SURFACE_HEIGHT = MechanicalConveyorBlock.SURFACE_Y / 16f;
     private static final float BELT_HEIGHT = SURFACE_HEIGHT + .001f;
     public static final float ITEM_SCALE = .42f;
+    private static final float FLAT_SCALE = .48f;
+    private static final float UPRIGHT_SCALE = .54f;
+    private static final float SHADOW_RADIUS = .22f;
     private final ItemModelResolver models;
     private final Map<MechanicalConveyorBlockEntity, CargoMotion> cargoMotions = new WeakHashMap<>();
 
@@ -90,7 +96,7 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
         Direction facing = Direction.NORTH;
         double fraction;
         float leatherOffset, turns;
-        boolean flat;
+        boolean flat, upright;
         double supportOffset;
         boolean frontExposed, backExposed, driven, ramp, frontBend, backBend;
         int previousGrade;
@@ -144,11 +150,68 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
         state.fraction = motion.sample(packet, fraction, time, omega, entry);
         models.updateForTopItem(state.item, packet.copyWithCount(1), ItemDisplayContext.FIXED, level, null, 0);
         var bounds = state.item.getModelBoundingBox();
-        // Generated sprites are thin along Z. Use the transformed bounds to seat both kinds of model.
-        state.flat = !state.item.isEmpty() && !state.item.usesBlockLight()
+        state.upright = !state.item.isEmpty() && isUprightOnBelt(packet);
+        // Generated sprites are thin along Z. Stand bottles/pots/coils upright; lay flat items flush on the leather.
+        state.flat = !state.item.isEmpty() && !state.upright && !state.item.usesBlockLight()
                 && bounds.getZsize() <= Math.min(bounds.getXsize(), bounds.getYsize()) * .25;
         state.supportOffset = state.flat ? -bounds.minZ : -bounds.minY;
     }
+
+    /** Items that look natural standing vertically on the belt (similar to Create's upright_on_belt tag). */
+    private static boolean isUprightOnBelt(ItemStack stack) {
+        if (stack.is(Items.POTION) || stack.is(Items.SPLASH_POTION) || stack.is(Items.LINGERING_POTION)
+                || stack.is(Items.GLASS_BOTTLE) || stack.is(Items.HONEY_BOTTLE) || stack.is(Items.EXPERIENCE_BOTTLE)
+                || stack.is(Items.BUCKET) || stack.is(Items.WATER_BUCKET) || stack.is(Items.LAVA_BUCKET)
+                || stack.is(Items.MILK_BUCKET) || stack.is(Items.POWDER_SNOW_BUCKET)) {
+            return true;
+        }
+        Identifier key = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (!"quantumindustries".equals(key.getNamespace())) return false;
+        String path = key.getPath();
+        return path.equals("plant_grease")
+                || path.equals("assay_flask")
+                || path.equals("enderin_vial")
+                || path.equals("optical_capsule")
+                || path.equals("element_cell")
+                || path.equals("nanite_cell")
+                || path.equals("echo_condensate")
+                || path.equals("hydrochloric_acid")
+                || path.equals("sulfuric_acid")
+                || path.equals("copper_solution")
+                || path.equals("galvanic_electrolyte")
+                || path.endsWith("_cylinder")
+                || path.endsWith("_coil")
+                || path.startsWith("liquid_")
+                || path.startsWith("compressed_")
+                || path.startsWith("filtered_");
+    }
+
+    private static float facingYaw(Direction facing) {
+        return switch (facing) {
+            case EAST -> -90;
+            case SOUTH -> 180;
+            case WEST -> 90;
+            default -> 0;
+        };
+    }
+
+    private static void submitShadow(PoseStack pose, SubmitNodeCollector collector, int light, float radius) {
+        collector.submitCustomGeometry(pose, RenderTypes.entityTranslucent(SHADOW), (transform, consumer) -> {
+            consumer.addVertex(transform, -radius, 0, -radius).setColor(0x5AFFFFFF)
+                    .setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+                    .setNormal(transform, 0, 1, 0);
+            consumer.addVertex(transform, -radius, 0, radius).setColor(0x5AFFFFFF)
+                    .setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+                    .setNormal(transform, 0, 1, 0);
+            consumer.addVertex(transform, radius, 0, radius).setColor(0x5AFFFFFF)
+                    .setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+                    .setNormal(transform, 0, 1, 0);
+            consumer.addVertex(transform, radius, 0, -radius).setColor(0x5AFFFFFF)
+                    .setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+                    .setNormal(transform, 0, 1, 0);
+        });
+    }
+
     @Override public void submit(State state,PoseStack pose,SubmitNodeCollector collector,CameraRenderState camera) {
         collector.submitCustomGeometry(pose, RenderTypes.entityCutout(LEATHER), (transform, consumer) -> {
             float start = state.leatherOffset + UV_LENGTH;
@@ -171,15 +234,34 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
         }
         if (!state.ramp && (state.frontExposed || state.backExposed)) submitRollers(state, pose, collector);
         if (state.item.isEmpty()) return;
+        double visFraction = state.fraction;
+        if (!state.ramp) {
+            if (state.backExposed && visFraction < .18) visFraction = .18;
+            if (state.frontExposed && visFraction > .82) visFraction = .82;
+        }
+        double travel = visFraction - .5;
+        double inCell = Math.clamp(visFraction, 0, 1);
+        double surfaceY = BELT_HEIGHT + (state.ramp ? inCell - 1 : 0)
+                + (visFraction - inCell) * state.previousGrade;
+        float itemScale = state.upright ? UPRIGHT_SCALE : FLAT_SCALE;
         pose.pushPose();
-        double travel=state.fraction-.5;
-        pose.translate(.5+state.facing.getStepX()*travel,cargoHeight(state) + .002 + state.supportOffset * ITEM_SCALE,.5+state.facing.getStepZ()*travel);
-        pose.scale(ITEM_SCALE, ITEM_SCALE, ITEM_SCALE);
-        if (state.flat) {
-            pose.mulPose(Axis.YP.rotationDegrees(switch (state.facing) {
-                case EAST -> -90; case SOUTH -> 180; case WEST -> 90; default -> 0;
-            }));
+        pose.translate(.5 + state.facing.getStepX() * travel, surfaceY + .0015, .5 + state.facing.getStepZ() * travel);
+        pose.mulPose(Axis.YP.rotationDegrees(facingYaw(state.facing)));
+        if (state.ramp) pose.mulPose(Axis.XP.rotationDegrees(45));
+        submitShadow(pose, collector, state.lightCoords, state.upright ? SHADOW_RADIUS * .88f : SHADOW_RADIUS);
+        if (state.upright) {
+            // Upright bottles/pots/coils stay vertical relative to gravity and face sideways for clear reading.
+            if (state.ramp) pose.mulPose(Axis.XP.rotationDegrees(-45));
+            pose.mulPose(Axis.YP.rotationDegrees(90));
+            pose.translate(0, .002 + (state.supportOffset - 1.0 / 16) * itemScale, 0);
+            pose.scale(itemScale, itemScale, itemScale);
+        } else if (state.flat) {
+            pose.translate(0, .003 + state.supportOffset * itemScale, 0);
+            pose.scale(itemScale, itemScale, itemScale);
             pose.mulPose(Axis.XP.rotationDegrees(-90));
+        } else {
+            pose.translate(0, .003 + state.supportOffset * itemScale, 0);
+            pose.scale(itemScale, itemScale, itemScale);
         }
         state.item.submit(pose,collector,state.lightCoords,OverlayTexture.NO_OVERLAY,0);
         pose.popPose();
