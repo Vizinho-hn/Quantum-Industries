@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GCG",
+    "ASA",
+    "PBP"
+  ],
+  "key": {
+    "G": "quantumindustries:iron_gear",
+    "C": "minecraft:iron_chain",
+    "A": "quantumindustries:mechanical_shaft",
+    "S": "quantumindustries:copper_sheet",
+    "P": "#minecraft:planks",
+    "B": "minecraft:barrel"
+  },
+  "result": {
+    "id": "quantumindustries:mining_winch",
+    "count": 1
+  }
+}

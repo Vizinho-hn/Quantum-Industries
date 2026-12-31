@@ -208,6 +208,17 @@ public final class GuidebookCatalog {
         machine("wind_turbine", null, 1, () -> new ItemStack(ModItems.WIND_TURBINE.get())),
         machine("mechanical_harvester", null, 1, () -> new ItemStack(ModItems.MECHANICAL_HARVESTER.get())),
         machine("sorting_turntable", null, 1, () -> new ItemStack(ModItems.SORTING_TURNTABLE.get())),
+        new Chapter("mining_winch", null, 1,
+            "guidebook.quantumindustries.mining_winch.title",
+            "guidebook.quantumindustries.mining_winch.subtitle",
+            () -> new ItemStack(ModItems.MINING_WINCH.get()),
+            List.of(
+                "guidebook.quantumindustries.mining_winch.paragraph_0",
+                "guidebook.quantumindustries.mining_winch.paragraph_1",
+                "guidebook.quantumindustries.mining_winch.paragraph_2"
+            ),
+            "guidebook.quantumindustries.mining_winch.operation"
+        ),
         machine("freight_lift", null, 1, () -> new ItemStack(ModItems.FREIGHT_LIFT.get())),
         machine("batch_scale", null, 1, () -> new ItemStack(ModItems.BATCH_SCALE.get())),
         machine("screw_press", null, 1, () -> new ItemStack(ModItems.SCREW_PRESS.get())),

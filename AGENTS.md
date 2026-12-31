@@ -144,6 +144,7 @@ Estas orientações consolidam os guias visuais e as correções disponíveis na
 
 ## Verificação proporcional ao risco
 - Em Linux headless, use [o perfil do Quantum](.agents/skills/quantum-neoforge/references/linux-headless.md) e `./tools/quantum-headless.sh`. O perfil separa os checks locais das etapas que exigem cliente gráfico e MCPs de desktop.
+- Para conferir uma carga que passa entre peças móveis, siga `tests/MiningCycleCheck.java`. Projete a carga no referencial de cada peça usando os cubos compilados pelo QKS. Verifique o trajeto inteiro e o apoio na chegada. A [mina mecânica](docs/ERA1_MECHANICAL.md#mina-mecânica) usa esse teste na descarga da caçamba.
 - Verificações da CI: `python3 -m unittest discover -s tests -p 'test_*.py' -v`, `bash ./gradlew --no-daemon verifyLegacyResearch`, `bash tools/verify-mechanical.sh` e `bash ./gradlew --no-daemon build` (requer JDK 25).
 - Integração de bancada em servidor isolado: `./tools/verify-assay.sh`.
 - Preview visual da bancada (Linux, Xvfb e cache configurados): `./tools/preview-assay.sh`.

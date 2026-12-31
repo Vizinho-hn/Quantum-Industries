@@ -115,6 +115,9 @@ PROJECTS = {
     "industrial/atmospheric_collector": ("impeller",),
     "industrial/precision_lathe": ("chuck", "toolslide"),
     "mechanical/freight_lift": ("drum", "tray", "counterweight", "crown"),
+    "mechanical/mining_winch": ("drum", "semaphore", "depth_mark"),
+    "mechanical/mine_trestle": (),
+    "mechanical/mine_rail": (),
     "mechanical/lift_guide": (),
     "mechanical/batch_scale": ("pan", "needle", "gate", "weight", "stop"),
     "mechanical/sorting_turntable": ("carrier", "selector", "stop"),
@@ -220,6 +223,9 @@ PROJECTS = {
 }
 # Renderer-only parts have no standalone block or item. Bounds are relative to the controller.
 ASSEMBLIES = {
+    # The second cell holds an independently repeated rail shoe or pair of rope segments.
+    "mechanical/mine_bridge": (("girder", "traveller", "sheave", "bogie"), ((0, 32), (0, 16), (0, 16))),
+    "mechanical/mine_skip": (("suspension", "bucket", "cutter", "lines"), ((0, 32), (0, 16), (0, 16))),
     "industrial/diffraction_detector": (("sensor", "clasp", "girder"), ((0, 16),) * 3),
     "industrial/penning_coil": (("yoke", "pilot", "stay"), ((0, 16),) * 3),
     "industrial/penning_frame": (("skirt", "cleat", "bezel", "gauge"), ((0, 16),) * 3),
@@ -428,8 +434,16 @@ def export(project, animated):
         item = ITEM_OF.get(name, name)
         # Inventory, JEI and the Codex have no block entity to draw the moving assembly.
         yield f"models/item/{item}.json", encode(dict(common, elements=full))
-        yield f"items/{item}.json", encode({
-            "model": {"type": "minecraft:model", "model": f"quantumindustries:item/{item}"}})
+        target = f"quantumindustries:item/{item}"
+        definition = {"type": "minecraft:model", "model": target}
+        if name == "mining_winch":
+            # A single slot shows the whole tower. The held block retains the drum and gauge.
+            yield f"models/item/{item}_gui.json", encode({
+                "parent": "minecraft:item/generated", "textures": {"layer0": target}})
+            definition = {"type": "minecraft:select", "property": "minecraft:display_context",
+                          "cases": [{"when": "gui", "model": {"type": "minecraft:model", "model": target + "_gui"}}],
+                          "fallback": definition}
+        yield f"items/{item}.json", encode({"model": definition})
     if animated:
         yield f"geckolib/models/block/{name}.geo.json", geometry_bytes(name, side_px, bones)
 
