@@ -179,11 +179,8 @@ PROJECTS = {
     "mechanical/mechanical_conveyor_back": (),
     "mechanical/mechanical_conveyor_front_join": (),
     "mechanical/mechanical_conveyor_back_join": (),
-    "mechanical/mechanical_conveyor_idle_left": (),
-    "mechanical/mechanical_conveyor_idle_right": (),
     "mechanical/mechanical_conveyor_drive_left": (),
     "mechanical/mechanical_conveyor_drive_right": (),
-    "mechanical/mechanical_conveyor_feet": (),
     "mechanical/mechanical_conveyor_ramp": (),
     "industrial/load_relay": ("bridge",),
     "industrial/piezo_switch": ("tread",),
@@ -207,6 +204,8 @@ PROJECTS = {
     "mechanical/wire_drawing_bench": ("feed", "takeup", "feed_coil", "takeup_coil", "wire"),
     "mechanical/electric_furnace": ("fan",),
     "mechanical/manual_grain_mill": ("runner",),
+    "mechanical/forming_bench": (),
+    "mechanical/bellows_alloy_kiln": ("bellows_leather", "bellows_lid", "bellows_handle", "molten_metal", "embers", "pour"),
     "mechanical/hand_crank": (),
     "mechanical/manual_hammer": (),
     "mechanical/workshop_tongs": (),
@@ -257,6 +256,7 @@ SIDES = ("north", "east", "south", "west")
 # An inventory item has no consumables, installed modules or running lights.
 ACTIVE_ONLY = {
     "thermal_generator": {"fire"},
+    "mechanical/bellows_alloy_kiln": {"molten_metal", "embers", "pour"},
     "mechanical/combustion_generator": {"lava"},
     "industrial/electrolytic_cell": {"electrolyte"},
     "industrial/load_relay": {"alarm"},

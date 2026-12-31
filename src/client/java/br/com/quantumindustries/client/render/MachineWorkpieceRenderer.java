@@ -204,10 +204,11 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
                 resolve(state.second, kiln.inputB(), level);
             }
             resolve(state.ingot, kiln.output(), level);
-            state.x = 4.65f / 16;
-            state.y = 9.55f / 16;
-            state.z = 7.5f / 16;
-            state.scale = .14f;
+            // The metals rest on the bottom of the crucible and rise with the melt.
+            state.x = 9.3f / 16;
+            state.y = (state.melt > .25f ? 13.7f + .5f * (state.melt - 1) : 11.2f) / 16;
+            state.z = .5f;
+            state.scale = .16f;
             return;
         } else if (entity instanceof BellowsBrazierBlockEntity brazier) {
             shown = !brazier.output().isEmpty() ? brazier.output() : brazier.input();
@@ -299,8 +300,8 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
         if (state.kiln) submitKiln(state, pose, collector);
         float jitter = state.working ? (float) Math.sin(state.gameTime * 0.45) * 0.015f : 0.0f;
         submitItem(state.item, pose, collector, state.lightCoords, state.x, state.y + jitter, state.z, state.scale);
-        submitItem(state.second, pose, collector, state.lightCoords, 6.35f / 16, 9.55f / 16, 7.5f / 16, .14f);
-        submitItem(state.ingot, pose, collector, state.lightCoords, 4 / 16f, 1.75f / 16, 1.5f / 16, .18f);
+        submitItem(state.second, pose, collector, state.lightCoords, 11.7f / 16, state.y, .5f, .16f);
+        submitItem(state.ingot, pose, collector, state.lightCoords, 10.5f / 16, 1.2f / 16, 2.25f / 16, .18f);
         pose.popPose();
     }
 
@@ -379,26 +380,25 @@ public final class MachineWorkpieceRenderer<T extends BlockEntity> implements Bl
             work.last().pose().set(pass.pose());
             work.last().normal().set(pass.normal());
 
+            // The upright bellows folds down onto its bottom board and carries the lid with it.
             work.pushPose();
-            work.translate(0, 5.5 / 16, 13 / 16f);
-            work.mulPose(Axis.XP.rotationDegrees(-12 * state.compression));
-            work.translate(0, -5.5 / 16, -13 / 16f);
+            work.translate(0, -11.5f / 16 * .46f * state.compression, 0);
             QksCompiledModel.submitBone(model.bone("bellows_lid"), work.last(), consumer, light);
             QksCompiledModel.submitBone(model.bone("bellows_handle"), work.last(), consumer, light);
             work.popPose();
 
             work.pushPose();
-            work.translate(0, 2 / 16f, 0);
+            work.translate(0, 1.5f / 16, 0);
             work.scale(1, 1 - .46f * state.compression, 1);
-            work.translate(0, -2 / 16f, 0);
+            work.translate(0, -1.5f / 16, 0);
             QksCompiledModel.submitBone(model.bone("bellows_leather"), work.last(), consumer, light);
             work.popPose();
 
             if (state.heat > 0) {
                 work.pushPose();
-                work.translate(0, 2 / 16f, 0);
+                work.translate(0, 6 / 16f, 0);
                 work.scale(1, .22f + .78f * state.heat, 1);
-                work.translate(0, -2 / 16f, 0);
+                work.translate(0, -6 / 16f, 0);
                 QksCompiledModel.submitBone(model.bone("embers"), work.last(), consumer, thermalLight);
                 work.popPose();
             }

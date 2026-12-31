@@ -37,7 +37,25 @@ Cada textura em pixel art (`PNG RGBA`, filtragem *nearest-neighbor*) deve empreg
 | **Couro Marrom Curtido** (`Tanned Leather`) | Isolamentos, correias, juntas e foles | `#2e190e` | `#4a2917` | `#693c22` | `#87502f` | `#a36842` |
 | **Vidro Artesanal** (`Crafted Glass`) | Frascos de ensaio, lentes e visores de instrumentos | `#3b5763` | `#5b808f` | `#85aebd` | `#b2d4e0` | `#dcf0f7` |
 
-### 2.2 O Que Evitar Estritamente na Era I
+### 2.2 Um Material, Uma Rampa
+
+As peças da oficina ficam lado a lado no jogo. Todas usam as mesmas rampas, tiradas da tabela acima. Modelo novo não cria a própria madeira nem o próprio ferro.
+
+| Material | Rampa única, do escuro ao claro |
+|---|---|
+| Carvalho | `#1a0f08` `#2b1a0f` `#3a2414` `#52341e` `#6b4528` `#845735` `#9c6a43` |
+| Ferro | `#111214` `#1c1e22` `#2b2e33` `#3e4249` `#545963` `#66696e` `#85898f` `#a8acb3` |
+| Latão e bronze | `#2e2212` `#4a381d` `#6b532d` `#8a6e3e` `#a68952` `#c9ad6c` |
+| Cobre | `#542110` `#7c3419` `#a84a25` `#cf6435` `#ea8554` |
+| Couro | `#2c1c12` `#44291a` `#5e3b25` `#7c5235` `#9c6f4b` |
+| Pedra | `#505358` `#666a6f` `#7a7d82` `#8e9195` `#a3a6aa` |
+
+- Corpo de carvalho com volumes grandes, cantos e cintas de ferro e um detalhe de latão.
+- Pinte a 2 pixels por unidade.
+- Fogo, tijolo, corda, vidro e papel ficam fora da regra.
+- Antes de aprovar uma peça, fotografe-a no jogo ao lado das vizinhas.
+
+### 2.3 O Que Evitar Estritamente na Era I
 - Metais azulados ou cromados de aparência futurista (`#4e5866` → `#edf4fc` em peças externas de transmissão).
 - Anéis dourados saturados (`#ffe078`) que remetem a ouro ou joalheria em vez de bronze industrial envelhecido.
 - Luzes neon, telas emissivas ou partículas tecnológicas.
@@ -102,9 +120,9 @@ Baseada em `ResearchCatalog.java` (todos os **17 estudos com `era == 1`**), `Fou
 |---|---|---|---|
 | `mechanical_shaft_block` | Renderizador nativo QKS com atlas `mechanical_shaft_a.png` (`32×32`), 10 cubos (`5` base, `3` rotor, `2` manivela) | Eixo quadrado de madeira e duas cintas de ferro; pedestal e manivela seguem o estado do bloco | **Concluído (Piloto Fase C/D)** |
 | `primitive_water_wheel` | QKS e atlas compartilhado `water_wheel_d.png` (128×128) | Sem cavalete frontal. Estilo D com aros revestidos de ferro, chapas rebitadas e oito pás embutidas. Cubo metálico com encaixe rente centrado em Y=8. As rodas pequena, média e grande usam seções de 3×3, 4×4 e 6×6, respectivamente. A ponta do shaft de madeira alcança diretamente o cubo quando há conexão mecânica. As rodas 3×3 e 5×5 usam o mesmo rotor e a mesma paleta, com mais pás. | **Rotor revisado** |
-| `mechanical_sawmill` | GeckoLib + `mechanical_workshop.png` (`128×128`), 39 cubos (`16` base/carriage, `21` rotor, `2` crank) | Alinhado em `y = 8.0` com espigas quadradas `4×4`, buchas de bronze, árvore em carvalho e lâmina em ferro temperado neutro | **Concluído (Fase E — Lote 1)** |
-| `forming_bench` | JSON Blockbench + `era1_artisan_machines.png` (`128×128`), 16 cubos | Bancada robusta em carvalho e tampo temperado, bigorna forjada completa, bloco de estampa em bronze e trilho frontal de ferramentas | **Concluído (Fase E — Lote 2)** |
-| `bellows_alloy_kiln` | JSON Blockbench + `era1_artisan_machines.png` (`128×128`), 18 cubos | Cúpula de tijolo refratário artesanal com duas cintas rebitadas de ferro forjado, fornalha com grelha de carvão em brasa, bico de bronze e fole em couro/carvalho acoplado por algaraviz de cobre | **Concluído (Fase E — Lote 2)** |
+| `mechanical_sawmill` | QKS e atlas `mechanical_sawmill.png` (`128×128`), 72 cubos | Gabinete fechado de carvalho com cantos de ferro. Mesa plana em Y=12, lâmina de 16 dentes e eixo quadrado de 4×4 em Y=8, com moldura de latão nas laterais. Exporte com `tools/export-mechanical-sawmill.py` | **Modelo aprovado em desenho** |
+| `forming_bench` | JSON Blockbench e `forming_bench.png` (`128×128`), 24 cubos | Bancada fechada de carvalho com placa de ferro cobrindo todo o tampo, cantos de ferro e gaveta com puxador de latão | **Modelo aprovado em desenho** |
+| `bellows_alloy_kiln` | JSON Blockbench, renderizador e `bellows_alloy_kiln.png` (`128×128`), 86 cubos | Forno de tijolo com cadinho de ferro no topo, boca em arco e forma de lingote na frente. O fole em pé ocupa a lateral e dobra a cada sopro | **Modelo aprovado em desenho** |
 | `jaw_crusher` | QKS e atlas `jaw_crusher_a.png` (128×128) | Compacto em uma célula, com carcaça e vigas de madeira com apliques de pedra lisa nas faces de serviço, cuba superior, calha frontal e bocal inferior centrado. A entrada QKS de 4×4 fica em Y=8 na lateral oposta ao volante. | **A compacto** |
 | `manual_grain_mill` | JSON Blockbench + `manual_grain_mill_atlas.png` (`128×128`), 16 cubos | Corrigidas todas as UVs invertidas/fora da textura; mó rotativa entalhada com sulcos radiais, cinta de ferro, colar/manivela em bronze e bica frontal em cobre martelado | **Concluído (Fase E — Lote 2)** |
 | `empirical_assay_bench` | JSON vanilla (`geckolib=False`), 71 cubos (`block/empirical_workshop`) | Geometria rica de bancada empírica; revisar somente contraste/harmonia cromática com a paleta Era I | **Melhorar apenas a textura (Fase E)** |

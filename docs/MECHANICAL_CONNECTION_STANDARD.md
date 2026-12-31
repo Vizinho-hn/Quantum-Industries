@@ -18,7 +18,7 @@ Os modelos usam coordenadas de 0 a 16 em cada bloco Minecraft de 16×16×16.
 
 Para um eixo horizontal em `X` ou `Z`, a seção ocupa `y=6..10` e `4` unidades na outra dimensão transversal. Para um eixo vertical em `Y`, ela fica centrada em `8` nas duas dimensões da face. A folga de `6×6` é espaço desobstruído para peças móveis, não o tamanho do conector.
 
-O shaft usa corpo de `6×6` e duas pontas independentes. Uma ponta livre mostra o veio de topo da madeira em `6×6`. Dois shafts ligados usam `6×6` na junção. Máquinas mantêm o encaixe padrão de `4×4` e podem declarar um encaixe compacto de `3×3` na face correspondente. A seção muda apenas no render e exige compatibilidade nas duas faces. O centro da face, a fronteira do bloco e a transmissão de torque permanecem os mesmos. A folga deve cobrir a diagonal da maior peça giratória, incluindo as cintas do shaft.
+O shaft usa corpo de `4×4`, a mesma seção do encaixe padrão, e duas pontas independentes. Uma ponta livre mostra o veio de topo da madeira em `4×4`. Dois shafts ligados usam `4×4` na junção. Máquinas mantêm o encaixe padrão de `4×4` e podem declarar um encaixe compacto de `3×3` na face correspondente. A seção muda apenas no render e exige compatibilidade nas duas faces. O centro da face, a fronteira do bloco e a transmissão de torque permanecem os mesmos. A folga deve cobrir a diagonal da maior peça giratória, incluindo as cintas do shaft.
 
 
 O eixo deve alcançar a fronteira da face funcional, sem fresta nem ponta recuada. Não adicione conectores em faces sem transmissão funcional. Renderização, geometria e animação precisam compartilhar centro, orientação, pivô e espaço de rotação; não faça peças parecerem encaixadas quando seus eixos estão desalinhados.

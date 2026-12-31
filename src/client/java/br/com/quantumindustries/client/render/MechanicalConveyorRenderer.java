@@ -35,11 +35,17 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 public final class MechanicalConveyorRenderer implements BlockEntityRenderer<MechanicalConveyorBlockEntity,MechanicalConveyorRenderer.State> {
     private static final Identifier LEATHER = Identifier.fromNamespaceAndPath(
             "quantumindustries", "textures/block/mechanical_conveyor_leather.png");
-    // The texture holds two copies of one block of leather, so the UV window never splits the mesh.
-    private static final float UV_LENGTH = .5f;
+    // The texture holds four copies of one block of leather, so the UV window never splits the mesh.
+    private static final float UV_LENGTH = .25f;
     /** Half the width of the leather, and the plane of its end above each drum. */
-    private static final float HALF_WIDTH = 6 / 16f, END = .5f - .48f / 16;
-    private static final float ROLLER_LOW = 6 / 16f, ROLLER_HIGH = 11 / 16f;
+    private static final float HALF_WIDTH = 7 / 16f, END = .5f - .48f / 16;
+    private static final float ROLLER_LOW = 5.5f / 16, ROLLER_HIGH = 10.5f / 16;
+    /** From the middle of the block to the drum of a free end. */
+    private static final float END_DRUM = 3.5f / 16;
+    /** Where the leather leaves the flat run at a free end, and the length of the slant that follows. */
+    private static final float BEND = 2 / 16f, SLANT = 2.12f / 16;
+    /** Drum at a ramp's bend. It sits just inside the flat belt, where it touches both runs of leather. */
+    private static final float BEND_DRUM = 9.04f / 16;
     private static final float SURFACE_HEIGHT = MechanicalConveyorBlock.SURFACE_Y / 16f;
     private static final float BELT_HEIGHT = SURFACE_HEIGHT + .001f;
     public static final float ITEM_SCALE = .42f;
@@ -86,14 +92,15 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
         float leatherOffset, turns;
         boolean flat;
         double supportOffset;
-        boolean frontExposed, backExposed, ramp;
+        boolean frontExposed, backExposed, driven, ramp, frontBend, backBend;
         int previousGrade;
     }
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlocks.MECHANICAL_CONVEYOR_ENTITY.get(),MechanicalConveyorRenderer::new);
     }
     @Override public AABB getRenderBoundingBox(MechanicalConveyorBlockEntity belt) {
-        return new AABB(belt.getBlockPos()).inflate(.25, .25, .25).expandTowards(0, ITEM_SCALE, 0);
+        var box = new AABB(belt.getBlockPos()).inflate(.25, .25, .25).expandTowards(0, ITEM_SCALE, 0);
+        return MechanicalConveyorBlock.isRamp(belt.getBlockState()) ? box.expandTowards(0, -.5, 0) : box;
     }
     @Override public State createRenderState() { return new State(); }
     @Override public void extractRenderState(MechanicalConveyorBlockEntity belt,State state,float partialTick,Vec3 camera,ModelFeatureRenderer.CrumblingOverlay overlay) {
@@ -114,6 +121,9 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
         state.previousGrade = 0;
         state.frontExposed = exposed(belt, state.facing);
         state.backExposed = exposed(belt, state.facing.getOpposite());
+        state.frontBend = state.ramp && meetsFlat(belt, state.facing);
+        state.backBend = state.ramp && meetsFlat(belt, state.facing.getOpposite());
+        state.driven = MechanicalConveyorBlock.isDriven(belt.getBlockState());
         var packet = belt.packet();
         if (packet.isEmpty()) {
             var motion = cargoMotions.get(belt);
@@ -141,16 +151,24 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
     }
     @Override public void submit(State state,PoseStack pose,SubmitNodeCollector collector,CameraRenderState camera) {
         collector.submitCustomGeometry(pose, RenderTypes.entityCutout(LEATHER), (transform, consumer) -> {
-            float start = state.leatherOffset;
-            // The leather bends down over the last pixel of a free end.
-            float from = !state.ramp && state.backExposed ? 1 / 16f : 0;
-            float to = !state.ramp && state.frontExposed ? 15 / 16f : 1;
+            float start = state.leatherOffset + UV_LENGTH;
+            // The leather bends down at a free end.
+            float from = !state.ramp && state.backExposed ? BEND : 0;
+            float to = !state.ramp && state.frontExposed ? 1 - BEND : 1;
             leatherVertex(consumer, transform, state, from, -1, 0, start + from * UV_LENGTH);
             leatherVertex(consumer, transform, state, from, 1, 1, start + from * UV_LENGTH);
             leatherVertex(consumer, transform, state, to, 1, 1, start + to * UV_LENGTH);
             leatherVertex(consumer, transform, state, to, -1, 0, start + to * UV_LENGTH);
         });
-        submitDrums(state, pose, collector);
+        // The shaft turns a drum in the middle. Without a shaft, each free end has a drum inside its curve.
+        if (state.driven) submitDrum(state, 0, 0, pose, collector);
+        else if (state.ramp) {
+            if (state.frontBend) submitDrum(state, 0, -BEND_DRUM, pose, collector);
+            if (state.backBend) submitDrum(state, -1, BEND_DRUM, pose, collector);
+        } else {
+            if (state.frontExposed) submitDrum(state, 0, -END_DRUM, pose, collector);
+            if (state.backExposed) submitDrum(state, 0, END_DRUM, pose, collector);
+        }
         if (!state.ramp && (state.frontExposed || state.backExposed)) submitRollers(state, pose, collector);
         if (state.item.isEmpty()) return;
         pose.pushPose();
@@ -166,24 +184,12 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
         state.item.submit(pose,collector,state.lightCoords,OverlayTexture.NO_OVERLAY,0);
         pose.popPose();
     }
-    private static void submitDrums(State state, PoseStack pose, SubmitNodeCollector collector) {
+    private static void submitDrum(State state, float height, float along, PoseStack pose, SubmitNodeCollector collector) {
         pose.pushPose();
         pose.translate(.5, 0, .5);
         pose.mulPose(Axis.YP.rotationDegrees(180 - state.facing.toYRot()));
-        pose.translate(-.5, 0, -.5);
-        if (!state.ramp) ProcessAssembly.CONVEYOR.submit(pose, state.turns, collector, state.lightCoords);
-        else for (float along : new float[] { 5.17f, 16.5f }) {
-            // The ramp keeps the heights of the level belt, seen at 45 degrees.
-            float size = (float) Math.sqrt(.5);
-            pose.pushPose();
-            pose.translate(.5, 4 / 16f, .5);
-            pose.mulPose(Axis.XP.rotationDegrees(45));
-            pose.translate(0, -4 * size / 16, (along - 8) / 16);
-            pose.scale(1, size, size);
-            pose.translate(-.5, -.5, -.5);
-            ProcessAssembly.CONVEYOR.submit(pose, state.turns, collector, state.lightCoords);
-            pose.popPose();
-        }
+        pose.translate(-.5, height, along - .5);
+        ProcessAssembly.CONVEYOR.submit(pose, state.turns, collector, state.lightCoords);
         pose.popPose();
     }
 
@@ -221,6 +227,11 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
                 belt.getBlockState(), end) == null;
     }
 
+    private static boolean meetsFlat(MechanicalConveyorBlockEntity ramp, Direction end) {
+        BlockPos next = MechanicalConveyorBlock.connectedBelt(ramp.getLevel(), ramp.getBlockPos(), ramp.getBlockState(), end);
+        return next != null && !MechanicalConveyorBlock.isRamp(ramp.getLevel().getBlockState(next));
+    }
+
     private static void submitRollers(State state, PoseStack pose, SubmitNodeCollector collector) {
         // Scroll the exposed leather on each end drum. The center run stays uninterrupted.
         collector.submitCustomGeometry(pose, RenderTypes.entityCutout(LEATHER), (transform, consumer) -> {
@@ -230,27 +241,30 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
     }
 
     private static void rollerFace(VertexConsumer consumer, PoseStack.Pose transform, State state, boolean front) {
-        float phase = state.leatherOffset;
-        float drop = (ROLLER_HIGH - ROLLER_LOW) * UV_LENGTH;
-        float top = phase + (front ? UV_LENGTH - drop : drop);
-        float bottom = phase + (front ? UV_LENGTH : 0);
+        // The top run hands over to the slant, and the slant to the upright face, without a jump in the leather.
+        float way = front ? UV_LENGTH : -UV_LENGTH;
+        float bend = state.leatherOffset + UV_LENGTH + (front ? 1 - BEND : BEND) * UV_LENGTH;
+        float top = bend + SLANT * way, bottom = top + (ROLLER_HIGH - ROLLER_LOW) * way;
         int side = front ? -1 : 1;
-        rollerVertex(consumer, transform, state, front, -side, ROLLER_LOW, 0, bottom);
-        rollerVertex(consumer, transform, state, front, side, ROLLER_LOW, 1, bottom);
-        rollerVertex(consumer, transform, state, front, side, ROLLER_HIGH, 1, top);
-        rollerVertex(consumer, transform, state, front, -side, ROLLER_HIGH, 0, top);
+        rollerVertex(consumer, transform, state, front, -side, ROLLER_LOW, END, bottom);
+        rollerVertex(consumer, transform, state, front, side, ROLLER_LOW, END, bottom);
+        rollerVertex(consumer, transform, state, front, side, ROLLER_HIGH, END, top);
+        rollerVertex(consumer, transform, state, front, -side, ROLLER_HIGH, END, top);
+        rollerVertex(consumer, transform, state, front, -side, ROLLER_HIGH, END, top);
+        rollerVertex(consumer, transform, state, front, side, ROLLER_HIGH, END, top);
+        rollerVertex(consumer, transform, state, front, side, BELT_HEIGHT, .5f - BEND, bend);
+        rollerVertex(consumer, transform, state, front, -side, BELT_HEIGHT, .5f - BEND, bend);
     }
 
     private static void rollerVertex(VertexConsumer consumer, PoseStack.Pose transform, State state,
-            boolean front, int side, float y, float u, float v) {
+            boolean front, int side, float y, float length, float v) {
         Direction normal = front ? state.facing : state.facing.getOpposite();
         Direction cross = state.facing.getClockWise();
         float width = side * HALF_WIDTH;
-        float length = END;
         float x = .5f + normal.getStepX() * length + cross.getStepX() * width;
         float z = .5f + normal.getStepZ() * length + cross.getStepZ() * width;
         consumer.addVertex(transform, x, y, z).setColor(0xFFFFFFFF)
-                .setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(state.lightCoords)
+                .setUv(side < 0 ? 0 : 1, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(state.lightCoords)
                 .setNormal(transform, normal.getStepX(), 0, normal.getStepZ());
     }
 

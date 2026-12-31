@@ -166,9 +166,17 @@ public final class BellowsAlloyKilnBlockEntity extends BlockEntity implements Ma
         if (!(level instanceof ServerLevel server) || fuel <= 0 || server.getGameTime() - lastPuff < 10) return false;
         lastPuff = server.getGameTime();
         heat = Math.min(MAX_HEAT, heat + HEAT_PER_PUFF);
-        server.sendParticles(ParticleTypes.FLAME, worldPosition.getX() + 0.5, worldPosition.getY() + 0.6, worldPosition.getZ() + 0.5, 4, 0.12, 0.08, 0.12, 0.01);
+        particles(server, ParticleTypes.FLAME, 0.6, 4, 0.12, 0.08, 0.12, 0.01);
         changed();
         return true;
+    }
+
+    /** The furnace stands beside the bellows, off the centre of the block. */
+    private void particles(ServerLevel server, net.minecraft.core.particles.ParticleOptions type, double height,
+                           int count, double x, double y, double z, double speed) {
+        var side = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING).getClockWise();
+        server.sendParticles(type, worldPosition.getX() + .5 + side.getStepX() * 2.5 / 16, worldPosition.getY() + height,
+                worldPosition.getZ() + .5 + side.getStepZ() * 2.5 / 16, count, x, y, z, speed);
     }
 
     public ItemStack output() { return output; }
@@ -232,7 +240,7 @@ public final class BellowsAlloyKilnBlockEntity extends BlockEntity implements Ma
             progress++;
             if (progress % 25 == 0) {
                 server.playSound(null, worldPosition, SoundEvents.BLASTFURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 0.4f, 1.0f);
-                server.sendParticles(ParticleTypes.SMOKE, worldPosition.getX() + 0.5, worldPosition.getY() + 1.01, worldPosition.getZ() + 0.5, 2, 0.04, 0.04, 0.04, 0.01);
+                particles(server, ParticleTypes.SMOKE, 1.01, 2, 0.04, 0.04, 0.04, 0.01);
             }
             if (progress >= requiredTicks(recipe)) {
                 lastPour = server.getGameTime();

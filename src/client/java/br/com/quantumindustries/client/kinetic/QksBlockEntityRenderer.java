@@ -170,7 +170,7 @@ public final class QksBlockEntityRenderer<T extends BlockEntity> implements Bloc
 
     private static float connectedPortScale(MechanicalParticipant neighbor, Direction portFace) {
         if (neighbor == null) return 1.0f;
-        int width = Math.clamp(neighbor.mechanicalPortSize(portFace), 3, MechanicalShaftBlock.PORT_SIZE);
+        int width = Math.clamp(neighbor.mechanicalPortSize(portFace), 3, 6);
         return (float) width / MechanicalShaftBlock.PORT_SIZE;
     }
 

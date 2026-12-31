@@ -161,7 +161,7 @@ public final class WorkshopFeederRenderer<T extends BlockEntity> implements Bloc
             if (!s.right) pivot(pose, selector, Axis.YP, 180);
             submit(s, pose, collector, selector);
             pose.popPose();
-            s.sample.draw(pose, collector, s.lightCoords, 2, 13, 14, .22f);
+            s.sample.draw(pose, collector, s.lightCoords, 1.25f, 12.5f, 14.75f, .22f);
             var carrier = parts.bone("carrier");
             pivot(pose, carrier, Axis.YP, s.angle);
             submit(s, pose, collector, carrier);

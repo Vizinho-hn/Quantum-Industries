@@ -42,7 +42,7 @@ class MechanicalResourcesTest(unittest.TestCase):
             bb = json.loads((ROOT / f'design/mechanical/{name}.bbmodel').read_text(encoding='utf8'))
             self.assertEqual(len(bb['elements']), len(boxes))
             embedded = base64.b64decode(bb['textures'][0]['source'].split(',', 1)[1])
-            texture_name, size = ('mechanical_shaft_a', 32) if 'shaft' in name else ('mechanical_workshop', 128)
+            texture_name, size = ('mechanical_shaft_a', 64) if 'shaft' in name else ('mechanical_workshop', 128)
             if name == "mechanical_sawmill":
                 texture_name = name
             if name == "primitive_water_wheel":
