@@ -12,7 +12,8 @@ public enum IndustrialGas {
     OXYGEN("oxygen", 20, 0xFF66C7C4),
     DEUTERIUM("deuterium", 20, 0xFFE0B45A),
     HELIUM3("helium3", 20, 0xFFA28AD6),
-    HELIUM4("helium4", 20, 0xFF9AC2A8);
+    HELIUM4("helium4", 20, 0xFF9AC2A8),
+    AIR("air", 20, 0xFFC5E3ED);
 
     public static final int CYLINDER_VOLUME = 1000;
 
@@ -55,6 +56,7 @@ public enum IndustrialGas {
             case DEUTERIUM -> ModItems.DEUTERIUM_CYLINDER.get();
             case HELIUM3 -> ModItems.HELIUM3_CYLINDER.get();
             case HELIUM4 -> ModItems.HELIUM4_CYLINDER.get();
+            case AIR -> ModItems.COMPRESSED_AIR.get();
         };
     }
 
@@ -65,6 +67,7 @@ public enum IndustrialGas {
         if (stack.is(ModItems.DEUTERIUM_CYLINDER.get())) return DEUTERIUM;
         if (stack.is(ModItems.HELIUM3_CYLINDER.get())) return HELIUM3;
         if (stack.is(ModItems.HELIUM4_CYLINDER.get())) return HELIUM4;
+        if (stack.is(ModItems.COMPRESSED_AIR.get())) return AIR;
         return null;
     }
 

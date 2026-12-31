@@ -696,6 +696,15 @@ public class ModBlocks {
     public static final DeferredBlock<br.com.quantumindustries.block.GasBottlerBlock> GAS_BOTTLER =
             BLOCKS.registerBlock("gas_bottler", br.com.quantumindustries.block.GasBottlerBlock::new,
                     p -> p.strength(3.5F).noOcclusion().sound(SoundType.METAL));
+    public static final DeferredBlock<br.com.quantumindustries.block.PressureReliefValveBlock> PRESSURE_RELIEF_VALVE =
+            BLOCKS.registerBlock("pressure_relief_valve", br.com.quantumindustries.block.PressureReliefValveBlock::new,
+                    p -> p.strength(3.0F).noOcclusion().sound(SoundType.METAL));
+    public static final DeferredBlock<br.com.quantumindustries.block.GasCompressorBlock> GAS_COMPRESSOR =
+            BLOCKS.registerBlock("gas_compressor", br.com.quantumindustries.block.GasCompressorBlock::new,
+                    p -> p.strength(3.5F).noOcclusion().sound(SoundType.METAL));
+    public static final DeferredBlock<br.com.quantumindustries.block.PressureRegulatorBlock> PRESSURE_REGULATOR =
+            BLOCKS.registerBlock("pressure_regulator", br.com.quantumindustries.block.PressureRegulatorBlock::new,
+                    p -> p.strength(3.5F).noOcclusion().sound(SoundType.METAL));
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.FluidTankBlockEntity>> FLUID_TANK_ENTITY =
             BLOCK_ENTITIES.register("fluid_tank", () -> new BlockEntityType<>(
                     br.com.quantumindustries.block.entity.FluidTankBlockEntity::new, Set.of(FLUID_TANK.get()), false));
@@ -705,6 +714,15 @@ public class ModBlocks {
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.GasBottlerBlockEntity>> GAS_BOTTLER_ENTITY =
             BLOCK_ENTITIES.register("gas_bottler", () -> new BlockEntityType<>(
                     br.com.quantumindustries.block.entity.GasBottlerBlockEntity::new, Set.of(GAS_BOTTLER.get()), false));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.PressureReliefValveBlockEntity>> PRESSURE_RELIEF_VALVE_ENTITY =
+            BLOCK_ENTITIES.register("pressure_relief_valve", () -> new BlockEntityType<>(
+                    br.com.quantumindustries.block.entity.PressureReliefValveBlockEntity::new, Set.of(PRESSURE_RELIEF_VALVE.get()), false));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.GasCompressorBlockEntity>> GAS_COMPRESSOR_ENTITY =
+            BLOCK_ENTITIES.register("gas_compressor", () -> new BlockEntityType<>(
+                    br.com.quantumindustries.block.entity.GasCompressorBlockEntity::new, Set.of(GAS_COMPRESSOR.get()), false));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.PressureRegulatorBlockEntity>> PRESSURE_REGULATOR_ENTITY =
+            BLOCK_ENTITIES.register("pressure_regulator", () -> new BlockEntityType<>(
+                    br.com.quantumindustries.block.entity.PressureRegulatorBlockEntity::new, Set.of(PRESSURE_REGULATOR.get()), false));
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.FluidPipeBlockEntity>> FLUID_PIPE_ENTITY =
             BLOCK_ENTITIES.register("fluid_pipe",()->new BlockEntityType<>(
                     br.com.quantumindustries.block.entity.FluidPipeBlockEntity::new,

@@ -192,6 +192,9 @@
     "quantumindustries:wolframite_ore",
     "quantumindustries:fluid_tank",
     "quantumindustries:gas_tank",
-    "quantumindustries:gas_bottler"
+    "quantumindustries:gas_bottler",
+    "quantumindustries:pressure_relief_valve",
+    "quantumindustries:gas_compressor",
+    "quantumindustries:pressure_regulator"
   ]
 }

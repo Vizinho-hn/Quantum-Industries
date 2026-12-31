@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SBS",
+    "PGP",
+    "SFS"
+  ],
+  "key": {
+    "S": "quantumindustries:steel_sheet",
+    "B": "quantumindustries:brass_ingot",
+    "P": "quantumindustries:gas_pipe",
+    "G": "minecraft:glass_pane",
+    "F": "quantumindustries:electromechanical_frame"
+  },
+  "result": { "id": "quantumindustries:pressure_regulator", "count": 1 }
+}
