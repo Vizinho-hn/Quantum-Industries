@@ -30,8 +30,7 @@ public final class GasPipeSightRenderer implements BlockEntityRenderer<GasTransp
             Vec3 camera, ModelFeatureRenderer.CrumblingOverlay overlay) {
         BlockEntityRenderer.super.extractRenderState(entity, state, partial, camera, overlay);
         state.amount = entity.amount() > 0 ? FluidPipeBlockEntity.CAPACITY : 0;
-        int tone = 190 + 63 * entity.amount() / GasTransporterBlockEntity.CAPACITY;
-        state.color = 0xff000000 | tone - 4 << 16 | tone << 8 | tone + 2;
+        state.color = entity.gas() == null ? 0xffd0d6dc : entity.gas().pipeColor(entity.amount(), GasTransporterBlockEntity.CAPACITY);
         state.position = entity.getBlockPos();
         state.phase = entity.getLevel() == null ? 0 : (entity.getLevel().getGameTime() % 20 + partial) / 20f;
         state.connections = 0;

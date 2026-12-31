@@ -693,12 +693,18 @@ public class ModBlocks {
     public static final DeferredBlock<br.com.quantumindustries.block.GasTankBlock> GAS_TANK =
             BLOCKS.registerBlock("gas_tank", br.com.quantumindustries.block.GasTankBlock::new,
                     p -> p.strength(3.5F).noOcclusion().sound(SoundType.METAL));
+    public static final DeferredBlock<br.com.quantumindustries.block.GasBottlerBlock> GAS_BOTTLER =
+            BLOCKS.registerBlock("gas_bottler", br.com.quantumindustries.block.GasBottlerBlock::new,
+                    p -> p.strength(3.5F).noOcclusion().sound(SoundType.METAL));
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.FluidTankBlockEntity>> FLUID_TANK_ENTITY =
             BLOCK_ENTITIES.register("fluid_tank", () -> new BlockEntityType<>(
                     br.com.quantumindustries.block.entity.FluidTankBlockEntity::new, Set.of(FLUID_TANK.get()), false));
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.GasTankBlockEntity>> GAS_TANK_ENTITY =
             BLOCK_ENTITIES.register("gas_tank", () -> new BlockEntityType<>(
                     br.com.quantumindustries.block.entity.GasTankBlockEntity::new, Set.of(GAS_TANK.get()), false));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.GasBottlerBlockEntity>> GAS_BOTTLER_ENTITY =
+            BLOCK_ENTITIES.register("gas_bottler", () -> new BlockEntityType<>(
+                    br.com.quantumindustries.block.entity.GasBottlerBlockEntity::new, Set.of(GAS_BOTTLER.get()), false));
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.FluidPipeBlockEntity>> FLUID_PIPE_ENTITY =
             BLOCK_ENTITIES.register("fluid_pipe",()->new BlockEntityType<>(
                     br.com.quantumindustries.block.entity.FluidPipeBlockEntity::new,

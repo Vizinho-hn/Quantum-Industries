@@ -98,6 +98,25 @@ public final class GasTransporterBlockEntity extends BlockEntity implements Conf
                         setChanged();
                     }
                 }
+            } else if (neighbor instanceof GasBottlerBlockEntity bottler && bottler.acceptsFace(face)) {
+                if (bottler.gas() != null && bottler.pressureKpa() > pressureKpa() && connectionMode(side).allowsInput()) {
+                    int offer = Math.min(room(bottler.gas(), side, now),
+                            Math.max(1, (bottler.pressureKpa() - pressureKpa()) / 4));
+                    int taken = bottler.extractGas(bottler.gas(), offer, face);
+                    if (taken > 0) add(bottler.gas(), taken, face);
+                } else if (amount > 0 && sent < MAX_RATE && connectionMode(side).allowsOutput()
+                        && pressureKpa() > bottler.pressureKpa()) {
+                    int offer = Math.min(Math.min(amount, MAX_RATE - sent),
+                            Math.max(1, (pressureKpa() - bottler.pressureKpa()) / 4));
+                    int moved = bottler.insertGas(gas, offer, face);
+                    if (moved > 0) {
+                        amount -= moved;
+                        sent += moved;
+                        lastDirection = side;
+                        if (amount == 0) gas = null;
+                        setChanged();
+                    }
+                }
             } else if (amount > 0 && sent < MAX_RATE && connectionMode(side).allowsOutput()) {
                 int offer = Math.min(Math.min(amount, MAX_RATE - sent), MAX_RATE / 2);
                 int moved = 0;
