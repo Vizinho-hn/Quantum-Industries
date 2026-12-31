@@ -2,6 +2,31 @@
 
 **Um mod de Minecraft sobre ciência, engenharia e indústria.** Monte uma oficina, transforme minérios e madeira em componentes e ligue máquinas por eixos, cabos e tubos. O protótipo jogável inclui processamento mecânico, geração e armazenamento de energia, transporte industrial e análise de materiais.
 
+## Atualização Visual, Itens e Esteira Mecânica
+
+Consolidação recente de visual, ícones de itens e transporte na oficina — preservando IDs, receitas, compatibilidade de saves e contratos de teste.
+
+### O que foi atualizado
+- **Unificação de ícones de itens (`16×16` e `32×32`):** Lotes 1 a 4 padronizados em pixel art nítida, iluminação topo-esquerda, contorno na cor do próprio material (zero `#000000`), sem tons neon e seguindo as rampas oficiais do [guia de estilo](docs/ERA1_VISUAL_STYLE_GUIDE.md) (§2.2). Itens de inventário e esteira (minérios, lingotes, pepitas, pós, gemas, frascos, cilindros, chips, painéis, `plant_grease`, Wi-Fi) em `16×16`; blocos/máquinas e documentos (incluindo `manual_dynamo` redesenhado em código) em `32×32`.
+- **21 peças de oficina em código + `era1_materials.png` limpo:** bobinas (`copper_coil`, `constantan_coil`), 5 fios (`copper_wire`, `insulated_copper_wire`, `constantan_wire`, `electrum_wire`, `gold_wire`), 2 engrenagens (`iron_gear`, `bronze_gear`) e 12 chapas metálicas em `16×16` coeso (substituindo modelos 3D antigos e removendo mais de 14 mil linhas de JSON). `copper_wire.json` foi convertido para modelo 3D extrudado pixel a pixel do próprio sprite (sem depender de `block/copper_busbar.png`, preservando `test_foundation_contract.py`), e `era1_materials.png` foi repintado em aço escovado/carvalho/couro/vidro suave para os 9 itens 3D restantes.
+- **Esteira Mecânica e Rampa Diagonal 45° (`MechanicalConveyorRenderer` + `mechanical_conveyor_ramp`):** potes (`plant_grease`), frascos, cilindros, líquidos/gases, células e bobinas trafegam **em pé** (inspirado no padrão `upright_on_belt` do Create); itens deitados inclinam suavemente (`smoothstep`) nas dobras de 45°; sombra de contato suave (`textures/misc/shadow.png`); trava visual nas pontas expostas; rampa diagonal com miolo sólido recuado (`inner_core`), trilhos laterais contínuos (`16√2`), `return_mid` sem fresta e tambores centralizados na bissetriz (`9.657/16`).
+- **Redesign de blocos e oficina já integrados na `main`:** PRs **#107** (`visual/fornalha-piloto`), **#108** (`visual/unidade-era1`) e **#109** (`visual/maquinas-catalogo`).
+
+### Galeria da atualização
+
+| Inventário Survival (36 slots unificados) | 21 itens de oficina + `era1_materials.png` limpo |
+| :---: | :---: |
+| ![Inventário Survival com itens unificados](docs/qa/visual-itens/inventario-oficina.jpg) | ![21 itens de oficina em 16x16 e atlas era1_materials limpo](docs/qa/visual-itens/oficina-coesa-itens.jpg) |
+
+| Esteira reta (antes e depois) | Rampa diagonal 45° (antes e depois) |
+| :---: | :---: |
+| ![Esteira Mecânica antes e depois](docs/qa/visual-itens/esteira-antes-depois.jpg) | ![Rampa diagonal 45° antes e depois](docs/qa/visual-itens/rampa-antes-depois.jpg) |
+
+### Como estamos trabalhando
+- **Branches e `git worktree` isoladas:** cada frente (blocos/oficina, catálogo de máquinas, ícones de itens, renderer da esteira) roda em sua própria worktree e branch dedicada, integrando na `main` exclusivamente via Pull Requests.
+- **Direção de arte e assets reproduzíveis:** paleta e regras centralizadas em [ART_DIRECTION.md](docs/ART_DIRECTION.md) e [ERA1_VISUAL_STYLE_GUIDE.md](docs/ERA1_VISUAL_STYLE_GUIDE.md) (§2.2). Os sprites 2D são gerados por scripts Python/Pillow com checagem automática de transparência e ausência de `#000000`; modelos 3D `.bbmodel` são exportados por `tools/export-workshop.py`.
+- **Verificação antes de fechar cada lote:** suíte rápida (`py0`/`py1`/`py2` de contratos + conferência byte a byte de exportação + compilação Gradle) seguida de captura fotográfica automatizada dentro do Minecraft 26.1.2 (`runClient` isolado).
+
 ## Do grão às estrelas
 
 [Atualização das megaestruturas](docs/ALTERACOES_MEGAESTRUTURAS.md) · [Guia de montagem](docs/DO_GRAO_AS_ESTRELAS.md#montagem-das-megaestruturas) · [Maquetes para uso offline](docs/maquetes.html)
