@@ -5,6 +5,7 @@ import br.com.quantumindustries.production.FreightLiftBlockEntity;
 import br.com.quantumindustries.production.LineSetting;
 import br.com.quantumindustries.production.Millwork;
 import br.com.quantumindustries.production.MillworkBlockEntity;
+import br.com.quantumindustries.production.MiningWinchBlockEntity;
 import br.com.quantumindustries.production.WorkshopFeederBlock;
 import br.com.quantumindustries.production.WorkshopFeederBlockEntity;
 import java.util.function.Consumer;
@@ -44,8 +45,13 @@ public final class WorkshopToolItem extends Item {
         if (!WorkshopFeederBlock.allowed(context.getPlayer(), level, pos)) return InteractionResult.FAIL;
         var target = level.getBlockEntity(pos);
         if (!(target instanceof WorkshopFeederBlockEntity || target instanceof MillworkBlockEntity
-                || target instanceof FreightLiftBlockEntity || target instanceof MechanicalConveyorBlockEntity)) return InteractionResult.PASS;
+                || target instanceof FreightLiftBlockEntity || target instanceof MiningWinchBlockEntity
+                || target instanceof MechanicalConveyorBlockEntity)) return InteractionResult.PASS;
         if (context.getPlayer() instanceof ServerPlayer user) {
+            if (target instanceof MiningWinchBlockEntity winch && !winch.controls(user)) {
+                user.sendOverlayMessage(Component.translatable("message.quantumindustries.mine.owner"));
+                return InteractionResult.SUCCESS;
+            }
             Component result = gauge ? measure(user, target, context.getItemInHand())
                     : handle(user, target, context.getHand());
             user.sendOverlayMessage(result);
@@ -57,7 +63,10 @@ public final class WorkshopToolItem extends Item {
         if (player.isShiftKeyDown()) {
             LineSetting mark;
             if (target instanceof WorkshopFeederBlockEntity feed) mark = feed.setting();
-            else if (target instanceof MillworkBlockEntity mill) {
+            else if (target instanceof MiningWinchBlockEntity winch) {
+                mark = winch.sortingSample(player);
+                if (mark == null) return Component.translatable(KEY + "empty");
+            } else if (target instanceof MillworkBlockEntity mill) {
                 var input = mill.input().isEmpty() ? player.getOffhandItem() : mill.input();
                 var recipe = Millwork.find(mill.press(), input);
                 if (recipe == null) return Component.translatable(KEY + "ingredient");
@@ -93,6 +102,7 @@ public final class WorkshopToolItem extends Item {
         }
         if (target instanceof FreightLiftBlockEntity lift && lift.recall()) return lift.statusDetail();
         var held = switch (target) {
+            case MiningWinchBlockEntity winch -> winch.takeWithTongs(player);
             case FreightLiftBlockEntity lift -> lift.recover();
             case WorkshopFeederBlockEntity feed -> feed.recover();
             case MechanicalConveyorBlockEntity belt -> belt.take(player);

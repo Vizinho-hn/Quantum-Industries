@@ -98,7 +98,9 @@ Consulte o [Sistema de pesquisa científica](docs/RESEARCH_SYSTEM.md), a [arquit
 - [x] Moinho de Pedra e Prensa Mecânica de Fuso com operação manual, entrada QKS, tubos, receitas no JEI e [produção de graxa e filtros](docs/DO_GRAO_AS_ESTRELAS.md).
 - [x] [Automação da oficina da Era I](docs/ERA1_MECHANICAL.md#do-moinho-à-prensa) com Mesa Desviadora, Balança de Lotes, Elevador de Carga, Guia de Elevação, Tenaz e Gabarito de Oficina.
 - [ ] Conferir no cliente local as animações da linha do moinho à prensa, o encaixe das guias e a leitura das ferramentas em primeira pessoa.
-- [ ] Guincho de Mineração e Bomba Mecânica.
+- [x] [Guincho de Mineração](docs/ERA1_MECHANICAL.md#mina-mecânica) com montagem por peças, torres 3×3, 5×5 e 7×7, corte, caçamba e saída para a oficina.
+- [ ] Validar no jogo a mina com proteções, troca de ferramenta, recarga de chunks, saída cheia e esteira em rampa.
+- [ ] Bomba Mecânica.
 - [ ] Ciência aplicada ao cotidiano: validar Moedor Manual de Grãos, farinha, massa e Pão Rústico em survival; modelo 3D provisório e ícones temporários.
 - [ ] Testar processo manual (4 giros), 2 trigos + água → pão, devolução de balde, drops no break, save/reload, som/UI e interação multiplayer.
 - [ ] Próxima expansão opcional: fermento/cultura-mãe reutilizável, Pão Fermentado com maior saturação e Moedor Elétrico como upgrade; sem criar bloqueios globais de produção.

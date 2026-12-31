@@ -45,6 +45,9 @@ public class ModItems {
     public static final DeferredItem<Item> ORGANIC_RESIDUE = ITEMS.registerSimpleItem("organic_residue");
     public static final DeferredItem<BlockItem> THERMAL_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.THERMAL_GENERATOR);
     public static final DeferredItem<BlockItem> COMBUSTION_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.COMBUSTION_GENERATOR);
+    public static final DeferredItem<BlockItem> MINING_WINCH = workshopItem(ModBlocks.MINING_WINCH);
+    public static final DeferredItem<BlockItem> MINE_TRESTLE = workshopItem(ModBlocks.MINE_TRESTLE);
+    public static final DeferredItem<BlockItem> MINE_RAIL = workshopItem(ModBlocks.MINE_RAIL);
     public static final DeferredItem<BlockItem> FREIGHT_LIFT = workshopItem(ModBlocks.FREIGHT_LIFT);
     public static final DeferredItem<BlockItem> LIFT_GUIDE = workshopItem(ModBlocks.LIFT_GUIDE);
     public static final DeferredItem<BlockItem> SORTING_TURNTABLE = workshopItem(ModBlocks.SORTING_TURNTABLE);

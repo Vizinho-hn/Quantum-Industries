@@ -31,6 +31,8 @@ public final class ModFluidCapabilities {
         event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.ATOMIC_BANK_ENTITY.get(), (be, side) -> be.terminal(side));
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.PLANT_ENTITY.get(), (be, side) -> be.port(side));
         event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlocks.PLANT_ENTITY.get(), (be, side) -> be.terminal(side));
+        event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.MINING_WINCH_ENTITY.get(),
+                (machine, side) -> machine.port(side));
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.FREIGHT_LIFT_ENTITY.get(),
                 (machine, side) -> machine.port(side));
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.WORKSHOP_FEEDER_ENTITY.get(),

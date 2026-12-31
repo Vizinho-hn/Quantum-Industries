@@ -75,6 +75,7 @@ public final class MechanicalFoundationCheck {
         verifyTransmissions();
         verifyKinetics();
         br.com.quantumindustries.client.kinetic.QksGeometrySelfCheck.verifyAll();
+        MiningCycleCheck.verify();
         verifyNativeRotorSigns();
 
         System.out.println("PASS: bounded mechanics, hydraulic torque matrix (A-J), kinetic phase math, conservation of capacity, native geometry, and rotor signs");

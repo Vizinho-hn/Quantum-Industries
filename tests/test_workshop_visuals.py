@@ -16,6 +16,8 @@ EPS = 1e-6
 # The machines with tilted parts are in test_tilted_machines.py.
 ROTATIONS = {
     "freight_lift": (0, {"drum"}),
+    "mining_winch": (0, {"drum"}),
+    "mine_rail": (1, set()),
     "lift_guide": (0, set()),
     "workshop_tongs": (2, set()),
     "setting_gauge": (2, set()),
@@ -206,6 +208,10 @@ def transform(box, owner, name, phase):
         dx, dy = center[i] - pivot[i], center[j] - pivot[j]
         center[i] = pivot[i] + dx * math.cos(theta) - dy * math.sin(theta)
         center[j] = pivot[j] + dx * math.sin(theta) + dy * math.cos(theta)
+    if name == "mining_winch" and group == "semaphore":
+        center[1] += 1.5 * phase
+    if name == "mining_winch" and group == "depth_mark":
+        center[1] -= 4 * phase
     if name == "motor_governor" and group.startswith("weight_"):
         center[0] += (.8 if group == "weight_right" else -.8) * phase
     if name == "batch_scale":
@@ -318,7 +324,7 @@ class WorkshopVisuals(unittest.TestCase):
         for source in sources.rglob("*.java"):
             for entity in pattern.findall(source.read_text(encoding="utf-8")):
                 registrations.setdefault(entity, []).append(source.name)
-        for entity in ("COMBUSTION_GENERATOR_ENTITY", "THERMOELECTRIC_GENERATOR_ENTITY", "BIOFUEL_MACHINE_ENTITY",
+        for entity in ("MINING_WINCH_ENTITY", "COMBUSTION_GENERATOR_ENTITY", "THERMOELECTRIC_GENERATOR_ENTITY", "BIOFUEL_MACHINE_ENTITY",
                        "PERISTALTIC_PUMP_ENTITY", "LEAD_ACID_ACCUMULATOR_ENTITY", "LOAD_RELAY_ENTITY", "PIEZO_SWITCH_ENTITY"):
             self.assertEqual(len(registrations.get(entity, [])), 1, (entity, registrations.get(entity)))
 
@@ -339,7 +345,12 @@ class WorkshopVisuals(unittest.TestCase):
                 hidden = EXPORTER["ACTIVE_ONLY"].get(path, set())
                 idle = [box["name"] for box in source["elements"] if owners[box["uuid"]]["name"] not in hidden
                         and not (name in EXPORTER["PORTED"] and owners[box["uuid"]]["name"].startswith("port_"))]
-                target = json.loads((ASSETS / f"items/{EXPORTER['ITEM_OF'].get(name, name)}.json").read_text())["model"]["model"]
+                definition = json.loads((ASSETS / f"items/{EXPORTER['ITEM_OF'].get(name, name)}.json").read_text())["model"]
+                if name == "mining_winch":
+                    self.assertEqual(definition["property"], "minecraft:display_context")
+                    self.assertEqual([case["when"] for case in definition["cases"]], ["gui"])
+                    definition = definition["fallback"]
+                target = definition["model"]
                 self.assertTrue(target.startswith("quantumindustries:"))
                 item = json.loads((ASSETS / ("models/" + target.split(":")[1] + ".json")).read_text())
                 self.assertCountEqual([e["name"] for e in item["elements"]], idle)
@@ -405,6 +416,8 @@ class WorkshopVisuals(unittest.TestCase):
                         self.assertEqual({f["texture"] for f in box["faces"].values()}, {material}, box["name"])
 
     MODULES = {
+        "mechanical/mine_bridge": {"girder", "traveller", "sheave", "bogie"},
+        "mechanical/mine_skip": {"suspension", "bucket", "cutter", "lines"},
         "industrial/diffraction_detector": {"sensor", "clasp", "girder"},
         "industrial/penning_coil": {"yoke", "pilot", "stay"},
         "industrial/penning_frame": {"skirt", "cleat", "bezel", "gauge"},
@@ -450,7 +463,7 @@ class WorkshopVisuals(unittest.TestCase):
 
     def test_pixel_scale(self):
         for path in (*PROJECTS, *self.MODULES):
-            if Path(path).name not in ROTATIONS and path not in self.MODULES:
+            if Path(path).name not in ROTATIONS and path not in self.MODULES and path != "mechanical/mine_trestle":
                 continue
             with self.subTest(path=path):
                 model, _ = project_data(path)

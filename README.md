@@ -43,6 +43,8 @@ Moa sementes no Moinho de Pedra e extraia graxa com a Prensa Mecânica de Fuso. 
 
 Para [automatizar a oficina da Era I](docs/ERA1_MECHANICAL.md#do-moinho-à-prensa), use o Elevador de Carga para levar o farelo até uma Balança de Lotes sobre a prensa. O Gabarito copia a medida da receita. A Mesa Desviadora separa os produtos e a Tenaz permite retirar uma peça da linha.
 
+Na [mina mecânica](docs/ERA1_MECHANICAL.md#mina-mecânica), uma ponte leva a broca até o ponto de corte. A caçamba traz o material até a esteira. Comece com uma torre 3×3 e amplie para 5×5 ou 7×7 para alcançar mais colunas e maior profundidade. O guia mostra os três desenhos de montagem e a carga de cada tamanho.
+
 Transforme a graxa em rotores no torno e construa uma linha de separação do ar. Uma coluna de dois blocos produz oxigênio e nitrogênio. No Nether e no End, a mesma oficina processa amostras de outros céus.
 
 [![Seis máquinas industriais dentro do Minecraft](docs/qa/expansao/atmosfera.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/atmosfera.mp4)
