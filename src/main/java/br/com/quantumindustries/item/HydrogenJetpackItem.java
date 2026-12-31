@@ -107,7 +107,7 @@ public final class HydrogenJetpackItem extends Item {
     }
 
     private static void sendFuelOverlay(ServerPlayer player, int amount) {
-        player.sendOverlayMessage(Component.literal("H2: " + amount + " / " + MAX_HYDROGEN + " mB")
+        player.sendOverlayMessage(Component.translatable("message.quantumindustries.hydrogen_jetpack.fuel", amount, MAX_HYDROGEN)
                 .withStyle(amount > 0 ? ChatFormatting.AQUA : ChatFormatting.RED));
     }
 
@@ -178,9 +178,9 @@ public final class HydrogenJetpackItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> tooltip, TooltipFlag flag) {
         int fuel = getHydrogen(stack);
-        tooltip.accept(Component.literal("H2: " + fuel + " / " + MAX_HYDROGEN + " mB")
+        tooltip.accept(Component.translatable("message.quantumindustries.hydrogen_jetpack.fuel", fuel, MAX_HYDROGEN)
                 .withStyle(fuel > 0 ? ChatFormatting.AQUA : ChatFormatting.GRAY));
-        tooltip.accept(Component.literal("Agachar no ar: pairar/subir | Usar: recarregar com Cilindro de H2")
+        tooltip.accept(Component.translatable("tooltip.quantumindustries.hydrogen_jetpack.use")
                 .withStyle(ChatFormatting.DARK_GRAY));
         super.appendHoverText(stack, context, display, tooltip, flag);
     }

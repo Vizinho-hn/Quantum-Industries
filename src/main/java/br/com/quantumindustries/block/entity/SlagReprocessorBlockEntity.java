@@ -290,14 +290,12 @@ public final class SlagReprocessorBlockEntity extends BlockEntity
 
     @Override
     public Component statusDetail() {
-        String inText = input.isEmpty() ? "-" : input.getCount() + "x " + input.getHoverName().getString();
-        String outText = output.isEmpty() ? "-" : output.getCount() + "x " + output.getHoverName().getString();
+        Component feed = input.isEmpty() ? Component.literal("-")
+                : Component.translatable("message.quantumindustries.stack", input.getCount(), input.getHoverName());
+        Component product = output.isEmpty() ? Component.literal("-")
+                : Component.translatable("message.quantumindustries.stack", output.getCount(), output.getHoverName());
         int pct = progress * 100 / CYCLE_TICKS;
-        return Component.literal(
-                "In: " + inText
-                        + " | Out: " + outText
-                        + " | FE: " + energy() + "/" + CAPACITY
-                        + " | " + pct + "%");
+        return Component.translatable("message.quantumindustries.slag_reprocessor.status", feed, product, energy(), CAPACITY, pct);
     }
 
     @Override

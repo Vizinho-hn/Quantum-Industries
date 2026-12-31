@@ -44,11 +44,12 @@ public final class TransportPreview {
     private static final boolean ON = Boolean.getBoolean("quantumindustries.transportPreview");
     private static final BlockPos POS = FurnacePreview.POS;
 
-    private enum Machine { PUMP, TOAD, POOL, IDLE, EJECTOR, OUT, SORTER, CONVEYOR, RAMP, WORKSHOP, SCALE, TABLE, PRESS, MILL, LIFT, SHOP_A, SHOP_B, SHOP_C, CATALOG_A, CATALOG_B, BENCH, KILN, FIRED, SAW,
+    private enum Machine { PUMP, TOAD, POOL, IDLE, EJECTOR, OUT, SORTER, CONVEYOR, RAMP, WORKSHOP, SCALE, TABLE, PRESS, MILL, LIFT, SHOP_A, SHOP_B, SHOP_C, CATALOG_A, CATALOG_B, ECO_A, ECO_B, BENCH, KILN, FIRED, SAW,
         LATHE, COLUMN, CRUCIBLE, CELL, HARVESTER, BRAZIER, VAULT, DESK, DRAFTING, VAT }
     /** Name of the picture, scene, and place of the camera next to the block. Same scenes stay together. */
     private record Shot(String name, Machine machine, double x, double y, double z) {}
     private static final Shot[] ALL = {
+        new Shot("eco-a", Machine.ECO_A, .5, 2.6, -4.6), new Shot("eco-b", Machine.ECO_B, .5, 2.6, -4.6),
         new Shot("bench", Machine.BENCH, -.8, 1.9, -1.5), new Shot("bench-back", Machine.BENCH, 1.9, 1.9, 2.4),
         new Shot("kiln", Machine.KILN, -.8, 1.9, -1.5), new Shot("kiln-back", Machine.KILN, 1.9, 1.9, 2.4),
         new Shot("kiln-on", Machine.FIRED, -.8, 1.9, -1.5), new Shot("kiln-front", Machine.FIRED, .5, .8, -1.7), new Shot("kiln-top", Machine.FIRED, .6, 2.6, -.6),
@@ -185,6 +186,8 @@ public final class TransportPreview {
                 case SHOP_B -> List.of(ModBlocks.MAINSPRING_DRUM, ModBlocks.MANUAL_GRAIN_MILL, ModBlocks.FORMING_BENCH, ModBlocks.BELLOWS_ALLOY_KILN, ModBlocks.MANUAL_DYNAMO);
                 case CATALOG_A -> List.of(ModBlocks.PRECISION_LATHE, ModBlocks.CRYOGENIC_COLUMN, ModBlocks.INDUCTION_CRUCIBLE, ModBlocks.ELECTROLYTIC_CELL, ModBlocks.MECHANICAL_HARVESTER);
                 case CATALOG_B -> List.of(ModBlocks.BELLOWS_BRAZIER, ModBlocks.QUANTUM_VAULT, ModBlocks.RESEARCH_TABLE, ModBlocks.RESEARCH_TABLE_TIER_1, ModBlocks.SETTLING_VAT);
+                case ECO_A -> List.of(ModBlocks.COOLING_TOWER, ModBlocks.DEEP_CORE_MINER, ModBlocks.HYDROPONIC_CHAMBER, ModBlocks.SLAG_REPROCESSOR, ModBlocks.GAS_TANK);
+                case ECO_B -> List.of(ModBlocks.INDUSTRIAL_SENSOR, ModBlocks.EMERGENCY_SCRAM, ModBlocks.PRESSURIZED_GAS_TANK, ModBlocks.THERMAL_CONDUIT, ModBlocks.GAS_TANK);
                 default -> List.of(ModBlocks.GRAVITY_WINCH, ModBlocks.MECHANICAL_HARVESTER, ModBlocks.SCREW_PRESS, ModBlocks.BELLOWS_EJECTOR, ModBlocks.GRAVITATIONAL_SORTER);
             };
             for (int i = 0; i < row.size(); i++) put(level, row.get(i).get().defaultBlockState()

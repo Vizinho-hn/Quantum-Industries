@@ -386,16 +386,12 @@ public final class HydroponicChamberBlockEntity extends BlockEntity
 
     @Override
     public Component statusDetail() {
-        String seedName = seed.isEmpty() ? "-" : seed.getHoverName().getString();
-        String outText = output.isEmpty() ? "-" : output.getCount() + "x " + output.getHoverName().getString();
+        Component crop = seed.isEmpty() ? Component.literal("-") : seed.getHoverName();
+        Component product = output.isEmpty() ? Component.literal("-")
+                : Component.translatable("message.quantumindustries.stack", output.getCount(), output.getHoverName());
         int pct = progress * 100 / CYCLE_TICKS;
-        return Component.literal(
-                "Crop: " + seedName
-                        + " | Out: " + outText
-                        + " | Fert: " + fertilizer.getCount()
-                        + " | Water: " + storedWater() + "/" + WATER_CAPACITY + " mB"
-                        + " | FE: " + energy() + "/" + CAPACITY
-                        + " | " + pct + "%");
+        return Component.translatable("message.quantumindustries.hydroponic_chamber.status", crop, product, fertilizer.getCount(),
+                storedWater(), WATER_CAPACITY, energy(), CAPACITY, pct);
     }
 
     @Override

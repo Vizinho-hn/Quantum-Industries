@@ -196,9 +196,8 @@ public final class CoolingTowerBlockEntity extends BlockEntity
 
     @Override
     public Component statusDetail() {
-        String mode = evaporativeActive ? "Evaporative" : "Passive";
-        return Component.literal(body.temperatureC() + " °C | "
-                + waterTank.getAmountAsInt(0) + "/" + WATER_CAPACITY + " mB H2O (" + mode + ")");
+        return Component.translatable("message.quantumindustries.cooling_tower." + (evaporativeActive ? "evaporative" : "passive"),
+                body.temperatureC(), waterTank.getAmountAsInt(0), WATER_CAPACITY);
     }
 
     @Override

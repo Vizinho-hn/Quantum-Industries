@@ -20,9 +20,9 @@ import net.minecraft.world.level.storage.ValueOutput;
 /** Telemetry comparator that emits a redstone signal when temperature, pressure, or energy behind it meets a threshold. */
 public final class IndustrialSensorBlockEntity extends BlockEntity implements MachineStatusInspectable {
     public enum Mode {
-        TEMP("Temperature"),
-        PRESSURE("Pressure"),
-        ENERGY("Energy");
+        TEMP("temperature"),
+        PRESSURE("pressure"),
+        ENERGY("energy");
 
         public final String label;
 
@@ -118,6 +118,8 @@ public final class IndustrialSensorBlockEntity extends BlockEntity implements Ma
                 int kpa = 0;
                 if (target instanceof PressurizedGasTankBlockEntity tank) {
                     kpa = tank.pressureKpa();
+                } else if (target instanceof GasTankBlockEntity tank) {
+                    kpa = tank.pressureKpa();
                 } else if (target instanceof GasTransporterBlockEntity pipe) {
                     kpa = pipe.pressureKpa();
                 }
@@ -144,10 +146,8 @@ public final class IndustrialSensorBlockEntity extends BlockEntity implements Ma
         }
         sync();
         boolean powered = getBlockState().getValueOrElse(BlockStateProperties.POWERED, false);
-        player.sendOverlayMessage(Component.literal(
-                "Sensor [" + mode.label + "] • Threshold " + thresholdPercent() + "% • Reading "
-                        + lastPct + "% • " + (powered ? "SIGNAL ON" : "OFF")
-        ));
+        player.sendOverlayMessage(Component.translatable("message.quantumindustries.industrial_sensor." + (powered ? "on" : "off"),
+                Component.translatable("message.quantumindustries.industrial_sensor." + mode.label), lastPct, thresholdPercent()));
     }
 
     @Override
@@ -158,8 +158,8 @@ public final class IndustrialSensorBlockEntity extends BlockEntity implements Ma
     @Override
     public Component statusDetail() {
         boolean powered = getBlockState().getValueOrElse(BlockStateProperties.POWERED, false);
-        return Component.literal(mode.label + " • " + lastPct + "% / " + thresholdPercent() + "% • "
-                + (powered ? "ACTIVE" : "IDLE"));
+        return Component.translatable("message.quantumindustries.industrial_sensor." + (powered ? "on" : "off"),
+                Component.translatable("message.quantumindustries.industrial_sensor." + mode.label), lastPct, thresholdPercent());
     }
 
     @Override

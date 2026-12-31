@@ -268,7 +268,7 @@ public final class DeepCoreMinerBlockEntity extends BlockEntity
                 player.sendOverlayMessage(statusDetail());
                 return true;
             }
-            player.sendOverlayMessage(Component.literal("Deep Core Miner tank full (" + water() + "/" + WATER_CAPACITY + " mB)"));
+            player.sendOverlayMessage(Component.translatable("message.quantumindustries.deep_core_miner.full", water(), WATER_CAPACITY));
             return true;
         }
 
@@ -284,8 +284,7 @@ public final class DeepCoreMinerBlockEntity extends BlockEntity
             }
             if (collected > 0) {
                 changed();
-                player.sendOverlayMessage(Component.literal("Collected " + collected + " core sample(s) | ")
-                        .append(statusDetail()));
+                player.sendOverlayMessage(Component.translatable("message.quantumindustries.deep_core_miner.collected", collected, statusDetail()));
             } else {
                 player.sendOverlayMessage(statusDetail());
             }
@@ -415,11 +414,9 @@ public final class DeepCoreMinerBlockEntity extends BlockEntity
 
     @Override
     public Component statusDetail() {
-        String zone = isDeepStratigraphy() ? "Deep" : "Surface";
         int pct = progress * 100 / CYCLE_TICKS;
-        return Component.literal(
-                zone + " | " + energy() + "/" + CAPACITY + " FE | "
-                        + water() + "/" + WATER_CAPACITY + " mB | " + pct + "%");
+        return Component.translatable("message.quantumindustries.deep_core_miner." + (isDeepStratigraphy() ? "deep" : "surface"),
+                energy(), CAPACITY, water(), WATER_CAPACITY, pct);
     }
 
     @Override

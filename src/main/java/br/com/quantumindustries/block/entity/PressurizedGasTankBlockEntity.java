@@ -72,10 +72,9 @@ public final class PressurizedGasTankBlockEntity extends BlockEntity implements 
     @Override
     public Component statusDetail() {
         if (gas == null || amount <= 0) {
-            return Component.literal("Empty • 0 / " + CAPACITY + " mB • 0 kPa");
+            return Component.translatable("message.quantumindustries.pressurized_gas_tank.empty", CAPACITY);
         }
-        return gas.displayName().copy()
-                .append(" • " + amount + " / " + CAPACITY + " mB • " + pressureKpa() + " kPa");
+        return Component.translatable("message.quantumindustries.pressurized_gas_tank.status", gas.displayName(), amount, CAPACITY, pressureKpa());
     }
 
     @Override
