@@ -231,7 +231,7 @@ ASSEMBLIES = {
     "mechanical/conveyor_drum": (("drum",), ((0, 16),) * 3),
 }
 # Models longer than a block: the ramp of the conveyor, tilted by 45 degrees, and the machines that take several blocks.
-LONG = {"mechanical/mechanical_conveyor_ramp": ((0, 16), (-4, 16), (-4, 24)),
+LONG = {"mechanical/mechanical_conveyor_ramp": ((0, 16), (-4, 16), (-4, 25)),
         "industrial/peristaltic_pump_long": ((0, 16), (0, 16), (-16, 16)),
         "industrial/filling_pump_tall": ((0, 16), (0, 32), (0, 16)),
         "industrial/hydro_turbine_large": ((-16, 32), (0, 16), (-16, 32)),

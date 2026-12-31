@@ -47,8 +47,8 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
     private static final float END_DRUM = 3.5f / 16;
     /** Where the leather leaves the flat run at a free end, and the length of the slant that follows. */
     private static final float BEND = 2 / 16f, SLANT = 2.12f / 16;
-    /** Drum at a ramp's bend. It sits just inside the flat belt, where it touches both runs of leather. */
-    private static final float BEND_DRUM = 9.04f / 16;
+    /** Drum at a ramp's bend. Sits on the exact 45-degree bisector so the leather wraps smoothly around both runs. */
+    private static final float BEND_DRUM = 9.657f / 16;
     private static final float SURFACE_HEIGHT = MechanicalConveyorBlock.SURFACE_Y / 16f;
     private static final float BELT_HEIGHT = SURFACE_HEIGHT + .001f;
     public static final float ITEM_SCALE = .42f;
@@ -244,14 +244,27 @@ public final class MechanicalConveyorRenderer implements BlockEntityRenderer<Mec
         double surfaceY = BELT_HEIGHT + (state.ramp ? inCell - 1 : 0)
                 + (visFraction - inCell) * state.previousGrade;
         float itemScale = state.upright ? UPRIGHT_SCALE : FLAT_SCALE;
+        float pitch = 0f;
+        if (state.ramp) {
+            // Smoothly ease item tilt across the upper/lower bend instead of snapping 45 deg on a single pixel.
+            double t = 1.0;
+            if (state.backBend && visFraction < .22) {
+                double k = Math.clamp(visFraction / .22, 0, 1);
+                t = k * k * (3 - 2 * k);
+            } else if (state.frontBend && visFraction > .78) {
+                double k = Math.clamp((1 - visFraction) / .22, 0, 1);
+                t = k * k * (3 - 2 * k);
+            }
+            pitch = (float) (45.0 * t);
+        }
         pose.pushPose();
         pose.translate(.5 + state.facing.getStepX() * travel, surfaceY + .0015, .5 + state.facing.getStepZ() * travel);
         pose.mulPose(Axis.YP.rotationDegrees(facingYaw(state.facing)));
-        if (state.ramp) pose.mulPose(Axis.XP.rotationDegrees(45));
+        if (pitch != 0f) pose.mulPose(Axis.XP.rotationDegrees(pitch));
         submitShadow(pose, collector, state.lightCoords, state.upright ? SHADOW_RADIUS * .88f : SHADOW_RADIUS);
         if (state.upright) {
             // Upright bottles/pots/coils stay vertical relative to gravity and face sideways for clear reading.
-            if (state.ramp) pose.mulPose(Axis.XP.rotationDegrees(-45));
+            if (pitch != 0f) pose.mulPose(Axis.XP.rotationDegrees(-pitch));
             pose.mulPose(Axis.YP.rotationDegrees(90));
             pose.translate(0, .002 + (state.supportOffset - 1.0 / 16) * itemScale, 0);
             pose.scale(itemScale, itemScale, itemScale);
