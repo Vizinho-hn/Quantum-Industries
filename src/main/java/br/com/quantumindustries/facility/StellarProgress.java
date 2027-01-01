@@ -18,12 +18,25 @@ public final class StellarProgress {
     private static final Supplier<AttachmentType<Integer>> PROGRESS = ATTACHMENTS.register("stellar_construction",
             () -> AttachmentType.builder(() -> 0).serialize(Codec.intRange(0, FINISHED).fieldOf("ticks"))
                     .sync(ByteBufCodecs.VAR_INT).build());
+    private static final Supplier<AttachmentType<Boolean>> RESONANCE = ATTACHMENTS.register("stellar_resonance",
+            () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL.fieldOf("active"))
+                    .sync(ByteBufCodecs.BOOL).build());
 
     private StellarProgress() {}
 
     public static int read(Level level) {
         Integer value = level.getExistingDataOrNull(PROGRESS);
         return value == null ? 0 : value;
+    }
+
+    public static boolean resonant(Level level) {
+        Boolean value = level.getExistingDataOrNull(RESONANCE);
+        return Boolean.TRUE.equals(value);
+    }
+
+    static void publishResonance(ServerLevel level, boolean active) {
+        if (level.dimension() != Level.END) return;
+        if (resonant(level) != active) level.setData(RESONANCE, active);
     }
 
     static void publish(ServerLevel level, long clock, boolean running) {
