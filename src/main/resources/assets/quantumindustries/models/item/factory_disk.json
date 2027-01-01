@@ -1,3 +1,6 @@
 {
-  "parent": "quantumindustries:item/storage_ssd"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "quantumindustries:item/factory_disk"
+  }
 }

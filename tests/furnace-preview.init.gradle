@@ -16,6 +16,7 @@ allprojects {
             def pipes = providers.gradleProperty('pipePreview').getOrElse('false')
             def energy = providers.gradleProperty('energyPreview').getOrElse('false')
             systemProperty 'quantumindustries.energyPreview', energy
+            systemProperty 'quantumindustries.energyOnly', providers.gradleProperty('energyOnly').getOrElse('')
             def cables = providers.gradleProperty('cablePreview').getOrElse('false')
             systemProperty 'quantumindustries.cablePreview', cables
             systemProperty 'quantumindustries.pipePreview', pipes
