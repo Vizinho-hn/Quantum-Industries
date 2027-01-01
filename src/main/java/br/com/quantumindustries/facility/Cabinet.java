@@ -128,6 +128,14 @@ public final class Cabinet extends Facility {
 
     public ItemStack module(CabinetModule slot) { return modules.getOrDefault(slot, ItemStack.EMPTY).copy(); }
 
+    /** The terminal checks the player and the running work before it moves a cartridge. */
+    public void swapModule(CabinetModule slot, ItemStack stack) {
+        if (stack.isEmpty()) modules.remove(slot);
+        else if (stack.is(slot.item())) modules.put(slot, stack.copyWithCount(1));
+        else return;
+        changed();
+    }
+
     public void installModule(ServerPlayer player, ItemStack held) {
         if (!bind(player)) return;
         for (var slot : CabinetModule.values()) {

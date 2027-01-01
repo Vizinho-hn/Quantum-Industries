@@ -26,7 +26,7 @@ final class TerminalHand {
     }
     /** Cell of the storage grid, counted from the top left. */
     static void cell(Minecraft game, int i, int button, int modifiers) {
-        click(game, 80 + i % 9 * 18, 72 + i / 9 * 18, button, modifiers);
+        click(game, 80 + i % 9 * 18, ((ComputerScreen) game.screen).gridTop() + 9 + i / 9 * 18, button, modifiers);
     }
     static void search(Minecraft game, String text) {
         var screen = (ComputerScreen) game.screen;

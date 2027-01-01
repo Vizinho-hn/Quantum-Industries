@@ -222,6 +222,9 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
     void slotFrame(GuiGraphicsExtractor g, int x, int y) { slot(g, leftPos+x, topPos+y); }
     void finish(GuiGraphicsExtractor g,int mx,int my,float pt) {
         for(var slot:menu.slots) if(slot.isActive()) slotFrame(g,slot.x,slot.y);
+        drawWidgets(g,mx,my,pt);
+    }
+    final void drawWidgets(GuiGraphicsExtractor g,int mx,int my,float pt) {
         super.extractContents(g,mx,my,pt);
         extractTooltip(g,mx,my);
     }

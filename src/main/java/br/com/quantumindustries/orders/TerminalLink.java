@@ -50,7 +50,7 @@ public record TerminalLink(int menuId, State state, int channels, int channelLim
     }
     public enum State { ABSENT, DISCONNECTED, OFFLINE, AMBIGUOUS, ONLINE }
     /** STORE uses the carried stack. WATCH and PREVIEW only choose what the server reports back. */
-    public enum Action { WITHDRAW, SUPPLY, PAUSE, RESUME, PANEL, TAKE, STORE, CRAFT, ATOMS, DISMANTLE, RESERVE, WATCH, PREVIEW, UPGRADE, OPEN_MACHINE, INSTALL_SPEED, INSTALL_ENERGY }
+    public enum Action { WITHDRAW, SUPPLY, PAUSE, RESUME, PANEL, TAKE, STORE, CRAFT, ATOMS, DISMANTLE, RESERVE, WATCH, PREVIEW, UPGRADE, OPEN_MACHINE, INSTALL_SPEED, INSTALL_ENERGY, LAYOUT }
     public static final int LIMIT = 2048;
     public TerminalLink { stock = Map.copyOf(stock); }
     public static TerminalLink empty(int id, State state) {

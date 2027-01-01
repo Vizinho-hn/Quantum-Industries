@@ -46,11 +46,16 @@ import static br.com.quantumindustries.menu.ComputerMenu.*;
 
 /** Storage terminal, live cascades, connected devices and measured advice. Every action is a request to the server. */
 public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
-    private static final int STOCK = 0, JOBS = 1, NETWORK = 2, ASSIST = 3;
-    private static final int COLS = 9, ROWS = 6, CELL = 18, GRID_X = 71, GRID_Y = 63;
-    /** The storage page is a small window in the middle of the panel. The other pages use its whole width. */
-    private static final int SMALL_X = 61, SMALL_Y = 26, SMALL_W = 294, SMALL_H = 230, TOP = 22, TAB = 22, VIEW_X = 245, VIEW_Y = 47, VIEW_W = 100, VIEW_H = 175;
-    private static final int STAGES = 5, DEVICES = 7, JOB_ROWS = 10, FULL = 64;
+    private static final int STOCK = 0, JOBS = 1, NETWORK = 2, ASSIST = 3, COMPUTER = 4, PAGES = 5;
+    private static final int COLS = 9, CELL = 18, GRID_X = 71;
+    /** Storage and computer share a narrow window. The storage grid grows upwards with the height of the canvas. */
+    private static final int SMALL_X = 63, SMALL_W = 192, SMALL_END = 258, SHELF_END = 113, MIN_ROWS = 3, MAX_ROWS = 9,
+            TOP = 22, TAB = 22, TAB_W = 26, KEYS = 20, CARTRIDGES = 27, BAR_X = 237, BAR_W = 9,
+            VIEW_X = 109, VIEW_Y = 52, VIEW_W = 100, VIEW_H = 175;
+    private static final int LINE = 0xff3c7488;
+    private static final net.minecraft.resources.Identifier TABS =
+            net.minecraft.resources.Identifier.fromNamespaceAndPath("quantumindustries", "textures/gui/terminal/tabs.png");
+    private static final int STAGES = 5, DEVICES = 7, JOB_ROWS = 10;
     private static final int ALL = 0, STORED = 1, CRAFTABLE = 2, ATOMIC = 3;
     private final Map<Item, Long> local = new HashMap<>();
     private final List<Item> matches = new ArrayList<>();
@@ -100,16 +105,28 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     public ComputerScreen(ComputerMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, new ItemStack(ModItems.QUANTUM_COMPUTER.get()));
     }
-    private boolean small() { return page == STOCK && crafting == null; }
+    private boolean storage() { return page == STOCK && crafting == null; }
+    private boolean small() { return storage() || page == COMPUTER; }
+    private int rows() { return Math.clamp((height - 4 - areaEnd(0)) / CELL, MIN_ROWS, MAX_ROWS); }
+    /** Height of the storage page with this many rows, tabs included. */
+    private static int areaEnd(int rows) { return SMALL_END - SHELF_END + 24 + TOP + rows * CELL; }
+    /** First line of the storage grid, in panel coordinates. */
+    public int gridTop() { return SHELF_END - rows() * CELL; }
+    private int windowX() { return small() ? SMALL_X : 0; }
     private int windowRight() { return small() ? SMALL_X + SMALL_W : W; }
-    private int windowTop() { return small() ? SMALL_Y : TOP; }
-    @Override int areaX() { return small() ? SMALL_X : 0; }
-    @Override int areaY() { return windowTop(); }
-    @Override int areaWidth() { return (small() ? SMALL_W : W) + TAB; }
-    @Override int areaHeight() { return small() ? SMALL_H : crafting != null ? 166 : H - TOP; }
-    @Override int toolX() { return windowRight() + 1; }
-    @Override int bookY() { return windowTop() + 119; }
-    @Override int recipesY() { return bookY() + 20; }
+    private int windowTop() { return storage() ? gridTop() - 24 : page == COMPUTER ? 30 : TOP; }
+    private int windowEnd() { return small() ? SMALL_END : crafting != null ? TOP + 166 : H; }
+    @Override int areaX() { return small() ? SMALL_X - KEYS : 0; }
+    @Override int areaY() { return windowTop() - TOP; }
+    @Override int areaWidth() { return small() ? KEYS + SMALL_W + CARTRIDGES : W + TAB; }
+    @Override int areaHeight() { return windowEnd() - areaY(); }
+    @Override int toolX() { return small() ? SMALL_X - KEYS + 1 : W + 1; }
+    @Override int bookY() { return small() ? windowTop() + (storage() ? 64 : 24) : TOP + 119; }
+    @Override int recipesY() { return small() ? bookY() + 20 : TOP + 139; }
+    /** Keys, tabs and cartridges sit outside the window. A miss there must not throw the held stack. */
+    @Override protected boolean hasClickedOutside(double x, double y, int left, int top) {
+        return x < left + areaX() || x >= left + areaX() + areaWidth() || y < top + areaY() || y >= top + windowEnd();
+    }
 
     private void action(int id) {
         if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
@@ -135,7 +152,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
         crafting = item;
         chosenRoute = null;
         routeOffset = 0;
-        lot = Math.clamp(amount, 1, FULL);
+        lot = Math.clamp(amount, 1, menu.maxOrder());
         dirty = true;
         setFocused(null);
         hideMachineSlots(true);
@@ -144,7 +161,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     /** Tells the server which live report this page needs, only when the choice changes. */
     private void watch() {
         String wanted = crafting != null ? BuiltInRegistries.ITEM.getKey(crafting) + " " + lot
-                : Integer.toString(page == JOBS ? follow : page == STOCK ? 0 : page == ASSIST ? VIEW_INSIGHT : VIEW_NETWORK);
+                : Integer.toString(page == JOBS ? follow : page == STOCK || page == COMPUTER ? 0 : page == ASSIST ? VIEW_INSIGHT : VIEW_NETWORK);
         if (wanted.equals(watching)) return;
         watching = wanted;
         if (crafting != null) send(Action.PREVIEW, crafting, lot);
@@ -234,16 +251,27 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             default -> VisorScreen.Icon.CHIP;
         };
     }
+    /** Tabs over the window. The open one stands taller and runs into it. */
     private void section(int n, Component name) {
-        var tab = add(new Button(Button.builder(name, b -> show(n)).bounds(leftPos + windowRight() - 1, topPos + windowTop() + 21 + 24*n, TAB, TAB)) {
+        int x = windowX() + 2 + (TAB_W + 1) * n;
+        var tab = add(new Button(Button.builder(name, b -> show(n)).bounds(leftPos + x, topPos + windowTop() - TOP, TAB_W, TOP)) {
             @Override protected void extractDefaultLabel(net.minecraft.client.gui.ActiveTextCollector collector) {}
             @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float pt) {
                 boolean on = page == n;
-                VisorScreen.box(g, getX(), getY(), TAB, TAB, on ? Stage.current().body : Stage.current().key, Stage.current().light, Stage.current().dark);
-                if (on) g.fill(getX() - 1, getY() + 1, getX() + 2, getY() + TAB - 1, Stage.current().body);
-                icon(n).draw(g, getX() + 6, getY() + 6, on ? GOLD : isHoveredOrFocused() ? WHITE : 0xff8a96a8);
+                int left = getX(), top = getY() + (on ? 0 : 2), end = getY() + TOP;
+                int edge = on ? LINE : Stage.current().light;
+                g.fill(left + 1, top, left + TAB_W - 1, end, FRAME);
+                g.fill(left, top + 1, left + TAB_W, end, FRAME);
+                g.fill(left + 1, top + 1, left + TAB_W - 1, end, edge);
+                g.fill(left + 2, top + 2, left + TAB_W - 2, end, on ? Stage.current().body : isHoveredOrFocused() ? Stage.current().hover : Stage.current().key);
+                if (on) {
+                    g.fill(left + 1, end, left + TAB_W - 1, end + 3, edge);
+                    g.fill(left + 2, end, left + TAB_W - 2, end + 4, Stage.current().body);
+                }
+                g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, TABS, left + 5, top + 3, 16 * n, 0, 16, 16, 16 * PAGES, 16);
+                if (!on && !isHoveredOrFocused()) g.fill(left + 2, top + 2, left + TAB_W - 2, end, 0x40000000 | Stage.current().key & 0xffffff);
                 int dot = notice(n);
-                if (dot != 0) g.fill(getX() + TAB - 6, getY() + 3, getX() + TAB - 3, getY() + 6, dot);
+                if (dot != 0) g.fill(left + TAB_W - 6, top + 3, left + TAB_W - 3, top + 6, dot);
             }
         }, () -> true);
         tab.setTooltip(Tooltip.create(name));
@@ -295,38 +323,25 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
         enabled.clear();
         TerminalNames.prepare();
         dirty = true;
-        var tabs = new Component[]{msg("stock"), msg("craft"), tr("cpu.network"), msg("ai")};
+        var tabs = new Component[]{msg("stock"), msg("craft"), tr("cpu.network"), msg("ai"), msg("computer")};
         for (int i = 0; i < tabs.length; i++) section(i, tabs[i]);
         query = null;
         if (page == STOCK && crafting == null || page == NETWORK) {
-            int width = page == STOCK ? 110 : 125, x = page == STOCK ? GRID_X : 12, y = page == STOCK ? 45 : 53;
-            query = field(x, y, width, "search");
+            int width = page == STOCK ? 78 : 125, x = page == STOCK ? 169 : 12, y = page == STOCK ? gridTop() - 20 : 53;
+            query = field(x, y, width, page == STOCK ? "find" : "search");
             query.setValue(filters[page]);
             query.setResponder(v -> { filters[page] = v; offset = 0; dirty = true; });
-            button(raw("×"), x + width + 1, y, 16, () -> query.setValue(""), () -> true);
+            if (page == NETWORK) button(raw("×"), x + width + 1, y, 16, () -> query.setValue(""), () -> true);
         }
         switch (page) {
             case STOCK -> {
                 if (crafting != null) craftControls();
-                else {
-                    var icons = new VisorScreen.Icon[]{VisorScreen.Icon.ALL, VisorScreen.Icon.BOX, VisorScreen.Icon.CRAFT, VisorScreen.Icon.ATOM};
-                    control(msg("view." + view), icons[view], 199, 45, 19, 17, () -> {
-                        view = (view + 1) % 4;
-                        offset = 0;
-                        rebuildWidgets();
-                    }, () -> view != ALL, () -> true, false).setTooltip(Tooltip.create(msg("view." + view).copy().append("\n").append(msg("view_tip").copy().withColor(DIM))));
-                    var order = byCount ? msg("sort") : raw("A – Z");
-                    control(order, byCount ? VisorScreen.Icon.COUNT : VisorScreen.Icon.NAME, 219, 45, 20, 17, () -> {
-                        byCount = !byCount;
-                        offset = 0;
-                        rebuildWidgets();
-                    }, () -> false, () -> true, false).setTooltip(Tooltip.create(order));
-                    repeat = control(msg("make"), VIEW_X, VIEW_Y + VIEW_H + 4, VIEW_W, 20, () -> {
-                        var shown = shown();
-                        if (shown != null) craft(shown.item(), shown.total());
-                    }, () -> false, () -> shown() != null && menu.getCarried().isEmpty(), true);
-                }
+                else storageKeys();
             }
+            case COMPUTER -> repeat = control(msg("make"), VIEW_X, VIEW_Y + VIEW_H + 4, VIEW_W, 20, () -> {
+                var shown = shown();
+                if (shown != null) craft(shown.item(), shown.total());
+            }, () -> false, () -> shown() != null && menu.getCarried().isEmpty(), true);
             case JOBS -> jobsControls();
             case NETWORK -> networkControls();
             case ASSIST -> assistControls();
@@ -334,6 +349,29 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     }
 
     // ---- Storage ----
+
+    /** Order and filter stand outside the left edge. The small key clears the crafting grid. */
+    private void storageKeys() {
+        int x = SMALL_X - KEYS + 1, y = gridTop();
+        var order = byCount ? msg("sort") : raw("A – Z");
+        control(order, byCount ? VisorScreen.Icon.COUNT : VisorScreen.Icon.NAME, x, y, KEYS, 18, () -> {
+            byCount = !byCount;
+            offset = 0;
+            rebuildWidgets();
+        }, () -> false, () -> true, false).setTooltip(Tooltip.create(order));
+        var icons = new VisorScreen.Icon[]{VisorScreen.Icon.ALL, VisorScreen.Icon.BOX, VisorScreen.Icon.CRAFT, VisorScreen.Icon.ATOM};
+        control(msg("view." + view), icons[view], x, y + 20, KEYS, 18, () -> {
+            view = (view + 1) % 4;
+            offset = 0;
+            rebuildWidgets();
+        }, () -> view != ALL, () -> true, false).setTooltip(Tooltip.create(msg("view." + view).copy().append("\n").append(msg("view_tip").copy().withColor(DIM))));
+        control(raw("×"), 146, 117, 13, 13, () -> action(CLEAR_GRID), () -> false, this::gridUsed)
+                .setTooltip(Tooltip.create(msg("clear_grid")));
+    }
+    private boolean gridUsed() {
+        for (int i = GRID; i < PLAYER; i++) if (menu.getSlot(i).hasItem()) return true;
+        return false;
+    }
 
     private boolean has(Item item, int flag) { return menu.catalog() != null && menu.catalog().has(item, flag); }
     private int reserve(Item item) { return menu.catalog() == null ? 0 : menu.catalog().reserves().getOrDefault(item, 0); }
@@ -383,7 +421,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     }
     private int maxOffset() {
         return switch (page) {
-            case STOCK -> Math.max(0, (matches.size() + COLS - 1) / COLS - ROWS);
+            case STOCK -> Math.max(0, (matches.size() + COLS - 1) / COLS - rows());
             case JOBS -> menu.cascade() == null ? 0 : Math.max(0, menu.cascade().stages().size() + 1 - STAGES);
             case NETWORK -> Math.max(0, machines.size() - DEVICES);
             default -> 0;
@@ -466,14 +504,14 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     }
     @Override public boolean mouseScrolled(double x, double y, double dx, double dy) {
         if (crafting != null && dy != 0) {
-            lot = Math.clamp(lot + (int) Math.signum(dy), 1, FULL);
+            lot = Math.clamp(lot + (int) Math.signum(dy) * (minecraft.hasShiftDown() ? 16 : 1), 1, menu.maxOrder());
             return true;
         }
         if (page == JOBS && dy != 0 && logicalX(x) - leftPos < 140) {
             jobOffset = Math.clamp(jobOffset - (int) Math.signum(dy), 0, Math.max(0, jobList().size() - JOB_ROWS));
             return true;
         }
-        if (page != ASSIST && dy != 0 && maxOffset() > 0) {
+        if (page != ASSIST && page != COMPUTER && dy != 0 && maxOffset() > 0) {
             offset = Math.clamp(offset - (int) Math.signum(dy), 0, maxOffset());
             return true;
         }
@@ -482,16 +520,30 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     /** Index of the item, order, stage or device under a point of the panel, or -1. */
     private int hit(int x, int y) {
         return switch (page) {
-            case STOCK -> crafting != null || x < GRID_X || x >= GRID_X + COLS*CELL || y < GRID_Y || y >= GRID_Y + ROWS*CELL ? -1
-                    : (offset + (y-GRID_Y)/CELL)*COLS + (x-GRID_X)/CELL;
+            case STOCK -> crafting != null || x < GRID_X || x >= GRID_X + COLS*CELL || y < gridTop() || y >= SHELF_END ? -1
+                    : (offset + (y-gridTop())/CELL)*COLS + (x-GRID_X)/CELL;
             case JOBS -> x >= 160 && x < 397 && y >= 88 && y < 88 + STAGES*23 ? offset + (y-88)/23 : -1;
             case NETWORK -> x >= 12 && x < 155 && y >= 75 && y < 75 + DEVICES*27 ? offset + (y-75)/27 : -1;
             default -> -1;
         };
     }
-    private boolean swallow;
+    private boolean swallow, sliding;
+    /** Scroll bar of the storage grid. */
+    private boolean slide(int x, int y, boolean holding) {
+        if (!holding && (x < BAR_X || x >= BAR_X + BAR_W || y < gridTop() || y >= SHELF_END)) return false;
+        int size = knob(), room = SHELF_END - gridTop() - 2 - size;
+        sliding = true;
+        offset = Math.clamp(Math.round((y - gridTop() - 1 - size / 2f) * maxOffset() / room), 0, maxOffset());
+        return true;
+    }
+    private int knob() { return Math.max(12, (SHELF_END - gridTop() - 2) * rows() / (rows() + maxOffset())); }
+    @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
+        if (sliding && storage()) return slide(0, (int) Math.floor(logicalY(event.y())) - topPos, true);
+        return super.mouseDragged(event, dx, dy);
+    }
     @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
         // The press already moved items through the terminal. The container must not see its release.
+        sliding = false;
         if (swallow) {
             swallow = false;
             setDragging(false);
@@ -509,8 +561,9 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             return true;
         }
         boolean handled = switch (page) {
-            case STOCK -> crafting == null && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && x >= VIEW_X && x < VIEW_X + VIEW_W && y >= VIEW_Y && y < VIEW_Y + VIEW_H
-                    ? openJobs() : stockClick(i, button, event.hasShiftDown());
+            case STOCK -> crafting == null && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && slide(x, y, false)
+                    || stockClick(i, button, event.hasShiftDown());
+            case COMPUTER -> button == GLFW.GLFW_MOUSE_BUTTON_LEFT && x >= VIEW_X && x < VIEW_X + VIEW_W && y >= VIEW_Y && y < VIEW_Y + VIEW_H && openJobs();
             case JOBS -> jobsClick(i, x, y, button);
             case NETWORK -> networkClick(i, x, y, button);
             default -> false;
@@ -558,30 +611,58 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
         int size = Math.max(14, h/(max+1));
         box(g, x, y+(h-size)*offset/max, 3, size, 0xff8a96a8);
     }
+    /** Cell with the cold blue outline of the computer. */
+    private void cell(GuiGraphicsExtractor g, int x, int y, int line) {
+        box(g, x, y, CELL, CELL, line);
+        box(g, x, y, CELL - 1, CELL - 1, Stage.current().slotDark);
+        box(g, x + 1, y + 1, CELL - 2, CELL - 2, Stage.current().slot);
+    }
     private void grid(GuiGraphicsExtractor g, int mx, int my) {
-        int hover = hit(mx-leftPos, my-topPos);
+        int hover = hit(mx-leftPos, my-topPos), top = gridTop();
         boolean holding = !menu.getCarried().isEmpty();
-        for (int i = 0; i < COLS*ROWS; i++) {
-            int j = i + offset*COLS, x = GRID_X + (i%COLS)*CELL, y = GRID_Y + (i/COLS)*CELL;
-            slotFrame(g, x+1, y+1);
+        for (int i = 0; i < COLS*rows(); i++) {
+            int j = i + offset*COLS, x = GRID_X + (i%COLS)*CELL, y = top + (i/COLS)*CELL;
+            cell(g, x, y, LINE);
             if (j >= matches.size()) continue;
             var item = matches.get(j);
             var icon = new ItemStack(item);
             long stored = total(item);
             boolean over = hover == j && !holding;
-            if (over) {
-                box(g, x, y, CELL, CELL, GOLD);
-                box(g, x+1, y+1, CELL-2, CELL-2, Stage.current().hover);
-            }
+            if (over) box(g, x+1, y+1, CELL-2, CELL-2, 0xff4a6c8c);
             g.item(icon, leftPos+x+1, topPos+y+1);
             if (stored == 0) box(g, x+1, y+1, CELL-2, CELL-2, 0x90000000 | Stage.current().slot & 0xffffff);
             count(g, stored > 0 ? compact(stored) : "+", x+17, y+17, stored > 0 ? 0xffffffff : GOLD);
             if (reserve(item) > 0) box(g, x+14, y+2, 2, 2, GREEN);
             if (over) g.setComponentTooltipForNextFrame(font, describe(item, icon, stored), mx, my);
         }
-        scroll(g, GRID_X + 165, GRID_Y, ROWS * CELL);
-        if (matches.isEmpty()) center(g, msg(!filters[STOCK].isEmpty() || view != ALL ? "no_results" : "empty"), GRID_X + 6, 113, 150, DIM);
+        int h = SHELF_END - top, max = maxOffset(), size = knob();
+        box(g, BAR_X, top, BAR_W, h, LINE);
+        box(g, BAR_X, top, BAR_W - 1, h - 1, Stage.current().slotDark);
+        box(g, BAR_X + 1, top + 1, BAR_W - 2, h - 2, NIGHT);
+        if (max > 0) {
+            int y = top + 1 + (h - 2 - size) * offset / max;
+            box(g, BAR_X + 1, y, BAR_W - 2, size, sliding ? CYAN : LINE);
+            for (int i = 0; i < 3; i++) box(g, BAR_X + 3, y + size / 2 - 2 + 2 * i, BAR_W - 6, 1, Stage.current().slotDark);
+        }
+        if (matches.isEmpty()) center(g, msg(!filters[STOCK].isEmpty() || view != ALL ? "no_results" : "empty"), GRID_X + 6, top + h/2 - 4, 150, DIM);
         if (holding && hover >= 0) g.setTooltipForNextFrame(msg("hand.store"), mx, my);
+    }
+    /** Plates outside the right edge, one for each cartridge. */
+    private void cartridges(GuiGraphicsExtractor g) {
+        for (int i = 0; i < RESULT; i++) {
+            int y = 38 + 26 * i, x = SMALL_X + SMALL_W - 1;
+            boolean full = menu.getSlot(i).hasItem();
+            box(g, x, y, CARTRIDGES - 1, 25, FRAME);
+            box(g, x, y + 1, CARTRIDGES, 23, FRAME);
+            box(g, x, y + 1, CARTRIDGES - 1, 23, full ? COPPER : LINE);
+            box(g, x - 1, y + 2, CARTRIDGES - 1, 21, Stage.current().body);
+        }
+    }
+    private void bench(GuiGraphicsExtractor g) {
+        // Arrow from the grid to the crafted item.
+        int ink = menu.getSlot(RESULT).hasItem() ? COPPER : 0xff5b688c;
+        box(g, 151, 142, 14, 3, ink);
+        for (int i = 0; i < 5; i++) box(g, 165 + i, 139 + i, 1, 9 - 2*i, ink);
     }
     /** Half-size number, rounded up to whole screen pixels so the digits stay sharp. */
     private void count(GuiGraphicsExtractor g, String text, int right, int bottom, int color) {
@@ -617,7 +698,8 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             return;
         }
         grid(g, mx, my);
-        live(g, mx, my);
+        cartridges(g);
+        bench(g);
     }
 
     /** The running order or, when the computer rests, the last delivery. */
@@ -626,7 +708,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
         if (report != null && report.target() != null && report.target().serial() != 0 && !report.target().closed() && working()) return report.target();
         var last = menu.completion(0);
         return menu.completionId() == 0 || last.count() <= 0 || last.item() == Items.AIR ? null
-                : new CascadeReport.Job(0, last.item(), Mode.STOCK, Math.clamp(last.count(), 1, FULL), last.count(), false, true, false);
+                : new CascadeReport.Job(0, last.item(), Mode.STOCK, Math.clamp(last.count(), 1, menu.maxOrder()), last.count(), false, true, false);
     }
     /** The refrigerator behind glass, with the order that it is working on. */
     private void live(GuiGraphicsExtractor g, int mx, int my) {
@@ -721,7 +803,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     private void craftControls() {
         button(raw("×"), 388, 53, 16, () -> show(STOCK), () -> true).setTooltip(Tooltip.create(msg("back")));
         button(raw("−"), 116, 66, 20, () -> lot = Math.max(1, lot-1), () -> lot > 1);
-        button(raw("+"), 192, 66, 20, () -> lot = Math.min(FULL, lot+1), () -> lot < FULL);
+        button(raw("+"), 192, 66, 20, () -> lot = Math.min(menu.maxOrder(), lot+1), () -> lot < menu.maxOrder());
         for (int i = 0; i < AMOUNTS.size(); i++) {
             int n = AMOUNTS.get(i);
             control(raw(n), 116+24*i, 87, 23, 15, () -> lot = n, () -> lot == n, () -> true);
@@ -1835,7 +1917,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
         var tip = advice().get(i);
         switch (tip.tip()) {
             case SUPPLY -> send(Action.SUPPLY, tip.item(), 1);
-            case RESERVE -> send(Action.RESERVE, tip.item(), Math.clamp(tip.value(), 1, FULL));
+            case RESERVE -> send(Action.RESERVE, tip.item(), Math.clamp(tip.value(), 1, menu.maxOrder()));
             case QUANTUM -> action(ACCELERATE);
             case RESUME -> action(RESUME);
             case CRAFT, ATOMS, IDLE -> craft(tip.item(), tip.value());
@@ -2027,8 +2109,13 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
 
     private void header(GuiGraphicsExtractor g, int mx, int my) {
         var name = new ItemStack(ModItems.QUANTUM_COMPUTER.get()).getHoverName();
-        window(g, areaX(), areaY(), areaWidth() - TAB, areaHeight());
-        int x = areaX(), y = areaY(), right = windowRight() - 14;
+        window(g, windowX(), windowTop(), windowRight() - windowX(), windowEnd() - windowTop());
+        int x = windowX(), y = windowTop(), right = windowRight() - 14;
+        if (storage()) {
+            label(g, menu.remote() ? msg("remote") : msg("stock"), GRID_X, y + 9, 94, menu.remote() ? CYAN : WHITE);
+            if (menu.remote() && inside(mx, my, GRID_X, y + 5, 94, 14)) g.setTooltipForNextFrame(msg("remote_tip"), mx, my);
+            return;
+        }
         box(g, right, y + 9, 5, 5, working() ? GREEN : stateColor());
         box(g, right, y + 13, 5, 1, 0x50000000);
         box(g, right + 4, y + 9, 1, 4, 0x50000000);
@@ -2049,8 +2136,24 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             case JOBS -> jobs(g, mx, my);
             case NETWORK -> network(g, mx, my);
             case ASSIST -> assist(g, mx, my);
+            case COMPUTER -> live(g, mx, my);
         }
         searchFrame(g);
         finish(g, mx, my, pt);
+    }
+
+    @Override void finish(GuiGraphicsExtractor g, int mx, int my, float pt) {
+        for (int i = 0; i < menu.slots.size(); i++) {
+            var slot = menu.getSlot(i);
+            if (!slot.isActive()) continue;
+            cell(g, slot.x - 1, slot.y - 1, i == RESULT || i < RESULT && slot.hasItem() ? COPPER : LINE);
+            if (i >= RESULT || slot.hasItem()) continue;
+            // An empty socket shows which cartridge belongs there.
+            g.item(new ItemStack(br.com.quantumindustries.facility.CabinetModule.values()[i].item()), leftPos + slot.x, topPos + slot.y);
+            box(g, slot.x, slot.y, 16, 16, 0xb0000000 | Stage.current().slot & 0xffffff);
+            if (inside(mx, my, slot.x, slot.y, 16, 16) && menu.getCarried().isEmpty())
+                g.setTooltipForNextFrame(new ItemStack(br.com.quantumindustries.facility.CabinetModule.values()[i].item()).getHoverName(), mx, my);
+        }
+        drawWidgets(g, mx, my, pt);
     }
 }

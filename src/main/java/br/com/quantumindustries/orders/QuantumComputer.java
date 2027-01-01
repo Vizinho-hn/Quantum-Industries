@@ -324,6 +324,16 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         var rack = cabinet();
         return rack != null && rack.autarchyReady(this);
     }
+    public ItemStack cartridge(br.com.quantumindustries.facility.CabinetModule slot) {
+        var rack = cabinet();
+        return rack == null ? ItemStack.EMPTY : rack.module(slot);
+    }
+    /** Cartridges move only by the owner beside the machine, and never under running work. */
+    public boolean cartridgesOpen(ServerPlayer user) { return canUse(user) && flights.isEmpty(); }
+    public void swapCartridge(br.com.quantumindustries.facility.CabinetModule slot, ItemStack stack) {
+        var rack = cabinet();
+        if (rack != null) rack.swapModule(slot, stack);
+    }
     public boolean diskRecorded() {
         var rack = cabinet();
         return rack != null && FactoryDiskRunner.hasLine(rack.module(br.com.quantumindustries.facility.CabinetModule.FACTORY));

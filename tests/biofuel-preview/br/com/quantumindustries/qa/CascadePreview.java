@@ -34,7 +34,7 @@ import static br.com.quantumindustries.qa.TerminalHand.RIGHT;
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class CascadePreview extends FactoryScene<CascadePreview.View> {
     enum View { BUILD, STORAGE, HANDS, CRAFTABLE, DIALOG, QUEUED, CASCADE, STATION, DEVICE, CPU, DONE, BANK, SPLIT, FORMULA, ASSEMBLE, REBUILT,
-        ENERGY, ITEMS, WAITS, MAP }
+        ENERGY, ITEMS, WAITS, MAP, BENCH, COMPUTER }
     private static final CascadePreview RUN = "cascade".equals(System.getProperty("quantumindustries.productionPreview"))
             ? new CascadePreview() : null;
     private static final BlockPos CELL = ChamberRig.REAR.west(2), COLD = ChamberRig.REAR.west(3), BOARD = ChamberRig.REAR.east(2),
@@ -99,6 +99,18 @@ public final class CascadePreview extends FactoryScene<CascadePreview.View> {
             case STORAGE -> menu(player);
             case QUEUED -> check(stock(ModItems.QUARTZ_GRIT.get()) == 8 && player.getInventory().isEmpty(), "hands kept something");
             case SPLIT -> check(atoms() == 0, "atoms from nowhere");
+            case BENCH -> {
+                for (var it : java.util.List.of(Items.OAK_PLANKS, Items.IRON_INGOT, Items.GOLD_INGOT, Items.REDSTONE, Items.DIAMOND,
+                        Items.EMERALD, Items.LAPIS_LAZULI, Items.QUARTZ, Items.COAL, Items.GLASS, Items.OBSIDIAN, Items.BRICKS))
+                    desk.supply(new ItemStack(it, 64));
+                var bag = player.getInventory();
+                int n = 0;
+                for (var it : java.util.List.of(Items.DIAMOND_PICKAXE, Items.DIAMOND_AXE, Items.TORCH, Items.BREAD, Items.STONE, Items.OAK_LOG))
+                    bag.setItem(n++, new ItemStack(it));
+                var hub = (br.com.quantumindustries.facility.Cabinet) rig.rack();
+                hub.swapModule(br.com.quantumindustries.facility.CabinetModule.OVERCLOCK, new ItemStack(ModItems.OVERCLOCK_CARTRIDGE.get()));
+                hub.swapModule(br.com.quantumindustries.facility.CabinetModule.FACTORY, new ItemStack(ModItems.FACTORY_DISK.get()));
+            }
             default -> {}
         }
     }
@@ -263,6 +275,32 @@ public final class CascadePreview extends FactoryScene<CascadePreview.View> {
             case ITEMS -> press(game, "terminal.chart.1");
             case WAITS -> press(game, "terminal.chart.2");
             case MAP -> { press(game, "cpu.network"); TerminalHand.device(game, 0); }
+            case BENCH -> {
+                // The result is taken with the mouse and the grid must come back full.
+                if (step == 0) { press(game, "terminal.stock"); TerminalHand.search(game, ""); step++; return false; }
+                if (step == 1) {
+                    if (m.link() == null || m.showingFaces) return false;
+                    net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new br.com.quantumindustries.orders.TerminalLink.Request(
+                            m.containerId, br.com.quantumindustries.orders.TerminalLink.Action.LAYOUT, Items.AIR, 0, m.position, "minecraft:chest"));
+                    step++;
+                    return false;
+                }
+                if (step == 2) {
+                    if (!m.getSlot(ComputerMenu.RESULT).hasItem()) return false;
+                    TerminalHand.click(game, 188, 144, LEFT, 0);
+                    step++;
+                    return false;
+                }
+                if (step == 3) {
+                    if (!m.getCarried().is(Items.CHEST)) return false;
+                    TerminalHand.click(game, 152, 184, LEFT, 0);
+                    step++;
+                    return false;
+                }
+                return ++step > 20 && m.getCarried().isEmpty() && m.getSlot(ComputerMenu.RESULT).hasItem()
+                        && game.player.getInventory().countItem(Items.CHEST) == 1;
+            }
+            case COMPUTER -> press(game, "terminal.computer");
             default -> {}
         }
         return true;
