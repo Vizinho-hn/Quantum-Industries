@@ -78,7 +78,10 @@ final class MindRestart extends OrbitRig {
         signal(2, true);
         check(!brain.configure(user, 13) && brain.cost() == 0, "one offline sector");
         signal(2, false);
-        check(brain.configure(user, 13) && brain.cost() == 480 && brain.used() == 40, "four paid sectors");
+        // Four cooled sectors on line resonate, and a resonant sector spends 2 mB instead of 10.
+        check(brain.configure(user, 13) && brain.cost() == 480 && brain.used() == 8,
+                "four paid sectors " + brain.cost() + " FE, " + brain.used() + " mB");
+        check(brain.resonant(), "resonance with four cooled sectors");
         check(SuitMind.read(user).trained() && !brain.configure(user, 13), "only once");
         samples();
         return true;
