@@ -229,6 +229,13 @@ public class ModItems {
             ITEMS.registerItem("rotation_governor", br.com.quantumindustries.orders.RotationGovernor::new);
     public static final DeferredItem<Item> WIRELESS_MODULE =
             ITEMS.registerItem("wireless_module", br.com.quantumindustries.orders.MachineReceiver.Module::new);
+    public static final DeferredItem<Item> OVERCLOCK_CARTRIDGE =
+            ITEMS.registerItem("overclock_cartridge", p -> new Item(p.stacksTo(1)));
+    public static final DeferredItem<Item> AUTARCHY_CARTRIDGE =
+            ITEMS.registerItem("autarchy_cartridge", p -> new Item(p.stacksTo(1)));
+    public static final DeferredItem<Item> FACTORY_DISK =
+            ITEMS.registerItem("factory_disk", p -> new Item(p.stacksTo(1)));
+    public static final DeferredItem<BlockItem> TEMPORAL_ANCHOR = ITEMS.registerSimpleBlockItem(ModBlocks.TEMPORAL_ANCHOR);
     public static final DeferredItem<BlockItem> DATA_BUS = ITEMS.registerSimpleBlockItem(ModBlocks.DATA_BUS);
     public static final DeferredItem<Item> ETCHED_PROCESSOR = ITEMS.registerSimpleItem("etched_processor");
     public static final DeferredItem<Item> PHASE_CHIP = ITEMS.registerSimpleItem("phase_chip");

@@ -32,6 +32,7 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
     private int active, cursor, reroutes, boards;
     private long captured, nextPulse, remoteUntil;
     private int remoteMask;
+    private long flux;
 
     MatrioshkaBrain(BlockPos pos, BlockState state) { super(pos, state); }
     @Override protected Blueprint layout() { return OrbitalStructure.plan(worldPosition, front()); }
@@ -152,6 +153,27 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
         if (!enabled || !authorized || !commissioned || !central || !operational()
                 || !carrier.isEmpty() || inlet == null || yieldOf(inlet.stock()) > 0) return 0;
         return Math.min(requested(), available());
+    }
+
+    public boolean resonant() {
+        return enabled && commissioned && central && complete() && cold() && grid.routes() == ALL;
+    }
+    OrbitalPowerSnapshot power() {
+        return new OrbitalPowerSnapshot(linkKey(), relays(), relays() && resonant(), available(), remoteCapacity(),
+                flux, grid.totalGas());
+    }
+    boolean drawFlux(long amount) {
+        if (amount <= 0 || !relays() || flux < amount) return false;
+        flux -= amount;
+        changed();
+        return true;
+    }
+    boolean pulse() {
+        if (!(level instanceof ServerLevel server) || server.dimension() != Level.END) return false;
+        refresh(server);
+        if (!relays() || !spend(grid.select(1, cursor, ALL))) return false;
+        sample();
+        return true;
     }
 
     // All linked desks share the same ten-tick window. Local chip production takes priority.
@@ -310,6 +332,7 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
         out.putInt("reroutes", reroutes);
         out.putInt("boards", boards);
         out.putLong("captured", captured);
+        out.putLong("flux", flux);
         out.putLong("pulse_due", nextPulse);
         out.putLong("remote_until", remoteUntil);
         out.putInt("remote_mask", remoteMask);
@@ -330,6 +353,7 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
         reroutes = Math.max(0, in.getIntOr("reroutes", 0));
         boards = Math.max(0, in.getIntOr("boards", 0));
         captured = Math.max(0, in.getLongOr("captured", 0));
+        flux = Math.clamp(in.getLongOr("flux", 0), 0L, OrbitalPowerSnapshot.FLUX_CAPACITY);
         nextPulse = in.getLongOr("pulse_due", 0);
         remoteUntil = in.getLongOr("remote_until", 0);
         remoteMask = in.getIntOr("remote_mask", 0) & ALL;

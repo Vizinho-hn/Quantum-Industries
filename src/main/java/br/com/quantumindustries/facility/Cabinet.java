@@ -101,6 +101,13 @@ public final class Cabinet extends Facility {
 
     public boolean wireless() { return wireless; }
 
+    public ItemStack module(CabinetModule slot) { return ItemStack.EMPTY; }
+
+    public OrbitalPowerSnapshot orbitalPower() {
+        return level instanceof ServerLevel server ? OrbitalPowerSnapshot.read(server, orbit, owner, false)
+                : OrbitalPowerSnapshot.OFFLINE;
+    }
+
     void installRadio(ServerPlayer player, ItemStack module) {
         if (!bind(player) || wireless || !module.is(ModItems.WIRELESS_MODULE.get())) return;
         if (!player.isCreative()) module.shrink(1);

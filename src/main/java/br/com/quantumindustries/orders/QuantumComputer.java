@@ -306,6 +306,10 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         attemptedImport = plannedOrder;
         return true;
     }
+    /** Largest amount a single order accepts. */
+    public int maxOrder() { return 64; }
+    /** Items per second delivered by the factory disk. */
+    public float diskRate() { return 0; }
     public int queueLimit() { return orbitalLanes() > 0 ? QUEUE : LOCAL_QUEUE; }
     public int queued() { return queue.size(); }
 

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ROR",
+    "OTO",
+    "FCF"
+  ],
+  "key": {
+    "R": "quantumindustries:phase_coil",
+    "O": "quantumindustries:orbital_board",
+    "T": "minecraft:clock",
+    "F": "quantumindustries:invar_frame",
+    "C": "quantumindustries:control_case"
+  },
+  "result": {
+    "id": "quantumindustries:temporal_anchor",
+    "count": 1
+  }
+}
