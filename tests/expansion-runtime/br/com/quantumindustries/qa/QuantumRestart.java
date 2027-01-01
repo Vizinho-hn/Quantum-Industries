@@ -198,11 +198,12 @@ final class QuantumRestart extends RestartScene {
         user.getPersistentData().remove("suit_awake");
         dip(Blocks.AIR, 23);
         check(SuitAdaptation.hidden(plate()), "hidden after the dive");
+        // One unit came from the air during the dry tick at clock 40.
         user.hurtServer(level, user.damageSources().lava(), 4);
-        check(SuitAdaptation.pieces(plate()) == SuitAdaptation.WHOLE && user.getHealth() == user.getMaxHealth() && left(Need.HEAT) == 30
+        check(SuitAdaptation.pieces(plate()) == SuitAdaptation.WHOLE && user.getHealth() == user.getMaxHealth() && left(Need.HEAT) == 31
                 && SuitAdaptation.active(plate()) == Need.HEAT, "coolant " + left(Need.HEAT));
         dip(Blocks.LAVA, 60);
-        check(user.getHealth() == user.getMaxHealth() && left(Need.HEAT) == 29
+        check(user.getHealth() == user.getMaxHealth() && left(Need.HEAT) == 30
                 && stock(ModItems.NITROGEN_CYLINDER.get()) == 0 && stock(ModItems.EMPTY_CYLINDER.get()) == 4, "lava");
         dip(Blocks.AIR, 61);
         check(!user.isOnFire(), "fire put out");
