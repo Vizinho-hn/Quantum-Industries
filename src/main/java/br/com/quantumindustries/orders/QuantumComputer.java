@@ -49,7 +49,12 @@ import static br.com.quantumindustries.orders.OrderStock.*;
 
 /** Small job controller. All production runs at the attached blocks, with independent power supplies. */
 public final class QuantumComputer extends PoweredMachine implements ProductionPort {
-    public static final int CAPACITY = 18000, RATE = 4096, LOCAL_QUEUE = 32, QUEUE = 128;
+    private static final int BASE_ORDER = 64, ORDER_PER_RACK = 32, QUEUE_PER_RACK = 16;
+    private static final int RACKS_AT_MAXIMUM = Cabinet.MAX_MEMORY_RACKS;
+    public static final int CAPACITY = 18000, RATE = 4096, LOCAL_QUEUE = 32, ORBITAL_QUEUE = 128,
+            QUEUE = LOCAL_QUEUE + QUEUE_PER_RACK * RACKS_AT_MAXIMUM,
+            MAX_ORDER = BASE_ORDER + ORDER_PER_RACK * RACKS_AT_MAXIMUM;
+    public static final int MAX_CAPACITY = 512000, MAX_RATE = 65536;
     public static final int INPUT_END = INPUTS, SLOT_COUNT = SIZE;
     public enum StateCode {
         IDLE, RUNNING, COMPLETE, PAUSED, POWER, WIRE, CONFLICT, TOO_LONG, UNLOADED, DETACHED, LOST,
@@ -122,7 +127,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         super.onChunkUnloaded();
     }
     public static final int LOCAL_GROUPS = 16;
-    private static final int MAX_FLIGHTS = LOCAL_GROUPS + 4;
+    private static final int MAX_FLIGHTS = LOCAL_GROUPS + 16;
     private boolean accelerated;
     private int lastBatches, lastMachines, lastCharge;
     private record Run(Commission ticket, BlockPos endpoint, int order, int orbitalGas, ItemStack expected) {
@@ -146,7 +151,13 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
     private long sampleTime;
 
     public QuantumComputer(BlockPos pos, BlockState state) {
-        super(ModBlocks.COMPUTER_ENTITY.get(), pos, state, CAPACITY, RATE);
+        super(ModBlocks.COMPUTER_ENTITY.get(), pos, state, MAX_CAPACITY, MAX_RATE);
+    }
+    @Override public int capacity() {
+        return CAPACITY + (MAX_CAPACITY - CAPACITY) * memoryRacks() / RACKS_AT_MAXIMUM;
+    }
+    @Override protected int receiveRateLimit() {
+        return RATE + (MAX_RATE - RATE) * memoryRacks() / RACKS_AT_MAXIMUM;
     }
     public SimpleContainer inventory() { return goods; }
     public boolean owns(Commission ticket, BlockPos pos) {
@@ -228,6 +239,17 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         return total;
     }
     public boolean accelerated() { return accelerated; }
+    public boolean overclockAvailable() {
+        var rack = cabinet();
+        return rack != null && rack.overclockReady(this);
+    }
+    public boolean overclockReady() {
+        return accelerated && overclockAvailable();
+    }
+    public int parallelWidth() { return overclockReady() ? Commission.OVERCLOCK_WIDTH : Commission.WIDTH; }
+    private Commission commission(int parallel) {
+        return Commission.issue(worldPosition, parallel, overclockReady() ? Commission.OVERCLOCK_SPEED : Commission.SPEED);
+    }
     public int lastBatches() { return lastBatches; }
     public int lastMachines() { return lastMachines; }
     public int lastCharge() { return lastCharge; }
@@ -307,10 +329,19 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         return true;
     }
     /** Largest amount a single order accepts. */
-    public int maxOrder() { return 64; }
+    public int maxOrder() {
+        return BASE_ORDER + ORDER_PER_RACK * memoryRacks();
+    }
+    private int memoryRacks() {
+        var rack = cabinet();
+        return rack == null ? 0 : rack.memoryRackCount();
+    }
     /** Items per second delivered by the factory disk. */
     public float diskRate() { return 0; }
-    public int queueLimit() { return orbitalLanes() > 0 ? QUEUE : LOCAL_QUEUE; }
+    public int queueLimit() {
+        int scaled = LOCAL_QUEUE + QUEUE_PER_RACK * memoryRacks();
+        return Math.min(QUEUE, Math.max(orbitalLanes() > 0 ? ORBITAL_QUEUE : LOCAL_QUEUE, scaled));
+    }
     public int queued() { return queue.size(); }
 
     public record Completion(Item item, int count) {}
@@ -440,7 +471,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
     /** The yard interleaves its own backorders without disturbing manual requests. */
     public boolean requestFromYard(br.com.quantumindustries.facility.DispatchYard yard, RequestPart part, int wanted) {
         if (yard.getLevel() != level || !yard.ownedBy(owner) || !yard.enabled() || paused || !exporting || part == null
-                || pending(part) > 0 || wanted <= 0 || wanted > 64 || readyForPickup(part) > 0) return false;
+                || pending(part) > 0 || wanted <= 0 || wanted > maxOrder() || readyForPickup(part) > 0) return false;
         return enqueue(part.item(), Mode.STOCK, wanted, false, yard.getBlockPos());
     }
     /** Pin a validated, server-generated route across replanning, partial deliveries and save/load. */
@@ -448,7 +479,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         return orderRoute(item, amount, mode, route, null);
     }
     public boolean orderRoute(Item item, int amount, Mode mode, String route, CascadeReport.Option preview) {
-        if (!(level instanceof ServerLevel server) || amount < 1 || amount > 64 || item == null || item == Items.AIR
+        if (!(level instanceof ServerLevel server) || amount < 1 || amount > maxOrder() || item == null || item == Items.AIR
                 || (mode != Mode.CRAFT && mode != Mode.ATOMS)) return false;
         invalidateRemoteStock();
         var options = CascadeReport.quote(0, this, item, amount).options();
@@ -470,7 +501,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
     }
     private boolean enqueue(Item item, Mode mode, int amount, boolean automatic, BlockPos yard, CascadeReport.Option option) {
         if (!(level instanceof ServerLevel) || owner == null || isRemoved() || !workAllowed() || queue.size() >= queueLimit()
-                || amount < 1 || amount > 64 || item == Items.AIR) return false;
+                || amount < 1 || amount > maxOrder() || item == Items.AIR) return false;
         var limits = new LinkedHashMap<Item, Integer>();
         if (option != null && option.mixed()) for (var source : option.sources())
             if (source.bank() > 0) limits.put(source.item(), source.bank());
@@ -493,7 +524,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
     }
     /** The original single rule. It replaces every other one. */
     public void replenish(RequestPart part, int amount) {
-        if (!(level instanceof ServerLevel) || amount < 0 || amount > 64) return;
+        if (!(level instanceof ServerLevel) || amount < 0 || amount > maxOrder()) return;
         for (int i = queue.size() - 1; i >= 0; i--) if (queue.get(i).automatic()) cancel(i);
         reserves.clear();
         if (part != null && amount > 0) reserves.put(part.item(), amount);
@@ -501,7 +532,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
     }
     /** Keeps an item ready in the delivery tray. Zero removes the rule and its pending order. */
     public boolean reserve(Item item, int amount) {
-        if (!(level instanceof ServerLevel server) || amount < 0 || amount > 64) return false;
+        if (!(level instanceof ServerLevel server) || amount < 0 || amount > maxOrder()) return false;
         if (amount > 0 && (!reserves.containsKey(item) && reserves.size() >= RESERVES || !planner.makes(server, item))) return false;
         for (int i = queue.size() - 1; i >= 0; i--)
             if (queue.get(i).automatic() && queue.get(i).item == item) cancel(i);
@@ -846,7 +877,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         var rack = cabinet();
         int local = rack == null ? 1 : rack.dispatchLanes(accelerated);
         boolean grid = plan.next().bench() != null;
-        int localYield = grid ? (accelerated ? Commission.WIDTH : QuantumBench.WIDTH) * plan.next().output().getCount() : local;
+        int localYield = grid ? (accelerated ? parallelWidth() : QuantumBench.WIDTH) * plan.next().output().getCount() : local;
         if (rack != null && local > 0 && energy() >= rack.fee() && (grid || !accelerated && plan.batches() == 1)
                 && (order.remaining() > localYield || queue.size() > 1) && rack.wakingOrbit(this))
             return status(StateCode.BUSY);
@@ -883,7 +914,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
                 int copies = 1;
                 if (cpu || boost) {
                     int needed = direct ? Math.ceilDiv(outstanding, unit.output().getCount()) : request.repeats();
-                    copies = Math.min(boost ? Commission.WIDTH : QuantumBench.WIDTH, Math.min(needed, energy() / price));
+                    copies = Math.min(boost ? parallelWidth() : QuantumBench.WIDTH, Math.min(needed, energy() / price));
                     // Two stacks per group keep the shelf able to take the product back.
                     copies = cpu ? Math.min(copies, Math.max(1, 2 * unit.output().getMaxStackSize() / unit.output().getCount()))
                             : unit.station() != null ? unit.recipe().value().batchLimit(copies)
@@ -899,7 +930,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
                 }
                 if (after == null) break;
                 var step = candidate;
-                var ticket = Commission.issue(worldPosition, boost ? copies : 0);
+                var ticket = commission(boost ? copies : 0);
                 int gas = 0;
                 if (offsite) {
                     gas = rack.dispatchRemote(this, () -> step.submit(ticket));
@@ -1044,7 +1075,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
                 if (target == null) continue;
             }
             var device = target;
-            var ticket = Commission.issue(worldPosition, cpu && accelerated ? 1 : 0);
+            var ticket = commission(cpu && accelerated ? 1 : 0);
             var feed = path.kind() == LineRecipe.Kind.SMELT
                     ? LineFurnace.feed(level, device, task.feed(), stock)
                     : path.kind() == LineRecipe.Kind.ALLOY
@@ -1182,7 +1213,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
             }
             int n = most;
             ItemStack cargo;
-            var ticket = Commission.issue(worldPosition, accelerated ? 1 : 0);
+            var ticket = commission(accelerated ? 1 : 0);
             ItemStack[] after;
             if (build) {
                 if (!order.route.isEmpty()) {
@@ -1388,6 +1419,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
                 var run = flights.get(i);
                 out.store("ticket_" + i, UUIDUtil.CODEC, run.ticket.serial());
                 out.putInt("parallel_" + i, run.ticket.parallel());
+                out.putInt("parallel_speed_" + i, run.ticket.speed());
                 out.store("endpoint_" + i, BlockPos.CODEC, run.endpoint);
                 out.putInt("active_" + i, run.order);
                 out.putInt("orbital_gas_" + i, run.orbitalGas);
@@ -1419,10 +1451,10 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         operations = Math.max(0, in.getIntOr("operations", 0));
         reserves.clear();
         var single = RequestPart.read(in.getStringOr("keep", ""));
-        if (single != null) reserves.put(single.item(), Math.clamp(in.getIntOr("threshold", 1), 1, 64));
+        if (single != null) reserves.put(single.item(), Math.clamp(in.getIntOr("threshold", 1), 1, MAX_ORDER));
         for (int i = 0; i < RESERVES; i++) {
             var item = item(in.getStringOr("reserve_" + i, ""));
-            if (item != Items.AIR) reserves.put(item, Math.clamp(in.getIntOr("amount_" + i, 1), 1, 64));
+            if (item != Items.AIR) reserves.put(item, Math.clamp(in.getIntOr("amount_" + i, 1), 1, MAX_ORDER));
         }
         learned.clear();
         for (var id : in.listOrEmpty("learned", Identifier.CODEC)) {
@@ -1441,7 +1473,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
             var part = item(in.getStringOr("part_" + i, ""));
             int total = in.getIntOr("total_" + i, 0);
             int done = in.getIntOr("delivered_" + i, 0);
-            if (part != Items.AIR && total > 0 && total <= 64 && done >= 0 && done < total)
+            if (part != Items.AIR && total > 0 && total <= MAX_ORDER && done >= 0 && done < total)
                 queue.add(new Order(in.getIntOr("id_" + i, 0), part, mode(in.getStringOr("mode_" + i, "")), total, done, in.getBooleanOr("auto_" + i, false),
                         in.read("yard_" + i, BlockPos.CODEC).orElse(null), in.getStringOr("route_" + i, ""), readBankLimit(in, i)));
         }
@@ -1455,8 +1487,9 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         // Lane zero retains the original one-block save format.
         for (int i = 0; i < MAX_FLIGHTS; i++) {
             int parallel = in.getIntOr("parallel_" + i, 0);
+            int parallelSpeed = in.getIntOr("parallel_speed_" + i, Commission.BASE_SPEED);
             var ticket = i == 0 ? Commission.read(in) : in.read("ticket_" + i, UUIDUtil.CODEC)
-                    .map(id -> new Commission(worldPosition, id, parallel)).orElse(null);
+                    .map(id -> new Commission(worldPosition, id, parallel, parallelSpeed)).orElse(null);
             var target = i == 0 ? BlockPos.of(in.getLongOr("destination", 0))
                     : in.read("endpoint_" + i, BlockPos.CODEC).orElse(null);
             int active = in.getIntOr(i == 0 ? "active" : "active_" + i, 0);

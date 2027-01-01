@@ -27,19 +27,24 @@ public abstract class PoweredMachine extends BlockEntity implements EnergyInspec
     private final SimpleEnergyHandler store;
     private final MachineEnergyPort terminal;
     private final int maxEnergy;
+    private final int maxReceive;
     private boolean dirty;
 
     protected PoweredMachine(BlockEntityType<?> type, BlockPos pos, BlockState state, int capacity, int rate) {
         super(type, pos, state);
         maxEnergy = capacity;
+        maxReceive = rate;
         store = new SimpleEnergyHandler(capacity, rate, 0);
-        terminal = new MachineEnergyPort(this, store, () -> true, () -> false, new TransferBudget(rate), this::changed);
+        terminal = new MachineEnergyPort(this, store, () -> true, () -> false, new TransferBudget(rate),
+                this::capacity, this::receiveRateLimit, this::changed);
     }
 
     public Direction front() { return getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING); }
     public EnergyHandler terminal(Direction face) { return face == null || face == front().getOpposite() ? terminal : null; }
     @Override public int energy() { return (int) store.getAmountAsLong(); }
     @Override public int capacity() { return maxEnergy; }
+    protected int receiveRateLimit() { return maxReceive; }
+    public int receiveRate() { return receiveRateLimit(); }
     @Override public int receiveEnergy(int amount) { return terminal.receiveNow(amount); }
     @Override public boolean acceptsBatteryDischarge() { return true; }
     @Override public Component inspectTitle() { return statusTitle(); }

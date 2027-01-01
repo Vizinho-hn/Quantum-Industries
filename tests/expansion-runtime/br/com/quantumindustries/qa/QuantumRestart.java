@@ -260,11 +260,14 @@ final class QuantumRestart extends RestartScene {
         check(coolant > 0 && user.getHealth() < user.getMaxHealth() && left(Need.HEAT) == coolant, "incomplete suit burns");
         user.setPos(HUB.south(2).getCenter());
     }
+    private boolean expansionChecked;
     @Override protected void start() {
         user = player("Cabinetmaker");
         user.setPos(HUB.south(2).getCenter());
+        EndgameExpansionChecks.verifyLegacyQuantumValues(this::check);
         if (resumed) {
             attach();
+            EndgameExpansionChecks.checkSavedDisk(hub, this::check);
             held();
             return;
         }
@@ -278,6 +281,7 @@ final class QuantumRestart extends RestartScene {
         place(OUTLET, ModBlocks.DATA_BUS.get());
         place(LATHE, Station.PRECISION_LATHE.block());
         attach();
+        EndgameExpansionChecks.exerciseCartridges(hub, user, this::check);
         check(hub.plan().scan(level, user.getUUID()).port(CRYOGENIC_INLET)
                 .supply(new ItemStack(ModItems.NITROGEN_CYLINDER.get())), "nitrogen");
         check(hub.command(user, START), "start");
@@ -289,6 +293,13 @@ final class QuantumRestart extends RestartScene {
         power.receiveEnergy(512);
         if (ticks > 600) throw new AssertionError(hub.condition() + " / " + cpu.state() + " / " + phase + " / " + cpu.inFlight());
         if (!resumed) {
+            if (!expansionChecked && cpu.workAllowed()) {
+                check(hub.memoryRackCount() == 14, "small cabinet counts its intact layout racks");
+                check(cpu.maxOrder() == 512, "small cabinet scales order amount below the largest cabinet");
+                check(cpu.capacity() == 248533 && cpu.receiveRate() == 32768,
+                        "small cabinet scales storage and transfer from rack count");
+                expansionChecked = true;
+            }
             if (phase == 0 && cpu.workAllowed() && cpu.energy() >= 16 * 37) {
                 check(cpu.toggleAcceleration(), "quantum mode");
                 check(cpu.request(RequestPart.BRONZE_GEAR, 16), "order");
