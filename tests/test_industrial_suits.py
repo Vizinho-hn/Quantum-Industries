@@ -18,7 +18,7 @@ def size(path):
 
 class IndustrialSuitsTest(unittest.TestCase):
     def test_boxes_textures_and_icons(self):
-        for kind in ("scuba", "hazmat", "exoskeleton"):
+        for kind in ("scuba", "hazmat", "exoskeleton", "cryo"):
             with self.subTest(kind=kind):
                 suit = json.loads((ASSETS / f"suits/{kind}.json").read_text(encoding="utf-8"))
                 side = suit["texture_size"]
@@ -33,7 +33,7 @@ class IndustrialSuitsTest(unittest.TestCase):
                     self.assertEqual((16, 16), size(ASSETS / f"textures/item/{kind}_{piece}.png"))
 
     def test_each_piece_hides_the_skin_alone(self):
-        for kind in ("scuba", "hazmat", "exoskeleton"):
+        for kind in ("scuba", "hazmat", "exoskeleton", "cryo"):
             boxes = json.loads((ASSETS / f"suits/{kind}.json").read_text(encoding="utf-8"))["boxes"]
             for piece, joints in JOINTS.items():
                 for joint, (low, high) in joints.items():

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " I ",
+    "GGG"
+  ],
+  "key": {
+    "I": "quantumindustries:invar_frame",
+    "G": "quantumindustries:gold_sheet"
+  },
+  "result": {
+    "id": "quantumindustries:cryostat_mount",
+    "count": 1
+  }
+}

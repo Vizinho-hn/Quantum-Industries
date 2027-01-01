@@ -1,4 +1,4 @@
-"""Models and textures of the diving suit, the reactor suit and the exoskeleton.
+"""Models and textures of the diving suit, the reactor suit, the exoskeleton and the cryogenic suit.
 
 Every piece is a real box on a player joint, painted at two pixels per model unit. One run writes:
   assets/quantumindustries/suits/<kind>.json          boxes read by IndustrialSuitModel
@@ -23,6 +23,8 @@ RAMPS = {k: np.array([[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in v.split(
     lead="F4CB4E E3B435 CB9B29 A97D20 7F5C19", rubber="5D646C 484E56 393E45 2C3036 1E2125",
     suit="565A66 444854 363A45 2A2D37 1E2028", glass="A9DDE6 74B7C8 4C8DA3 35697F 264C5F",
     amber="FFC766 F29A35 D97720 B0571A 7E3B14", cyan="D6FFFF 8FF4FA 4FDCEB 2DB3CC 1F86A0",
+    white="FBF9F2 EFEBE0 DDD8CB BEB8AA 938E83", navy="5D74AC 3D528C 2B3B6B 1E2A4F 131B35", gold="FFE9A0 F6C95A D9A136 A87423 744C17",
+    sky="DDF6FD B2E1F1 86C5DE 5C9DBE 3F7596", shine="FFFFFF FFFFFF F4FDFF DDF6FD B2E1F1",
     green="D6FFC4 90F788 4FDE5B 30B247 1F7D36").items()}
 GLOW = {"cyan", "green"}
 AXES = {"east": (2, 1), "west": (2, 1), "north": (0, 1), "south": (0, 1), "up": (0, 2), "down": (0, 2)}
@@ -74,6 +76,23 @@ def rod(w, h, side):
     return n
 
 
+def quilt(w, h, side):
+    """Padded fabric: a stitched grid with a light on each cushion."""
+    n = np.full((h, w), 2)
+    for y in range(h):
+        for x in range(w):
+            if y % 5 == 4 or x % 5 == 4: n[y, x] = 3
+            elif y % 5 == 0 or x % 5 == 0: n[y, x] = 1
+            elif y % 5 == 1 and x % 5 == 1: n[y, x] = 0
+    return n
+def bottle(w, h, side):
+    """Painted cylinder: a narrow reflection on the left and shade on the right."""
+    n = np.full((h, w), 2)
+    if h >= w and w > 2: n[:, 0] = 1; n[:, 1] = 0; n[:, -1] = 3
+    if h >= w and w > 5: n[:, -2] = 3; n[:, -1] = 4
+    return n
+
+
 class Suit:
     def __init__(self, kind):
         self.kind, self.boxes = kind, []
@@ -108,6 +127,15 @@ class Suit:
             for i, half, mid in ((o[0], p, c[0]), (o[1], q, c[1])): a[i], b[i] = mid - half, mid + half
             ends = {0: ("west", "east"), 1: ("up", "down"), 2: ("north", "south")}[axis]
             (self.limb if limb else self.box)(piece, joint, a, b, mat, paint, {e: face for e in ends} if face else {e: (mat, flat) for e in ends})
+
+    def disc(self, piece, joint, axis, c, r, lo, hi, mat, paint=flat, face=flat):
+        """Rounder circle than round(): five crossed boxes."""
+        o = [i for i in range(3) if i != axis]
+        for n, (p, q) in enumerate(((1, .36), (.92, .58), (.76, .76), (.58, .92), (.36, 1))):
+            a, b = [0] * 3, [0] * 3; a[axis], b[axis] = lo + .02 * n, hi - .02 * n
+            for i, half, mid in ((o[0], p * r, c[0]), (o[1], q * r, c[1])): a[i], b[i] = mid - half, mid + half
+            ends = {0: ("west", "east"), 1: ("up", "down"), 2: ("north", "south")}[axis]
+            self.box(piece, joint, a, b, mat, paint, {e: (mat, face) for e in ends})
 
     def porthole(self, side, cu, cv, r, base, glass="glass", ring="brass", grille=True):
         """Round window on the helmet: a raised ring of bolted segments around recessed glass."""
@@ -306,6 +334,56 @@ def exoskeleton():
     return s
 
 
+def cryo():
+    s = Suit("cryo"); H, C, L, B = PIECES
+    s.base("white", "white", "white")
+    # Padded hood behind a large round window. The sphere is wider than the head at every step.
+    s.box(H, "head", (-4.3, -8.3, -4.3), (4.3, -.1, 4.3), "white")
+    for r, lo, hi in ((5.1, -1.6, -.1), (5.7, -2.9, -1.6), (6.1, -6.9, -2.9), (5.7, -8.1, -6.9), (5, -9, -8.1), (4, -9.7, -9), (2.6, -10.2, -9.7)):
+        s.disc(H, "head", 1, (0, .5), r, lo, hi, "white", quilt if hi - lo > 2 else panel)
+    for r, z0, z1, mat in ((5.4, -5.7, -3.9, "gold"), (4.9, -6.3, -5.6, "gold"), (4.35, -6.6, -6.1, "sky"), (3.6, -7.1, -6.5, "sky"), (2.5, -7.5, -7, "sky")):
+        s.disc(H, "head", 2, (0, -4.7), r, z0, z1, mat, rod)
+    # Two reflections on the dome.
+    s.box(H, "head", (1.1, -7, -7.62), (2.1, -6, -7.3), "shine", flat); s.box(H, "head", (2.5, -6.2, -7.2), (3, -5.7, -6.9), "shine", flat)
+    for m in (-1, 1):
+        s.disc(H, "head", 0, (-4.5, -.9), 1.8, *sorted((m * 5.3, m * 6.6)), "gold", rod); s.disc(H, "head", 0, (-4.5, -.9), 1, *sorted((m * 6.5, m * 7)), "navy", rod)
+    # Quilted jacket, zip and the blue harness in a V.
+    s.round(C, "body", 1, (0, 0), 4.9, -.7, .15, "navy")
+    s.box(C, "body", (-4.75, -.2, -2.75), (4.75, 9.4, 2.75), "white", quilt)
+    s.box(C, "body", (-4.5, 9.4, -2.6), (4.5, 11.6, 2.6), "white", quilt)
+    s.box(C, "body", (-.3, .2, -3), (.3, 9.2, -2.6), "steel", rod)
+    for z in (-1, 1):
+        for m in (-1, 1):
+            s.box(C, "body", (m * 3, -.5, z * 2.6), (m * 4.1, 3.4, z * 3.1), "navy", rod)
+            for k in range(5): s.box(C, "body", (m * (4.75 - k * .95), 8.3 + k * .62, z * 2.6), (m * (3.6 - k * .95) if k < 4 else 0, 9.25 + k * .62, z * (3.12 + .01 * k)), "navy", flat)
+    for m in (-1, 1): s.box(C, "body", (m * 3, -.75, -3.1), (m * 4.1, -.25, 3.1), "navy", rod); s.box(C, "body", (m * 4.5, 8.1, -2.9), (m * 4.95, 9.1, 2.9), "navy", rod)
+    # Cushioned sleeves with blue bands, elbow pads and a thick glove.
+    s.limb(C, "arm", (-3.7, -2.7, -2.7), (1.05, 2.2, 2.7), "white", quilt)
+    s.limb(C, "arm", (-3.5, 2.9, -2.55), (1.25, 6.4, 2.55), "white", quilt)
+    for y in (2.1, 6.3): s.limb(C, "arm", (-3.8, y, -2.8), (1.3, y + .95, 2.8), "navy", rod)
+    s.limb(C, "arm", (-4.05, 3.3, -1.3), (-3.3, 5.7, 1.3), "navy")
+    s.limb(C, "arm", (-3.65, 7.25, -2.6), (1.2, 10.5, 2.6), "white")
+    s.limb(C, "arm", (-1.9, 8, -3.15), (-.6, 9.8, -2.5), "white")
+    # Trousers in the same rhythm, with knee pads.
+    s.limb(L, "leg", (-2.6, .2, -2.65), (1.85, 3.6, 2.6), "white", quilt); s.limb(L, "leg", (-2.55, 4.7, -2.55), (1.95, 7.7, 2.55), "white", quilt)
+    for y in (3.7, 7.5): s.limb(L, "leg", (-2.7, y, -2.72), (2, y + .9, 2.7), "navy", rod)
+    s.limb(L, "leg", (-1.5, 3.1, -3.25), (1.3, 5.3, -2.5), "navy")
+    # Moon boots with a dark sole.
+    s.limb(B, "leg", (-2.75, 7.9, -2.75), (2.36, 9.2, 2.75), "white"); s.limb(B, "leg", (-2.65, 9.1, -2.65), (2.34, 9.8, 2.65), "navy", rod)
+    s.limb(B, "leg", (-2.75, 9.8, -2.75), (2.38, 11.5, 2.75), "white"); s.limb(B, "leg", (-2.4, 9.9, -3.8), (1.35, 11.5, -2.6), "white")
+    s.limb(B, "leg", (-2.85, 11.45, -2.85), (2.42, 12.2, 2.85), "navy"); s.limb(B, "leg", (-2.65, 11.45, -4), (1.45, 12.15, -2.7), "navy")
+    # Two sky-blue oxygen bottles with steel valves.
+    s.box(C, "body", (-3.4, 2.4, 2.5), (3.4, 9.3, 3.4), "navy", deep)
+    for m in (-1, 1):
+        x, z = m * 2.4, 5
+        s.round(C, "body", 1, (x, z), 2.05, 1.9, 9.8, "sky", bottle); s.round(C, "body", 1, (x, z), 1.6, 1.1, 1.9, "sky"); s.round(C, "body", 1, (x, z), 1.6, 9.8, 10.5, "sky")
+        s.round(C, "body", 1, (x, z), .7, -.6, 1.1, "steel")
+        s.box(C, "body", (x - 1.35, -.5, z - .4), (x + 1.35, .25, z + .4), "iron", rod); s.box(C, "body", (x + m * 1.3, -.8, z - .6), (x + m * 1.8, .55, z + .6), "dark")
+        for y in (3.2, 7.3): s.round(C, "body", 1, (x, z), 2.28, y, y + 1.1, "navy", rod)
+    s.hose(C, "body", [(1.3, .1, 4.9), (.2, -.9, 5.6), (-.9, -1.3, 5.4), (-1.5, -1.2, 4.4)], .9, "iron")
+    return s
+
+
 # ---- Output ----
 def atlas(suit):
     """Equal faces share one place on the smallest sheet."""
@@ -392,8 +470,9 @@ def flat_copy(suit, legs):
 
 # Left half of each icon; the right half mirrors it. Helmets come from the model itself.
 INK = {"c": ("copper", 1), "C": ("copper", 3), "b": ("brass", 1), "B": ("brass", 3), "l": ("leather", 1), "L": ("leather", 3),
-       "s": ("steel", 1), "S": ("steel", 3), "r": ("rubber", 1), "R": ("rubber", 3)}
-MAIN = {"scuba": "canvas", "hazmat": "lead", "exoskeleton": "suit"}
+       "s": ("steel", 1), "S": ("steel", 3), "r": ("rubber", 1), "R": ("rubber", 3),
+       "n": ("navy", 1), "N": ("navy", 3), "k": ("sky", 1), "K": ("sky", 3)}
+MAIN = {"scuba": "canvas", "hazmat": "lead", "exoskeleton": "suit", "cryo": "white"}
 ICONS = {
     "scuba_chestplate": "....#### ..##bbbb .#bbBccc #11bBccC #12#bBcc #12#1bBB #12#12bb #12#1222 #23#1222 #lL#1223 #lL#1223 #LL#llSs .##.#LSs ....#122 ....#233 .....###",
     "scuba_leggings": "..###### ..#lLLSs ..#11111 ..#12222 ..#12223 ..#1223# ..#122#. ..#123#. ..#122#. ..#112#. ..#122#. ..#122#. ..#123#. ..#122#. ..#233#. ..####..",
@@ -403,6 +482,9 @@ ICONS = {
     "hazmat_boots": "........ ........ .######. #rrrrR#. #RRRRR#. .#rrR#.. .#ssR#.. .#rrR#.. .#rrR#.. .#rrR#.. #rrrrR#. #rRRRR#. #rRRRR#. #SSSSS#. .#####.. ........",
     "exoskeleton_chestplate": "....#### .####ccc #sss#l11 #cC2#lss #s12#lsS #s12#lsS #cC2#lss #s12#l1s #s12#l12 #sll#l12 #scC#l22 #ScC#lls .###.#Ls ....#122 ....#233 .....###",
     "exoskeleton_leggings": ".####### .#lLLLSs .#cC1111 .#cC1222 .#s12223 .#s1S23# .#s1S2#. .#s1S2#. .#ccbC#. .#cCBC#. .#s122#. .#s122#. .#s122#. .#s123#. .#S233#. .#####..",
+    "cryo_chestplate": "....#### ..##nnnn .#1#11n1 #113#1ns #122#1ns #123#3ns #113#11s #nN##12s #122#12s #123#33s #nN##11s #11##12s #12##n3s .##.#1ns ....#1Nn .....###",
+    "cryo_leggings": "..###### ..#11n1s ..#122nn ..#1123n ..#1122# ..#1233# ..#nnN#. ..#nnN#. ..#122#. ..#123#. ..#122#. ..#nnN#. ..#122#. ..#123#. ..#133#. ..####..",
+    "cryo_boots": "........ ........ .######. #111123# #122233# .#nnN#.. .#nnN#.. .#112#.. .#122#.. .#122#.. #11123#. #12223#. #12233#. #nnnNN#. .#####.. ........",
     "exoskeleton_boots": "........ ........ .######. #s11b2#. #s12b2#. #s12b2#. #s12b2#. #s12b2#. #s12B2#. #ccccC#. #ssssS#. #sSSSS#. #sSSSS#. #rrrrR#. .#####.. ........",
 }
 def drawn(kind, name):
@@ -410,7 +492,7 @@ def drawn(kind, name):
     for y, row in enumerate(ICONS[name].split()):
         for x, k in enumerate(row + row[::-1]):
             if k == ".": continue
-            color = main[4] * .55 if k == "#" else main[int(k)] if k.isdigit() else RAMPS[INK[k][0]][INK[k][1]]
+            color = (RAMPS["navy"][4] if kind == "cryo" else main[4] * .55) if k == "#" else main[int(k)] if k.isdigit() else RAMPS[INK[k][0]][INK[k][1]]
             out[y, x] = (*color.astype(int), 255)
     return out
 
@@ -427,7 +509,8 @@ def front(suit, piece):
     scale = 15 / max(hi[0] - lo[0], hi[1] - lo[1]); over = 8
     big = view(boxes, 0, 0, scale * over, (16 * over, 16 * over), (lo + hi) / 2).astype(float)
     cells = big.reshape(16, over, 16, over, 4).transpose(0, 2, 1, 3, 4).reshape(16, 16, -1, 4); out = np.zeros((16, 16, 4), np.uint8)
-    shades = np.concatenate([RAMPS[m] for m in RAMPS])
+    # The quilted colours belong to the cryogenic suit only.
+    shades = np.concatenate([RAMPS[m] for m in RAMPS if suit.kind == "cryo" or m not in ("white", "navy", "gold", "sky", "shine")])
     for y in range(16):
         for x in range(16):
             cell = cells[y, x]; solid = cell[cell[:, 3] > 0]
@@ -469,7 +552,7 @@ def preview(suits, path):
 
 
 if __name__ == "__main__":
-    suits = [scuba(), hazmat(), exoskeleton()]
+    suits = [scuba(), hazmat(), exoskeleton(), cryo()]
     if "--preview" in sys.argv: preview(suits, sys.argv[sys.argv.index("--preview") + 1])
     else:
         for it in suits: write(it)

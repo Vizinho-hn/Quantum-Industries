@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "WGW",
+    "WPW"
+  ],
+  "key": {
+    "W": "minecraft:white_wool",
+    "G": "quantumindustries:gold_sheet",
+    "P": "minecraft:glass"
+  },
+  "result": {
+    "id": "quantumindustries:cryo_helmet",
+    "count": 1
+  }
+}

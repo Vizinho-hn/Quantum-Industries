@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "quantumindustries:cryo"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "quantumindustries:cryo"
+      }
+    ]
+  }
+}

@@ -34,6 +34,12 @@ public final class Cabinet extends Facility {
     private static int largestRacks;
     private long memoryRacksSample = Long.MIN_VALUE;
     private boolean helium3, helium4, legacySize, wireless, quantum;
+    /** Pieces of the refrigerator already hung, in the order of {@link CabinetPart}. */
+    private int stage;
+    private boolean superconducting;
+    /** Drawn level of the bath. Only the client moves it. */
+    private float shownBath = -1;
+    private double shownAt;
     private final java.util.EnumMap<CabinetModule, ItemStack> modules = new java.util.EnumMap<>(CabinetModule.class);
 
     private UUID orbit;
@@ -202,10 +208,137 @@ public final class Cabinet extends Facility {
         if (level instanceof ServerLevel server) for (var stack : modules.values())
             if (!stack.isEmpty()) net.minecraft.world.level.block.Block.popResource(server, pos, stack.copy());
         modules.clear();
+        if (level instanceof ServerLevel server) for (int i = 0; i < stage; i++)
+            net.minecraft.world.level.block.Block.popResource(server, pos, piece(i));
+        stage = 0;
     }
 
     // Keep previously installed cores at their saved coordinates.
     public int radius() { return tier + (legacySize ? 1 : 2); }
+    public boolean legacySize() { return legacySize; }
+
+    public int stage() { return stage; }
+    public boolean assembled() { return stage >= CabinetPart.COUNT; }
+    public boolean superconducting() { return superconducting; }
+    public CabinetPart nextPart() { return assembled() ? null : CabinetPart.values()[stage]; }
+    /** The oldest chambers keep their solid layout, with no room for a person. */
+    public boolean enterable() { return !legacySize && complete(); }
+    public boolean flooded() { return primed; }
+    boolean evacuated() { return enabled && !primed && preparation > 0; }
+    /** The hatch is on the right of whoever faces the glass. */
+    net.minecraft.core.Direction side() { return front().getCounterClockWise(); }
+    private BlockPos at(int x, int y, int z) {
+        return worldPosition.relative(side(), x).above(y).relative(front().getOpposite(), z);
+    }
+    public net.minecraft.world.phys.AABB interior() {
+        int r = radius();
+        return net.minecraft.world.phys.AABB.encapsulatingFullBlocks(at(1 - r, 1, 1), at(r - 1, r + 1, 2 * r - 1));
+    }
+    boolean holds(net.minecraft.world.entity.Entity actor) { return interior().contains(actor.position().add(0, .1, 0)); }
+    boolean hatch(BlockPos pos) {
+        int r = radius();
+        for (int y = 1; y <= 3; y++) for (int z = r - 1; z <= r + 1; z++) if (at(r, y, z).equals(pos)) return true;
+        return false;
+    }
+    boolean admits(ServerPlayer user) {
+        return user.mayBuild() && user.level().mayInteract(user, worldPosition) && (owner == null || ownedBy(user.getUUID()));
+    }
+    java.util.List<BlockPos> landings(boolean outside) {
+        int r = radius();
+        var spots = new java.util.ArrayList<BlockPos>();
+        if (!outside) {
+            for (int z : new int[]{r, r - 1, r + 1}) spots.add(at(r - 1, 1, z));
+            return spots;
+        }
+        for (int x = r + 1; x <= r + 2; x++) for (int y : new int[]{0, 1, -1, 2}) for (int z : new int[]{r, r - 1, r + 1, r - 2, r + 2})
+            spots.add(at(x, y, z));
+        return spots;
+    }
+
+    private boolean reach(ServerPlayer user) {
+        if (level instanceof ServerLevel server && !complete()) refresh(server);
+        if (admits(user) && enterable() && holds(user)) return true;
+        user.sendOverlayMessage(tr("cabinet.enter_first"));
+        return false;
+    }
+
+    /** Hangs the next piece. The better coil may also replace the copper one with the computer running. */
+    public boolean fit(ServerPlayer user, ItemStack held) {
+        var part = CabinetPart.of(held);
+        if (part == null || !reach(user)) return false;
+        boolean better = held.is(ModItems.SUPERCONDUCTING_COIL.get());
+        boolean swap = better && !superconducting && stage > CabinetPart.COIL.ordinal();
+        if (!swap && part != nextPart()) {
+            user.sendOverlayMessage(assembled() ? tr("cabinet.part_present") : tr("cabinet.next_part", nextPart().title()));
+            return false;
+        }
+        if (!user.hasInfiniteMaterials()) held.shrink(1);
+        if (swap && !user.hasInfiniteMaterials())
+            user.getInventory().placeItemBackInInventory(new ItemStack(ModItems.CRYOSTAT_COIL.get()));
+        if (better) superconducting = true;
+        if (!swap) stage++;
+        changed();
+        clink(1);
+        user.sendOverlayMessage(swap ? tr("cabinet.coil_swapped") : assembled() ? tr("cabinet.assembled")
+                : tr("cabinet.next_part", nextPart().title()));
+        return true;
+    }
+
+    public boolean dismantle(ServerPlayer user) {
+        if (stage == 0 || !reach(user)) return false;
+        if (enabled || primed) {
+            user.sendOverlayMessage(tr(enabled ? "cabinet.power_off_first" : "cabinet.drain_first"));
+            return false;
+        }
+        var stack = piece(stage - 1);
+        if (stage - 1 == CabinetPart.COIL.ordinal()) superconducting = false;
+        stage--;
+        if (!user.hasInfiniteMaterials()) user.getInventory().placeItemBackInInventory(stack);
+        changed();
+        clink(.7f);
+        user.sendOverlayMessage(tr("cabinet.next_part", nextPart().title()));
+        return true;
+    }
+
+    private ItemStack piece(int index) {
+        var part = CabinetPart.values()[index];
+        return new ItemStack(part == CabinetPart.COIL && superconducting ? ModItems.SUPERCONDUCTING_COIL.get() : part.item());
+    }
+
+    private void clink(float pitch) {
+        if (level != null) level.playSound(null, computerPos(), net.minecraft.sounds.SoundEvents.NETHERITE_BLOCK_PLACE,
+                net.minecraft.sounds.SoundSource.BLOCKS, .8f, pitch);
+    }
+
+    /** Empties a stopped chamber. The nitrogen returns to the tank when an empty cylinder is there to take it. */
+    public boolean drain(ServerPlayer user) {
+        if (!admits(user)) return false;
+        if (enabled || !primed) {
+            user.sendOverlayMessage(tr(enabled ? "cabinet.power_off_first" : "cabinet.dry"));
+            return false;
+        }
+        if (survey == null && level instanceof ServerLevel server) refresh(server);
+        var tank = port(CRYOGENIC_INLET);
+        boolean saved = tank != null && tank.reclaim();
+        primed = false;
+        preparation = 0;
+        heat = 0;
+        changed();
+        if (level != null) level.playSound(null, computerPos(), net.minecraft.sounds.SoundEvents.BUCKET_FILL,
+                net.minecraft.sounds.SoundSource.BLOCKS, 1, .6f);
+        user.sendOverlayMessage(tr(saved ? "cabinet.drained" : "cabinet.vented"));
+        return true;
+    }
+
+    /** Eases the drawn level, so filling and draining are seen from outside. */
+    public float shownBath(double time) {
+        float target = liquid() / (float) ServiceHatch.CYLINDER;
+        double passed = time - shownAt;
+        shownAt = time;
+        if (shownBath < 0 || passed < 0 || passed > 100) shownBath = target;
+        float step = (float) passed / 90;
+        return shownBath = shownBath < target ? Math.min(target, shownBath + step) : Math.max(target, shownBath - step);
+    }
 
     public boolean dilution() { return helium3 && helium4; }
 
@@ -342,6 +475,14 @@ public final class Cabinet extends Facility {
     }
     @Override protected boolean allowed(ServerPlayer user, Action action) {
         if (action != Action.START) return true;
+        if (!assembled()) {
+            if (!user.hasInfiniteMaterials()) {
+                user.sendOverlayMessage(tr("cabinet.next_part", nextPart().title()));
+                return false;
+            }
+            stage = CabinetPart.COUNT;
+            changed();
+        }
         var desk = computer();
         if (desk == null || !desk.bind(user)) return false;
         return desk.canLink(this);
@@ -385,6 +526,7 @@ public final class Cabinet extends Facility {
     @Override public void tick() {
         if (level instanceof ServerLevel && enabled && attached && complete()) transferPower();
         super.tick();
+        if (level instanceof ServerLevel server && enterable()) ImmersionChamber.tick(server, this);
         if (level instanceof ServerLevel server && server.getGameTime() != memoryRacksSample
                 && (memoryRacksSample == Long.MIN_VALUE || server.getGameTime() % 20 == 0)) {
             memoryRacksSample = server.getGameTime();
@@ -414,7 +556,7 @@ public final class Cabinet extends Facility {
         var cpu = computer();
         if (!attached || cpu == null || !cpu.linkedTo(worldPosition)) return Condition.LOST;
         if (!cpu.canLink(this)) return Condition.OWNER;
-        cooling = 4 * fins() + (dilution() ? 4 : 0);
+        cooling = 4 * fins() + (dilution() ? 4 : 0) + (superconducting ? 4 : 0);
         quantum = cpu.accelerated();
         lanes = dispatchLanes(quantum);
         busy = cpu.inFlight();
@@ -464,6 +606,9 @@ public final class Cabinet extends Facility {
         if (load == 0) return cpu.queued() > 0 && cpu.cables() == 0 ? Condition.NO_NETWORK : Condition.IDLE;
         return Condition.RUNNING;
     }
+    @Override public Component statusDetail() {
+        return enterable() && !assembled() ? tr("cabinet.next_part", nextPart().title()) : super.statusDetail();
+    }
     @Override public Component line(int index) {
         if (preparing()) return switch (index) {
             case 0 -> tr("cabinet.vacuum", vacuum());
@@ -479,7 +624,7 @@ public final class Cabinet extends Facility {
             case 2 -> tr("cabinet.charge", fee(), liquid());
             case 3 -> orbitalLanes == -1 ? tr("cabinet.output", cycles, dispatches)
                     : tr(orbitalLanes == -2 ? "cabinet.sleep" : orbitalLanes == 0 ? "cabinet.orbit_offline" : "cabinet.orbit", orbitalLanes);
-            default -> tr(!primed ? "cabinet.help" : dilution() ? "cabinet.loop" : "cabinet.upgrade");
+            default -> enterable() && !assembled() ? tr("cabinet.next_part", nextPart().title()) : tr(!primed ? "cabinet.help" : dilution() ? "cabinet.loop" : "cabinet.upgrade");
         };
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registry) {
@@ -492,6 +637,8 @@ public final class Cabinet extends Facility {
 
     @Override protected void saveAdditional(ValueOutput out) {
         super.saveAdditional(out);
+        out.putInt("assembly", stage);
+        out.putBoolean("superconducting", superconducting);
         out.putBoolean("legacy_size", legacySize);
         out.putBoolean("attached", attached);
         out.putBoolean("bath_primed", primed);
@@ -513,6 +660,9 @@ public final class Cabinet extends Facility {
         if (legacy != legacySize) invalidatePlan();
         legacySize = legacy;
         super.loadAdditional(in);
+        // Computers from before the hand assembly were delivered whole.
+        stage = Math.clamp(in.getIntOr("assembly", CabinetPart.COUNT), 0, CabinetPart.COUNT);
+        superconducting = in.getBooleanOr("superconducting", false);
         attached = in.getBooleanOr("attached", false);
         primed = in.getBooleanOr("bath_primed", false);
         helium3 = in.getBooleanOr("helium3", false);

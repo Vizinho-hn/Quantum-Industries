@@ -75,8 +75,9 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         int confined, reserve, panels, meridians, orbits, online;
         boolean brainBuilt, stellar;
         float construction;
-        int localBuilders, bath, radius, aperture;
-        boolean cabinet, stable;
+        int localBuilders, bath, radius, aperture, stage;
+        boolean cabinet, stable, superconducting, enterable, flooded, legacyCabinet;
+        float bathLevel;
         float sinceInjection, sinceFlash, returnFlash;
         int echoes, presses, filled;
         boolean nano, wind;
@@ -115,6 +116,19 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         f.aperture = f.cabinet ? machine.plan().height() - 2 : 0;
         f.bath = f.cabinet ? ((Cabinet) machine).liquid() : 0;
         f.stable = f.cabinet && ((Cabinet) machine).ready();
+        if (f.cabinet) {
+            var rack = (Cabinet) machine;
+            f.stage = rack.stage();
+            f.superconducting = rack.superconducting();
+            f.enterable = rack.enterable();
+            f.flooded = rack.flooded();
+            f.legacyCabinet = rack.legacySize();
+            f.bathLevel = rack.shownBath(level.getGameTime() + partial);
+        } else {
+            f.stage = 0;
+            f.superconducting = f.enterable = f.flooded = f.legacyCabinet = false;
+            f.bathLevel = 0;
+        }
         f.load = machine instanceof Cabinet cabinet ? cabinet.busy() : machine.load();
         f.active = machine.running();
         f.step = machine.progress();
@@ -279,7 +293,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             pose.popPose();
         }
         if (f.cabinet) refrigerator(f, pose, collector);
-        if (f.bath > 0) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
+        if (f.bathLevel > 0.005f) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                 (matrix, out) -> bath(new BeamMesh(matrix, out), f));
         if (f.presses > 0) LineRenderer.submit(f, pose, collector);
         else if (!f.trolley.isEmpty()) trolley(f, pose, collector);
@@ -344,82 +358,194 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
 
     private static void refrigerator(Frame f, PoseStack pose, SubmitNodeCollector collector) {
         var model = QksModelCache.get("dilution_refrigerator");
-        var layer = RenderTypes.entityCutout(CRYOSTAT);
-        int light = f.stable ? 0x00F000F0 : f.lightCoords;
-        int tint = !f.stable ? 0xff36505a : f.heat > 700 ? 0xffffaa56 : 0xffffffff;
-        float height = f.aperture;
-        // The front pane occupies the first block of depth. Keep the cold stack in front of the core.
-        pose.pushPose();
-        pose.translate(.5, 1, f.radius * .5);
-        pose.scale(height, height, f.radius);
-        pose.translate(-.5, 0, -.5);
-        collector.submitCustomGeometry(pose, layer, (pass, out) -> {
-            QksCompiledModel.submitBone(model.bone("cryostat"), pass, out, light);
-            QksCompiledModel.submitBone(model.bone("qubits"), pass, out, light, tint);
-        });
-        pose.popPose();
-        pose.pushPose();
-        pose.translate(.5, 1, 0);
-        pose.scale(2 * f.radius - 1, height, 1);
-        pose.translate(-.5, 0, 0);
-        collector.submitCustomGeometry(pose, layer, (pass, out) -> {
-            QksCompiledModel.submitBone(model.bone("bezel"), pass, out, f.lightCoords);
-            QksCompiledModel.submitBone(model.bone("lamps"), pass, out, light, tint);
-        });
-        pose.popPose();
-        if (f.radius == f.tier + 1) return;
-        float width = 2 * f.radius + 1;
-        float span = width / 5;
-        panel(pose, collector, model, f, "crown", .5, height, 0, span, 1, 1);
-        panel(pose, collector, model, f, "pylons", .5, 1, 0, span, height, 1);
-        panel(pose, collector, model, f, "plinth", .5, 1, 0, span, 1, 1);
-        panel(pose, collector, model, f, "canopy", .5, height + 1, 0, span, 1, span);
-        panel(pose, collector, model, f, "banks", .5, 1, 0, span, height / 3, span);
-        panel(pose, collector, model, f, "ports", .5, 1, 0, span, 1, span);
-        panel(pose, collector, model, f, "console", .5, 1, 0, 1, 1, 1);
-        if (f.stable) {
-            panel(pose, collector, model, f, "bank_leds", .5, 1, 0, span, height / 3, span);
-            panel(pose, collector, model, f, "scope", .5, 1, 0, 1, 1, 1);
+        var solid = RenderTypes.entityCutout(CRYOSTAT);
+        var ghostLayer = RenderTypes.entityTranslucentEmissive(CRYOSTAT);
+        int r = f.radius;
+        int top = r + (f.legacyCabinet ? 1 : 2);
+        int full = 0x00F000F0;
+        int lampLight = f.stable ? full : f.lightCoords;
+        int lampTint = !f.stable ? 0xff36505a : f.heat > 700 ? 0xffffaa56 : 0xffffffff;
+        int hatchColor = f.flooded ? 0xffffb45c : f.stable ? 0xff63edff : 0xff70f1ff;
+
+        // 1. Modular 1A outer shell: navy-steel cube with riveted copper L-corners (zero stretch across tiers).
+        int[] xs = {-r, -r, r, r};
+        int[] zs = {0, 2 * r, 2 * r, 0};
+        int[] rots = {0, 90, 180, 270};
+        for (int i = 0; i < 4; i++) {
+            part(pose, collector, solid, model, "corner_bottom", xs[i], 0, zs[i], 1, 1, 1, rots[i], f.lightCoords, -1);
+            part(pose, collector, solid, model, "corner_top", xs[i], top, zs[i], 1, 1, 1, rots[i], f.lightCoords, -1);
+            part(pose, collector, solid, model, "edge_v", xs[i], 1, zs[i], 1, top - 1, 1, rots[i], f.lightCoords, -1);
         }
-        // Line the open Invar skeleton, leaving the inlet faces and the data socket unobstructed.
-        for (int sign : new int[]{-1, 1}) {
-            for (int z : new int[]{0, 2 * f.radius}) {
-                panel(pose, collector, model, f, "liner", .5 + sign * f.radius, 0, z, 1, height + 2, 1);
+        float span = 2 * r - 1;
+        // Front horizontal beams (leaving console clear at x=0, y=0).
+        part(pose, collector, solid, model, "edge_h_top", 0, top, 0, span, 1, 1, 0, f.lightCoords, -1);
+        part(pose, collector, solid, model, "edge_h_bottom", -r * 0.5f, 0, 0, r - 1, 1, 1, 0, f.lightCoords, -1);
+        part(pose, collector, solid, model, "edge_h_bottom", r * 0.5f, 0, 0, r - 1, 1, 1, 0, f.lightCoords, -1);
+        // Rear horizontal beams.
+        part(pose, collector, solid, model, "edge_h_top", 0, top, 2 * r, span, 1, 1, 180, f.lightCoords, -1);
+        part(pose, collector, solid, model, "edge_h_bottom", 0, 0, 2 * r, span, 1, 1, 180, f.lightCoords, -1);
+        // Right (x=-r) & Left (x=r) horizontal beams (leaving FE & Cryo inlets clear at y=0, z=r).
+        for (int side = 0; side < 2; side++) {
+            int sx = side == 0 ? -r : r;
+            int rot = side == 0 ? 90 : 270;
+            part(pose, collector, solid, model, "edge_h_top", sx, top, r, span, 1, 1, rot, f.lightCoords, -1);
+            part(pose, collector, solid, model, "edge_h_bottom", sx, 0, r * 0.5f, r - 1, 1, 1, rot, f.lightCoords, -1);
+            part(pose, collector, solid, model, "edge_h_bottom", sx, 0, r * 1.5f, r - 1, 1, 1, rot, f.lightCoords, -1);
+            // Outer navy-steel wall panels (leaving front glass & inlets clear).
+            for (int y = 1; y < top; y++) for (int z = 1; z < 2 * r; z++) {
+                part(pose, collector, solid, model, "wall_panel", sx, y, z, 1, 1, 1, rot, f.lightCoords, -1);
             }
         }
-        panel(pose, collector, model, f, "liner", .5, height + 1, f.radius, width - 2, 1, width);
-        panel(pose, collector, model, f, "liner", .5, 0, f.radius, width - 2, 1, width - 2);
+        // Roof deck & interior floor deck.
+        for (int x = 1 - r; x <= r - 1; x++) for (int z = 1; z <= 2 * r - 1; z++) {
+            part(pose, collector, solid, model, "roof_tile", x, top, z, 1, 1, 1, 0, f.lightCoords, -1);
+            part(pose, collector, solid, model, "floor_tile", x, 1, z, 1, 1, 1, 0, f.lightCoords, -1);
+        }
+        // Front glass copper bezel & status lamps.
+        for (float bx : new float[]{1 - r - 0.5f, r - 0.5f}) {
+            part(pose, collector, solid, model, "bezel_bar", bx, 1, 0, 1, top - 1, 1, 0, f.lightCoords, -1);
+            part(pose, collector, solid, model, "bezel_lamps", bx, 1, 0, 1, top - 1, 1, 0, lampLight, lampTint);
+        }
+        // Console trim & live oscilloscope bars.
+        part(pose, collector, solid, model, "console_trim", 0, 0, 0, 1, 1, 1, 0, f.lightCoords, -1);
+        if (f.stable) part(pose, collector, solid, model, "scope", 0, 0, 0, 1, 1, 1, 0, full, -1);
+
+        // Internal memory banks & cyan LEDs (skip hatch opening on right inner wall).
+        for (int y = 1; y < top; y++) {
+            for (int z = 1; z < 2 * r; z++) {
+                if (y == 1 || (z == r && y <= r)) {
+                    boolean hatchSpot = f.enterable && y >= 1 && y <= 3 && z >= r - 1 && z <= r + 1;
+                    if (!hatchSpot) {
+                        part(pose, collector, solid, model, "memory_bank", 1 - r, y, z, 1, 1, 1, 90, f.lightCoords, -1);
+                        if (f.stable || f.stage >= 5)
+                            part(pose, collector, solid, model, "memory_leds", 1 - r, y, z, 1, 1, 1, 90, full, lampTint);
+                    }
+                    part(pose, collector, solid, model, "memory_bank", r - 1, y, z, 1, 1, 1, 270, f.lightCoords, -1);
+                    if (f.stable || f.stage >= 5)
+                        part(pose, collector, solid, model, "memory_leds", r - 1, y, z, 1, 1, 1, 270, full, lampTint);
+                }
+            }
+            for (int rx : new int[]{1 - r, r - 1}) {
+                part(pose, collector, solid, model, "memory_bank", rx, y, 2 * r - 1, 1, 1, 1, 180, f.lightCoords, -1);
+                if (f.stable || f.stage >= 5)
+                    part(pose, collector, solid, model, "memory_leds", rx, y, 2 * r - 1, 1, 1, 1, 180, full, lampTint);
+            }
+        }
+
+        // 2. Round copper airlock hatch on the right wall (outer & inner faces).
+        if (f.enterable) {
+            part(pose, collector, solid, model, "hatch_outer", -r - 0.5f, 2.0f, r, 1, 1, 1, 0, f.lightCoords, -1);
+            part(pose, collector, solid, model, "hatch_led_outer", -r - 0.5f, 2.0f, r, 1, 1, 1, 0, full, hatchColor);
+            part(pose, collector, solid, model, "hatch_inner", 1 - r - 0.5f, 2.0f, r, 1, 1, 1, 0, f.lightCoords, -1);
+            part(pose, collector, solid, model, "hatch_led_inner", 1 - r - 0.5f, 2.0f, r, 1, 1, 1, 0, full, hatchColor);
+        }
+
+        // 3. 5-piece dilution refrigerator suspended from the ceiling directly above QuantumComputer.
+        int shown = f.legacyCabinet ? 5 : f.stage;
+        float hScale = 1.45f + 0.40f * f.tier;
+        float vScale = Math.max(1.2f, f.aperture - 1.0f);
+        int riserLight = f.flooded || f.stable ? full : f.lightCoords;
+        int riserTint = !f.flooded && !f.stable ? 0xff7fa8b8 : f.heat > 700 ? 0xffffc070 : -1;
+        if (shown >= 1) part(pose, collector, solid, model, "part_mount", 0, 2, r, hScale, vScale, hScale, 0, f.lightCoords, -1);
+        if (shown >= 2) part(pose, collector, solid, model, "part_stages", 0, 2, r, hScale, vScale, hScale, 0, f.lightCoords, -1);
+        if (shown >= 3) {
+            part(pose, collector, solid, model, "part_risers", 0, 2, r, hScale, vScale, hScale, 0, f.lightCoords, -1);
+            part(pose, collector, solid, model, "part_risers_glow", 0, 2, r, hScale, vScale, hScale, 0, riserLight, riserTint);
+        }
+        if (shown >= 4) {
+            if (f.superconducting) {
+                part(pose, collector, solid, model, "part_coil_super", 0, 2, r, hScale, vScale, hScale, 0, f.lightCoords, -1);
+                part(pose, collector, solid, model, "part_coil_super_glow", 0, 2, r, hScale, vScale, hScale, 0, full, 0xff7cf6ff);
+            } else {
+                part(pose, collector, solid, model, "part_coil_copper", 0, 2, r, hScale, vScale, hScale, 0, f.lightCoords, -1);
+            }
+        }
+        if (shown >= 5) {
+            part(pose, collector, solid, model, "part_chip", 0, 2, r, hScale, vScale, hScale, 0, f.lightCoords, -1);
+            part(pose, collector, solid, model, "part_chip_glow", 0, 2, r, hScale, vScale, hScale, 0, lampLight, lampTint);
+        }
+
+        // Cyan ghost silhouettes + glowing guide ring make the next piece unmistakable through the glass.
+        if (!f.legacyCabinet && f.enterable && f.stage < 5) {
+            int pulseAlpha = 175 + (int) (50 * Math.sin(f.time * 0.18));
+            int nextColor = (pulseAlpha << 24) | 0x54F2FF;
+            int faintColor = 0x5554F2FF;
+            String[][] pieces = {
+                    {"part_mount"},
+                    {"part_stages"},
+                    {"part_risers", "part_risers_glow"},
+                    {"part_coil_copper"},
+                    {"part_chip", "part_chip_glow"}
+            };
+            for (int p = f.stage; p < pieces.length; p++) {
+                int color = p == f.stage ? nextColor : faintColor;
+                for (String bone : pieces[p]) {
+                    part(pose, collector, ghostLayer, model, bone, 0, 2, r, hScale, vScale, hScale, 0, full, color);
+                }
+            }
+            float[] heights = {0.88f, 0.45f, 0.52f, 0.35f, 0.08f};
+            float[] radii = {0.62f, 0.55f, 0.36f, 0.44f, 0.30f};
+            double gy = 2.0 + heights[f.stage] * vScale;
+            double gr = radii[f.stage] * hScale;
+            collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
+                    (matrix, out) -> {
+                        var mesh = new BeamMesh(matrix, out);
+                        ring(mesh, new Vec3(0.5, gy, r + 0.5), gr, 0x66F6FF, 0.045);
+                        mesh.beam(new Vec3(0.5, 2.0 + 0.98 * vScale, r + 0.5),
+                                new Vec3(0.5, gy, r + 0.5), 0.032, 0x54F2FF, pulseAlpha);
+                        mesh.sparkle(new Vec3(0.5, gy, r + 0.5), 0.24, 0xB8FFFF);
+                    });
+        }
     }
 
-    private static void panel(PoseStack pose, SubmitNodeCollector collector, QksCompiledModel model, Frame f,
-            String name, double x, double y, double z, float sx, float sy, float sz) {
-        pose.pushPose();
-        pose.translate(x, y, z);
-        pose.scale(sx, sy, sz);
-        pose.translate(-.5, 0, 0);
+    private static void part(PoseStack pose, SubmitNodeCollector collector,
+            net.minecraft.client.renderer.rendertype.RenderType layer, QksCompiledModel model,
+            String name, float x, float y, float z, float sx, float sy, float sz, float rotY, int light, int color) {
         var bone = model.bone(name);
-        int light = name.equals("scope") || name.equals("bank_leds") ? 0x00F000F0 : f.lightCoords;
-        collector.submitCustomGeometry(pose, RenderTypes.entityCutout(CRYOSTAT),
-                (pass, out) -> QksCompiledModel.submitBone(bone, pass, out, light));
+        if (bone == null) return;
+        pose.pushPose();
+        pose.translate(x + 0.5, y, z + 0.5);
+        if (rotY != 0) pose.mulPose(Axis.YP.rotationDegrees(rotY));
+        pose.scale(sx, sy, sz);
+        pose.translate(-0.5, 0, -0.5);
+        collector.submitCustomGeometry(pose, layer, (pass, out) -> QksCompiledModel.submitBone(bone, pass, out, light, color));
         pose.popPose();
     }
 
     private static void bath(BeamMesh mesh, Frame f) {
-        double width = f.radius - .54;
-        double surface = 1.02 + (f.aperture - .10) * f.bath / 1000.0;
-        double x0 = .5 - width, x1 = .5 + width;
-        double z0 = .055, z1 = 2 * f.radius + .04;
+        double width = f.radius - 0.54;
+        double surface = 1.02 + (f.aperture - 0.14) * Math.clamp(f.bathLevel, 0f, 1f);
+        double x0 = 0.5 - width, x1 = 0.5 + width;
+        double z0 = 0.08, z1 = 2 * f.radius + 0.02;
         int tint = f.heat >= 700 ? 0xffb45c : 0x63edff;
-        for (double y = 1.02; y < surface; y += .0625)
-            mesh.beam(new Vec3(x0,y,z0),new Vec3(x1,y,z0),.033,0x3389cc,24);
-        for (double z : new double[]{z0,z1})
-            mesh.beam(new Vec3(x0,surface,z),new Vec3(x1,surface,z),.016,tint,226);
-        for (double x : new double[]{x0,x1})
-            mesh.beam(new Vec3(x,surface,z0),new Vec3(x,surface,z1),.015,tint,225);
-        for (int i=0; i<10*(1+f.tier); i++) {
-            double phase = (f.time * (.006 + (i%3)*.002) + i*.38197) % 1;
-            double x = x0 + (x1-x0)*((.13+i*.61803)%1);
-            mesh.sparkle(new Vec3(x,1.02+(surface-1.02)*phase,z0-.012),.022*Math.sin(Math.PI*phase),tint);
+        int deep = f.heat >= 700 ? 0xc26e32 : 0x3596d9;
+        // Translucent icy-blue liquid sheets wrapping front, back, sides, and soft mid mist.
+        for (double y = 1.05; y < surface; y += 0.072) {
+            mesh.beam(new Vec3(x0, y, z0), new Vec3(x1, y, z0), 0.058, deep, 58);
+            mesh.beam(new Vec3(x0, y, z1), new Vec3(x1, y, z1), 0.052, deep, 38);
+            mesh.beam(new Vec3(x0, y, z0), new Vec3(x0, y, z1), 0.052, deep, 36);
+            mesh.beam(new Vec3(x1, y, z0), new Vec3(x1, y, z1), 0.052, deep, 36);
+        }
+        // Soft internal depth veil so the immersion volume feels visibly full without hiding the cryostat.
+        for (double y = 1.25; y < surface - 0.12; y += 0.36) {
+            mesh.beam(new Vec3(x0 + 0.06, y, f.radius + 0.5), new Vec3(x1 - 0.06, y, f.radius + 0.5), 0.11, tint, 18);
+        }
+        // Smooth horizontal liquid surface plane (visible from top and inside).
+        for (double z = z0 + 0.08; z < z1 - 0.04; z += 0.10) {
+            mesh.beam(new Vec3(x0 + 0.03, surface, z), new Vec3(x1 - 0.03, surface, z), 0.062, tint, 54);
+        }
+        // Glowing meniscus outline around the liquid top.
+        for (double z : new double[]{z0, z1})
+            mesh.beam(new Vec3(x0, surface, z), new Vec3(x1, surface, z), 0.028, tint, 240);
+        for (double x : new double[]{x0, x1})
+            mesh.beam(new Vec3(x, surface, z0), new Vec3(x, surface, z1), 0.025, tint, 236);
+        // Sparkling cold bubbles rising through the 3D bath volume.
+        for (int i = 0; i < 18 * (1 + f.tier); i++) {
+            double phase = (f.time * (0.0055 + (i % 3) * 0.002) + i * 0.38197) % 1.0;
+            double bx = x0 + 0.18 + (x1 - x0 - 0.36) * ((0.13 + i * 0.61803) % 1.0);
+            double bz = z0 + 0.25 + (z1 - z0 - 0.50) * ((0.29 + i * 0.38197) % 1.0);
+            double by = 1.05 + (surface - 1.08) * phase;
+            mesh.sparkle(new Vec3(bx, by, bz), 0.034 * Math.sin(Math.PI * phase), tint);
         }
     }
 

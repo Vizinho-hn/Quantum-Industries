@@ -132,6 +132,12 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.ORBITAL_PLAN.get());
                     output.accept(ModItems.INVAR_FRAME.get());
                     output.accept(ModItems.MEMORY_RACK.get());
+                    output.accept(ModItems.CRYOSTAT_MOUNT.get());
+                    output.accept(ModItems.CRYOSTAT_STAGES.get());
+                    output.accept(ModItems.NITROGEN_RISERS.get());
+                    output.accept(ModItems.CRYOSTAT_COIL.get());
+                    output.accept(ModItems.QUANTUM_CHIP.get());
+                    output.accept(ModItems.SUPERCONDUCTING_COIL.get());
                     output.accept(ModItems.STORAGE_RACK.get());
                     output.accept(ModItems.STORAGE_SSD.get());
                     output.accept(ModItems.COOLING_FIN.get());
@@ -360,6 +366,10 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.EXOSKELETON_CHESTPLATE.get());
                     output.accept(ModItems.EXOSKELETON_LEGGINGS.get());
                     output.accept(ModItems.EXOSKELETON_BOOTS.get());
+                    output.accept(ModItems.CRYO_HELMET.get());
+                    output.accept(ModItems.CRYO_CHESTPLATE.get());
+                    output.accept(ModItems.CRYO_LEGGINGS.get());
+                    output.accept(ModItems.CRYO_BOOTS.get());
                     output.accept(ModItems.HEATED_BRONZE_INGOT.get());
                     output.accept(ModItems.HEATED_BRASS_INGOT.get());
                     output.accept(ModItems.HEATED_STEEL_INGOT.get());
