@@ -101,8 +101,10 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
     private UUID owner;
     private final IndustrialController industrial = new IndustrialController();
     private final MachineBoosts boosts = new MachineBoosts(this);
+    private final FactoryDiskRunner diskRunner = new FactoryDiskRunner();
     public MachineBoosts boosts() { return boosts; }
     public int auxiliaryHeat() { return industrial.loadUnits() + boosts.loadUnits(); }
+    public int diskHeat() { return diskRunner.heatLoad(); }
     public IndustrialController industrial() { return industrial; }
     void payIndustrial(int cost) {
         if (!spend(cost)) throw new IllegalStateException("Industrial energy preflight changed");
@@ -119,22 +121,94 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
     @Override public void setRemoved() {
         industrial.disconnect();
         boosts.suspend();
+        diskRunner.suspend();
         super.setRemoved();
     }
     @Override public void onChunkUnloaded() {
         industrial.disconnect();
         boosts.suspend();
+        diskRunner.suspend();
         super.onChunkUnloaded();
     }
     public static final int LOCAL_GROUPS = 16;
     private static final int MAX_FLIGHTS = LOCAL_GROUPS + 16;
     private boolean accelerated;
     private int lastBatches, lastMachines, lastCharge;
-    private record Run(Commission ticket, BlockPos endpoint, int order, int orbitalGas, ItemStack expected) {
-        Run(Commission ticket, BlockPos endpoint, int order, int orbitalGas) {
-            this(ticket, endpoint, order, orbitalGas, ItemStack.EMPTY);
+    private record DiskCapture(FactoryDiskRunner.Kind kind, Identifier recipeId, int batches,
+                               List<ItemStack> inputs, List<Identifier> cells, long energy, int cooling, int duration) {
+        void save(ValueOutput out) {
+            out.putString("kind", kind.name());
+            out.putString("recipe", recipeId.toString());
+            out.putInt("batches", batches);
+            var inList = out.list("inputs", ItemStack.CODEC);
+            inputs.forEach(inList::add);
+            if (!cells.isEmpty()) {
+                var cellList = out.list("cells", Identifier.CODEC);
+                cells.forEach(cellList::add);
+            }
+            out.putLong("fe", energy);
+            out.putInt("cooling", cooling);
+            out.putInt("duration", duration);
+        }
+        static DiskCapture load(ValueInput in) {
+            var kindText = in.getStringOr("kind", "");
+            var recipe = Identifier.tryParse(in.getStringOr("recipe", ""));
+            int batches = in.getIntOr("batches", 0);
+            long fe = in.getLongOr("fe", -1L);
+            int cooling = in.getIntOr("cooling", -1);
+            int duration = in.getIntOr("duration", 0);
+            if (recipe == null || batches < 1 || fe < 0 || cooling < 0 || duration < 1) return null;
+            FactoryDiskRunner.Kind kind;
+            try { kind = FactoryDiskRunner.Kind.valueOf(kindText); }
+            catch (IllegalArgumentException invalid) { return null; }
+            var inputs = new ArrayList<ItemStack>();
+            in.listOrEmpty("inputs", ItemStack.CODEC).forEach(inputs::add);
+            var cells = new ArrayList<Identifier>();
+            in.listOrEmpty("cells", Identifier.CODEC).forEach(cells::add);
+            return inputs.isEmpty() ? null : new DiskCapture(kind, recipe, batches, List.copyOf(inputs), List.copyOf(cells), fe, cooling, duration);
         }
     }
+    private static final class OrderCapture {
+        boolean valid = true;
+        FactoryDiskRunner.Kind kind;
+        Identifier recipeId;
+        List<Identifier> cells = List.of();
+        int batches, cooling, duration;
+        long energy;
+        final List<ItemStack> inputs = new ArrayList<>(), outputs = new ArrayList<>();
+        void record(DiskCapture run, List<ItemStack> cargo) {
+            if (!valid) return;
+            if (run == null || cargo.isEmpty()) { valid = false; return; }
+            for (var stack : cargo) if (!OrderStock.plain(stack)) { valid = false; return; }
+            if (kind == null) {
+                kind = run.kind;
+                recipeId = run.recipeId;
+                cells = run.cells;
+            } else if (kind != run.kind || !recipeId.equals(run.recipeId) || !cells.equals(run.cells)) {
+                valid = false;
+                return;
+            }
+            batches += run.batches;
+            energy += run.energy;
+            cooling = Math.max(cooling, run.cooling);
+            duration += run.duration;
+            inputs.addAll(run.inputs);
+            for (var stack : cargo) outputs.add(stack.copy());
+        }
+        FactoryDiskRunner.Line finish() {
+            if (!valid || kind == null || recipeId == null || batches < 1 || inputs.isEmpty() || outputs.isEmpty()) return null;
+            return new FactoryDiskRunner.Line(kind, recipeId, batches, inputs, outputs, cells, energy, cooling, Math.max(1, duration));
+        }
+    }
+    private record Run(Commission ticket, BlockPos endpoint, int order, int orbitalGas, ItemStack expected, DiskCapture capture) {
+        Run(Commission ticket, BlockPos endpoint, int order, int orbitalGas) {
+            this(ticket, endpoint, order, orbitalGas, ItemStack.EMPTY, null);
+        }
+        Run(Commission ticket, BlockPos endpoint, int order, int orbitalGas, ItemStack expected) {
+            this(ticket, endpoint, order, orbitalGas, expected, null);
+        }
+    }
+    private final Map<Integer, OrderCapture> orderCaptures = new LinkedHashMap<>();
     private final List<Run> flights = new ArrayList<>(MAX_FLIGHTS);
     private BlockPos cabinetPos;
     private long fees;
@@ -246,6 +320,36 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
     public boolean overclockReady() {
         return accelerated && overclockAvailable();
     }
+    public boolean autarchyReady() {
+        var rack = cabinet();
+        return rack != null && rack.autarchyReady(this);
+    }
+    public boolean diskRecorded() {
+        var rack = cabinet();
+        return rack != null && FactoryDiskRunner.hasLine(rack.module(br.com.quantumindustries.facility.CabinetModule.FACTORY));
+    }
+    public int diskProgress() { return diskRunner.progress(); }
+    public boolean clearDisk() {
+        if (!(level instanceof ServerLevel)) return false;
+        var rack = cabinet();
+        if (rack == null || !rack.permits(this)) return false;
+        var disk = rack.module(br.com.quantumindustries.facility.CabinetModule.FACTORY);
+        if (disk.isEmpty() || !FactoryDiskRunner.hasLine(disk)) return false;
+        diskRunner.reset();
+        diskRunner.clearSamples();
+        changed();
+        return rack.writeModule(this, br.com.quantumindustries.facility.CabinetModule.FACTORY, FactoryDiskRunner::clearLine);
+    }
+    boolean diskBlockedByOrders() {
+        if (paused || occupied()) return true;
+        for (var order : queue) if (!order.automatic() || order.yard() != null) return true;
+        return false;
+    }
+    boolean spendDiskEnergy(int amount) {
+        if (amount < 0 || !spend(amount)) return false;
+        fees += amount;
+        return true;
+    }
     public int parallelWidth() { return overclockReady() ? Commission.OVERCLOCK_WIDTH : Commission.WIDTH; }
     private Commission commission(int parallel) {
         return Commission.issue(worldPosition, parallel, overclockReady() ? Commission.OVERCLOCK_SPEED : Commission.SPEED);
@@ -337,7 +441,9 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         return rack == null ? 0 : rack.memoryRackCount();
     }
     /** Items per second delivered by the factory disk. */
-    public float diskRate() { return 0; }
+    public float diskRate() {
+        return level instanceof ServerLevel server ? diskRunner.rate(server) : 0f;
+    }
     public int queueLimit() {
         int scaled = LOCAL_QUEUE + QUEUE_PER_RACK * memoryRacks();
         return Math.min(QUEUE, Math.max(orbitalLanes() > 0 ? ORBITAL_QUEUE : LOCAL_QUEUE, scaled));
@@ -455,7 +561,9 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         int whole = mode == Mode.DISMANTLE ? AtomicTable.of(server).batch(item) : 1;
         if (amount > whole) amount -= amount % whole;
         boolean possible = switch (mode) {
-            case STOCK, CRAFT -> planner.makes(server, item);
+            case STOCK -> planner.makes(server, item);
+            case CRAFT -> planner.makes(server, item)
+                    || autarchyReady() && learned.contains(item) && AtomicTable.of(server).known(item);
             case ATOMS -> learned.contains(item) && AtomicTable.of(server).known(item);
             case DISMANTLE -> amount > 0 && !AtomicTable.of(server).split(item, amount).isEmpty();
         };
@@ -550,7 +658,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
     public boolean cancel(int index) {
         if (!(level instanceof ServerLevel server) || index < 0 || index >= queue.size()) return false;
         var order = queue.remove(index);
-        if (order.automatic) reserves.remove(order.item);
+        if (order.automatic && order.mode != Mode.DISMANTLE) reserves.remove(order.item);
         for (var run : List.copyOf(flights)) if (run.order == order.serial) {
             cancelled(server, run);
             // A sleeping endpoint keeps its physical inputs. The orphan check releases it on load.
@@ -634,6 +742,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
     private void close(Order order, boolean cancelled) {
         if (pendingLine != null && pendingLine.serial() == order.serial) pendingLine = null;
         orbitalBatch = null;
+        orderCaptures.remove(order.serial);
         follow(order);
         var trace = traces.get(order.serial);
         trace.closed = true;
@@ -657,6 +766,10 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         for (int i = 0; i < queue.size(); i++) {
             var order = queue.get(i);
             if (order.serial != run.order || order.mode == Mode.STOCK) continue;
+            if (order.mode == Mode.CRAFT) {
+                var capture = orderCaptures.computeIfAbsent(order.serial, ignored -> new OrderCapture());
+                capture.record(run.capture, cargo);
+            }
             int made = 0;
             if (order.mode == Mode.DISMANTLE) made = cell instanceof AtomicBank bank ? bank.formula().getCount() : 0;
             else for (var stack : cargo) if (stack.is(order.item)) made += stack.getCount();
@@ -676,12 +789,25 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
                 follow(next);
                 return;
             }
+            if (order.mode == Mode.CRAFT) recordDisk(level, order.serial);
             queue.remove(i);
             close(next, false);
             finished = next;
             level.playSound(null, worldPosition, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, .4f, 1.35f);
             return;
         }
+    }
+    private void recordDisk(ServerLevel level, int orderSerial) {
+        var capture = orderCaptures.remove(orderSerial);
+        if (capture == null) return;
+        var rack = cabinet();
+        if (rack == null || !rack.permits(this)) return;
+        var disk = rack.module(br.com.quantumindustries.facility.CabinetModule.FACTORY);
+        if (disk.isEmpty() || FactoryDiskRunner.hasLine(disk)) return;
+        var line = capture.finish();
+        if (line == null || !FactoryDiskRunner.recipeValid(level, line)) return;
+        rack.writeModule(this, br.com.quantumindustries.facility.CabinetModule.FACTORY,
+                stack -> FactoryDiskRunner.writeLine(stack, line));
     }
     private Order finished;
     private StateCode follow(ServerLevel level, WorkshopNetwork network, Run run) {
@@ -838,6 +964,10 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         }
         if (queue.isEmpty()) {
             steps = quote = 0;
+            if (autarchyReady()) {
+                var background = tryBackgroundDismantle(level, network);
+                if (background != null) return background;
+            }
             if (state == StateCode.COMPLETE || state == StateCode.CANCELLED) return state;
             return status(StateCode.IDLE);
         }
@@ -918,7 +1048,8 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
                     // Two stacks per group keep the shelf able to take the product back.
                     copies = cpu ? Math.min(copies, Math.max(1, 2 * unit.output().getMaxStackSize() / unit.output().getCount()))
                             : unit.station() != null ? unit.recipe().value().batchLimit(copies)
-                            : unit.bank().batchLimit(unit.material(), copies);
+                            : unit.material() != null ? unit.bank().batchLimit(unit.material(), copies)
+                            : 1;
                     if (copies == 0) break;
                 }
                 // Reserve all inputs together, including both lanes when they use the same item.
@@ -936,20 +1067,33 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
                     gas = rack.dispatchRemote(this, () -> step.submit(ticket));
                     if (gas == 0) break;
                 } else if (!step.submit(ticket)) break;
-                var run = new Run(ticket, step.pos(), row.serial, gas);
+                int charge = price * copies;
+                int ticks = cpu ? ticket.ticks(QuantumBench.TICKS) : unit.station() != null ? ticket.ticks(unit.recipe().value().ticks())
+                        : step.material() != null
+                        ? ticket.ticks(step.bank().library().synthesis().get(step.material()).ticks())
+                        : autarchyTicks(level, step.output());
+                long machineEnergy = cpu ? 0 : unit.station() != null
+                        ? (long) ticks * unit.power()
+                        : step.material() != null
+                        ? (long) copies * step.bank().library().synthesis().get(step.material()).cost()
+                        : autarchyEnergy(level, step.output());
+                int heat = ticket.load(rack == null ? 3 : rack.tier() + 2);
+                DiskCapture capture = row.mode == Mode.CRAFT && unit.station() != null
+                        ? new DiskCapture(FactoryDiskRunner.Kind.PLANT, unit.recipe().id().identifier(), copies,
+                                step.inputs().stream().map(ItemStack::copy).toList(), List.of(), charge + machineEnergy, heat, Math.max(1, ticks))
+                        : row.mode == Mode.CRAFT && cpu && unit.craftId() != null
+                        ? new DiskCapture(FactoryDiskRunner.Kind.GRID, unit.craftId(), copies,
+                                step.inputs().stream().map(ItemStack::copy).toList(), unit.cells(), charge, heat, Math.max(1, ticks))
+                        : null;
+                var run = new Run(ticket, step.pos(), row.serial, gas, ItemStack.EMPTY, capture);
                 flights.add(run);
                 goods.apply(after);
-                int charge = price * copies;
                 if (!spend(charge)) throw new IllegalStateException("Dispatch energy changed during submission");
                 fees += charge;
                 charged += charge;
-                int ticks = cpu ? ticket.ticks(QuantumBench.TICKS) : unit.station() != null ? ticket.ticks(unit.recipe().value().ticks())
-                        : ticket.ticks(step.bank().library().synthesis().get(step.material()).ticks());
                 note(row, run, unit.kind(), cpu ? ModBlocks.QUANTUM_COMPUTER.get().asItem()
                                 : level.getBlockState(step.pos()).getBlock().asItem(), step.output().getItem(), unit.inputs(),
-                        step.inputs(), copies, step.output().getCount(), charge + (cpu ? 0 : unit.station() != null
-                                ? (long) ticks * unit.power()
-                                : (long) copies * step.bank().library().synthesis().get(step.material()).cost()), ticks);
+                        step.inputs(), copies, step.output().getCount(), charge + machineEnergy, ticks);
                 network.signal(level, step.pos());
                 if (!direct) {
                     // Idle twins split a long intermediate. Every lane may bring back a product and a byproduct.
@@ -971,6 +1115,60 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         lastMachines = flights.size();
         lastCharge = charged;
         return status(StateCode.RUNNING, plan.hint(), 0);
+    }
+
+    private static int autarchyEnergy(ServerLevel level, ItemStack output) {
+        var bill = AtomicTable.of(level).cost(output.getItem(), output.getCount());
+        return bill == null ? 0 : AtomicBank.cycleEnergy(bill.energy());
+    }
+    private static int autarchyTicks(ServerLevel level, ItemStack output) {
+        return Math.max(1, autarchyEnergy(level, output) / AtomicBank.RATE);
+    }
+    private StateCode tryBackgroundDismantle(ServerLevel level, WorkshopNetwork network) {
+        if (paused || reserves.isEmpty() || occupied() || !queue.isEmpty() || !autarchyReady()
+                || network.banks().isEmpty() || energy() < dispatchCost()) return null;
+        var table = AtomicTable.of(level);
+        var rack = cabinet();
+        var rules = List.copyOf(reserves.entrySet());
+        for (int i = 0; i < rules.size(); i++) {
+            var entry = rules.get(Math.floorMod(rule + i, rules.size()));
+            var item = entry.getKey();
+            int keep = entry.getValue();
+            if (keep <= 0 || !table.known(item)) continue;
+            if (diskRunner.running() && diskRunner.uses(item, rack)) continue;
+            int inShelf = goods.count(item, false);
+            int inOutput = goods.count(item, true);
+            int surplus = Math.min(inShelf, inShelf + inOutput - keep);
+            int whole = table.batch(item);
+            if (surplus < whole) continue;
+            int take = Math.min(surplus, new ItemStack(item).getMaxStackSize());
+            take -= take % whole;
+            if (take <= 0) continue;
+            var cargo = new ItemStack(item, take);
+            var atoms = table.split(item, take);
+            if (atoms.isEmpty()) continue;
+            boolean ready = false;
+            for (var bank : network.banks()) {
+                if (bank.attached(false) && bank.canDismantle() && bank.hasRoom(atoms) && bank.takesShell(cargo)) {
+                    ready = true;
+                    break;
+                }
+            }
+            if (!ready) continue;
+            var order = new Order(++serial, item, Mode.DISMANTLE, take, 0, true, null, "", Map.of());
+            queue.add(order);
+            follow(order);
+            var result = convert(level, network, order);
+            if (!occupied()) {
+                queue.remove(order);
+                traces.remove(order.serial);
+                continue;
+            }
+            rule = Math.floorMod(rule + i + 1, rules.size());
+            changed();
+            return result;
+        }
+        return null;
     }
 
     /** The owner only has to be online. The workshop keeps producing while they travel, even to another dimension. */
@@ -1298,6 +1496,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         if (!workAllowed()) {
             industrial.suspend();
             boosts.suspend();
+            diskRunner.suspend();
             if (state != StateCode.CABINET) {
                 state = status(StateCode.CABINET);
                 wait = 0;
@@ -1320,6 +1519,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         }
         industrial.tick(this, server, owner);
         boosts.tick(server, owner);
+        diskRunner.tick(server, this, cabinet(), goods);
         if (state == StateCode.RUNNING) cycle = (cycle + 1) % 2400;
         if (wait-- > 0) {
             update(false);
@@ -1356,6 +1556,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         if (!(level instanceof ServerLevel server)) return;
         industrial.remove();
         boosts.suspend();
+        diskRunner.suspend();
         for (var run : flights) {
             var cell = cell(server, run);
             if (cell != null) cell.release(run.ticket, false);
@@ -1367,6 +1568,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         super.saveAdditional(out);
         industrial.save(out);
         boosts.save(out);
+        diskRunner.save(out);
         if (owner != null) out.putString("owner", owner.toString());
         for (int i = 0; i < SIZE; i++) if (!goods.getItem(i).isEmpty())
             out.store("stock_" + i, ItemStack.CODEC, goods.getItem(i));
@@ -1415,6 +1617,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
             out.putInt("active", first.order);
             out.putInt("orbital_gas_0", first.orbitalGas);
             if (!first.expected.isEmpty()) out.store("line_expected_0", ItemStack.CODEC, first.expected);
+            if (first.capture != null) first.capture.save(out.child("disk_cap_0"));
             for (int i = 1; i < flights.size(); i++) {
                 var run = flights.get(i);
                 out.store("ticket_" + i, UUIDUtil.CODEC, run.ticket.serial());
@@ -1424,6 +1627,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
                 out.putInt("active_" + i, run.order);
                 out.putInt("orbital_gas_" + i, run.orbitalGas);
                 if (!run.expected.isEmpty()) out.store("line_expected_" + i, ItemStack.CODEC, run.expected);
+                if (run.capture != null) run.capture.save(out.child("disk_cap_" + i));
             }
             out.putInt("steps", steps);
             out.putInt("estimate", quote);
@@ -1440,6 +1644,8 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         if (in.getBooleanOr("visual_only", false)) return;
         industrial.load(this, in);
         boosts.load(in);
+        diskRunner.load(in);
+        orderCaptures.clear();
         try { owner = UUID.fromString(in.getStringOr("owner", "")); }
         catch (IllegalArgumentException invalid) { owner = null; }
         for (int i = 0; i < SIZE; i++)
@@ -1499,7 +1705,8 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
                     && flights.stream().noneMatch(run -> run.ticket.equals(ticket)
                             || !target.equals(worldPosition) && run.endpoint.equals(target)))
                 flights.add(new Run(ticket, target, active, Math.clamp(in.getIntOr("orbital_gas_" + i, 0), 0, 10),
-                        in.read("line_expected_" + i, ItemStack.CODEC).orElse(ItemStack.EMPTY)));
+                        in.read("line_expected_" + i, ItemStack.CODEC).orElse(ItemStack.EMPTY),
+                        in.child("disk_cap_" + i).map(DiskCapture::load).orElse(null)));
         }
         if (occupied()) {
             steps = Math.clamp(in.getIntOr("steps", 0), 0, 256);

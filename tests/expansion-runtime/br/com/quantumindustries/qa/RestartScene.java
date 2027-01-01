@@ -83,6 +83,7 @@ public abstract class RestartScene {
             case "construction" -> new ConstructionRestart(level);
             case "quantum" -> new QuantumRestart(level);
             case "terminal" -> new TerminalRestart(level);
+            case "autarchy" -> new AutarchyRestart(level);
             default -> null;
         };
         if (scene == null) return;
