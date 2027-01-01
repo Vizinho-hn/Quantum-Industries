@@ -52,10 +52,16 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     private static final int SMALL_X = 63, SMALL_W = 192, SMALL_END = 258, SHELF_END = 113, MIN_ROWS = 3, MAX_ROWS = 9,
             TOP = 22, TAB = 22, TAB_W = 26, KEYS = 20, CARTRIDGES = 27, BAR_X = 237, BAR_W = 9,
             VIEW_X = 109, VIEW_Y = 52, VIEW_W = 100, VIEW_H = 175;
-    private static final int LINE = 0xff3c7488;
+    /** Colors of the drawing board. They replace those of the other instruments on this screen. */
+    private static final int WHITE = 0xffeef3ff, DIM = 0xff9fb0cc, FAINT = 0xff6b7a99, CYAN = 0xff4dd4f5, GREEN = 0xff69db7c,
+            GOLD = 0xffffa94d, VIOLET = 0xffc4a7ff, TEAL = 0xff173f50, CHOSEN = TEAL, NIGHT = 0xff0b101c, FRAME = NIGHT,
+            LINE = 0xff33405f, KEY = 0xff1c2338, HOVER = 0xff2a3553, SLOT = 0xff232c45, CANVAS = 0xff10151f, BODY = 0xff161d2f, DARK = 0xff0d1322;
     private static final net.minecraft.resources.Identifier TABS =
             net.minecraft.resources.Identifier.fromNamespaceAndPath("quantumindustries", "textures/gui/terminal/tabs.png");
-    private static final int STAGES = 5, DEVICES = 7, JOB_ROWS = 10;
+    private static final int DEVICES = 7;
+    /** Crafting page: orders on a strip, the tree in the middle and the chosen step at the bottom. */
+    private static final int TREE_X = 1, TREE_W = W - 2, TREE_Y = TOP + 4, QUEUE_X = 158, QUEUE_Y = 3, QUEUE_SHOWN = 10,
+            FOOT_W = 190, FOOT_H = 37, FOOT_X = W - 6 - FOOT_W;
     private static final int ALL = 0, STORED = 1, CRAFTABLE = 2, ATOMIC = 3;
     private final Map<Item, Long> local = new HashMap<>();
     private final List<Item> matches = new ArrayList<>();
@@ -71,7 +77,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     private final String[] filters = {"", "", ""};
     private final List<Button> controls = new ArrayList<>();
     private final List<BooleanSupplier> enabled = new ArrayList<>();
-    private final Button[] up = new Button[JOB_ROWS], cancel = new Button[JOB_ROWS];
+    private Button up, cancel, run, pause;
     private EditBox query;
     private Button split;
     private String gained;
@@ -115,14 +121,14 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     private int windowX() { return small() ? SMALL_X : 0; }
     private int windowRight() { return small() ? SMALL_X + SMALL_W : W; }
     private int windowTop() { return storage() ? gridTop() - 24 : page == COMPUTER ? 30 : TOP; }
-    private int windowEnd() { return small() ? SMALL_END : crafting != null ? TOP + 166 : H; }
-    @Override int areaX() { return small() ? SMALL_X - KEYS : 0; }
+    private int windowEnd() { return page == JOBS ? Math.clamp(height - 4, 236, 330) : small() ? SMALL_END : crafting != null ? TOP + 166 : H; }
+    @Override int areaX() { return small() ? windowX() - KEYS - 2 : 0; }
     @Override int areaY() { return windowTop() - TOP; }
-    @Override int areaWidth() { return small() ? KEYS + SMALL_W + CARTRIDGES : W + TAB; }
+    @Override int areaWidth() { return page == JOBS ? W : small() ? KEYS + 2 + SMALL_W + CARTRIDGES : W + TAB; }
     @Override int areaHeight() { return windowEnd() - areaY(); }
-    @Override int toolX() { return small() ? SMALL_X - KEYS + 1 : W + 1; }
-    @Override int bookY() { return small() ? windowTop() + (storage() ? 64 : 24) : TOP + 119; }
-    @Override int recipesY() { return small() ? bookY() + 20 : TOP + 139; }
+    @Override int toolX() { return page == JOBS ? 6 : small() ? windowX() - KEYS - 2 : W + 2; }
+    @Override int bookY() { return page == JOBS ? TREE_Y + 72 : small() ? windowTop() + (storage() ? 64 : 24) : TOP + 119; }
+    @Override int recipesY() { return small() || page == JOBS ? bookY() + 21 : TOP + 139; }
     /** Keys, tabs and cartridges sit outside the window. A miss there must not throw the held stack. */
     @Override protected boolean hasClickedOutside(double x, double y, int left, int top) {
         return x < left + areaX() || x >= left + areaX() + areaWidth() || y < top + areaY() || y >= top + windowEnd();
@@ -169,21 +175,37 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     }
     private static Component msg(String key, Object... args) { return tr("terminal." + key, args); }
     private static Component raw(Object value) { return Component.literal(String.valueOf(value)); }
-    /** Dark display with corner brackets and a stepped pool of light under the subject. */
+    /** Dark display with a pool of light under the subject. */
     private void stage(GuiGraphicsExtractor g, int x, int y, int w, int h, int tint) {
-        plate(g, x, y, w, h, Stage.current().slotLight, Stage.current().slotDark);
-        for (int i = x + 6; i < x + w - 3; i += 8) for (int j = y + 5; j < y + h - 3; j += 8) box(g, i, j, 1, 1, Stage.current().slotLight);
-        for (int i = 0; i < 4; i++) box(g, x + w/2 - 26 + i*6, y + h - 8 + i, 52 - i*12, 1, i == 0 ? tint : DEEP);
-        for (int side = 0; side < 2; side++) {
-            int left = side == 0 ? x + 2 : x + w - 7, edge = side == 0 ? x + 2 : x + w - 3;
-            box(g, left, y + 2, 5, 1, tint);
-            box(g, edge, y + 2, 1, 5, tint);
-            box(g, left, y + h - 3, 5, 1, tint);
-            box(g, edge, y + h - 7, 1, 5, tint);
-        }
+        Smooth.frame(g, leftPos + x, topPos + y, w, h, 7, .6f, LINE, KEY, CANVAS);
+        for (int i = 1; i < 4; i++) Smooth.round(g, leftPos + x + w/2f - 9*i, topPos + y + h - 9 - 2*i, 18*i, 4*i, 2*i, Smooth.fade(tint, .12f));
+    }
+    /** Color mark inside the left edge of a row. */
+    private void accent(GuiGraphicsExtractor g, int x, int y, int h, int tint) {
+        Smooth.round(g, leftPos + x + 2, topPos + y + 5, 1.6f, h - 10, .8f, tint);
     }
     private void lamp(GuiGraphicsExtractor g, int x, int y, int tint, boolean busy) {
-        plate(g, x, y, 6, 6, NIGHT, busy && clock() % 1000 > 500 ? WHITE : tint);
+        Smooth.disc(g, leftPos + x + 3, topPos + y + 3, 4, Smooth.fade(tint, .25f));
+        Smooth.disc(g, leftPos + x + 3, topPos + y + 3, 2.2f, busy && clock() % 1000 > 500 ? WHITE : tint);
+    }
+    @Override void plate(GuiGraphicsExtractor g, int x, int y, int w, int h, int edge, int fill) {
+        Smooth.frame(g, leftPos + x, topPos + y, w, h, Math.min(5, h / 3f), edge, fill);
+    }
+    @Override void panel(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+        Smooth.frame(g, leftPos + x, topPos + y, w, h, 7, LINE, CANVAS);
+    }
+    @Override void segments(GuiGraphicsExtractor g, int x, int y, int w, int h, long value, long max, int tint) {
+        progress(g, leftPos + x, topPos + y + h/2f - 2, w, 4, max <= 0 ? 0 : (float) value / max, tint);
+    }
+    @Override void fitted(GuiGraphicsExtractor g, Component label, int x, int y, int width, float most, int color) {
+        Smooth.text(g, label.getString(), leftPos + x, topPos + y, most, width, color, false);
+    }
+    @Override void mark(GuiGraphicsExtractor g, String text, int x, int y, int w, int h, int ink) {
+        Smooth.text(g, text, x + (w - Smooth.width(g, text, 1)) / 2, y + (h - 8) / 2f, 1, ink);
+    }
+    @Override int face(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean active, boolean chosen, boolean hover) {
+        Smooth.frame(g, x, y, w, h, 5, chosen ? CYAN : LINE, chosen ? CHOSEN : hover ? HOVER : KEY);
+        return active ? WHITE : FAINT;
     }
     private static long clock() { return System.nanoTime() / 1_000_000; }
     private String num(long n) {
@@ -200,7 +222,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
         fitted(g, t, x, y, w, 1, color);
     }
     private void right(GuiGraphicsExtractor g, Component t, int x, int y, int w, int ink) {
-        label(g, t, x + Math.max(0, w - font.width(t)), y, w, ink);
+        label(g, t, x + Math.max(0, w - (int) Math.ceil(Smooth.width(g, t.getString(), 1))), y, w, ink);
     }
     private void sprite(GuiGraphicsExtractor g, ItemStack stack, int x, int y, int size) {
         var pose = g.pose();
@@ -210,11 +232,10 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
         pose.popMatrix();
     }
     private void meter(GuiGraphicsExtractor g, int x, int y, int w, int value, int max, int tint) {
-        box(g, x, y, w, 5, FRAME);
-        if (max > 0) box(g, x + 1, y + 1, Math.clamp((long) value * (w - 2) / max, 0, w - 2), 3, tint);
+        progress(g, leftPos + x, topPos + y + 1, w, 3, max <= 0 ? 0 : (float) value / max, tint);
     }
     private void center(GuiGraphicsExtractor g, Component t, int x, int y, int w, int ink) {
-        label(g, t, x + Math.max(0, (w - font.width(t)) / 2), y, w, ink);
+        label(g, t, x + Math.max(0, Math.round((w - Smooth.width(g, t.getString(), 1)) / 2)), y, w, ink);
     }
     private Button control(Component name, int x, int y, int w, int h, Runnable click,
                            BooleanSupplier lit, BooleanSupplier usable) {
@@ -229,11 +250,12 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
         return add(new Button(Button.builder(name, b -> click.run()).bounds(leftPos + x, topPos + y, w, h)) {
             @Override protected void extractDefaultLabel(net.minecraft.client.gui.ActiveTextCollector collector) {}
             @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float pt) {
-                boolean on = lit.getAsBoolean(), hover = isHoveredOrFocused(), copper = on || active && primary;
-                VisorScreen.box(g, getX(), getY(), w, h, copper ? hover && primary ? 0xffb96a42 : Stage.current().on : !active ? Stage.current().dark : hover ? Stage.current().hover : Stage.current().key,
-                        copper ? COPPER : active ? Stage.current().light : Stage.current().key, copper ? Stage.current().onDark : Stage.current().dark);
-                if (icon == null) center(g, getMessage(), x+3, y+(h-8)/2, w-6, copper ? 0xfffff3e6 : !active ? FAINT : WHITE);
-                else icon.draw(g, getX()+(w-10)/2, getY()+(h-10)/2, copper ? 0xfffff3e6 : DIM);
+                boolean on = lit.getAsBoolean(), hover = isHoveredOrFocused(), strong = active && primary;
+                Smooth.frame(g, getX(), getY(), w, h, Math.min(5, h / 3f), strong || on ? CYAN : hover && active ? DIM : active ? LINE : KEY,
+                        strong ? hover ? 0xff7be3fb : CYAN : on ? CHOSEN : hover && active ? HOVER : KEY);
+                int ink = strong ? DARK : !active ? FAINT : on ? CYAN : WHITE;
+                if (icon == null) center(g, getMessage(), x + 2, y + (h-8)/2, w - 4, ink);
+                else if (!Smooth.icon(g, icon, getX() + (w-10)/2f, getY() + (h-10)/2f, ink)) icon.draw(g, getX()+(w-10)/2, getY()+(h-10)/2, ink);
             }
         }, usable);
     }
@@ -251,27 +273,21 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             default -> VisorScreen.Icon.CHIP;
         };
     }
-    /** Tabs over the window. The open one stands taller and runs into it. */
+    /** Tabs in the first line of the window. */
     private void section(int n, Component name) {
-        int x = windowX() + 2 + (TAB_W + 1) * n;
-        var tab = add(new Button(Button.builder(name, b -> show(n)).bounds(leftPos + x, topPos + windowTop() - TOP, TAB_W, TOP)) {
+        int x = windowX() + 4 + 29 * n;
+        var tab = add(new Button(Button.builder(name, b -> show(n)).bounds(leftPos + x, topPos + windowTop() - TOP + 4, TAB_W, 19)) {
             @Override protected void extractDefaultLabel(net.minecraft.client.gui.ActiveTextCollector collector) {}
             @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float pt) {
                 boolean on = page == n;
-                int left = getX(), top = getY() + (on ? 0 : 2), end = getY() + TOP;
-                int edge = on ? LINE : Stage.current().light;
-                g.fill(left + 1, top, left + TAB_W - 1, end, FRAME);
-                g.fill(left, top + 1, left + TAB_W, end, FRAME);
-                g.fill(left + 1, top + 1, left + TAB_W - 1, end, edge);
-                g.fill(left + 2, top + 2, left + TAB_W - 2, end, on ? Stage.current().body : isHoveredOrFocused() ? Stage.current().hover : Stage.current().key);
-                if (on) {
-                    g.fill(left + 1, end, left + TAB_W - 1, end + 3, edge);
-                    g.fill(left + 2, end, left + TAB_W - 2, end + 4, Stage.current().body);
-                }
-                g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, TABS, left + 5, top + 3, 16 * n, 0, 16, 16, 16 * PAGES, 16);
-                if (!on && !isHoveredOrFocused()) g.fill(left + 2, top + 2, left + TAB_W - 2, end, 0x40000000 | Stage.current().key & 0xffffff);
+                if (on) Smooth.round(g, getX() - 2, getY() - 2, TAB_W + 4, 23, 8, Smooth.fade(CYAN, .18f));
+                Smooth.frame(g, getX(), getY(), TAB_W, 19, 6, on ? .9f : .6f, on ? CYAN : LINE, on ? 0xff1f566c : isHoveredOrFocused() ? HOVER : KEY,
+                        on ? CHOSEN : isHoveredOrFocused() ? HOVER : KEY);
+                g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, TABS, getX() + 5, getY() + 1, 16 * n, 0, 16, 16, 16 * PAGES, 16);
                 int dot = notice(n);
-                if (dot != 0) g.fill(left + TAB_W - 6, top + 3, left + TAB_W - 3, top + 6, dot);
+                if (dot == 0) return;
+                Smooth.disc(g, getX() + TAB_W - 2, getY() + 2, 3.4f, BODY);
+                Smooth.disc(g, getX() + TAB_W - 2, getY() + 2, 2.4f, dot);
             }
         }, () -> true);
         tab.setTooltip(Tooltip.create(name));
@@ -292,7 +308,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     private boolean online() { return menu.link() != null && menu.link().state() == TerminalLink.State.ONLINE; }
     private boolean refinedOnline() { return menu.link() != null && menu.link().refined().state() == TerminalLink.State.ONLINE; }
     private EditBox field(int x, int y, int w, String hint) {
-        var box = addRenderableWidget(new EditBox(font, leftPos + x + 15, topPos + y + 4, w - 18, 10, msg(hint)));
+        var box = addRenderableWidget(new EditBox(Smooth.font(), leftPos + x + 15, topPos + y + 4, w - 18, 10, msg(hint)));
         box.setBordered(false);
         box.setMaxLength(64);
         box.setHint(msg(hint));
@@ -300,11 +316,15 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     }
     private void searchFrame(GuiGraphicsExtractor g) {
         if (query == null) return;
-        int x = query.getX() - leftPos - 15, y = query.getY() - topPos - 4, ink = query.isFocused() ? CYAN : Stage.current().light;
+        int x = query.getX() - leftPos - 15, y = query.getY() - topPos - 4, ink = query.isFocused() ? CYAN : LINE;
         plate(g, x, y, query.getWidth() + 18, 17, ink, NIGHT);
-        plate(g, x+4, y+4, 6, 6, ink, NIGHT);
-        box(g, x+9, y+9, 2, 2, ink);
-        box(g, x+11, y+11, 1, 1, ink);
+        float[] ring = new float[34];
+        for (int i = 0; i < 17; i++) {
+            ring[2*i] = leftPos + x + 7 + 2.6f * (float) Math.cos(i % 16 * Math.PI / 8);
+            ring[2*i + 1] = topPos + y + 7.5f + 2.6f * (float) Math.sin(i % 16 * Math.PI / 8);
+        }
+        Smooth.line(g, ring, 1, ink == LINE ? DIM : ink);
+        Smooth.line(g, new float[]{leftPos + x + 9, topPos + y + 9.5f, leftPos + x + 11.5f, topPos + y + 12}, 1.2f, ink == LINE ? DIM : ink);
     }
     private Button button(Component name, int x, int y, int w, Runnable click, BooleanSupplier usable) {
         return control(name, x, y, w, 17, click, () -> false, usable);
@@ -321,6 +341,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
         super.init();
         controls.clear();
         enabled.clear();
+        grown = null;
         TerminalNames.prepare();
         dirty = true;
         var tabs = new Component[]{msg("stock"), msg("craft"), tr("cpu.network"), msg("ai"), msg("computer")};
@@ -352,7 +373,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
 
     /** Order and filter stand outside the left edge. The small key clears the crafting grid. */
     private void storageKeys() {
-        int x = SMALL_X - KEYS + 1, y = gridTop();
+        int x = toolX(), y = gridTop();
         var order = byCount ? msg("sort") : raw("A – Z");
         control(order, byCount ? VisorScreen.Icon.COUNT : VisorScreen.Icon.NAME, x, y, KEYS, 18, () -> {
             byCount = !byCount;
@@ -422,7 +443,6 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     private int maxOffset() {
         return switch (page) {
             case STOCK -> Math.max(0, (matches.size() + COLS - 1) / COLS - rows());
-            case JOBS -> menu.cascade() == null ? 0 : Math.max(0, menu.cascade().stages().size() + 1 - STAGES);
             case NETWORK -> Math.max(0, machines.size() - DEVICES);
             default -> 0;
         };
@@ -507,8 +527,10 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             lot = Math.clamp(lot + (int) Math.signum(dy) * (minecraft.hasShiftDown() ? 16 : 1), 1, menu.maxOrder());
             return true;
         }
-        if (page == JOBS && dy != 0 && logicalX(x) - leftPos < 140) {
-            jobOffset = Math.clamp(jobOffset - (int) Math.signum(dy), 0, Math.max(0, jobList().size() - JOB_ROWS));
+        if (page == JOBS && dy != 0) {
+            int px = (int) Math.floor(logicalX(x)) - leftPos, py = (int) Math.floor(logicalY(y)) - topPos;
+            if (py < TREE_Y) jobOffset = Math.clamp(jobOffset - (int) Math.signum(dy), 0, Math.max(0, jobList().size() - QUEUE_SHOWN));
+            else if (overTree(px, py)) zoom(px, py, dy > 0);
             return true;
         }
         if (page != ASSIST && page != COMPUTER && dy != 0 && maxOffset() > 0) {
@@ -522,7 +544,6 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
         return switch (page) {
             case STOCK -> crafting != null || x < GRID_X || x >= GRID_X + COLS*CELL || y < gridTop() || y >= SHELF_END ? -1
                     : (offset + (y-gridTop())/CELL)*COLS + (x-GRID_X)/CELL;
-            case JOBS -> x >= 160 && x < 397 && y >= 88 && y < 88 + STAGES*23 ? offset + (y-88)/23 : -1;
             case NETWORK -> x >= 12 && x < 155 && y >= 75 && y < 75 + DEVICES*27 ? offset + (y-75)/27 : -1;
             default -> -1;
         };
@@ -539,11 +560,23 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     private int knob() { return Math.max(12, (SHELF_END - gridTop() - 2) * rows() / (rows() + maxOffset())); }
     @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
         if (sliding && storage()) return slide(0, (int) Math.floor(logicalY(event.y())) - topPos, true);
+        if (panning && page == JOBS) {
+            panX += (float) (dx / fit());
+            panY += (float) (dy / fit());
+            travel += Math.abs(dx) + Math.abs(dy);
+            if (travel >= 3) moved = true;
+            return true;
+        }
         return super.mouseDragged(event, dx, dy);
     }
     @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
         // The press already moved items through the terminal. The container must not see its release.
         sliding = false;
+        if (panning) {
+            panning = false;
+            if (travel < 3 && page == JOBS)
+                pick((int) Math.floor(logicalX(event.x())) - leftPos, (int) Math.floor(logicalY(event.y())) - topPos);
+        }
         if (swallow) {
             swallow = false;
             setDragging(false);
@@ -560,11 +593,13 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             swallow = true;
             return true;
         }
+        // The keys over the board answer before it.
+        if (page == JOBS && getChildAt(logicalX(event.x()), logicalY(event.y())).isPresent()) return super.mouseClicked(event, twice);
         boolean handled = switch (page) {
             case STOCK -> crafting == null && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && slide(x, y, false)
                     || stockClick(i, button, event.hasShiftDown());
             case COMPUTER -> button == GLFW.GLFW_MOUSE_BUTTON_LEFT && x >= VIEW_X && x < VIEW_X + VIEW_W && y >= VIEW_Y && y < VIEW_Y + VIEW_H && openJobs();
-            case JOBS -> jobsClick(i, x, y, button);
+            case JOBS -> jobsClick(x, y, button);
             case NETWORK -> networkClick(i, x, y, button);
             default -> false;
         };
@@ -607,15 +642,15 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     private void scroll(GuiGraphicsExtractor g, int x, int y, int h) {
         int max = maxOffset();
         if (max == 0) return;
-        box(g, x, y, 3, h, Stage.current().slotDark);
         int size = Math.max(14, h/(max+1));
-        box(g, x, y+(h-size)*offset/max, 3, size, 0xff8a96a8);
+        Smooth.round(g, leftPos + x, topPos + y, 3, h, 1.5f, NIGHT);
+        Smooth.round(g, leftPos + x, topPos + y + (h-size)*offset/(float) max, 3, size, 1.5f, 0xff5b6b93);
     }
     /** Cell with the cold blue outline of the computer. */
     private void cell(GuiGraphicsExtractor g, int x, int y, int line) {
-        box(g, x, y, CELL, CELL, line);
-        box(g, x, y, CELL - 1, CELL - 1, Stage.current().slotDark);
-        box(g, x + 1, y + 1, CELL - 2, CELL - 2, Stage.current().slot);
+        float gap = 1 / Smooth.pixels(g);
+        if (line == LINE) Smooth.round(g, leftPos + x + gap, topPos + y + gap, CELL - 2*gap, CELL - 2*gap, 3.5f, SLOT);
+        else Smooth.frame(g, leftPos + x, topPos + y, CELL, CELL, 4, .9f, line, SLOT, SLOT);
     }
     private void grid(GuiGraphicsExtractor g, int mx, int my) {
         int hover = hit(mx-leftPos, my-topPos), top = gridTop();
@@ -628,22 +663,17 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             var icon = new ItemStack(item);
             long stored = total(item);
             boolean over = hover == j && !holding;
-            if (over) box(g, x+1, y+1, CELL-2, CELL-2, 0xff4a6c8c);
+            if (over) Smooth.frame(g, leftPos+x, topPos+y, CELL, CELL, 4, CYAN, 0xff2f4c68);
             g.item(icon, leftPos+x+1, topPos+y+1);
-            if (stored == 0) box(g, x+1, y+1, CELL-2, CELL-2, 0x90000000 | Stage.current().slot & 0xffffff);
+            if (stored == 0) box(g, x+1, y+1, CELL-2, CELL-2, 0x90000000 | SLOT & 0xffffff);
             count(g, stored > 0 ? compact(stored) : "+", x+17, y+17, stored > 0 ? 0xffffffff : GOLD);
             if (reserve(item) > 0) box(g, x+14, y+2, 2, 2, GREEN);
             if (over) g.setComponentTooltipForNextFrame(font, describe(item, icon, stored), mx, my);
         }
         int h = SHELF_END - top, max = maxOffset(), size = knob();
-        box(g, BAR_X, top, BAR_W, h, LINE);
-        box(g, BAR_X, top, BAR_W - 1, h - 1, Stage.current().slotDark);
-        box(g, BAR_X + 1, top + 1, BAR_W - 2, h - 2, NIGHT);
-        if (max > 0) {
-            int y = top + 1 + (h - 2 - size) * offset / max;
-            box(g, BAR_X + 1, y, BAR_W - 2, size, sliding ? CYAN : LINE);
-            for (int i = 0; i < 3; i++) box(g, BAR_X + 3, y + size / 2 - 2 + 2 * i, BAR_W - 6, 1, Stage.current().slotDark);
-        }
+        Smooth.round(g, leftPos + BAR_X + 2, topPos + top + 1, BAR_W - 4, h - 2, 3, NIGHT);
+        if (max > 0) Smooth.round(g, leftPos + BAR_X + 2, topPos + top + 1 + (h - 2 - size) * offset / (float) max, BAR_W - 4, size, 3,
+                sliding ? CYAN : 0xff5b6b93);
         if (matches.isEmpty()) center(g, msg(!filters[STOCK].isEmpty() || view != ALL ? "no_results" : "empty"), GRID_X + 6, top + h/2 - 4, 150, DIM);
         if (holding && hover >= 0) g.setTooltipForNextFrame(msg("hand.store"), mx, my);
     }
@@ -652,27 +682,20 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
         for (int i = 0; i < RESULT; i++) {
             int y = 38 + 26 * i, x = SMALL_X + SMALL_W - 1;
             boolean full = menu.getSlot(i).hasItem();
-            box(g, x, y, CARTRIDGES - 1, 25, FRAME);
-            box(g, x, y + 1, CARTRIDGES, 23, FRAME);
-            box(g, x, y + 1, CARTRIDGES - 1, 23, full ? COPPER : LINE);
-            box(g, x - 1, y + 2, CARTRIDGES - 1, 21, Stage.current().body);
+            Smooth.frame(g, leftPos + x + 3, topPos + y, 24, 24, 6, full ? GOLD : LINE, BODY);
         }
     }
     private void bench(GuiGraphicsExtractor g) {
         // Arrow from the grid to the crafted item.
-        int ink = menu.getSlot(RESULT).hasItem() ? COPPER : 0xff5b688c;
-        box(g, 151, 142, 14, 3, ink);
-        for (int i = 0; i < 5; i++) box(g, 165 + i, 139 + i, 1, 9 - 2*i, ink);
+        int ink = menu.getSlot(RESULT).hasItem() ? CYAN : 0xff5b688c;
+        float x = leftPos + 151, y = topPos + 143.5f;
+        Smooth.line(g, new float[]{x, y, x + 17, y}, 1.6f, ink);
+        Smooth.line(g, new float[]{x + 12.5f, y - 4.5f, x + 17.3f, y, x + 12.5f, y + 4.5f}, 1.6f, ink);
     }
     /** Half-size number, rounded up to whole screen pixels so the digits stay sharp. */
     private void count(GuiGraphicsExtractor g, String text, int right, int bottom, int color) {
-        int pixels = Math.max(1, minecraft.getWindow().getGuiScale());
-        float scale = (pixels + 1) / 2 / (float) pixels;
-        var pose = g.pose();
-        pose.pushMatrix();
-        pose.translate(leftPos + right - font.width(text) * scale, topPos + bottom - 8 * scale).scale(scale);
-        g.text(font, text, 0, 0, color, true);
-        pose.popMatrix();
+        float w = Smooth.width(g, text, .78f);
+        Smooth.text(g, text, leftPos + right - w, topPos + bottom - 7, .78f, Float.MAX_VALUE, color, true);
     }
     private List<Component> describe(Item item, ItemStack icon, long stored) {
         var lines = new ArrayList<Component>();
@@ -712,9 +735,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     }
     /** The refrigerator behind glass, with the order that it is working on. */
     private void live(GuiGraphicsExtractor g, int mx, int my) {
-        box(g, VIEW_X, VIEW_Y, VIEW_W, VIEW_H, Stage.current().rim);
-        box(g, VIEW_X, VIEW_Y, VIEW_W - 1, VIEW_H - 1, FRAME);
-        box(g, VIEW_X + 1, VIEW_Y + 1, VIEW_W - 2, VIEW_H - 2, NIGHT);
+        Smooth.frame(g, leftPos + VIEW_X - 3, topPos + VIEW_Y - 3, VIEW_W + 6, VIEW_H + 6, 7, LINE, NIGHT);
         int x = leftPos + VIEW_X + 3, y = topPos + VIEW_Y + 1;
         if (working()) VisorScreen.frame(g, "cryostat", (int) (clock() / 65 % 24), x, y);
         else VisorScreen.still(g, "cryostat", x, y);
@@ -836,11 +857,11 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
         sprite(g, icon, 37, 60, 48);
         center(g, icon.getHoverName(), 12, 124, 98, WHITE);
         center(g, msg("have", num(total(crafting))), 12, 136, 98, CYAN);
-        lamp(g, 14, 149, known ? GREEN : Stage.current().light, false);
+        lamp(g, 14, 149, known ? GREEN : LINE, false);
         label(g, msg(archived ? "archived" : known ? "learned" : "unlearned"), 24, 148, 86, known ? GREEN : DIM);
         if (reserve(crafting) > 0) label(g, msg("reserved", reserve(crafting)), 14, 163, 96, GREEN);
         label(g, msg("amount"), 116, 55, 96, DIM);
-        plate(g, 138, 66, 52, 17, Stage.current().slotLight, NIGHT);
+        plate(g, 138, 66, 52, 17, LINE, NIGHT);
         center(g, raw(lot), 138, 71, 52, WHITE);
         explainSplit(report);
         var chosen = selectedRoute();
@@ -852,7 +873,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             int x = 116 + i%3*33, y = 118 + i/3*13;
             boolean enough = atom.have() >= atom.need();
             boolean over = inside(mx, my, x, y, 32, 12);
-            plate(g, x, y, 32, 12, over ? WHITE : direct && enough ? 0xff3f7a5c : Stage.current().slotLight, Stage.current().slotDark);
+            plate(g, x, y, 32, 12, over ? WHITE : direct && enough ? 0xff3f7a5c : LINE, CANVAS);
             fitted(g, raw(ElementStock.SYMBOLS.get(atom.symbol()) + " " + compact(atom.need())), x+3, y+3, 27, .85f, !direct ? DIM : enough ? GREEN : GOLD);
             if (over) g.setTooltipForNextFrame(msg("atom_have", ElementStock.SYMBOLS.get(atom.symbol()), num(atom.need()), num(atom.have())), mx, my);
         }
@@ -860,7 +881,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             // The chosen route names the source of the condensate.
             int n = Math.min(8, report.atoms().size()), x = 116 + n%3*33, y = 118 + n/3*13;
             var echo = MatterMaterial.DIAMOND.reagent();
-            plate(g, x, y, 32, 12, Stage.current().slotLight, Stage.current().slotDark);
+            plate(g, x, y, 32, 12, LINE, CANVAS);
             sprite(g, echo, x+2, y+1, 10);
             fitted(g, raw(report.reagent()), x+14, y+3, 16, .85f, WHITE);
             if (inside(mx, my, x, y, 32, 12)) g.setTooltipForNextFrame(raw(report.reagent() + "× ").copy().append(echo.getHoverName()), mx, my);
@@ -869,7 +890,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             routeList(g, report, mx, my);
             return;
         }
-        plate(g, 220, 54, 164, 101, Stage.current().slotLight, Stage.current().slotDark);
+        plate(g, 220, 54, 164, 101, LINE, CANVAS);
         if (report == null) {
             center(g, msg("waiting"), 224, 100, 156, DIM);
             return;
@@ -896,7 +917,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             int x = 226 + i%2*78, y = 70 + i/2*17;
             boolean lacking = part.need() > part.have() + linked(part.item());
             boolean over = inside(mx, my, x, y, 76, 17);
-            if (over) box(g, x, y, 76, 17, Stage.current().hover);
+            if (over) box(g, x, y, 76, 17, HOVER);
             g.item(new ItemStack(part.item()), leftPos+x, topPos+y);
             fitted(g, raw(compact(part.need()) + " / " + compact(part.have() + linked(part.item()))), x+20, y+5, 55, .9f, lacking ? GOLD : WHITE);
             if (over) g.setComponentTooltipForNextFrame(font, List.of(new ItemStack(part.item()).getHoverName(),
@@ -915,7 +936,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
         if (count > 3) {
             for (int i = 0; i < 2; i++) {
                 int x = 348+18*i;
-                plate(g, x, 53, 16, 15, inside(mx, my, x, 53, 16, 15) ? CYAN : Stage.current().slotLight, Stage.current().hover);
+                plate(g, x, 53, 16, 15, inside(mx, my, x, 53, 16, 15) ? CYAN : LINE, HOVER);
                 center(g, raw(i == 0 ? "<" : ">"), x, 57, 16, WHITE);
             }
         }
@@ -925,8 +946,8 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             int y = 70+28*i;
             boolean active = option.equals(selected), over = inside(mx, my, 220, y, 184, 26);
             int tint = option.atomic() || option.archived() ? GREEN : option.mixed() ? VIOLET : CYAN;
-            plate(g, 220, y, 184, 26, active ? tint : over ? WHITE : Stage.current().slotLight, active ? TEAL : over ? Stage.current().hover : Stage.current().slotDark);
-            box(g, 221, y+1, 2, 24, tint);
+            plate(g, 220, y, 184, 26, active ? tint : over ? WHITE : LINE, active ? TEAL : over ? HOVER : CANVAS);
+            accent(g, 220, y, 26, tint);
             g.item(new ItemStack(option.machine()), leftPos+227, topPos+y+5);
             Component name = option.partial() ? msg("route_orbit") : option.atomic() ? msg("route_atoms") : option.archived() ? msg("route_archive")
                     : option.mixed() ? msg(option.usesMe() ? option.usesRefined() ? "route_net_bank" : "route_me_bank"
@@ -951,7 +972,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
 
     private void sourceRows(GuiGraphicsExtractor g, CascadeReport.Option option, int count) {
         int y = count == 1 ? 102 : 128;
-        box(g, 222, y-2, 180, 1, Stage.current().slotLight);
+        box(g, 222, y-2, 180, 1, LINE);
         for (var source : option.sources()) {
             if (source.me() > 0) y = sourceRow(g, y, "origin_me", VIOLET, source.item(), source.me());
             if (source.refined() > 0) y = sourceRow(g, y, "origin_rs", BLUE, source.item(), source.refined());
@@ -1045,34 +1066,33 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     // ---- Live cascade ----
 
     private void jobsControls() {
-        control(msg("quantum_short"), 236, 53, 26, 17, () -> action(ACCELERATE), menu::accelerated,
-                () -> menu.inFlight() == 0).setTooltip(Tooltip.create(msg("quantum_tip")));
-        control(tr("bio.run"), 265, 53, 32, 17, () -> action(RESUME), () -> !menu.paused(), () -> menu.paused());
-        control(tr("bio.pause"), 300, 53, 36, 17, () -> action(PAUSE), menu::paused, () -> !menu.paused());
-        control(tr("cpu.export"), 339, 53, 63, 17, () -> action(menu.exporting() ? CLOSE : OPEN), menu::exporting, () -> true);
-        for (int i = 0; i < JOB_ROWS; i++) {
-            int n = i;
-            up[i] = control(raw("↑"), 98, 70+20*i, 16, 15, () -> row(n, false), () -> false, () -> editable(n) && n + jobOffset > 0);
-            up[i].setTooltip(Tooltip.create(tr("cpu.first")));
-            cancel[i] = control(raw("×"), 116, 70+20*i, 16, 15, () -> row(n, true), () -> false, () -> editable(n));
-            cancel[i].setTooltip(Tooltip.create(tr("cpu.cancel")));
-        }
-        button(msg("see"), 336, 249, 62, () -> {
+        int x = toolX(), y = TREE_Y + 5;
+        run = flowKey(tr("bio.run"), VisorScreen.Icon.PLAY, x, y, () -> action(RESUME), () -> true, () -> menu.paused(), tr("bio.run"));
+        pause = flowKey(tr("bio.pause"), VisorScreen.Icon.PAUSE, x, y, () -> action(PAUSE), () -> false, () -> !menu.paused(), tr("bio.pause"));
+        flowKey(msg("quantum_short"), VisorScreen.Icon.FAST, x, y + 21, () -> action(ACCELERATE), menu::accelerated, () -> menu.inFlight() == 0,
+                msg("quantum_short").copy().append("\n").append(msg("quantum_tip").copy().withColor(DIM)));
+        flowKey(tr("cpu.export"), VisorScreen.Icon.OUT, x, y + 42, () -> action(menu.exporting() ? CLOSE : OPEN), menu::exporting, () -> true, tr("cpu.export"));
+        up = control(raw("↑"), W - 42, 5, 17, 17, () -> order(false), () -> false,
+                () -> editable() && jobList().getFirst().serial() != cascade().target().serial());
+        up.setTooltip(Tooltip.create(tr("cpu.first")));
+        cancel = control(raw("×"), W - 23, 5, 17, 17, () -> order(true), () -> false, this::editable);
+        cancel.setTooltip(Tooltip.create(tr("cpu.cancel")));
+        control(msg("see"), VisorScreen.Icon.NET, W - 29, footY() + 9, 19, 19, () -> {
             var step = selectedStage();
             if (step == null || step.pos() == null) return;
             target = step.pos();
             mesh = refined = false;
             filters[NETWORK] = "";
             show(NETWORK);
-        }, () -> selectedStage() != null && selectedStage().pos() != null);
+        }, () -> false, () -> leaf == null && selectedStage() != null && selectedStage().pos() != null, false).setTooltip(Tooltip.create(msg("see")));
     }
-    private boolean editable(int row) {
-        var list = jobList();
-        return row + jobOffset < list.size() && !list.get(row + jobOffset).closed();
+    private Button flowKey(Component name, VisorScreen.Icon icon, int x, int y, Runnable click, BooleanSupplier lit, BooleanSupplier usable, Component tip) {
+        var key = control(name, icon, x, y, KEYS, 18, click, lit, usable, false);
+        key.setTooltip(Tooltip.create(tip));
+        return key;
     }
-    private void row(int i, boolean cancel) {
-        if (editable(i)) action(rowAction(jobList().get(jobOffset + i).serial(), cancel));
-    }
+    private boolean editable() { return cascade() != null && !cascade().target().closed(); }
+    private void order(boolean cancel) { if (editable()) action(rowAction(cascade().target().serial(), cancel)); }
     private CascadeReport cascade() {
         var report = menu.cascade();
         return report == null || report.target() == null || report.target().serial() == 0 ? null : report;
@@ -1092,22 +1112,34 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     private List<CascadeReport.Job> jobList() {
         return menu.cascade() == null ? List.of() : menu.cascade().jobs();
     }
-    private boolean jobsClick(int i, int x, int y, int button) {
-        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return false;
-        var list = jobList();
-        int row = y >= 68 && y < 68 + JOB_ROWS * 20 ? (y - 68) / 20 : -1;
-        if (row >= 0 && row + jobOffset < list.size() && x >= 11 && x < (editable(row) ? 97 : 135)) {
-            follow = list.get(row + jobOffset).serial();
-            stageKind = null;
-            stageOutput = null;
-            offset = 0;
+    private boolean jobsClick(int x, int y, int button) {
+        if (overTree(x, y) && (button == GLFW.GLFW_MOUSE_BUTTON_LEFT || button == GLFW.GLFW_MOUSE_BUTTON_RIGHT)) {
+            // The right button brings the whole tree back into view.
+            if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) moved = false;
+            else {
+                panning = true;
+                travel = 0;
+            }
             return true;
         }
-        var report = cascade();
-        if (report == null || i < 1 || i > report.stages().size()) return false;
-        stageKind = report.stages().get(i-1).kind();
-        stageOutput = report.stages().get(i-1).output();
+        int i = jobAt(x, y);
+        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT || i < 0) return false;
+        follow = jobList().get(i).serial();
+        forget();
         return true;
+    }
+    private int jobAt(int x, int y) {
+        int i = (x - QUEUE_X) / 21;
+        return x < QUEUE_X || i >= QUEUE_SHOWN || (x - QUEUE_X) % 21 == 20 || y < QUEUE_Y || y >= QUEUE_Y + 20
+                || i + jobOffset >= jobList().size() ? -1 : i + jobOffset;
+    }
+    /** Another order starts with its own choice, folds and view. */
+    private void forget() {
+        stageKind = null;
+        stageOutput = leaf = null;
+        unfolded.clear();
+        grown = null;
+        moved = false;
     }
     private static int tone(CascadeReport.Phase phase) {
         return switch (phase) { case RUNNING -> CYAN; case DONE -> GREEN; case ABSENT -> GOLD; case WAITING -> DIM; };
@@ -1133,157 +1165,459 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
         fitted(g, text, x+17-w, y+10, w, .7f, ink);
     }
     private void jobs(GuiGraphicsExtractor g, int mx, int my) {
-        var list = jobList();
-        int max = Math.max(0, list.size() - JOB_ROWS);
-        jobOffset = Math.min(jobOffset, max);
-        for (int i = 0; i < up.length; i++) {
-            up[i].visible = i + jobOffset > 0 && editable(i);
-            cancel[i].visible = editable(i);
-        }
-        panel(g, 7, 49, 132, 226);
-        panel(g, 143, 49, 266, 226);
-        label(g, tr("cpu.queue"), 13, 56, 60, WHITE);
-        right(g, raw(menu.queued() + " / " + menu.queueLimit()), 73, 56, 59, DIM);
-        if (max > 0) {
-            box(g, 136, 68, 2, 199, NIGHT);
-            int handle = Math.max(10, 199 * JOB_ROWS / list.size());
-            box(g, 136, 68 + (199 - handle) * jobOffset / max, 2, handle, CYAN);
-        }
+        run.visible = menu.paused();
+        pause.visible = !menu.paused();
+        up.visible = cancel.visible = editable();
+        strip(g, mx, my);
+        if (cascade() != null && grown != cascade()) plant(cascade());
+        if (cascade() != null) aim();
+        g.enableScissor(leftPos + TREE_X, topPos + TREE_Y, leftPos + TREE_X + TREE_W, topPos + treeEnd());
+        float step = 10 * scale;
+        while (step < 7) step *= 2;
+        Smooth.dots(g, leftPos + TREE_X + 2, topPos + TREE_Y, TREE_W - 4, treeEnd() - TREE_Y - 2, step, panX, panY, 0xff313c5a);
+        if (cascade() != null) tree(g, mx, my);
+        g.disableScissor();
         var report = cascade();
-        int shown = report == null ? 0 : report.target().serial();
-        for (int i = 0; i < Math.min(JOB_ROWS, list.size() - jobOffset); i++) {
-            var job = list.get(i + jobOffset);
-            int y = 68 + 20*i;
-            boolean chosen = job.serial() == shown, over = inside(mx, my, 11, y, job.closed() ? 124 : 86, 19);
-            plate(g, 11, y, 124, 19, chosen ? CYAN : over ? DIM : Stage.current().slotLight, chosen ? TEAL : job.closed() ? Stage.current().slotDark : Stage.current().hover);
-            int ink = job.cancelled() ? GOLD : job.closed() ? GREEN : job.managed() ? GOLD : CYAN;
-            box(g, 11, y+1, 2, 17, ink);
-            g.item(new ItemStack(job.item()), leftPos+15, topPos+y+1);
-            fitted(g, new ItemStack(job.item()).getHoverName(), 34, y+3, job.closed() ? 98 : 62, .85f, job.closed() ? DIM : WHITE);
-            var amount = raw(job.done() + "/" + job.total());
-            var state = job.cancelled() ? msg("cancelled") : job.closed() ? msg("finished") : job.mode() == Mode.STOCK ? amount
-                    : amount.copy().append(" · ").append(msg("mode." + job.mode().name().toLowerCase(Locale.ROOT)));
-            fitted(g, state, 34, y+11, job.closed() ? 98 : 62, .7f, job.closed() ? ink : DIM);
-        }
-        if (list.isEmpty()) {
-            center(g, tr("cpu.empty"), 13, 130, 120, WHITE);
-            center(g, msg("wheel_short"), 13, 145, 120, DIM);
-        }
         if (report == null) {
-            stage(g, 150, 88, 252, 112, Stage.current().light);
-            sprite(g, new ItemStack(ModItems.QUANTUM_COMPUTER.get()), 256, 100, 40);
-            center(g, tr("cpu.empty"), 156, 152, 240, WHITE);
-            center(g, msg("wheel"), 156, 168, 240, DIM);
-            status(g, 150, 58, 108);
-            footer(g);
+            int mid = (TREE_Y + treeEnd()) / 2;
+            sprite(g, new ItemStack(ModItems.QUANTUM_COMPUTER.get()), W/2 - 20, mid - 44, 40);
+            center(g, tr("cpu.empty"), TREE_X + 4, mid + 6, TREE_W - 8, WHITE);
+            center(g, msg("wheel"), TREE_X + 4, mid + 20, TREE_W - 8, DIM);
             return;
         }
-        var job = report.target();
-        if (list.size() <= 5) batchSummary(g, report);
-        g.item(new ItemStack(job.item()), leftPos+149, topPos+53);
-        label(g, new ItemStack(job.item()).getHoverName(), 168, 53, 64, WHITE);
-        fitted(g, raw(job.done() + " / " + job.total()), 168, 63, 64, .85f, CYAN);
-        status(g, 150, 75, 250);
-        flow(g, report, mx, my);
-        detail(g, mx, my);
-    }
-    private void batchSummary(GuiGraphicsExtractor g, CascadeReport report) {
-        var job = report.target();
-        int ink = job.cancelled() ? GOLD : job.closed() ? GREEN : CYAN;
-        plate(g, 12, 173, 122, 96, Stage.current().slotLight, Stage.current().slotDark);
-        label(g, msg("order_output"), 18, 180, 109, DIM);
-        plate(g, 18, 194, 34, 34, Stage.current().light, NIGHT);
-        sprite(g, new ItemStack(job.item()), 21, 197, 28);
-        fitted(g, new ItemStack(job.item()).getHoverName(), 57, 199, 71, .9f, WHITE);
-        label(g, raw(job.done()+" / "+job.total()), 57, 214, 71, ink);
-        int count = report.stages().size();
-        if (count == 0) return;
-        long passed = report.stages().stream().filter(step -> step.phase() == CascadeReport.Phase.DONE).count();
-        label(g, msg("steps_done", passed, count), 18, 237, 110, DIM);
-        if (count > 16) {
-            segments(g, 18, 251, 110, 10, passed, count, ink);
-        } else for (int i=0; i<count; i++) {
-            var step = report.stages().get(i);
-            int x = 18+111*i/count, width = 18+111*(i+1)/count-x-2;
-            int color = step.phase() == CascadeReport.Phase.WAITING ? Stage.current().light : tone(step.phase());
-            box(g, x, 251, width, 9, color);
-            box(g, x, 258, width, 2, 0x66000000);
+        if (stateColor() == GOLD && !report.target().closed()) {
+            var text = trouble();
+            int room = FOOT_X - 40, w = Math.min(room, (int) Math.ceil(Smooth.width(g, text.getString(), .9f)) + 20), y = treeEnd() - 24;
+            Smooth.frame(g, leftPos + 31, topPos + y, w, 17, 7, GOLD, shade(GOLD));
+            lamp(g, 36, y + 5, GOLD, false);
+            fitted(g, text, 46, y + 5, w - 19, .9f, GOLD);
         }
+        step(g, report, mx, my);
     }
-    /** What the whole computer is doing, with the item that holds it back. */
-    private void status(GuiGraphicsExtractor g, int x, int y, int w) {
-        lamp(g, x, y+1, stateColor(), working());
+    private void plant(CascadeReport report) {
+        if (report.target().serial() != treeSerial) {
+            if (treeSerial != 0) forget();
+            treeSerial = report.target().serial();
+        }
+        grow(report);
+    }
+    /** What holds the computer back, with the missing item. */
+    private Component trouble() {
         var text = menu.state().text().copy();
-        if (menu.hint() != Items.AIR && menu.state() != QuantumComputer.StateCode.RUNNING) text.append(" · ")
-                .append(raw(menu.deficit() > 0 ? menu.deficit() + "× " : "")).append(new ItemStack(menu.hint()).getHoverName());
-        else if (menu.remoteFlights() > 0) text.append(" · ").append(msg("parallel", menu.inFlight(), menu.remoteFlights()));
-        else if (menu.batches() > 1) text.append(" · ").append(msg("array", menu.batches(), menu.inFlight()));
-        label(g, text, x+10, y, w-10, stateColor());
+        if (menu.hint() != Items.AIR) text.append(" · ").append(raw(menu.deficit() > 0 ? num(menu.deficit()) + "× " : ""))
+                .append(new ItemStack(menu.hint()).getHoverName());
+        return text;
     }
-    private void flow(GuiGraphicsExtractor g, CascadeReport report, int mx, int my) {
-        int rows = report.stages().size() + 1, hover = hit(mx-leftPos, my-topPos);
-        int last = Math.min(offset + STAGES, rows) - 1;
-        var picked = selectedStage();
-        // The cable that joins every step. Packets run along it while something is being made.
-        box(g, 152, 98, 2, (last-offset)*23 + 2, DEEP);
-        if (working() && last > offset) {
-            int length = (last-offset)*23, at = (int) (clock()/14 % length);
-            for (int i = 0; i < 2; i++) box(g, 151, 97 + (at + i*length/2) % length, 4, 4, WHITE);
+    private static int tone(CascadeReport.Job job) { return job.cancelled() ? GOLD : job.closed() ? GREEN : CYAN; }
+    /** Orders as icons: the queue first and the finished ones after it. */
+    private void strip(GuiGraphicsExtractor g, int mx, int my) {
+        var list = jobList();
+        jobOffset = Math.clamp(jobOffset, 0, Math.max(0, list.size() - QUEUE_SHOWN));
+        int shown = cascade() == null ? 0 : cascade().target().serial(), over = jobAt(mx - leftPos, my - topPos);
+        for (int i = jobOffset; i < Math.min(list.size(), jobOffset + QUEUE_SHOWN); i++) {
+            var job = list.get(i);
+            int x = QUEUE_X + 21*(i - jobOffset), y = QUEUE_Y;
+            boolean chosen = job.serial() == shown;
+            plate(g, x, y, 20, 20, chosen ? CYAN : over == i ? WHITE : LINE, chosen ? TEAL : SLOT);
+            g.item(new ItemStack(job.item()), leftPos + x + 2, topPos + y + 1);
+            if (job.closed() && !chosen) Smooth.round(g, leftPos + x + 1, topPos + y + 1, 18, 18, 4, 0x70000000 | SLOT & 0xffffff);
+            bar(g, x + 2, y + 17, 16, job.closed() && !job.cancelled() ? 1 : (float) job.done() / Math.max(1, job.total()), tone(job));
+            if (over != i) continue;
+            var lines = new ArrayList<Component>();
+            lines.add(new ItemStack(job.item()).getHoverName());
+            lines.add(raw(num(job.done()) + " / " + num(job.total())).copy().append(" · ").append(job.cancelled() ? msg("cancelled")
+                    : job.closed() ? msg("finished") : msg("mode." + job.mode().name().toLowerCase(Locale.ROOT))).withColor(tone(job)));
+            lines.add(tr("cpu.queue").copy().append(": " + menu.queued() + " / " + menu.queueLimit()).withColor(DIM));
+            g.setComponentTooltipForNextFrame(font, lines, mx, my);
         }
-        for (int r = offset; r <= last; r++) {
-            int y = 88 + (r-offset)*23;
-            boolean over = hover == r;
-            if (r == 0) {
-                plate(g, 160, y, 236, 21, Stage.current().slotLight, Stage.current().slotDark);
-                plate(g, 149, y+7, 8, 8, NIGHT, VIOLET);
-                g.item(new ItemStack(Items.CHEST), leftPos+163, topPos+y+2);
-                fitted(g, msg("from_stock"), 182, y+7, 50, .85f, WHITE);
-                supplies(g, report, y, mx, my);
-                continue;
+        // Small marks tell that the strip goes on.
+        if (jobOffset > 0) box(g, QUEUE_X - 4, QUEUE_Y + 6, 2, 8, CYAN);
+        if (jobOffset + QUEUE_SHOWN < list.size()) box(g, QUEUE_X + 21*QUEUE_SHOWN + 1, QUEUE_Y + 6, 2, 8, CYAN);
+    }
+    private void bar(GuiGraphicsExtractor g, int x, int y, int w, float part, int ink) {
+        progress(g, leftPos + x, topPos + y, w, 2, part, ink);
+    }
+
+    /** One item of the tree. Each item appears once, with everything the order needs of it. */
+    private static final class Knot {
+        final ItemStack icon;
+        final List<Knot> feeds = new ArrayList<>(), users = new ArrayList<>(), kids = new ArrayList<>();
+        CascadeReport.Stage stage;
+        CascadeReport.Part part;
+        CascadeReport.Atom atom;
+        boolean seen, done, root;
+        int made, total, depth, size = 24;
+        float x, y, shift, label;
+        List<Float> low, high;
+        Knot(ItemStack icon) { this.icon = icon; }
+        boolean ready() { return stage != null && stage.phase() == CascadeReport.Phase.DONE; }
+    }
+    private static final int QUIET = 0xff8b97b5;
+    private final HashSet<Item> unfolded = new HashSet<>();
+    private final List<Knot> knots = new ArrayList<>();
+    private CascadeReport grown;
+    private Item leaf;
+    private boolean panning, moved;
+    private double travel;
+    private float panX, panY, scale = 1, treeWidth = 1, treeHeight = 1;
+    private int treeSerial;
+
+    private int treeEnd() { return windowEnd() - 1; }
+    private int footY() { return windowEnd() - 6 - FOOT_H; }
+    private boolean overTree(int x, int y) {
+        return cascade() != null && x >= TREE_X && x < TREE_X + TREE_W && y >= TREE_Y && y < treeEnd()
+                && (x < FOOT_X || y < footY());
+    }
+    private boolean folded(Knot knot) {
+        return !knot.root && knot.ready() && !knot.feeds.isEmpty() && !unfolded.contains(knot.icon.getItem());
+    }
+
+    private void grow(CascadeReport report) {
+        if (grown == report) return;
+        grown = report;
+        knots.clear();
+        var all = new java.util.LinkedHashMap<Item, Knot>();
+        for (var step : report.stages()) {
+            var knot = all.computeIfAbsent(product(step).getItem(), item -> new Knot(new ItemStack(item)));
+            knot.made += step.made();
+            knot.total += step.total();
+            if (knot.stage == null || step.phase() == CascadeReport.Phase.RUNNING || knot.ready()) knot.stage = step;
+        }
+        var job = report.target();
+        var root = all.computeIfAbsent(job.mode() == Mode.DISMANTLE ? ModItems.ELEMENT_CELL.get() : job.item(),
+                item -> new Knot(new ItemStack(item)));
+        root.root = true;
+        root.size = 32;
+        root.total = job.total();
+        root.made = job.done();
+        for (var step : report.stages()) {
+            var knot = all.get(product(step).getItem());
+            for (var part : step.inputs()) {
+                var feed = all.computeIfAbsent(part.item(), item -> new Knot(new ItemStack(item)));
+                if (feed != knot && !knot.feeds.contains(feed)) knot.feeds.add(feed);
             }
-            var step = report.stages().get(r-1);
-            int ink = tone(step.phase());
-            boolean chosen = picked == step, busy = step.phase() == CascadeReport.Phase.RUNNING;
-            plate(g, 160, y, 236, 21, chosen ? CYAN : over ? DIM : Stage.current().slotLight, busy ? TEAL : over ? Stage.current().hover : Stage.current().slotDark);
-            plate(g, 148, y+6, 10, 10, ink, NIGHT);
-            if (busy || step.phase() == CascadeReport.Phase.DONE)
-                box(g,151,y+9,4,4,busy && clock() % 800 > 400 ? WHITE : ink);
-            int many = step.inputs().size();
-            for (int i = 0; i < Math.min(3, many); i++) {
-                int x = 163 + 18*i;
-                if (i == 2 && many > 3) {
-                    fitted(g, raw("+" + (many-2)), x+2, y+7, 14, .85f, DIM);
-                    break;
+        }
+        for (var part : report.parts()) {
+            var knot = all.computeIfAbsent(part.item(), item -> new Knot(new ItemStack(item)));
+            knot.part = part;
+            if (knot.stage == null && !knot.root) knot.total = part.used() + part.need();
+        }
+        if (job.mode() == Mode.ATOMS) for (var atom : report.atoms()) {
+            var knot = new Knot(new ItemStack(ModItems.ELEMENT_CELL.get()));
+            knot.atom = atom;
+            knot.total = atom.need();
+            root.feeds.add(knot);
+        }
+        // Whatever no step claims hangs from the product, so nothing goes missing.
+        reach(root);
+        for (var knot : new ArrayList<>(all.values()).reversed()) if (!knot.seen) {
+            root.feeds.add(knot);
+            reach(knot);
+        }
+        for (var knot : all.values()) knot.seen = false;
+        for (var knot : root.feeds) knot.seen = false;
+        var order = new ArrayList<Knot>();
+        walk(root, order);
+        int deepest = 0;
+        for (var knot : order.reversed()) {
+            knots.add(knot);
+            deepest = Math.max(deepest, knot.depth);
+            for (var feed : knot.feeds) if (feed.users.contains(knot)) feed.depth = Math.max(feed.depth, knot.depth + 1);
+        }
+        for (var knot : knots) for (var user : knot.users) if (user.depth == knot.depth - 1) {
+            user.kids.add(knot);
+            break;
+        }
+        for (var knot : knots) knot.kids.sort(Comparator.comparingInt(kid -> knot.feeds.indexOf(kid)));
+        arrange(deepest);
+    }
+    private static void reach(Knot knot) {
+        if (knot.seen) return;
+        knot.seen = true;
+        knot.feeds.forEach(ComputerScreen::reach);
+    }
+    /** Postorder over the open branches. A link that closes a circle, as in packing and unpacking, is left out. */
+    private void walk(Knot knot, List<Knot> order) {
+        knot.seen = true;
+        if (!folded(knot)) for (var feed : knot.feeds) {
+            if (feed.seen && !feed.done) continue;
+            if (!feed.seen) walk(feed, order);
+            feed.users.add(knot);
+        }
+        knot.done = true;
+        order.add(knot);
+    }
+    /** Row of the tree: the line with names or, when the order is large, only the icons. */
+    private static final int GAP = 20;
+    private boolean names;
+    private void arrange(int deepest) {
+        names = true;
+        lay(deepest);
+        float named = fitting(treeEnd() - TREE_Y);
+        if (named >= .8f) return;
+        names = false;
+        lay(deepest);
+        // Names go away only when that really gives the icons more room.
+        if (fitting(treeEnd() - TREE_Y) > named * 1.1f) return;
+        names = true;
+        lay(deepest);
+    }
+    private void lay(int deepest) {
+        for (var knot : knots) knot.label = !names || knot.atom != null ? 0
+                : Math.min(74, Math.max(font.width(knot.icon.getHoverName()) * .8f, 20)) + 5;
+        var root = knots.getFirst();
+        measure(root);
+        float left = java.util.Collections.min(root.low);
+        treeWidth = java.util.Collections.max(root.high) - left;
+        place(root, -left);
+        treeHeight = deepest == 0 ? root.size : root.size + GAP + 24 + (24 + GAP) * (deepest - 1);
+    }
+    /** Finds the edges of a branch on every line, so that its neighbors can move in where it is narrow. */
+    private static void measure(Knot knot) {
+        var low = new ArrayList<Float>();
+        var high = new ArrayList<Float>();
+        float at = 0;
+        for (var kid : knot.kids) {
+            measure(kid);
+            at = 0;
+            for (int i = 0; i < Math.min(high.size(), kid.low.size()); i++) at = Math.max(at, high.get(i) - kid.low.get(i));
+            kid.shift = at;
+            for (int i = 0; i < kid.low.size(); i++) {
+                if (i == low.size()) {
+                    low.add(at + kid.low.get(i));
+                    high.add(at + kid.high.get(i));
+                } else {
+                    low.set(i, Math.min(low.get(i), at + kid.low.get(i)));
+                    high.set(i, Math.max(high.get(i), at + kid.high.get(i)));
                 }
-                var part = step.inputs().get(i);
-                g.item(new ItemStack(part.item()), leftPos+x, topPos+y+2);
-                if (part.need() > 1) badge(g, raw(part.need()), x, y+2, WHITE);
-            }
-            var matter = matter(report, step);
-            if (many == 0 && !matter.isEmpty()) fitted(g, raw(matter), 163, y+7, 53, .85f, GREEN);
-            arrow(g, 219, y+10, ink);
-            g.item(new ItemStack(step.machine()), leftPos+229, topPos+y+2);
-            fitted(g, machineName(step), 249, y+3, 84, .85f, WHITE);
-            fitted(g, phase(step), 249, y+11, 84, .75f, ink);
-            if (busy) {
-                box(g, 161, y+19, 234, 1, NIGHT);
-                box(g, 161, y+19, 234*Math.clamp(step.progress(), 0, 100)/100, 1, CYAN);
-            }
-            arrow(g, 338, y+10, ink);
-            g.item(product(step), leftPos+348, topPos+y+2);
-            fitted(g, raw((step.made()) + "/" + step.total()), 367, y+7, 27, .85f, step.made() >= step.total() ? GREEN : WHITE);
-            if (over) {
-                var lines = new ArrayList<Component>();
-                lines.add(machineName(step));
-                lines.add(phase(step).copy().withColor(ink));
-                for (var part : step.inputs()) lines.add(raw(part.need() + "× ").copy()
-                        .append(new ItemStack(part.item()).getHoverName()).withColor(DIM));
-                if (!matter.isEmpty()) lines.add(msg("supply_atoms", matter).copy().withColor(GREEN));
-                lines.add(raw("→ ").copy().append(product(step).getHoverName()).withColor(CYAN));
-                g.setComponentTooltipForNextFrame(font, lines, mx, my);
             }
         }
-        scroll(g, 400, 88, STAGES*23 - 2);
+        // The product of a step stands over the middle of its own items.
+        float middle = at / 2, half = knot.size / 2f + 4;
+        for (var kid : knot.kids) kid.shift -= middle;
+        low.replaceAll(edge -> edge - middle);
+        high.replaceAll(edge -> edge - middle);
+        low.addFirst(-half);
+        high.addFirst(half + knot.label);
+        knot.low = low;
+        knot.high = high;
+    }
+    private static void place(Knot knot, float x) {
+        knot.x = x;
+        knot.y = knot.depth == 0 ? 0 : 32 + GAP + (24 + GAP) * (knot.depth - 1);
+        for (var kid : knot.kids) place(kid, x + kid.shift);
+    }
+    private float fitting(int room) { return Math.min((TREE_W - 44) / treeWidth, (room - 16) / treeHeight); }
+    /** Shows the whole tree and moves it up only when the card at the bottom would cover something. */
+    private void aim() {
+        int h = treeEnd() - TREE_Y;
+        if (!moved) {
+            for (int room : new int[]{h, h - FOOT_H - 6}) {
+                scale = Math.clamp(fitting(room), .5f, 1.25f);
+                panX = Math.max(34, 30 + (TREE_W - 34 - treeWidth * scale) / 2);
+                panY = Math.max(8, (room - treeHeight * scale) / 2);
+                boolean covered = false;
+                for (var knot : knots) covered |= panX + (knot.x + knot.size/2f + knot.label) * scale > FOOT_X - TREE_X - 3
+                        && panY + (knot.y + knot.size + 6) * scale > footY() - TREE_Y - 3;
+                if (!covered) return;
+            }
+            return;
+        }
+        // The middle of the tree never leaves the board.
+        float halfX = treeWidth * scale / 2, halfY = treeHeight * scale / 2;
+        panX = Math.clamp(panX, 50 - halfX, TREE_W - 50 - halfX);
+        panY = Math.clamp(panY, 30 - halfY, h - 30 - halfY);
+    }
+    private void zoom(int x, int y, boolean in) {
+        float next = Math.clamp(in ? scale * 1.25f : scale / 1.25f, .4f, 2f);
+        if (Math.abs(next - 1) < .06f) next = 1;
+        float px = x - TREE_X, py = y - TREE_Y;
+        panX = px - (px - panX) * next / scale;
+        panY = py - (py - panY) * next / scale;
+        scale = next;
+        moved = true;
+    }
+    private Knot knotAt(int x, int y) {
+        if (!overTree(x, y)) return null;
+        float wx = (x + .5f - TREE_X - panX) / scale, wy = (y + .5f - TREE_Y - panY) / scale;
+        for (var knot : knots)
+            if (Math.abs(wx - knot.x) <= knot.size / 2f && wy >= knot.y && wy < knot.y + knot.size) return knot;
+        return null;
+    }
+    /** Middle of an item of the tree in panel coordinates, or null while it is hidden. */
+    public int[] spot(Item item) {
+        for (var knot : knots) if (knot.icon.is(item) && knot.atom == null)
+            return new int[]{Math.round(TREE_X + panX + knot.x * scale), Math.round(TREE_Y + panY + (knot.y + knot.size / 2f) * scale)};
+        return null;
+    }
+    private void pick(int x, int y) {
+        var knot = knotAt(x, y);
+        if (knot == null || knot.atom != null) return;
+        if (knot.ready() && !knot.root && !knot.feeds.isEmpty()) {
+            if (!unfolded.remove(knot.icon.getItem())) unfolded.add(knot.icon.getItem());
+            grown = null;
+        }
+        leaf = knot.stage == null ? knot.icon.getItem() : null;
+        stageKind = knot.stage == null ? null : knot.stage.kind();
+        stageOutput = knot.stage == null ? null : knot.stage.output();
+    }
+    private boolean lacking(CascadeReport.Part part) { return part.need() > part.have() + linked(part.item()); }
+    private int tone(Knot knot) {
+        var job = cascade() == null ? null : cascade().target();
+        if (job != null && job.closed()) return job.cancelled() && knot.stage != null && !knot.ready() ? GOLD : GREEN;
+        if (knot.stage != null) return knot.stage.phase() == CascadeReport.Phase.WAITING ? QUIET : tone(knot.stage.phase());
+        if (knot.atom != null) return knot.atom.have() >= knot.atom.need() ? GREEN : GOLD;
+        return knot.part == null ? knot.root ? QUIET : GREEN : lacking(knot.part) ? GOLD : GREEN;
+    }
+    private void tree(GuiGraphicsExtractor g, int mx, int my) {
+        var over = knotAt(mx - leftPos, my - topPos);
+        var picked = selectedStage();
+        var pose = g.pose();
+        pose.pushMatrix();
+        pose.translate(leftPos + TREE_X + panX, topPos + TREE_Y + panY).scale(scale);
+        for (var knot : knots) for (var kid : knot.kids) branch(g, knot, kid);
+        for (var knot : knots) {
+            boolean chosen = knot.stage != null ? leaf == null && knot.stage == picked
+                    : leaf != null && knot.atom == null && knot.icon.is(leaf);
+            boolean near = over != null && (over == knot || over.feeds.contains(knot) || knot.feeds.contains(over));
+            knot(g, knot, chosen, near);
+        }
+        pose.popMatrix();
+        if (over != null && !panning) g.setComponentTooltipForNextFrame(font, describe(over), mx, my);
+    }
+    /** Curved arrow to an item. Light runs up while a machine makes it. */
+    private void branch(GuiGraphicsExtractor g, Knot knot, Knot kid) {
+        int ink = tone(kid);
+        float end = kid.y - 2;
+        var line = Smooth.bend(knot.x, knot.y + knot.size + (knot.root ? .5f : 1), kid.x, end);
+        if (ink == QUIET) Smooth.dashes(g, line, 1.1f, 2, 2.6f, ink);
+        else {
+            Smooth.glow(g, line, 7, Smooth.fade(ink, .28f));
+            Smooth.line(g, line, 1.2f, ink);
+        }
+        Smooth.line(g, new float[]{kid.x - 2.8f, end - 3.2f, kid.x, end, kid.x + 2.8f, end - 3.2f}, 1.2f, ink);
+        if (kid.stage == null || kid.stage.phase() != CascadeReport.Phase.RUNNING) return;
+        for (int i = 0; i < 3; i++) {
+            var at = Smooth.along(line, 1 - (clock() % 1800 / 1800f + i / 3f) % 1);
+            Smooth.disc(g, at[0], at[1], 3, Smooth.fade(ink, .35f));
+            Smooth.disc(g, at[0], at[1], 1.5f, 0xffe6fbff);
+        }
+    }
+    /** Background of a card in the color of its state. */
+    private static int shade(int ink) {
+        return ink == GREEN ? 0xff1d3b2c : ink == CYAN ? 0xff173f50 : ink == GOLD ? 0xff4a3318 : 0xff232b42;
+    }
+    private void knot(GuiGraphicsExtractor g, Knot knot, boolean chosen, boolean near) {
+        var pose = g.pose();
+        int ink = tone(knot), size = knot.size;
+        float x = knot.x - size/2f, y = knot.y, r = size * .22f;
+        boolean made = knot.stage != null || knot.root;
+        if (ink == CYAN || chosen) Smooth.round(g, x - 2.5f, y - 2.5f, size + 5, size + 5, r + 2.5f, Smooth.fade(ink, .22f));
+        else Smooth.round(g, x + .6f, y + 1.6f, size, size, r, 0x8005070d);
+        Smooth.frame(g, x, y, size, size, r, chosen ? 1.5f : .9f, near ? WHITE : ink, Smooth.lift(shade(ink)), shade(ink));
+        if (knot.atom != null) {
+            var symbol = ElementStock.SYMBOLS.get(knot.atom.symbol());
+            Smooth.text(g, symbol, x + (size - Smooth.width(g, symbol, 1.1f)) / 2, y + 4, 1.1f, ink);
+        } else {
+            float icon = knot.root ? 22 : 16;
+            pose.pushMatrix();
+            pose.translate(knot.x - icon/2, y + (made ? knot.root ? 3 : 2.5f : 4)).scale(icon / 16);
+            g.item(knot.icon, 0, 0);
+            pose.popMatrix();
+        }
+        if (made) {
+            float part = knot.ready() ? 1 : (float) knot.made / Math.max(1, knot.total);
+            if (knot.stage != null && knot.stage.running() > 0)
+                part += knot.stage.running() * knot.stage.progress() / 100f / Math.max(1, knot.total);
+            progress(g, x + 4, y + size - 4.5f, size - 8, 1.8f, part, ink);
+        }
+        var count = made && !knot.ready() ? compact(knot.made) + "/" + compact(knot.total) : "×" + compact(knot.total);
+        if (knot.label > 0) {
+            Smooth.text(g, knot.icon.getHoverName().getString(), x + size + 4, y + size/2f - 8, .8f, knot.label - 3, WHITE, false);
+            Smooth.text(g, count, x + size + 4, y + size/2f + 1, .8f, ink);
+        } else if (knot.total > 1 || knot.atom != null) {
+            float w = Smooth.width(g, count, .62f) + 4;
+            Smooth.round(g, x + size - w + 3, y + size - 4, w, 7, 3.5f, ink);
+            Smooth.text(g, count, x + size - w + 5, y + size - 3.1f, .62f, 0xff0d1322);
+        }
+        if (!folded(knot)) return;
+        // A finished branch is folded under this mark.
+        Smooth.disc(g, knot.x, y + size + 2, 4, 0xff10151f);
+        Smooth.disc(g, knot.x, y + size + 2, 3.4f, ink);
+        Smooth.line(g, new float[]{knot.x - 1.8f, y + size + 2, knot.x + 1.8f, y + size + 2}, .9f, 0xff0d1322);
+        Smooth.line(g, new float[]{knot.x, y + size + .2f, knot.x, y + size + 3.8f}, .9f, 0xff0d1322);
+    }
+    private static void progress(GuiGraphicsExtractor g, float x, float y, float w, float h, float part, int ink) {
+        Smooth.round(g, x, y, w, h, h/2, 0xff0b101c);
+        if (part > 0) Smooth.round(g, x, y, Math.max(h, w * Math.min(1, part)), h, h/2, ink);
+    }
+    private List<Component> describe(Knot knot) {
+        var lines = new ArrayList<Component>();
+        int ink = tone(knot);
+        if (knot.atom != null) {
+            lines.add(msg("atom_have", ElementStock.SYMBOLS.get(knot.atom.symbol()), num(knot.atom.need()), num(knot.atom.have())).copy().withColor(ink));
+            return lines;
+        }
+        lines.add(knot.icon.getHoverName());
+        if (knot.stage != null) {
+            lines.add(raw(num(knot.made) + " / " + num(knot.total) + " · ").copy().append(phase(knot.stage)).withColor(ink));
+            lines.add(machineName(knot.stage).copy().withColor(DIM));
+            for (var part : knot.stage.inputs())
+                lines.add(raw(num(part.need()) + "× ").copy().append(new ItemStack(part.item()).getHoverName()).withColor(DIM));
+            var matter = matter(cascade(), knot.stage);
+            if (!matter.isEmpty()) lines.add(msg("supply_atoms", matter).copy().withColor(GREEN));
+        }
+        if (knot.part != null) {
+            if (knot.part.used() > 0) lines.add(msg("part_used", num(knot.part.used())).copy().withColor(GREEN));
+            if (knot.part.need() > 0) lines.add(msg("part_need", num(knot.part.need()), num(knot.part.have() + linked(knot.part.item()))).copy()
+                    .withColor(lacking(knot.part) ? GOLD : DIM));
+        }
+        if (folded(knot)) lines.add(msg("unfold").copy().withColor(CYAN));
+        return lines;
+    }
+    /** Card with the machine of the chosen item, what it makes and how far it is. */
+    private void step(GuiGraphicsExtractor g, CascadeReport report, int mx, int my) {
+        int x = FOOT_X, y = footY();
+        Smooth.round(g, leftPos + x + 1, topPos + y + 2, FOOT_W, FOOT_H, 7, 0x8005070d);
+        Smooth.frame(g, leftPos + x, topPos + y, FOOT_W, FOOT_H, 7, LINE, KEY);
+        if (leaf != null) {
+            var stack = new ItemStack(leaf);
+            sprite(g, stack, x + 8, y + 7, 22);
+            label(g, stack.getHoverName(), x + 37, y + 8, FOOT_W - 44, WHITE);
+            for (var part : report.parts()) if (part.item() == leaf) {
+                boolean lacking = lacking(part) && !report.target().closed();
+                fitted(g, part.need() > 0 ? msg("part_need", num(part.need()), num(part.have() + linked(leaf))) : msg("part_used", num(part.used())),
+                        x + 37, y + 20, FOOT_W - 44, .9f, lacking ? GOLD : GREEN);
+            }
+            return;
+        }
+        var step = selectedStage();
+        if (step == null) {
+            label(g, msg("cascade_wait"), x + 9, y + 14, FOOT_W - 18, DIM);
+            return;
+        }
+        int ink = tone(step.phase());
+        sprite(g, new ItemStack(step.machine()), x + 6, y + 7, 22);
+        float ax = leftPos + x + 31, ay = topPos + y + 18;
+        Smooth.line(g, new float[]{ax, ay, ax + 8, ay}, 1.2f, ink);
+        Smooth.line(g, new float[]{ax + 5.3f, ay - 2.8f, ax + 8.3f, ay, ax + 5.3f, ay + 2.8f}, 1.2f, ink);
+        g.item(product(step), leftPos + x + 42, topPos + y + 10);
+        label(g, machineName(step), x + 64, y + 5, 98, WHITE);
+        var made = num(step.made()) + "/" + num(step.total());
+        int w = (int) Math.ceil(Smooth.width(g, made, .85f));
+        fitted(g, step.phase() == CascadeReport.Phase.ABSENT ? msg("connect") : phase(step), x + 64, y + 16, 94 - w, .85f, ink);
+        fitted(g, raw(made), x + 162 - w, y + 16, w + 2, .85f, ink);
+        int part = step.phase() == CascadeReport.Phase.DONE ? 100 : step.phase() == CascadeReport.Phase.RUNNING ? step.progress() : 0;
+        progress(g, leftPos + x + 64, topPos + y + 28, 98, 3, part / 100f, ink);
+        var machine = node(step.pos());
+        if (machine == null || !inside(mx, my, x, y, FOOT_W - 24, FOOT_H)) return;
+        var lines = new ArrayList<Component>();
+        lines.add(machineName(step));
+        lines.add(machine.status().copy().withColor(machine.warning() ? GOLD : ink));
+        lines.add((step.kind() == CascadeReport.Kind.CPU ? msg("fee", menu.fee()) : msg("burn", num(machine.draw()))).copy().withColor(GOLD));
+        lines.add(msg("reserve_fe", num(machine.energy()), num(machine.capacity())).copy().withColor(DIM));
+        if (machine.left() > 0) lines.add(msg("left", decimal(machine.left()/20d)).copy().withColor(CYAN));
+        g.setComponentTooltipForNextFrame(font, lines, mx, my);
     }
     /** The bank has no ingredients to draw. It pays with atoms from its own stock. */
     private static String matter(CascadeReport report, CascadeReport.Stage step) {
@@ -1296,81 +1630,9 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
                     cost.append(cost.isEmpty() ? "" : "  ").append(units * step.total()).append(' ').append(symbol));
         return cost.toString();
     }
-    private void supplies(GuiGraphicsExtractor g, CascadeReport report, int y, int mx, int my) {
-        if (report.target().mode() == Mode.ATOMS && report.parts().isEmpty()) {
-            for (int i = 0; i < Math.min(6, report.atoms().size()); i++) {
-                var atom = report.atoms().get(i);
-                // A finished order lists what it spent. The bank no longer holds it.
-                boolean spent = report.target().closed();
-                fitted(g, raw(ElementStock.SYMBOLS.get(atom.symbol()) + " " + atom.need() + (spent ? "" : "/" + compact(atom.have()))),
-                        236 + i%3*53, y + (report.atoms().size() > 3 ? 3 + i/3*9 : 7), 50, .85f,
-                        spent || atom.have() >= atom.need() ? GREEN : GOLD);
-            }
-            return;
-        }
-        int many = report.parts().size();
-        for (int i = 0; i < Math.min(6, many); i++) {
-            int x = 236 + 26*i;
-            if (i == 5 && many > 6) {
-                fitted(g, raw("+" + (many-5)), x+3, y+7, 18, .85f, DIM);
-                break;
-            }
-            var part = report.parts().get(i);
-            boolean lacking = part.need() > part.have() + linked(part.item());
-            if (lacking) plate(g, x-1, y+1, 19, 19, GOLD, Stage.current().slotDark);
-            g.item(new ItemStack(part.item()), leftPos+x, topPos+y+2);
-            badge(g, raw(compact(part.used() + part.need())), x, y+2, lacking ? GOLD : WHITE);
-            if (inside(mx, my, x, y+2, 18, 18)) g.setComponentTooltipForNextFrame(font, List.of(new ItemStack(part.item()).getHoverName(),
-                    msg("part_used", num(part.used())).copy().withColor(GREEN),
-                    msg("part_need", num(part.need()), num(part.have() + linked(part.item()))).copy().withColor(lacking ? GOLD : DIM)), mx, my);
-        }
-    }
     private FactoryReport.Node node(BlockPos pos) {
         if (pos != null && menu.report() != null) for (var node : menu.report().nodes()) if (node.pos().equals(pos)) return node;
         return null;
-    }
-    private void detail(GuiGraphicsExtractor g, int mx, int my) {
-        plate(g, 148, 206, 256, 65, Stage.current().slotLight, Stage.current().slotDark);
-        var step = selectedStage();
-        if (step == null) {
-            center(g, msg("cascade_wait"), 152, 234, 248, DIM);
-            return;
-        }
-        boolean cpu = step.kind() == CascadeReport.Kind.CPU;
-        plate(g, 152, 210, 42, 42, tone(step.phase()), Stage.current().slot);
-        sprite(g, new ItemStack(step.machine()), 156, 214, 34);
-        label(g, machineName(step), 200, 210, 130, WHITE);
-        var machine = node(step.pos());
-        if (machine == null) {
-            label(g, msg("phase.absent"), 200, 222, 130, GOLD);
-            label(g, msg("connect"), 200, 238, 196, DIM);
-            return;
-        }
-        fitted(g, cpu ? phase(step) : machine.status(), 200, 221, 130, .85f, machine.warning() ? GOLD : tone(step.phase()));
-        int x = 200;
-        for (var entry : menu.report().stock()) {
-            if (menu.report().nodes().get(entry.node()) != machine || x > 310 || cpu && entry.role() != FactoryReport.Role.RESERVED
-                    || entry.role() == FactoryReport.Role.INSTALLED) continue;
-            var stack = new ItemStack(entry.item());
-            g.item(stack, leftPos+x, topPos+231);
-            badge(g, raw(compact(entry.amount())), x, 231, WHITE);
-            if (inside(mx, my, x, 231, 17, 17)) g.setTooltipForNextFrame(entry.role().text().copy().append(" · ").append(stack.getHoverName()), mx, my);
-            x += 21;
-        }
-        if (x == 200) label(g, msg("machine_empty"), 200, 235, 126, FAINT);
-        right(g, cpu ? msg("fee", menu.fee()) : msg("burn", num(machine.draw())), 334, 210, 64, GOLD);
-        right(g, machine.left() > 0 ? msg("left", decimal(machine.left()/20d)) : raw(machine.progress() + "%"), 334, 222, 64, CYAN);
-        segments(g, 152, 255, 176, 9, cpu ? step.progress() : machine.progress(), 100, CYAN);
-        fitted(g, msg("reserve_fe", num(machine.energy()), num(machine.capacity())), 334, 236, 64, .8f, DIM);
-    }
-    private void footer(GuiGraphicsExtractor g) {
-        plate(g, 148, 206, 256, 65, Stage.current().slotLight, Stage.current().slotDark);
-        label(g, tr("cpu.count", num(menu.delivered()), num(menu.operations())), 156, 216, 240, DIM);
-        label(g, tr("cpu.fee", menu.fee()), 156, 230, 172, DIM);
-        if (menu.lastBatches() > 0) {
-            label(g, msg("quantum_last", menu.lastBatches(), menu.lastMachines()), 156, 244, 240, CYAN);
-            label(g, msg("quantum_charge", num(menu.lastCharge())), 156, 256, 172, GOLD);
-        } else if (menu.accelerated()) label(g, msg("quantum_idle"), 156, 248, 172, CYAN);
     }
 
     // ---- Network ----
@@ -1585,9 +1847,9 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             int y = 75 + 27*(i-offset);
             boolean chosen = n == null ? mesh : n == RS ? refined : !mesh && !refined && (current == null ? n.pos().equals(menu.position) : n == current);
             boolean warn = n != null && n.warning();
-            plate(g, 12, y, 142, 25, chosen ? CYAN : hovered == i ? DIM : Stage.current().slotLight, chosen ? TEAL : hovered == i ? Stage.current().hover : Stage.current().slotDark);
-            box(g, 12, y+1, 2, 23, warn ? GOLD : n == null ? online() ? VIOLET : Stage.current().light
-                    : n == RS ? refinedOnline() ? BLUE : Stage.current().light : GREEN);
+            plate(g, 12, y, 142, 25, chosen ? CYAN : hovered == i ? DIM : LINE, chosen ? TEAL : hovered == i ? HOVER : CANVAS);
+            accent(g, 12, y, 25, warn ? GOLD : n == null ? online() ? VIOLET : LINE
+                    : n == RS ? refinedOnline() ? BLUE : LINE : GREEN);
             g.item(n == null ? meIcon() : n == RS ? networkIcon("refinedstorage") : new ItemStack(n.icon()), leftPos+18, topPos+y+4);
             label(g, n == null ? raw("AE2 / ME") : n == RS ? raw("Refined Storage") : new ItemStack(n.icon()).getHoverName(), 38, y+3, 112, WHITE);
             var path = n == null || n == RS ? null : paths.get(n.pos());
@@ -1595,8 +1857,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             var line = n == null ? linkLabel() : n == RS ? refinedLabel() : deviceLabels.getOrDefault(n, n.status());
             fitted(g, line, 38, y+13, 112, .8f, warn ? GOLD : n == null ? VIOLET : n == RS ? BLUE : linked ? CYAN : GREEN);
             if (n != null && n.capacity() > 0) {
-                box(g, 38, y+21, 112, 2, NIGHT);
-                box(g, 38, y+21, (int) Math.clamp(n.energy()*112L/n.capacity(), 0, 112), 2, GOLD);
+                progress(g, leftPos + 38, topPos + y + 21, 112, 1.6f, (float) n.energy() / n.capacity(), GOLD);
             }
         }
         if (machines.isEmpty()) center(g, msg("no_results"), 14, 119, 138, DIM);
@@ -1622,8 +1883,8 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
                         Component.translatable("item.quantumindustries.wireless_receiver.usage")), mx, my);
             }
         } else label(g, tr("cpu.connected", menu.devices(), menu.cables()), 177, 58, 222, WHITE);
-        plate(g, 176, 70, 224, 137, Stage.current().slotLight, NIGHT);
-        for (int x = 184; x < 398; x += 12) for (int y = 78; y < 204; y += 12) box(g, x, y, 1, 1, Stage.current().slotLight);
+        plate(g, 176, 70, 224, 137, LINE, NIGHT);
+        for (int x = 184; x < 398; x += 12) for (int y = 78; y < 204; y += 12) box(g, x, y, 1, 1, LINE);
         var nodes = menu.report() == null ? List.<FactoryReport.Node>of() : menu.report().nodes();
         int count = Math.min(10, nodes.size()-1);
         for (int n = 1; n <= count; n++) {
@@ -1638,7 +1899,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             } else box(g, left ? x+22 : branch, mid, left ? branch-x-22 : x-branch, 2, wire);
             plate(g, branch-2, mid-2, 6, 6, NIGHT, ink);
             boolean over = inside(mx, my, x, y, 22, 22);
-            plate(g, x, y, 22, 22, over ? WHITE : node.warning() ? GOLD : Stage.current().light, over ? Stage.current().hover : Stage.current().slot);
+            plate(g, x, y, 22, 22, over ? WHITE : node.warning() ? GOLD : LINE, over ? HOVER : SLOT);
             box(g, left ? x+20 : x, y+7, 2, 8, ink);
             g.item(new ItemStack(node.icon()), leftPos+x+3, topPos+y+3);
             if (over) g.setTooltipForNextFrame(new ItemStack(node.icon()).getHoverName().copy().append(" · ").append(node.status()), mx, my);
@@ -1674,10 +1935,10 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             box(g, 258, 119+pin, 60, 3, i==2 || i==3 ? CYAN : COPPER);
             box(g, 269+pin, 109, 3, 57, COPPER);
         }
-        plate(g, 261, 112, 54, 52, Stage.current().light, NIGHT);
-        plate(g, 263, 114, 50, 48, working() ? CYAN : DEEP, Stage.current().slot);
+        plate(g, 261, 112, 54, 52, LINE, NIGHT);
+        plate(g, 263, 114, 50, 48, working() ? CYAN : DEEP, SLOT);
         sprite(g, new ItemStack(ModItems.QUANTUM_COMPUTER.get()), 268, 118, 40);
-        box(g, 300, 213, 1, 20, Stage.current().light);
+        box(g, 300, 213, 1, 20, LINE);
         label(g, msg("tank", menu.nitrogen()), 177, 213, 120, CYAN);
         segments(g, 177, 224, 120, 9, menu.nitrogen(), 1000, CYAN);
         label(g, tr("cpu.fee", menu.fee()), 306, 213, 94, DIM);
@@ -1687,9 +1948,9 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     private void grid(GuiGraphicsExtractor g) {
         var link = menu.link();
         label(g, raw("AE2  /  ME"), 177, 58, 100, VIOLET);
-        lamp(g, 290, 59, online() ? GREEN : Stage.current().light, false);
+        lamp(g, 290, 59, online() ? GREEN : LINE, false);
         label(g, linkLabel(), 300, 58, 98, WHITE);
-        plate(g, 176, 72, 224, 82, Stage.current().slotLight, Stage.current().slotDark);
+        plate(g, 176, 72, 224, 82, LINE, CANVAS);
         if (online()) {
             label(g, link.partial() ? msg("partial") : msg("items", num(link.stock().size())), 183, 79, 104, link.partial() ? GOLD : DIM);
             right(g, msg("bytes", num(link.bytes())), 290, 79, 104, DIM);
@@ -1703,9 +1964,9 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             center(g, msg("me_power"), 183, 114, 210, DIM);
         }
         var state = IndustrialController.Status.values()[menu.industrialStatus()];
-        int tone = state == IndustrialController.Status.ONLINE ? GREEN : state == IndustrialController.Status.OFF ? Stage.current().light : GOLD;
+        int tone = state == IndustrialController.Status.ONLINE ? GREEN : state == IndustrialController.Status.OFF ? LINE : GOLD;
         lamp(g, 178, 163, tone, false);
-        label(g, msg("boost." + state.name().toLowerCase(Locale.ROOT)), 188, 162, 108, tone == Stage.current().light ? DIM : tone);
+        label(g, msg("boost." + state.name().toLowerCase(Locale.ROOT)), 188, 162, 108, tone == LINE ? DIM : tone);
         right(g, msg("cost", menu.mePower(), menu.paid()), 300, 162, 98, DIM);
         label(g, raw("+" + menu.processors() + " CPU"), 178, 205, 80, menu.processors() > 0 ? CYAN : DIM);
         if (!canSelectCable()) label(g, msg("grid_scope"), 178, 227, 170, DIM);
@@ -1720,9 +1981,9 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     /** Refined Storage only lends its items. It has no virtual CPUs or channels to extend. */
     private void refined(GuiGraphicsExtractor g, int mx, int my) {
         label(g, raw("Refined Storage"), 177, 58, 110, BLUE);
-        lamp(g, 290, 59, refinedOnline() ? GREEN : Stage.current().light, false);
+        lamp(g, 290, 59, refinedOnline() ? GREEN : LINE, false);
         label(g, refinedLabel(), 300, 58, 98, WHITE);
-        plate(g, 176, 72, 224, 98, Stage.current().slotLight, Stage.current().slotDark);
+        plate(g, 176, 72, 224, 98, LINE, CANVAS);
         if (refinedOnline()) {
             var link = menu.link().refined();
             label(g, link.partial() ? msg("partial") : msg("items", num(link.stock().size())), 183, 79, 210, link.partial() ? GOLD : DIM);
@@ -1767,13 +2028,13 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
         if (shaft) right(g, raw(num(upgrade.rpm()) + " RPM"), 321, 106, 77, live ? GREEN : WHITE);
         else right(g, raw((1 << tier) + "×"), 360, 106, 38, WHITE);
         for (int i = 0; i <= MachineBoosts.maxTier(current.icon()); i++)
-            box(g, 263 + 27*i, 118, 24, 5, i > tier ? Stage.current().slotLight : paid ? CYAN : tone);
+            box(g, 263 + 27*i, 118, 24, 5, i > tier ? LINE : paid ? CYAN : tone);
         label(g, msg("upgrade.draw"), 263, 132, 79, DIM);
         right(g, raw((paid ? upgrade.draw() : 0) + " FE/t"), 343, 132, 55, GOLD);
         label(g, msg("upgrade.heat"), 263, 146, 100, DIM);
         right(g, raw("+" + (paid ? MachineBoosts.heat(tier) : 0)), 366, 146, 32, COPPER);
         label(g, msg(shaft ? "upgrade.shaft_select" : "upgrade.select"), 177, 172, 219, WHITE);
-        plate(g, 177, 213, 222, 54, Stage.current().slotLight, Stage.current().slotDark);
+        plate(g, 177, 213, 222, 54, LINE, CANVAS);
         if (nativeMachine()) {
             label(g, msg("hardware.title"), 184, 220, 208, CYAN);
             fitted(g, msg("hardware.stock"), 184, 231, 208, .85f, DIM);
@@ -1812,7 +2073,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
                 if (lastReport.nodes().get(lot.node()) != current || i >= 27) continue;
                 int x = 178 + 24*(i%9), y = 185 + 26*(i/9);
                 boolean over = inside(mx, my, x, y, 23, 25);
-                plate(g, x, y, 23, 25, over ? WHITE : Stage.current().light, Stage.current().slot);
+                plate(g, x, y, 23, 25, over ? WHITE : LINE, SLOT);
                 g.item(new ItemStack(lot.item()), leftPos+x+3, topPos+y+1);
                 fitted(g, raw(compact(lot.amount())), x+3, y+17, 18, .72f, WHITE);
                 if (over) g.setTooltipForNextFrame(new ItemStack(lot.item()).getHoverName(), mx, my);
@@ -1820,7 +2081,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             }
             if (i == 0) center(g, msg("machine_empty"), 182, 208, 210, FAINT);
         } else {
-            plate(g, 177, 180, 222, 70, Stage.current().slotLight, Stage.current().slotDark);
+            plate(g, 177, 180, 222, 70, LINE, CANVAS);
             fitted(g, msg("link.connected"), 184, 193, 208, .95f, tone);
             fitted(g, msg("link.native_panel"), 184, 211, 208, .9f, DIM);
             fitted(g, msg("link.power"), 184, 228, 208, .9f, DIM);
@@ -1845,12 +2106,12 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             label(g, msg("burn_now", num(n.draw())), 268, 146, 130, n.draw() > 0 ? GOLD : FAINT);
             label(g, n.left() > 0 ? msg("left_now", decimal(n.left()/20d)) : msg("no_job"), 268, 160, 130, n.left() > 0 ? CYAN : FAINT);
         }
-        plate(g, 176, 197, 222, 49, Stage.current().slotLight, Stage.current().slotDark);
+        plate(g, 176, 197, 222, 49, LINE, CANVAS);
         int x = 182;
         for (var entry : menu.report().stock()) {
             if (menu.report().nodes().get(entry.node()) != n || x > 370) continue;
             boolean over = inside(mx, my, x, 200, 23, 32);
-            plate(g, x, 200, 23, 22, over ? WHITE : Stage.current().light, Stage.current().slot);
+            plate(g, x, 200, 23, 22, over ? WHITE : LINE, SLOT);
             g.item(new ItemStack(entry.item()), leftPos+x+3, topPos+203);
             center(g, raw(compact(entry.amount())), x, 224, 23, WHITE);
             if (over) g.setTooltipForNextFrame(entry.role().text().copy().append(" · ").append(new ItemStack(entry.item()).getHoverName()), mx, my);
@@ -1870,7 +2131,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
         for (int i = 0; i < ElementStock.SYMBOLS.size(); i++) {
             int x = 176 + i%6*37, y = 84 + i/6*24, value = bank.balance().get(i);
             boolean over = inside(mx, my, x, y, 36, 22);
-            plate(g, x, y, 36, 22, over ? WHITE : value > 0 ? DEEP : Stage.current().slotLight, value > 0 ? TEAL : Stage.current().slotDark);
+            plate(g, x, y, 36, 22, over ? WHITE : value > 0 ? DEEP : LINE, value > 0 ? TEAL : CANVAS);
             fitted(g, raw(ElementStock.SYMBOLS.get(i)), x+4, y+3, 14, .9f, value > 0 ? CYAN : FAINT);
             right(g, raw(compact(value)), x+16, y+3, 16, value > 0 ? WHITE : FAINT);
             box(g, x+4, y+15, 28, 3, NIGHT);
@@ -1959,8 +2220,8 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             int y = 64 + 34*i, ink = tip.tip() == InsightReport.Tip.GOOD ? GREEN : tip.urgent() ? GOLD : CYAN;
             String key = "tip." + tip.tip().name().toLowerCase(Locale.ROOT);
             var name = new ItemStack(tip.item()).getHoverName();
-            plate(g, 12, y, 230, 32, tip.urgent() ? 0xff8a6636 : Stage.current().slotLight, Stage.current().slotDark);
-            box(g, 12, y+1, 2, 30, ink);
+            plate(g, 12, y, 230, 32, tip.urgent() ? 0xff8a6636 : LINE, CANVAS);
+            accent(g, 12, y, 32, ink);
             sprite(g, new ItemStack(tip.item()), 18, y+6, 20);
             int room = usable ? 142 : 196;
             var why = font.getSplitter().splitLines(msg(key + ".why", name, num(tip.value())).getString(), (int) (room/.75f), Style.EMPTY);
@@ -2013,16 +2274,26 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
                             wait.ticks(), Math.max(1, report.ticks()), GOLD);
                 }
                 if (report.waits().isEmpty()) {
-                    plate(g, 254, 78, 150, 188, Stage.current().slotLight, Stage.current().slotDark);
+                    plate(g, 254, 78, 150, 188, LINE, CANVAS);
                     if (report.ticks() > 0) {
                         plate(g, 316, 148, 26, 26, GREEN, NIGHT);
-                        for (int i = 0; i < 5; i++) box(g, 321+i, 160+i, 2, 2, GREEN);
-                        for (int i = 0; i < 11; i++) box(g, 325+i, 164-i, 2, 2, GREEN);
+                        Smooth.line(g, new float[]{leftPos + 322.5f, topPos + 161.5f, leftPos + 327, topPos + 166, leftPos + 335.5f, topPos + 156.5f}, 1.8f, GREEN);
                         center(g, msg("no_wait"), 258, 182, 142, WHITE);
                     } else center(g, msg("no_data"), 258, 165, 142, DIM);
                 }
             }
         }
+    }
+    private void ring(GuiGraphicsExtractor g, int x, int y, float part, int ink) {
+        int n = Math.max(2, Math.round(64 * part) + 1);
+        var p = new float[2 * n];
+        for (int i = 0; i < n; i++) {
+            double turn = 2 * Math.PI * part * (i == n - 1 && part == 1 ? 0 : i / (double) (n - 1));
+            p[2*i] = leftPos + x + 32 * (float) Math.sin(turn);
+            p[2*i + 1] = topPos + y - 32 * (float) Math.cos(turn);
+        }
+        if (ink != LINE) Smooth.glow(g, p, 12, Smooth.fade(ink, .3f));
+        Smooth.line(g, p, 4, ink);
     }
     /** Show how dominant the first entry is. Waiting time uses the entire observation window. */
     private void insightDial(GuiGraphicsExtractor g, InsightReport report, int y) {
@@ -2052,16 +2323,10 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             color = peak == 0 ? GREEN : GOLD;
         }
         int h = 269-y, mid = y + (h >= 145 ? 62 : h/2);
-        plate(g, 12, y, 228, h, Stage.current().slotLight, NIGHT);
+        plate(g, 12, y, 228, h, LINE, NIGHT);
         int pct = total > 0 ? Math.clamp(Math.round(100d*peak/total), 0, 100) : 0;
-        // The ring is a 40-division meter, not a simulated time series.
-        int lit = Math.round(40f*pct/100);
-        for (int i=0; i<40; i++) {
-            double radians = i * Math.PI / 20;
-            int dx = (int)Math.round(Math.sin(radians)*31), dy = (int)Math.round(-Math.cos(radians)*31);
-            box(g, 59+dx, mid-1+dy, 3, 3, i < lit ? color : Stage.current().light);
-            if (i%5 == 0) box(g, 60+dx*37/31, mid+dy*37/31, 2, 2, Stage.current().light);
-        }
+        ring(g, 60, mid, 1, LINE);
+        if (pct > 0) ring(g, 60, mid, pct / 100f, color);
         if (total > 0 && icon != Items.AIR) {
             sprite(g, new ItemStack(icon), 49, mid-18, 24);
             center(g, raw(pct+"%"), 39, mid+10, 43, color);
@@ -2070,12 +2335,12 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
         label(g, total == 0 ? msg("no_results") : subject, 105, mid-20, 126, WHITE);
         String amount = chart == 2 ? decimal(peak/20d)+" s" : num(peak) + (chart == 0 ? " FE" : "");
         if (total > 0) label(g, raw(amount), 105, mid-7, 126, color);
-        box(g, 105, mid+7, 124, 1, Stage.current().slotLight);
+        box(g, 105, mid+7, 124, 1, LINE);
         var sum = chart == 2 ? decimal(total/20d)+" s" : num(total) + (chart == 0 ? " FE" : "");
         label(g, msg("sum."+chart, sum), 105, mid+17, 127, DIM);
         if (h >= 145) {
             int bottom = y+h-35;
-            plate(g, 17, bottom, 218, 30, Stage.current().slotLight, Stage.current().slot);
+            plate(g, 17, bottom, 218, 30, LINE, SLOT);
             icon(NETWORK).draw(g, leftPos + 25, topPos + bottom + 10, CYAN);
             fitted(g, tr("cpu.connected",menu.devices(),menu.cables()),44,bottom+5,184,.9f,WHITE);
             fitted(g, tr("cpu.count",num(menu.delivered()),num(menu.operations())),44,bottom+17,184,.85f,DIM);
@@ -2083,42 +2348,30 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
     }
 
     /** Long names end in dots before they become too small to read. Every such row spells the name out on hover. */
-    @Override void fitted(GuiGraphicsExtractor g, Component label, int x, int y, int width, float maxScale, int color) {
-        float least = .62f;
-        if (font.width(label) * least > width)
-            label = raw(font.plainSubstrByWidth(label.getString(), (int) (width / least) - font.width("...")).strip() + "...");
-        super.fitted(g, label, x, y, width, maxScale, color);
-    }
     private void line(GuiGraphicsExtractor g, int row, ItemStack icon, Component name, String value, long amount, long top, int ink) {
         int y = 78 + 24*row, x = icon.isEmpty() ? 256 : 274;
-        if (row%2 == 0) box(g,253,y-2,152,23,Stage.current().slotDark);
+        if (row%2 == 0) box(g,253,y-2,152,23,CANVAS);
         if (!icon.isEmpty()) {
-            plate(g,254,y,18,18,Stage.current().slotLight,NIGHT);
+            plate(g,254,y,18,18,LINE,NIGHT);
             g.item(icon, leftPos+255, topPos+y+1);
         }
         fitted(g, name, x, y+3, 402-x-44, .85f, WHITE);
         right(g, raw(value), 360, y+3, 43, ink);
-        int width = (int) Math.clamp(top <= 0 ? 0 : amount*(402-x)/top, amount > 0 ? 1 : 0, 402-x);
-        box(g, x, y+14, 402-x, 4, NIGHT);
-        if (width > 0) {
-            box(g, x, y+14, width, 4, ink);
-            box(g, x, y+17, width, 1, 0x60000000);
-            for (int i=9; i<width; i+=10) box(g, x+i, y+14, 1, 4, Stage.current().slot);
-        }
+        progress(g, leftPos + x, topPos + y + 15, 402 - x, 3, top <= 0 ? 0 : (float) amount / top, ink);
     }
 
     private void header(GuiGraphicsExtractor g, int mx, int my) {
         var name = new ItemStack(ModItems.QUANTUM_COMPUTER.get()).getHoverName();
-        window(g, windowX(), windowTop(), windowRight() - windowX(), windowEnd() - windowTop());
+        Smooth.round(g, leftPos + windowX() + 1, topPos + windowTop() - TOP + 2, windowRight() - windowX(), windowEnd() - windowTop() + TOP, 9, 0x6005070d);
+        Smooth.frame(g, leftPos + windowX(), topPos + windowTop() - TOP, windowRight() - windowX(), windowEnd() - windowTop() + TOP, 9, .9f, 0xff3b4a6e, 0xff1a2238, CANVAS);
         int x = windowX(), y = windowTop(), right = windowRight() - 14;
         if (storage()) {
             label(g, menu.remote() ? msg("remote") : msg("stock"), GRID_X, y + 9, 94, menu.remote() ? CYAN : WHITE);
             if (menu.remote() && inside(mx, my, GRID_X, y + 5, 94, 14)) g.setTooltipForNextFrame(msg("remote_tip"), mx, my);
             return;
         }
-        box(g, right, y + 9, 5, 5, working() ? GREEN : stateColor());
-        box(g, right, y + 13, 5, 1, 0x50000000);
-        box(g, right + 4, y + 9, 1, 4, 0x50000000);
+        if (page == JOBS) return;
+        lamp(g, right, y + 9, working() ? GREEN : stateColor(), false);
         if (menu.remote()) {
             label(g, name.copy().append("  ").append(msg("remote").copy().withColor(CYAN)), x + 10, y + 8, small() ? 260 : 170, WHITE);
             if (inside(mx, my, x + 10, y + 5, 170, 14)) g.setTooltipForNextFrame(msg("remote_tip"), mx, my);
@@ -2150,7 +2403,7 @@ public final class ComputerScreen extends TerminalScreen<ComputerMenu> {
             if (i >= RESULT || slot.hasItem()) continue;
             // An empty socket shows which cartridge belongs there.
             g.item(new ItemStack(br.com.quantumindustries.facility.CabinetModule.values()[i].item()), leftPos + slot.x, topPos + slot.y);
-            box(g, slot.x, slot.y, 16, 16, 0xb0000000 | Stage.current().slot & 0xffffff);
+            box(g, slot.x, slot.y, 16, 16, 0xb0000000 | SLOT & 0xffffff);
             if (inside(mx, my, slot.x, slot.y, 16, 16) && menu.getCarried().isEmpty())
                 g.setTooltipForNextFrame(new ItemStack(br.com.quantumindustries.facility.CabinetModule.values()[i].item()).getHoverName(), mx, my);
         }

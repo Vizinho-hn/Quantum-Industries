@@ -3132,6 +3132,7 @@
   "gui.quantumindustries.qui.terminal.ai": "IA",
   "gui.quantumindustries.qui.terminal.computer": "Computador",
   "gui.quantumindustries.qui.terminal.find": "Buscar",
+  "gui.quantumindustries.qui.terminal.unfold": "Clique para ver as etapas prontas",
   "gui.quantumindustries.qui.terminal.clear_grid": "Devolver os itens da grade ao estoque",
   "gui.quantumindustries.qui.terminal.search": "Nome ou mod...",
   "gui.quantumindustries.qui.terminal.sort": "Qtd. ↓",

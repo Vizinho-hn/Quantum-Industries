@@ -3132,6 +3132,7 @@
   "gui.quantumindustries.qui.terminal.ai": "AI",
   "gui.quantumindustries.qui.terminal.computer": "Computer",
   "gui.quantumindustries.qui.terminal.find": "Search",
+  "gui.quantumindustries.qui.terminal.unfold": "Click to see the finished steps",
   "gui.quantumindustries.qui.terminal.clear_grid": "Return the grid items to storage",
   "gui.quantumindustries.qui.terminal.search": "Name or mod...",
   "gui.quantumindustries.qui.terminal.sort": "Qty. ↓",

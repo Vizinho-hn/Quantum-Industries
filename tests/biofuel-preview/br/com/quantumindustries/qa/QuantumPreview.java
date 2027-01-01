@@ -282,7 +282,7 @@ public final class QuantumPreview extends FactoryScene<QuantumPreview.View> {
             case WORKSHOP -> {
                 // Send the view again after the client has received the new building.
                 if (age == 60) SupplyLinePreview.camera(player, ORIGIN, 9, 149, 14, 1.45);
-                shot = desk.workAllowed() && desk.energy() == QuantumComputer.CAPACITY && age > 160;
+                shot = desk.workAllowed() && desk.energy() >= QuantumComputer.CAPACITY && age > 160;
             }
             case NORMAL -> {
                 if (!done) return;
@@ -506,7 +506,7 @@ public final class QuantumPreview extends FactoryScene<QuantumPreview.View> {
                     }
                 }
             }
-            case HALL -> shot = age > 60 && desk.energy() == QuantumComputer.CAPACITY
+            case HALL -> shot = age > 60 && desk.energy() >= QuantumComputer.CAPACITY
                     && plants.stream().allMatch(p -> p.energy() > 1000);
             case ARRAY -> {
                 if (!done) return;
