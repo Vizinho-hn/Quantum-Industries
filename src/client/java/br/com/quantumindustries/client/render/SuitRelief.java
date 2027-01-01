@@ -13,7 +13,6 @@ import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.Identifier;
 import org.joml.Vector3f;
 
 /**
@@ -29,12 +28,8 @@ final class SuitRelief {
     private static final float OVER_HAT = .56f, OVER_SLEEVE = .32f, ELBOW = 4, SHIN = 6.5f;
 
     SuitRelief(String name, boolean slim) throws IOException {
-        this(KnightOrnaments.texture(name + "_relief"), slim);
-    }
-
-    SuitRelief(Identifier reliefTex, boolean slim) throws IOException {
         int arm = slim ? 3 : 4;
-        try (var in = Minecraft.getInstance().getResourceManager().open(reliefTex);
+        try (var in = Minecraft.getInstance().getResourceManager().open(KnightOrnaments.texture(name + "_relief"));
              var map = NativeImage.read(in)) {
             head = new Box(new Vector3f(),map,0,0,-4,-8,-4,8,8,8).build();
             body = new Box(new Vector3f(),map,16,16,-4,0,-2,8,12,4).build();
@@ -82,38 +77,6 @@ final class SuitRelief {
         layer(limb, look, look.to(), pose, out, light, overlay);
         if (!look.complete()) layer(limb, look, look.from(), pose, out, light, overlay);
         pose.popPose();
-    }
-
-    /** Renders all six relief limbs with a static high-res texture pair (no transition blend). */
-    void submitStatic(PlayerModel model, Identifier color, Identifier glow,
-                      PoseStack pose, SubmitNodeCollector out, int light, int overlay) {
-        submitStaticLimb(head, model.head, color, glow, pose, out, light, overlay);
-        submitStaticLimb(body, model.body, color, glow, pose, out, light, overlay);
-        submitStaticLimb(rightArm, model.rightArm, color, glow, pose, out, light, overlay);
-        submitStaticLimb(leftArm, model.leftArm, color, glow, pose, out, light, overlay);
-        submitStaticLimb(rightLeg, model.rightLeg, color, glow, pose, out, light, overlay);
-        submitStaticLimb(leftLeg, model.leftLeg, color, glow, pose, out, light, overlay);
-    }
-
-    void submitStaticLimb(Limb limb, ModelPart joint, Identifier color, Identifier glow,
-                          PoseStack pose, SubmitNodeCollector out, int light, int overlay) {
-        pose.pushPose();
-        joint.translateAndRotate(pose);
-        out.submitCustomGeometry(pose, RenderTypes.entityCutout(color),
-                (matrix, to) -> emitAll(limb.quads, matrix, to, light, overlay));
-        if (!limb.lights.isEmpty() && glow != null) {
-            out.order(1).submitCustomGeometry(pose, RenderTypes.eyes(glow),
-                    (matrix, to) -> emitAll(limb.lights, matrix, to, light, OverlayTexture.NO_OVERLAY));
-        }
-        pose.popPose();
-    }
-
-    private static void emitAll(List<Quad> quads, PoseStack.Pose matrix, VertexConsumer out, int light, int overlay) {
-        for (var quad : quads) for (int i = 0; i < 4; i++) {
-            var p = quad.corners[i];
-            out.addVertex(matrix, p.x, p.y, p.z).setColor(-1).setUv(quad.u[i], quad.v[i]).setOverlay(overlay)
-                    .setLight(light).setNormal(matrix, quad.normal.x, quad.normal.y, quad.normal.z);
-        }
     }
 
     private static void layer(Limb limb, SuitLook.Blend look, SuitLook part, PoseStack pose, SubmitNodeCollector out, int light, int overlay) {
