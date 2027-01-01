@@ -76,6 +76,7 @@ public abstract class RestartScene {
             case "lift" -> new LiftRestart(level);
             case "workshop" -> new WorkshopRestart(level);
             case "matter" -> new MatterRestart(level);
+            case "stellar" -> new StellarRestart(level);
             case "orders" -> new OrdersRestart(level);
             case "origin" -> new OriginRestart(level);
             case "relay" -> new RelayRestart(level);
