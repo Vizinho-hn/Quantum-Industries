@@ -196,7 +196,7 @@ final class OrderPlanner {
             return ready(production);
         }
         var plain = search.problem == null ? Plan.blocked(QuantumComputer.StateCode.MISSING, product, 1) : search.problem;
-        for (int lot = Math.clamp(wanted, 1, accelerated ? Commission.WIDTH : QuantumBench.WIDTH); ; lot = 1) {
+        for (int lot = Math.clamp(wanted, 1, accelerated ? desk.parallelWidth() : QuantumBench.WIDTH); ; lot = 1) {
             production = new Search(level, network, accelerated, true, false, order, remote)
                     .need(new Simulation(new HashMap<>(goods)), product, lot, 0);
             if (production != null && production.first != null) return ready(production);
@@ -367,7 +367,8 @@ final class OrderPlanner {
                     var step = new Step(machine, route.recipe, null, null, null,
                             List.of(route.feed.copy(), route.extra.copy()), route.main.copy(), List.of());
                     // Quantum dispatch pays one extra pulse, then the machine runs for the shortened cycle.
-                    int pulses = accelerated ? 1 + Commission.accelerated(recipe.ticks()) : recipe.ticks();
+                    int pulses = accelerated ? 1 + Math.ceilDiv(recipe.ticks(), desk.overclockReady()
+                            ? Commission.OVERCLOCK_SPEED : Commission.SPEED) : recipe.ticks();
                     next.add(step, times, pulses * recipe.power());
                     if (survey) {
                         if (machine == null) next.cost += ABSENT;

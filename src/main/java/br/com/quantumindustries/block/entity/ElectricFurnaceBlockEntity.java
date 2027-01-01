@@ -14,6 +14,7 @@ import br.com.quantumindustries.thermal.ThermalInspectable;
 import br.com.quantumindustries.thermal.ThermalNetwork;
 import br.com.quantumindustries.thermal.ThermalParticipant;
 import br.com.quantumindustries.thermal.ThermalSnapshot;
+import br.com.quantumindustries.orders.MachineBoosts;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -45,7 +46,7 @@ import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 public final class ElectricFurnaceBlockEntity extends BlockEntity
-        implements br.com.quantumindustries.logistics.MachineFaces.Owner, EnergyInspectable, ThermalInspectable, ThermalParticipant, MachineStatusInspectable {
+        implements br.com.quantumindustries.logistics.MachineFaces.Owner, EnergyInspectable, ThermalInspectable, ThermalParticipant, MachineStatusInspectable, MachineBoosts.Target {
     public static final int CAPACITY = 1600;
     public static final int MAX_RECEIVE = 64;
     public static final int HEATING_FE_PER_TICK = 8;
@@ -92,6 +93,7 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
     }
 
     private final SimpleEnergyHandler battery = new SimpleEnergyHandler(CAPACITY, MAX_RECEIVE, HEATING_FE_PER_TICK);
+    private MachineBoosts.Channel qiChannel;
     private final TransferBudget transferBudget = new TransferBudget(MAX_RECEIVE);
     private final MachineEnergyPort energyPort =
             new MachineEnergyPort(this, battery, () -> true, () -> false, transferBudget, this::markChanged);
@@ -268,12 +270,21 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
                 heating = heaterLastHeatFe > 0;
             }
             if (thermal.temperatureC() >= REQUIRED_TEMP_C && thermal.thermalEnergyTu() >= PROCESS_TU_PER_TICK) {
+                int items = Math.min(input().getCount(),
+                        (inventory.getMaxStackSize(result) - output().getCount()) / result.getCount());
+                int steps = Math.min(qiChannel == null ? 1 : qiChannel.speed(null), items * WORK_TICKS - progress);
+                // The furnace heats the first step. The computer pays the heat of every other one.
+                int extraCost = (steps - 1) * HEATING_FE_PER_TICK;
+                if (steps > 1 && qiChannel.drawExact(extraCost) != extraCost) steps = 1;
                 thermal.consumeHeat(PROCESS_TU_PER_TICK);
                 processing = true;
                 activeRecipe = recipeId;
-                if (++progress == WORK_TICKS) {
-                    inventory.removeItem(INPUT_SLOT, 1);
-                    inventory.setItem(OUTPUT_SLOT, result.copyWithCount(output().getCount() + result.getCount()));
+                for (int i = 0; i < steps; i++) {
+                    if (++progress >= WORK_TICKS) {
+                        inventory.removeItem(INPUT_SLOT, 1);
+                        inventory.setItem(OUTPUT_SLOT, result.copyWithCount(output().getCount() + result.getCount()));
+                        progress = 0;
+                    }
                 }
             }
         }
@@ -293,6 +304,9 @@ public final class ElectricFurnaceBlockEntity extends BlockEntity
             inspectionDirty = false;
         }
     }
+
+    @Override public MachineBoosts.Channel qiChannel() { return qiChannel; }
+    @Override public void qiChannel(MachineBoosts.Channel channel) { qiChannel = channel; }
 
     private OperatingState resolveState(boolean allowed, ItemStack result, boolean room, boolean processing,
                                         long ambientLoss) {

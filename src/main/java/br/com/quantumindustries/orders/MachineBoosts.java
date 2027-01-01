@@ -22,7 +22,7 @@ import net.neoforged.fml.ModList;
 
 /** A reservation belongs to a controller, never to a machine's physical upgrade inventory. */
 public final class MachineBoosts {
-    public static final int MAX_TIER = 4, LIMIT = 32, VISIBLE = 64;
+    public static final int MAX_TIER = 6, LIMIT = 32, VISIBLE = 64;
     private static final Identifier MOTOR = Identifier.fromNamespaceAndPath("quantumindustries", "electric_motor");
     private static final Set<Identifier> SUPPORTED = Set.of(
             MOTOR, Identifier.parse("thaumaturge:infusion_matrix"), Identifier.parse("energizedpower:assembling_machine"),
@@ -34,14 +34,17 @@ public final class MachineBoosts {
             Identifier.parse("mekanism:crusher"), Identifier.parse("mekanism:energized_smelter"),
             Identifier.parse("mekanism:basic_infusing_factory"), Identifier.parse("mekanism:advanced_infusing_factory"),
             Identifier.parse("mekanism:elite_infusing_factory"), Identifier.parse("mekanism:ultimate_infusing_factory"),
+            Identifier.parse("quantumindustries:electric_furnace"), Identifier.parse("quantumindustries:jaw_crusher"),
+            Identifier.parse("quantumindustries:electric_sawmill"), Identifier.parse("quantumindustries:gas_compressor"),
             Identifier.parse("occultism:golden_sacrificial_bowl"),
             Identifier.parse("occultism:dark_golden_sacrificial_bowl"));
     /** Shafts stop at 4x on the computer alone. The Matrioshka link opens 8x. */
     public static final int SHAFT_TIER = 2, ORBITAL_SHAFT_TIER = 3;
     public static boolean shaft(Item item) { return MOTOR.equals(BuiltInRegistries.ITEM.getKey(item)); }
     public static int maxTier(Item item) { return shaft(item) ? ORBITAL_SHAFT_TIER : MAX_TIER; }
-    public static int available(Item item, boolean orbital) {
-        return !shaft(item) ? MAX_TIER : orbital ? ORBITAL_SHAFT_TIER : SHAFT_TIER;
+    public static int available(Item item, boolean orbital) { return available(item, orbital, false); }
+    public static int available(Item item, boolean orbital, boolean overclock) {
+        return shaft(item) ? orbital ? ORBITAL_SHAFT_TIER : SHAFT_TIER : overclock ? orbital ? 6 : 5 : 4;
     }
     static boolean supported(BlockState state) {
         if (state.getBlock() instanceof IndustrialConversionBlock) return IndustrialConversionBlock.governed(state);
@@ -94,7 +97,7 @@ public final class MachineBoosts {
                 return;
             }
             // Losing the star slows the shaft down to what the computer can hold by itself.
-            active = Math.min(tier, available(item, desk.orbitalLanes() > 0));
+            active = Math.min(tier, available(item, desk.orbitalLanes() > 0, desk.overclockAvailable()));
             if (desk.energy() <= cost(active)) {
                 release(State.POWER);
                 return;
@@ -116,6 +119,13 @@ public final class MachineBoosts {
             if (amount > 0) desk.payIndustrial(amount);
             work += amount;
             return amount;
+        }
+        /** All-or-nothing work debit for machines that only run an accelerated step when fully paid. */
+        public int drawExact(int fe) {
+            if (fe <= 0 || speed(null) == 1 || desk.energy() - desk.capacity() / 4 < fe) return 0;
+            desk.payIndustrial(fe);
+            work += fe;
+            return fe;
         }
         /** Only accelerate work that this desk submitted to the physical production line. */
         public int lineSpeed(UUID caster) {
@@ -201,7 +211,8 @@ public final class MachineBoosts {
             // Even an unloaded or dismantled machine can be removed from the list.
             if (old == null || old.item != item) return false;
         } else {
-            if (old == null && requests.size() >= LIMIT || tier > available(item, desk.orbitalLanes() > 0)) return false;
+            if (old == null && requests.size() >= LIMIT
+                    || tier > available(item, desk.orbitalLanes() > 0, desk.overclockAvailable())) return false;
             var device = discover(user, level, Set.of(pos)).get(pos);
             if (device == null || ((BlockEntity) device).getBlockState().getBlock().asItem() != item
                     || device.qiChannel() != null && device.qiChannel() != old) return false;

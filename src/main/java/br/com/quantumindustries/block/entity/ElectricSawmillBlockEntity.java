@@ -8,6 +8,7 @@ import net.neoforged.neoforge.transfer.item.ItemResource;
 
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.recipe.MechanicalProcesses;
+import br.com.quantumindustries.orders.MachineBoosts;
 import br.com.quantumindustries.research.*;
 import net.minecraft.core.*;
 import net.minecraft.network.chat.Component;
@@ -25,7 +26,7 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 /** Single chamber: one input is committed exactly once after forty paid ticks. */
 public final class ElectricSawmillBlockEntity extends BlockEntity
-    implements br.com.quantumindustries.logistics.MachineFaces.Owner, EnergyInspectable, MachineStatusInspectable {
+    implements br.com.quantumindustries.logistics.MachineFaces.Owner, EnergyInspectable, MachineStatusInspectable, MachineBoosts.Target {
   public static final int CAPACITY = 1200, WORK_TICKS = 40, FE_PER_TICK = 3, RECEIVE_RATE = 64, YIELD = 8,
       OUTPUT_SLOTS = 4;
   private final SimpleEnergyHandler battery = new SimpleEnergyHandler(CAPACITY, RECEIVE_RATE, FE_PER_TICK);
@@ -66,6 +67,7 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
       new br.com.quantumindustries.energy.TransferBudget(64);
   private long progressSyncTime;
   private ItemStack reserved = ItemStack.EMPTY;
+  private MachineBoosts.Channel qiChannel;
   private String owner = "", recipeId = "";
 
   private final br.com.quantumindustries.energy.MachineEnergyPort energyPort =
@@ -293,16 +295,20 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
           break;
         }
       }
+    int speed = qiChannel == null ? 1 : qiChannel.speed(null);
     boolean run =
         active >= 0
             && room(result(active))
             && energy() >= FE_PER_TICK;
     if (run) {
+      int extraCost = (speed - 1) * FE_PER_TICK;
+      if (extraCost > 0 && qiChannel.drawExact(extraCost) != extraCost) speed = 1;
       try (var tx = Transaction.openRoot()) {
         if (battery.extract(FE_PER_TICK, tx) != FE_PER_TICK) return;
         tx.commit();
       }
-      if (++progress == WORK_TICKS) {
+      progress += speed;
+      if (progress >= WORK_TICKS) {
         appendOutput(result(active));
         appendOutput(new ItemStack(ModItems.WOOD_PULP.get()));
         int completed = active;
@@ -322,6 +328,9 @@ public final class ElectricSawmillBlockEntity extends BlockEntity
     }
     if (run && s.getGameTime() % 5 == 0) changed();
   }
+
+  @Override public MachineBoosts.Channel qiChannel() { return qiChannel; }
+  @Override public void qiChannel(MachineBoosts.Channel channel) { qiChannel = channel; }
 
   public int receiveEnergy(int max) {
     if (!(level instanceof ServerLevel) || max <= 0) return 0;
