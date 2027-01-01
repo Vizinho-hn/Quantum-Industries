@@ -82,14 +82,19 @@ public final class OrbitalGrid {
         return diff || returns != lastReturns || previous != tested;
     }
 
+    record Harvest(int accepted, int overflow) {}
+
     /** Empty branches and unverified shell segments cannot harvest. No chunk is loaded here. */
-    int harvest(Blueprint.Survey survey) {
-        int gained = 0;
+    Harvest harvest(Blueprint.Survey survey) {
+        int gained = 0, overflow = 0;
         for (int i = 0; i < 4; i++) {
             if (state(2, i) == State.INCOMPLETE || panels[i] == 0) continue;
-            gained += survey.port(section(2, i), FE_INLET).collect(HARVEST * panels[i]);
+            int offered = HARVEST * panels[i];
+            int accepted = survey.port(section(2, i), FE_INLET).collect(offered);
+            gained += accepted;
+            overflow += offered - accepted;
         }
-        return gained;
+        return new Harvest(gained, overflow);
     }
 
     /** Round-robin at reduced load avoids draining only the first accumulator. */

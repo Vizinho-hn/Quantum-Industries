@@ -5,6 +5,7 @@ import br.com.quantumindustries.item.personal.PhaseDrive;
 import br.com.quantumindustries.item.personal.QuantumArmor;
 import br.com.quantumindustries.item.personal.SuitMind;
 import br.com.quantumindustries.relay.OrbitalPlanItem;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
@@ -25,13 +26,14 @@ import static br.com.quantumindustries.facility.HatchBlock.Type.*;
 
 /** A Minecraft model of distributed computing. Panels collect a limited End flux, not a real star. */
 public final class MatrioshkaBrain extends Facility implements OperatingCurve.Instrument {
-    public static final int ALL = 15, STEP = 10;
+    public static final int ALL = 15, STEP = 10, RESONANCE_STABLE_TICKS = 200, RESONANCE_SPEED = 8,
+            COLD_LANES_PER_SECTOR = 4;
     private final OrbitalGrid grid = new OrbitalGrid();
+    private final int[] remoteLanes = new int[4];
     private ItemStack carrier = ItemStack.EMPTY, planCopy = ItemStack.EMPTY;
-    private boolean activeCooling, commissioned, central, authorized;
+    private boolean activeCooling, commissioned, central, authorized, clientResonant;
     private int active, cursor, reroutes, boards;
-    private long captured, nextPulse, remoteUntil;
-    private int remoteMask;
+    private long captured, nextPulse, remoteUntil, lastReroute = -1L;
     private long flux;
 
     MatrioshkaBrain(BlockPos pos, BlockState state) { super(pos, state); }
@@ -52,6 +54,11 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
                 StellarProgress.publish(server, clock, running());
                 publishedAt = running() && clock < StellarProgress.FINISHED ? -1 : clock;
             }
+            if (lastReroute > server.getGameTime()) {
+                lastReroute = server.getGameTime();
+                changed();
+            }
+            if (commissioned) StellarProgress.publishResonance(server, resonant());
         }
     }
 
@@ -65,7 +72,7 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
     public long captured() { return captured; }
     public int boards() { return boards; }
     public boolean cold() { return activeCooling && fins() == 4; }
-    public int nitrogen() { return cold() ? 10 : 6; }
+    public int nitrogen() { return resonant() ? 2 : cold() ? 10 : 6; }
     public static int settingsCount() { return 3; }
     @Override protected boolean keepsLoaded() { return true; }
     @Override public int settings() { return settingsCount(); }
@@ -148,15 +155,22 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
         return enabled && authorized && commissioned && central && operational() && available() > 0;
     }
 
+    private int lanesPerSector() { return cold() ? COLD_LANES_PER_SECTOR : 1; }
+    private boolean stable(long now) {
+        return lastReroute < 0 || now >= lastReroute && now - lastReroute >= RESONANCE_STABLE_TICKS;
+    }
+
     int remoteCapacity() {
         var inlet = port(MATERIAL_INLET);
         if (!enabled || !authorized || !commissioned || !central || !operational()
-                || !carrier.isEmpty() || inlet == null || yieldOf(inlet.stock()) > 0) return 0;
-        return Math.min(requested(), available());
+                || !carrier.isEmpty() || inlet == null || yieldOf(inlet.stock(), false) > 0) return 0;
+        return Math.min(requested(), available()) * lanesPerSector();
     }
 
     public boolean resonant() {
-        return enabled && commissioned && central && complete() && cold() && grid.routes() == ALL;
+        if (level == null || level.isClientSide()) return clientResonant;
+        return enabled && commissioned && central && complete() && cold() && grid.routes() == ALL
+                && stable(level.getGameTime());
     }
     OrbitalPowerSnapshot power() {
         return new OrbitalPowerSnapshot(linkKey(), relays(), relays() && resonant(), available(), remoteCapacity(),
@@ -183,14 +197,21 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
         long now = server.getGameTime();
         if (now >= remoteUntil || remoteUntil > now + STEP) {
             remoteUntil = now + STEP;
-            remoteMask = 0;
+            Arrays.fill(remoteLanes, 0);
         }
-        if (remoteCapacity() == 0 || Integer.bitCount(remoteMask) >= requested()) return false;
-        int node = grid.select(1, cursor, ALL & ~remoteMask);
+        int perSector = lanesPerSector();
+        int cap = requested() * perSector;
+        int totalUsed = 0, allowed = 0;
+        for (int i = 0; i < 4; i++) {
+            totalUsed += remoteLanes[i];
+            if (remoteLanes[i] < perSector) allowed |= 1 << i;
+        }
+        if (remoteCapacity() == 0 || totalUsed >= cap) return false;
+        int node = grid.select(1, cursor, allowed);
         // Submission and debit run synchronously on the server in disjoint inventories.
         if (node == 0 || !submit.getAsBoolean()) return false;
         if (!spend(node)) throw new IllegalStateException("Orbital route changed during dispatch");
-        remoteMask |= node;
+        remoteLanes[Integer.numberOfTrailingZeros(node)]++;
         sample();
         return true;
     }
@@ -204,6 +225,10 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
     }
     @Override protected void sample() {
         if (!(level instanceof ServerLevel server)) return;
+        if (lastReroute > server.getGameTime()) {
+            lastReroute = server.getGameTime();
+            changed();
+        }
         boolean verified = !planCopy.isEmpty() && level.dimension() == Level.END && OrbitalPlanItem.valid(server, planCopy);
         if (grid.scan(server, this, survey) || central != survey.intact(0) || verified != authorized) changed();
         authorized = verified;
@@ -233,12 +258,16 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
     }
     private boolean spend(int selected) {
         int n = Integer.bitCount(selected);
-        if (n == 0 || !grid.pay(survey, selected, nitrogen())) return false;
-        if ((active & ~grid.routes()) != 0 && (active & ~selected) != 0) reroutes++;
+        int gas = nitrogen();
+        if (n == 0 || !grid.pay(survey, selected, gas)) return false;
+        if ((active & ~grid.routes()) != 0 && (active & ~selected) != 0) {
+            reroutes++;
+            if (level != null) lastReroute = level.getGameTime();
+        }
         active = selected;
         cursor = (cursor + Math.max(1, n)) & 3;
         cost += (long) n * OrbitalGrid.POWER;
-        used += (long) n * nitrogen();
+        used += (long) n * gas;
         load = n;
         cooling = cold() ? 4 : n;
         heat = 200 + 85 * n - (cold() ? 110 : 0);
@@ -246,9 +275,9 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
         return true;
     }
 
-    private static int yieldOf(ItemStack chip) {
-        if (chip.is(ModItems.PHASE_CHIP.get())) return 1;
-        return chip.is(ModItems.CHARACTERIZED_CHIP.get()) ? 4 : 0;
+    private static int yieldOf(ItemStack chip, boolean resonant) {
+        if (chip.is(ModItems.PHASE_CHIP.get())) return resonant ? 2 : 1;
+        return chip.is(ModItems.CHARACTERIZED_CHIP.get()) ? (resonant ? 8 : 4) : 0;
     }
     @Override protected Condition operate(ServerLevel server) {
         if (server.dimension() != Level.END) return Condition.DIMENSION;
@@ -256,30 +285,40 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
         long now = server.getGameTime();
         if (nextPulse > now && nextPulse <= now + STEP) return condition;
         nextPulse = now + STEP;
-        int gain = grid.harvest(survey);
-        if (gain > 0) {
-            captured += gain;
+        var harvested = grid.harvest(survey);
+        if (harvested.accepted() > 0) {
+            captured += harvested.accepted();
             changed();
             grid.scan(server, this, survey);
+        }
+        boolean res = resonant();
+        if (res && harvested.overflow() > 0) {
+            long nextFlux = Math.min(OrbitalPowerSnapshot.FLUX_CAPACITY, flux + harvested.overflow());
+            if (nextFlux != flux) {
+                flux = nextFlux;
+                changed();
+            }
         }
         var input = port(MATERIAL_INLET);
         var output = port(MATERIAL_OUTLET);
         if (input == null || output == null) return Condition.BLUEPRINT;
         var chip = carrier.isEmpty() ? input.stock() : carrier;
-        int count = yieldOf(chip);
+        int count = yieldOf(chip, res);
         if (count == 0) return cycles > 0 && chip.isEmpty() ? Condition.COMPLETE : Condition.INPUT;
         var result = new ItemStack(ModItems.ORBITAL_BOARD.get(), count);
         if (!output.fits(result)) return Condition.OUTPUT;
-        if (grid.routes() == 0) return blocked();
-        int selected = grid.select(requested(), cursor, ALL);
-        if (!spend(selected)) return Condition.NO_ROUTE;
-        if (carrier.isEmpty()) {
-            carrier = input.pull(1);
-            if (carrier.isEmpty()) throw new IllegalStateException("Orbital chip reservation changed");
-            progress = 0;
+        if (carrier.isEmpty() || progress < duration()) {
+            if (grid.routes() == 0) return blocked();
+            int selected = grid.select(requested(), cursor, ALL);
+            if (!spend(selected)) return Condition.NO_ROUTE;
+            if (carrier.isEmpty()) {
+                carrier = input.pull(1);
+                if (carrier.isEmpty()) throw new IllegalStateException("Orbital chip reservation changed");
+                progress = 0;
+            }
+            progress += performance(Integer.bitCount(selected), cold()) * (res ? RESONANCE_SPEED : 1);
+            if (progress < duration()) return Condition.RUNNING;
         }
-        progress += performance(Integer.bitCount(selected), cold());
-        if (progress < duration()) return Condition.RUNNING;
         if (!output.put(result)) throw new IllegalStateException("Orbital circuit outlet changed");
         carrier = ItemStack.EMPTY;
         progress = duration();
@@ -289,14 +328,17 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
     }
     @Override public Component statusDetail() {
         if (problem() != null && !operational()) return super.statusDetail();
+        boolean res = resonant();
         return switch (condition) {
             case INPUT -> tr("orbit.feed");
             case OUTPUT -> tr("orbit.clear");
             case POWER -> tr("orbit.power");
             case COOLANT, RETURNS -> tr("orbit.refill");
             case ISOLATED, NO_ROUTE, PANELS -> tr("orbit.restore");
-            case RUNNING -> tr("orbit.live", Integer.bitCount(active), requested(), yieldOf(carrier), reroutes);
-            case COMPLETE -> tr("orbit.done", boards, captured);
+            case RUNNING -> res ? tr("orbit.live_resonant", yieldOf(carrier, true), grouped(flux))
+                    : tr("orbit.live", Integer.bitCount(active), requested(), yieldOf(carrier, false), reroutes);
+            case COMPLETE -> res ? tr("orbit.done_resonant", boards, grouped(flux))
+                    : tr("orbit.done", boards, captured);
             default -> super.statusDetail();
         };
     }
@@ -306,13 +348,18 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
             case 1 -> tr("orbit.draw", OrbitalGrid.POWER, nitrogen());
             case 2 -> tr("orbit.fins", fins(), Integer.bitCount(grid.tested()));
             case 3 -> tr(authorized ? "orbit.paired" : "orbit.local", boards);
-            default -> tr(activeCooling && !cold() ? "orbit.add" : "orbit.tip");
+            default -> activeCooling && !cold() ? tr("orbit.add")
+                    : resonant() ? tr("orbit.resonant", grouped(flux))
+                    : flux > 0 ? tr("orbit.flux", grouped(flux), grouped(OrbitalPowerSnapshot.FLUX_CAPACITY))
+                    : tr("orbit.tip");
         };
     }
 
     @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-        if (level instanceof ServerLevel server && server.dimension() == Level.END && !planCopy.isEmpty())
-            OrbitalLinks.get(server).revoke(linkKey(), owner, worldPosition);
+        if (level instanceof ServerLevel server && server.dimension() == Level.END) {
+            StellarProgress.publishResonance(server, false);
+            if (!planCopy.isEmpty()) OrbitalLinks.get(server).revoke(linkKey(), owner, worldPosition);
+        }
         super.preRemoveSideEffects(pos, state);
         if (!carrier.isEmpty() && level instanceof ServerLevel server) {
             Block.popResource(server, pos, carrier);
@@ -335,19 +382,22 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
         out.putLong("flux", flux);
         out.putLong("pulse_due", nextPulse);
         out.putLong("remote_until", remoteUntil);
-        out.putInt("remote_mask", remoteMask);
+        out.putLong("last_reroute", lastReroute);
+        out.putIntArray("remote_lanes", remoteLanes);
     }
     @Override protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
         fleet.restore(clock);
         grid.load(in);
-        carrier = in.read("chip", ItemStack.CODEC).filter(s -> yieldOf(s) > 0 && s.getCount() == 1).orElse(ItemStack.EMPTY);
+        carrier = in.read("chip", ItemStack.CODEC).filter(s -> yieldOf(s, false) > 0 && s.getCount() == 1).orElse(ItemStack.EMPTY);
         planCopy = in.read("orbital_plan", ItemStack.CODEC).filter(s -> s.is(ModItems.ORBITAL_PLAN.get())).orElse(ItemStack.EMPTY);
         progress = carrier.isEmpty() ? (cycles > 0 && progress > 0 ? duration() : 0) : Math.clamp(progress, 0, duration() - 1);
         activeCooling = in.getBooleanOr("active_cooling", false);
         commissioned = in.getBooleanOr("commissioned", false);
         central = in.getBooleanOr("central", false);
-        authorized = in.getBooleanOr("display", false) && in.getBooleanOr("linked", false);
+        boolean display = in.getBooleanOr("display", false);
+        authorized = display && in.getBooleanOr("linked", false);
+        clientResonant = display && in.getBooleanOr("resonant", false);
         active = in.getIntOr("active", 0) & ALL;
         cursor = in.getIntOr("cursor", 0) & 3;
         reroutes = Math.max(0, in.getIntOr("reroutes", 0));
@@ -356,12 +406,20 @@ public final class MatrioshkaBrain extends Facility implements OperatingCurve.In
         flux = Math.clamp(in.getLongOr("flux", 0), 0L, OrbitalPowerSnapshot.FLUX_CAPACITY);
         nextPulse = in.getLongOr("pulse_due", 0);
         remoteUntil = in.getLongOr("remote_until", 0);
-        remoteMask = in.getIntOr("remote_mask", 0) & ALL;
+        lastReroute = Math.max(-1L, in.getLongOr("last_reroute", -1L));
+        var lanes = in.getIntArray("remote_lanes").orElse(null);
+        if (lanes != null && lanes.length == 4) {
+            for (int i = 0; i < 4; i++) remoteLanes[i] = Math.clamp(lanes[i], 0, COLD_LANES_PER_SECTOR);
+        } else {
+            int mask = in.getIntOr("remote_mask", 0) & ALL;
+            for (int i = 0; i < 4; i++) remoteLanes[i] = (mask >> i) & 1;
+        }
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registry) {
         var tag = super.getUpdateTag(registry);
         tag.remove("orbital_plan");
         tag.putBoolean("linked", authorized);
+        tag.putBoolean("resonant", resonant());
         return tag;
     }
 }

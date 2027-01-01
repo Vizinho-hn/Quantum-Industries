@@ -18,8 +18,17 @@ final class StellarConstruction {
     private static final double[] RADII = {8.7, 11.8, 15.4};
     private static final double[] APERTURE = {.84, .84, .88};
     private static final float[] TILT = {-.235f, .31f, -.435f};
-    private static final int ROWS = 9;
+    private static final int ROWS = 9, RING_SEGMENTS = 32;
     private static final double ROW = .185;
+    private static final float[] RING_COS = new float[RING_SEGMENTS + 1];
+    private static final float[] RING_SIN = new float[RING_SEGMENTS + 1];
+    static {
+        for (int i = 0; i <= RING_SEGMENTS; i++) {
+            double a = i * Math.TAU / RING_SEGMENTS;
+            RING_COS[i] = (float) Math.cos(a);
+            RING_SIN[i] = (float) Math.sin(a);
+        }
+    }
     private StellarConstruction() {}
 
     private static void vertex(PoseStack.Pose pose, VertexConsumer out, Vec3 p, int color, float u, float v) {
@@ -246,13 +255,54 @@ final class StellarConstruction {
         };
     }
 
+    private static void ringVertex(PoseStack.Pose pose, VertexConsumer out, float x, float y,
+                                   float ct, float st, float cr, float sr, int argb) {
+        float yr = y * ct, zr = y * st;
+        out.addVertex(pose, x * cr - yr * sr, x * sr + yr * cr, zr).setColor(argb)
+                .setUv(.97f, .97f).setOverlay(655360).setLight(0xf000f0).setNormal(pose, 0, 1, 0);
+    }
+
+    private static void resonanceRing(PoseStack.Pose pose, VertexConsumer solid,
+                                      float inner, float outer, float tiltX, float roll, int argb) {
+        float ct = (float) Math.cos(tiltX), st = (float) Math.sin(tiltX);
+        float cr = (float) Math.cos(roll), sr = (float) Math.sin(roll);
+        for (int i = 0; i < RING_SEGMENTS; i++) {
+            float c0 = RING_COS[i], s0 = RING_SIN[i];
+            float c1 = RING_COS[i + 1], s1 = RING_SIN[i + 1];
+            ringVertex(pose, solid, inner * c0, inner * s0, ct, st, cr, sr, argb);
+            ringVertex(pose, solid, inner * c1, inner * s1, ct, st, cr, sr, argb);
+            ringVertex(pose, solid, outer * c1, outer * s1, ct, st, cr, sr, argb);
+            ringVertex(pose, solid, outer * c0, outer * s0, ct, st, cr, sr, argb);
+        }
+    }
+
+    private static void resonanceHalo(PoseStack.Pose pose, VertexConsumer solid, float time, float resonance) {
+        if (resonance < 0.005f) return;
+        int outerAlpha = Math.clamp((int) (resonance * 72), 0, 72);
+        int innerAlpha = Math.clamp((int) (resonance * 48), 0, 48);
+        float roll = time * (float) Math.TAU / 1800f;
+        float expand = 0.35f * resonance;
+        resonanceRing(pose, solid, 15.8f + expand, 16.9f + expand * 1.8f, TILT[2], roll,
+                (outerAlpha << 24) | 0x51ede6);
+        resonanceRing(pose, solid, 12.2f + expand * 0.5f, 12.8f + expand, TILT[1], -roll * 1.3f,
+                (innerAlpha << 24) | 0x8bcaff);
+    }
+
     static void draw(PoseStack.Pose pose, VertexConsumer atlas, float t, int arrived, float time) {
+        draw(pose, atlas, t, arrived, time, 0f);
+    }
+
+    static void draw(PoseStack.Pose pose, VertexConsumer atlas, float t, int arrived, float time, float resonance) {
         textured(pose,atlas,new Vec3(-152,76,-25),new Vec3(152,76,-25),new Vec3(152,-76,-25),
                 new Vec3(-152,-76,-25),-1,0,0,1024,512);
-        drawSystem(pose, atlas, t, arrived, time);
+        drawSystem(pose, atlas, t, arrived, time, resonance);
     }
 
     static void drawSystem(PoseStack.Pose pose, VertexConsumer atlas, float t, int arrived, float time) {
+        drawSystem(pose, atlas, t, arrived, time, 0f);
+    }
+
+    static void drawSystem(PoseStack.Pose pose, VertexConsumer atlas, float t, int arrived, float time, float resonance) {
         VertexConsumer solid=solid(atlas);
         BeamMesh mesh=new BeamMesh(pose,solid);
         photosphere(pose,atlas,mesh,time);
@@ -267,5 +317,6 @@ final class StellarConstruction {
                 builder(pose,atlas,mesh,shell,route,t,front);
             }
         }
+        resonanceHalo(pose, solid, time, resonance);
     }
 }
