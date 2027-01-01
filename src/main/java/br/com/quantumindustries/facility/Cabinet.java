@@ -109,6 +109,22 @@ public final class Cabinet extends Facility {
     public boolean overclockReady(QuantumComputer cpu) {
         return !module(CabinetModule.OVERCLOCK).isEmpty() && permits(cpu);
     }
+    public boolean autarchyReady(QuantumComputer cpu) {
+        return !module(CabinetModule.AUTARCHY).isEmpty() && permits(cpu);
+    }
+    public boolean factoryReady(QuantumComputer cpu) {
+        return !module(CabinetModule.FACTORY).isEmpty() && permits(cpu);
+    }
+    public boolean writeModule(QuantumComputer cpu, CabinetModule slot, java.util.function.UnaryOperator<ItemStack> update) {
+        if (cpu == null || !cpu.linkedTo(worldPosition) || !cpu.canLink(this) || !permits(cpu)) return false;
+        var current = modules.getOrDefault(slot, ItemStack.EMPTY);
+        if (current.isEmpty()) return false;
+        var next = update.apply(current.copy());
+        if (next.isEmpty() || !next.is(slot.item())) return false;
+        modules.put(slot, next.copyWithCount(1));
+        changed();
+        return true;
+    }
 
     public ItemStack module(CabinetModule slot) { return modules.getOrDefault(slot, ItemStack.EMPTY).copy(); }
 
@@ -361,7 +377,8 @@ public final class Cabinet extends Facility {
     @Override public void tick() {
         if (level instanceof ServerLevel && enabled && attached && complete()) transferPower();
         super.tick();
-        if (level instanceof ServerLevel server && server.getGameTime() != memoryRacksSample && server.getGameTime() % 20 == 0) {
+        if (level instanceof ServerLevel server && server.getGameTime() != memoryRacksSample
+                && (memoryRacksSample == Long.MIN_VALUE || server.getGameTime() % 20 == 0)) {
             memoryRacksSample = server.getGameTime();
             int next = 0;
             if (attached) {
@@ -396,7 +413,7 @@ public final class Cabinet extends Facility {
         progress = cpu.progress();
         cycles = cpu.delivered();
         dispatches = cpu.operations();
-        load = cpu.localHeat(tier + 2) + cpu.auxiliaryHeat();
+        load = cpu.localHeat(tier + 2) + cpu.auxiliaryHeat() + cpu.diskHeat();
         if (cpu.energy() == 0) return Condition.POWER;
         if (preparation >= VACUUM && !primed) {
             int fill = ServiceHatch.CYLINDER - cpu.industrial().legacyCoolant();
@@ -481,6 +498,7 @@ public final class Cabinet extends Facility {
         out.putInt("lanes", lanes);
         out.putInt("busy", busy);
         out.putInt("dispatches", dispatches);
+        out.putInt("memory_racks", memoryRacks);
     }
     @Override protected void loadAdditional(ValueInput in) {
         boolean legacy = in.getBooleanOr("legacy_size", in.getBooleanOr("attached", false));
@@ -506,6 +524,8 @@ public final class Cabinet extends Facility {
         lanes = in.getIntOr("lanes", 0);
         busy = in.getIntOr("busy", 0);
         dispatches = in.getIntOr("dispatches", 0);
+        memoryRacks = Math.clamp(in.getIntOr("memory_racks", 0), 0, MAX_MEMORY_RACKS);
+        memoryRacksSample = Long.MIN_VALUE;
         permitUntil = -1;
     }
 }

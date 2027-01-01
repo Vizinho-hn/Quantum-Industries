@@ -26,22 +26,32 @@ import net.minecraft.world.item.crafting.RecipeMap;
  */
 final class OrderPlanner {
     static final int START_COST = 40;
-    private static final int MAX_DEPTH = 16, MAX_BATCHES = 256, MAX_VISITS = 512;
+    private static final int MAX_DEPTH = 16, MAX_BATCHES = 256, MAX_VISITS = 512, MAX_AUTARCHY_DEPTH = 4;
     static final int SURVEY_BATCHES = 4096;
     private static final int WIDE_VISITS = 1536, CHOICES = 4;
     private static final int LACKING = 1_000_000, ABSENT = 400_000;
 
     record Step(PlantBlockEntity station, RecipeHolder<PlantRecipe> recipe, AtomicBank bank,
-                MatterMaterial material, QuantumBench bench, List<ItemStack> inputs, ItemStack output, List<ItemStack> returned) {
+                MatterMaterial material, QuantumBench bench, List<ItemStack> inputs, ItemStack output,
+                List<ItemStack> returned, net.minecraft.resources.Identifier craftId,
+                List<net.minecraft.resources.Identifier> cells) {
+        Step(PlantBlockEntity station, RecipeHolder<PlantRecipe> recipe, AtomicBank bank,
+             MatterMaterial material, QuantumBench bench, List<ItemStack> inputs, ItemStack output, List<ItemStack> returned) {
+            this(station, recipe, bank, material, bench, inputs, output, returned, null, List.of());
+        }
         BlockPos pos() { return station != null ? station.getBlockPos() : bench != null ? bench.pos() : bank.getBlockPos(); }
         Step multiply(int copies) {
             if (copies == 1) return this;
             return new Step(station, recipe, bank, material, bench, scaled(inputs, copies),
-                    output.copyWithCount(output.getCount() * copies), scaled(returned, copies));
+                    output.copyWithCount(output.getCount() * copies), scaled(returned, copies), craftId, cells);
         }
-        boolean same(Step other) { return recipe == other.recipe && bank == other.bank && material == other.material; }
+        boolean same(Step other) {
+            return recipe == other.recipe && bank == other.bank && material == other.material
+                    && (material != null || bank == null || output.is(other.output.getItem()))
+                    && java.util.Objects.equals(craftId, other.craftId);
+        }
         Step at(PlantBlockEntity other) {
-            return new Step(other, recipe, bank, material, bench, inputs, output, returned);
+            return new Step(other, recipe, bank, material, bench, inputs, output, returned, craftId, cells);
         }
         private static List<ItemStack> scaled(List<ItemStack> list, int copies) {
             return list.stream().map(item -> item.copyWithCount(item.getCount() * copies)).toList();
@@ -54,7 +64,8 @@ final class OrderPlanner {
                 products.addAll(returned);
                 return bench.begin(ticket, inputs, products);
             }
-            return bank.begin(ticket, material, inputs.getFirst());
+            if (material != null) return bank.begin(ticket, material, inputs.getFirst());
+            return bank.assemble(ticket, output.getItem(), output.getCount(), inputs.getFirst());
         }
         int power() { return station != null ? recipe.value().power() : 0; }
         Kind kind() { return station != null ? Kind.PLANT : bench != null ? Kind.CPU : Kind.BANK; }
@@ -186,7 +197,8 @@ final class OrderPlanner {
         if (production != null && production.first != null) {
             var one = production.first;
             // Grouping an intermediate is safe only when the shelf can finish every unit it is made for.
-            if (accelerated && one.bench == null && !one.output.is(product) && production.fetched.isEmpty())
+            if (accelerated && one.bench == null && (one.bank == null || one.material != null)
+                    && !one.output.is(product) && production.fetched.isEmpty())
                 for (int lot = wanted; lot > 1; lot /= 2) {
                     var group = new Search(level, network, true, false, false, order, remote)
                             .need(new Simulation(new HashMap<>(goods)), product, lot, 0);
@@ -247,7 +259,7 @@ final class OrderPlanner {
     private final class Search {
         private final ServerLevel level;
         private final WorkshopNetwork network;
-        private final boolean accelerated, grid, survey;
+        private final boolean accelerated, grid, survey, autarchy;
         private final int batchLimit, visitLimit;
         private final Set<Item> trail = new HashSet<>();
         private final Map<Item, Long> remote;
@@ -269,6 +281,8 @@ final class OrderPlanner {
             this.accelerated = accelerated;
             this.grid = grid;
             this.survey = survey;
+            this.autarchy = desk.autarchyReady() && order.mode() == QuantumComputer.Mode.CRAFT
+                    && (route.isEmpty() || route.startsWith("mixed/"));
             batchLimit = survey ? SURVEY_BATCHES : MAX_BATCHES;
             visitLimit = grid ? WIDE_VISITS : MAX_VISITS;
         }
@@ -414,8 +428,13 @@ final class OrderPlanner {
                 var result = craft.run(level, chosen);
                 if (result == null) continue;
                 var inputs = new ArrayList<ItemStack>();
-                for (int i = 0; i < chosen.size(); i++) inputs.add(new ItemStack(chosen.get(i), craft.groups().get(i).count()));
-                var step = new Step(null, null, null, null, bench, inputs, result.output(), result.returned());
+                var cellIds = new ArrayList<net.minecraft.resources.Identifier>(chosen.size());
+                for (int i = 0; i < chosen.size(); i++) {
+                    inputs.add(new ItemStack(chosen.get(i), craft.groups().get(i).count()));
+                    cellIds.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(chosen.get(i)));
+                }
+                var craftId = net.minecraft.resources.Identifier.tryParse(craft.key());
+                var step = new Step(null, null, null, null, bench, inputs, result.output(), result.returned(), craftId, cellIds);
                 next.add(step, times, 0);
                 if (survey) next.steps.add(new Forecast(Kind.CPU, ModBlocks.QUANTUM_COMPUTER.get().asItem(), bench.pos(),
                         result.output(), inputs, times));
@@ -469,7 +488,15 @@ final class OrderPlanner {
         private Simulation fromBank(Simulation original, Item item, int left, int depth) {
             MatterMaterial material = null;
             for (var kind : MatterMaterial.ARCHIVE) if (kind.item() == item) { material = kind; break; }
-            if (material == null || network.banks().isEmpty()) return null;
+            if (network.banks().isEmpty()) return null;
+            if (material != null) {
+                var archived = fromArchiveBank(original, material, item, left, depth);
+                if (archived != null || !autarchy) return archived;
+            }
+            if (!autarchy || depth > MAX_AUTARCHY_DEPTH || !desk.knows(item)) return null;
+            return fromAutarchyBank(original, item, left, depth);
+        }
+        private Simulation fromArchiveBank(Simulation original, MatterMaterial material, Item item, int left, int depth) {
             // A missing ME ingredient must not silently increase the approved atomic draw.
             if (depth > 0 && route.startsWith("mixed/")) {
                 int remaining = order.bankLimit().getOrDefault(item, 0) - original.assembled.getOrDefault(item, 0);
@@ -513,6 +540,66 @@ final class OrderPlanner {
                 if (survey) state.steps.add(new Forecast(Kind.BANK, ModBlocks.ATOMIC_BANK.get().asItem(), bank.getBlockPos(),
                         first.output, first.inputs, available));
                 left -= available;
+                if (left == 0) return state;
+            }
+            return missing(2, QuantumComputer.StateCode.MISSING, item, left);
+        }
+        /** Reuses Mode.ATOMS / AtomicTable through AtomicBank.assemble when Autarchy is active. */
+        private Simulation fromAutarchyBank(Simulation original, Item item, int left, int depth) {
+            var table = AtomicTable.of(level);
+            if (!table.known(item) || original.batches >= batchLimit) return null;
+            if (depth > 0 && route.startsWith("mixed/")) {
+                int remaining = order.bankLimit().getOrDefault(item, 0) - original.assembled.getOrDefault(item, 0);
+                if (left > remaining) return missing(7, QuantumComputer.StateCode.MISSING, item, left - remaining);
+            }
+            int stackMax = new ItemStack(item).getMaxStackSize();
+            var reagent = MatterMaterial.DIAMOND.reagent();
+            var state = new Simulation(original);
+            for (var bank : network.banks()) {
+                if (survey && options == null ? !bank.attached(true) : !bank.canDispatch()) {
+                    missing(4, QuantumComputer.StateCode.BUSY, ModBlocks.ATOMIC_BANK.get().asItem(), 1);
+                    continue;
+                }
+                var currentStock = state.balances.computeIfAbsent(bank, b -> new HashMap<>(b.balances()));
+                int batch = Math.min(left, stackMax);
+                AtomicTable.Bill bill = null;
+                int chosen = 0;
+                for (int n = batch; n >= 1; n--) {
+                    var candidate = table.cost(item, n);
+                    if (candidate == null) break;
+                    boolean fits = true;
+                    for (var e : candidate.atoms().entrySet()) {
+                        if (currentStock.getOrDefault(e.getKey(), 0) < e.getValue()) { fits = false; break; }
+                    }
+                    if (fits) { bill = candidate; chosen = n; break; }
+                }
+                if (chosen == 0 || bill == null) continue;
+                var next = new Simulation(state);
+                var nextStock = next.balances.computeIfAbsent(bank, b -> new HashMap<>(b.balances()));
+                for (var e : bill.atoms().entrySet())
+                    nextStock.put(e.getKey(), nextStock.get(e.getKey()) - e.getValue());
+                var catalyst = ItemStack.EMPTY;
+                if (bill.reagent() > 0) {
+                    if (bill.reagent() > reagent.getMaxStackSize()) continue;
+                    int inBank = next.reagents.computeIfAbsent(bank, b -> b.stack(AtomicBank.CATALYST).getCount());
+                    if (inBank >= bill.reagent()) {
+                        next.reagents.put(bank, inBank - bill.reagent());
+                    } else if (inBank == 0) {
+                        catalyst = reagent.copyWithCount(bill.reagent());
+                        next = need(next, reagent.getItem(), bill.reagent(), depth + 1);
+                        if (next == null || next.batches + 1 > batchLimit) continue;
+                    } else {
+                        continue;
+                    }
+                }
+                var first = new Step(null, null, bank, null, null, List.of(catalyst),
+                        new ItemStack(item, chosen), List.of());
+                next.assembled.merge(item, chosen, Integer::sum);
+                next.add(first, 1, AtomicBank.cycleEnergy(bill.energy()));
+                if (survey) next.steps.add(new Forecast(Kind.BANK, ModBlocks.ATOMIC_BANK.get().asItem(), bank.getBlockPos(),
+                        first.output, first.inputs, 1));
+                state = next;
+                left -= chosen;
                 if (left == 0) return state;
             }
             return missing(2, QuantumComputer.StateCode.MISSING, item, left);
