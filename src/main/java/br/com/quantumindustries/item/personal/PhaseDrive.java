@@ -195,12 +195,16 @@ public final class PhaseDrive {
             } else if (!stone(actor, device)) return false;
         } else {
             var start = actor.position();
-            var target = aim(actor, suit ? profile.range() : BRACER_RANGE);
+            var orbital = suit ? SuitMind.orbital(actor) : null;
+            int range = suit && SuitMind.effectiveRank(actor, SuitMind.Task.TRAVEL) == 4
+                    && orbital.flux() >= 20 ? 192 : suit ? profile.range() : BRACER_RANGE;
+            var target = aim(actor, range);
             if (target == null || !move(actor, actor.level(), target, false)) return error(actor, "blocked");
+            if (suit && range == 192) SuitMind.payOverdrive(actor);
             if (suit) SuitMind.traveled(actor, start.distanceToSqr(actor.position()));
         }
         if (!actor.isCreative()) charge(device, before - price);
-        int delay = recall ? 60 : suit ? profile.delay() : 20;
+        int delay = recall ? 60 : suit ? (SuitMind.effectiveRank(actor, SuitMind.Task.TRAVEL) == 4 ? 2 : profile.delay()) : 20;
         actor.getCooldowns().addCooldown(new ItemStack(ModItems.PHASE_BRACER.get()), delay);
         actor.getCooldowns().addCooldown(new ItemStack(ModItems.QUANTUM_CHESTPLATE.get()), delay);
         actor.sendOverlayMessage(tr("arrived", charge(device), capacity(device)));

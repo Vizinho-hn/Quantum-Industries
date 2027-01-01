@@ -69,6 +69,7 @@ public abstract class RestartScene {
             case "orbit" -> new OrbitRestart(level);
             case "phase" -> new PhaseRestart(level);
             case "mind" -> new MindRestart(level);
+            case "overdrive" -> new OverdriveRestart(level);
             case "precision" -> new PrecisionRestart(level);
             case "swarm" -> new SwarmRestart(level);
             case "isotope" -> new IsotopeRestart(level);

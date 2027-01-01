@@ -1,6 +1,7 @@
 package br.com.quantumindustries.item.personal;
 
 import br.com.quantumindustries.QuantumIndustries;
+import br.com.quantumindustries.facility.OrbitalPowerSnapshot;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
@@ -8,6 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -26,6 +28,8 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 import static br.com.quantumindustries.item.personal.PhaseDrive.tr;
 
@@ -60,6 +64,10 @@ public final class SuitMind extends SavedData {
             Identifier.fromNamespaceAndPath(QuantumIndustries.MODID, "suit_mind"), SuitMind::new,
             CODEC.listOf().xmap(SuitMind::new, db -> List.copyOf(db.profiles.values())));
     private final Map<UUID, Profile> profiles = new HashMap<>();
+    private static final Map<UUID, CachedPower> ORBITAL = new HashMap<>();
+    private static final Map<UUID, Long> OVERDRIVE_PAID = new HashMap<>();
+    private static final Map<UUID, Long> OVERDRIVE_EMPTY = new HashMap<>();
+    private record CachedPower(ServerLevel level, long checked, OrbitalPowerSnapshot snapshot) {}
 
     public static int range(int rank) {
         return switch (rank) {
@@ -109,6 +117,54 @@ public final class SuitMind extends SavedData {
     }
     public static Profile read(ServerPlayer user) { return get(user).profiles.getOrDefault(user.getUUID(), EMPTY); }
 
+    public static OrbitalPowerSnapshot orbital(ServerPlayer user) {
+        long now = user.level().getGameTime();
+        var cached = ORBITAL.get(user.getUUID());
+        if (cached == null || cached.level() != user.level() || now - cached.checked() >= 5) {
+            var snapshot = OrbitalPowerSnapshot.best(user.level(), user.getUUID());
+            cached = new CachedPower(user.level(), now, snapshot);
+            ORBITAL.put(user.getUUID(), cached);
+        }
+        return cached.snapshot();
+    }
+
+    public static OrbitalPowerSnapshot orbital(ServerLevel level, UUID owner) {
+        if (owner == null) return OrbitalPowerSnapshot.OFFLINE;
+        long now = level.getGameTime();
+        var cached = ORBITAL.get(owner);
+        if (cached == null || cached.level() != level || now - cached.checked() >= 5) {
+            var snapshot = OrbitalPowerSnapshot.best(level, owner);
+            cached = new CachedPower(level, now, snapshot);
+            ORBITAL.put(owner, cached);
+        }
+        return cached.snapshot();
+    }
+
+    public static int effectiveRank(ServerPlayer user, Task task) {
+        var profile = read(user);
+        return profile.trained() && QuantumArmor.complete(user) && profile.rank(task) == 3 && overdriveAvailable(user)
+                ? 4 : profile.rank(task);
+    }
+
+    private static boolean overdriveAvailable(ServerPlayer user) {
+        long second = user.level().getGameTime() / 20;
+        if (OVERDRIVE_EMPTY.getOrDefault(user.getUUID(), Long.MIN_VALUE) == second) return false;
+        return orbital(user).online() && orbital(user).flux() >= 20;
+    }
+
+    /** Called only after a rank-four effect has actually changed the world or equipment. */
+    public static boolean payOverdrive(ServerPlayer user) {
+        long second = user.level().getGameTime() / 20;
+        if (OVERDRIVE_PAID.getOrDefault(user.getUUID(), Long.MIN_VALUE) == second) return true;
+        var snapshot = orbital(user);
+        if (!snapshot.online() || !OrbitalPowerSnapshot.drawFlux(user.level(), snapshot.link(), user.getUUID(), 20)) {
+            OVERDRIVE_EMPTY.put(user.getUUID(), second);
+            return false;
+        }
+        OVERDRIVE_PAID.put(user.getUUID(), second);
+        return true;
+    }
+
     private static void save(ServerPlayer user, Profile p) {
         var db = get(user);
         db.profiles.put(p.id, p);
@@ -139,6 +195,7 @@ public final class SuitMind extends SavedData {
         if (!(event.getBreaker() instanceof ServerPlayer user) || !event.getState().is(Tags.Blocks.ORES)
                 || event.getDrops().isEmpty() || event.getDrops().stream()
                 .anyMatch(drop -> drop.getItem().is(event.getState().getBlock().asItem()))) return;
+        if (effectiveRank(user, Task.MINING) == 4) payOverdrive(user);
         learn(user, Task.MINING);
     }
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -150,8 +207,12 @@ public final class SuitMind extends SavedData {
         if (!(event.getEntity() instanceof ServerPlayer user) || user.isSpectator() || !QuantumArmor.complete(user)
                 || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 || event.getSource().is(DamageTypeTags.BYPASSES_ARMOR)) return;
-        int reduction = read(user).protection();
-        if (reduction > 0) event.setAmount(event.getAmount() * (100 - reduction) / 100f);
+        int rank = effectiveRank(user, Task.GUARD);
+        int reduction = 10 * rank + (read(user).predicts(Task.GUARD) ? 10 : 0);
+        if (reduction > 0) {
+            event.setAmount(event.getAmount() * (100 - reduction) / 100f);
+            if (rank == 4) payOverdrive(user);
+        }
     }
     @SubscribeEvent public static void update(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer user)) return;
@@ -160,11 +221,28 @@ public final class SuitMind extends SavedData {
         boolean equipped = user.isAlive() && !user.isSpectator() && QuantumArmor.complete(user);
         var old = attr.getModifier(SPEED);
         if (!equipped && old == null) return;
-        int speed = equipped ? read(user).speed() : 0;
+        int speed = equipped ? effectiveSpeed(user) : 0;
         if (speed == 0) {
             if (old != null) attr.removeModifier(SPEED);
         } else if (old == null || old.amount() != speed / 100.0)
             attr.addOrUpdateTransientModifier(new AttributeModifier(SPEED, speed / 100.0,
                     AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+    }
+
+    private static int effectiveSpeed(ServerPlayer user) {
+        int rank = effectiveRank(user, Task.MINING);
+        return 25 * rank + (read(user).predicts(Task.MINING) ? 50 : 0);
+    }
+
+    @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
+        ORBITAL.remove(event.getEntity().getUUID());
+        OVERDRIVE_PAID.remove(event.getEntity().getUUID());
+        OVERDRIVE_EMPTY.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent public static void stopped(ServerStoppedEvent event) {
+        ORBITAL.clear();
+        OVERDRIVE_PAID.clear();
+        OVERDRIVE_EMPTY.clear();
     }
 }

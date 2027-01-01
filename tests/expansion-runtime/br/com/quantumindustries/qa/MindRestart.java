@@ -54,6 +54,7 @@ final class MindRestart extends OrbitRig {
             wear();
             var saved = SuitMind.read(user);
             check(saved.trained() && saved.speed() == 25 && saved.protection() == 20, "saved weights");
+            check(SuitMind.effectiveRank(user, TRAVEL) == saved.rank(TRAVEL), "overdrive needs mastery");
             check(!brain.configure(user, 13) && brain.cost() == 480, "no double debit");
             check(!SuitMind.read(player("Nova")).trained(), "per player");
             var next = saved.observe(user.getUUID(), TRAVEL, 200);
