@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 /** A resonant array pays for synthesis and for two overlapping anchors around one vanilla furnace. */
 final class StellarRestart extends OrbitRig {
     private static final BlockPos ANCHOR = ORIGIN.east(3), SECOND = ANCHOR.east(2), FURNACE = ANCHOR.east(),
-            CONTROL = ORIGIN.offset(-6, 0, -6);
+            CONTROL = ORIGIN.offset(-6, 0, -6), WIRED = CONTROL.north(2);
     private AtomicBank bank;
     private TemporalAnchorEntity anchor, second;
     private FurnaceBlockEntity furnace, control;
@@ -39,6 +39,10 @@ final class StellarRestart extends OrbitRig {
         check(anchor.width() == 3, "only the owner adjusts the anchor");
         furnace = furnace(FURNACE);
         control = furnace(CONTROL);
+        place(WIRED, ModBlocks.TEMPORAL_ANCHOR.get());
+        place(WIRED.west(2), ModBlocks.LEAD_ACID_ACCUMULATOR.get());
+        ((br.com.quantumindustries.block.entity.LeadAcidAccumulatorBlockEntity) level.getBlockEntity(WIRED.west(2))).setStoredEnergy(2000);
+        place(WIRED.west(), ModBlocks.COPPER_BUSBAR.get());
     }
     private TemporalAnchorEntity anchor(BlockPos pos) {
         place(pos, ModBlocks.TEMPORAL_ANCHOR.get());
@@ -103,6 +107,7 @@ final class StellarRestart extends OrbitRig {
             since = ticks;
         } else if (phase == 2 && ticks - since > 45) {
             check(atoms() >= 3 && flux() >= OrbitalPowerSnapshot.FLUX_RESERVE, "surplus becomes atoms, reserve stays");
+            check(((TemporalAnchorEntity) level.getBlockEntity(WIRED)).energy() > 0, "the mod's own cable charges an anchor");
             furnace.setItem(2, ItemStack.EMPTY);
             control.setItem(2, ItemStack.EMPTY);
             phase = 3;

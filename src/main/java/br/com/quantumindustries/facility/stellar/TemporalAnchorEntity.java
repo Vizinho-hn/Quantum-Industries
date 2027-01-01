@@ -37,7 +37,7 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 /** Owner-controlled orbital accelerator. It only ticks blocks in chunks already loaded by the server. */
 @EventBusSubscriber(modid = QuantumIndustries.MODID)
-public final class TemporalAnchorEntity extends BlockEntity {
+public final class TemporalAnchorEntity extends BlockEntity implements br.com.quantumindustries.block.entity.EnergyInspectable {
     private static final int CAPACITY = 200_000;
     private static final int ENERGY_RATE = 16_384;
     /** FE for each extra machine tick. */
@@ -76,7 +76,11 @@ public final class TemporalAnchorEntity extends BlockEntity {
     }
 
     public MachineEnergyPort energyPort() { return port; }
-    public int energy() { return (int) battery.getAmountAsLong(); }
+    @Override public int energy() { return (int) battery.getAmountAsLong(); }
+    @Override public int capacity() { return CAPACITY; }
+    @Override public net.minecraft.network.chat.Component inspectTitle() { return getBlockState().getBlock().getName(); }
+    @Override public int receiveEnergy(int amount) { return port.receiveNow(amount); }
+    @Override public boolean acceptsBatteryDischarge() { return true; }
     private boolean spendEnergy(int amount) {
         if (amount <= 0) return true;
         try (var transaction = Transaction.openRoot()) {
