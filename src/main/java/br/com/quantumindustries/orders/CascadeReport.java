@@ -164,7 +164,7 @@ public record CascadeReport(int menuId, Job target, List<Part> parts, List<Stage
         return build(menu, desk, order, trace);
     }
     public static CascadeReport quote(int menu, QuantumComputer desk, Item item, int amount) {
-        if (item == null || item == Items.AIR || amount < 1 || amount > 64) return empty(menu, desk);
+        if (item == null || item == Items.AIR || amount < 1 || amount > desk.maxOrder()) return empty(menu, desk);
         return build(menu, desk, new QuantumComputer.Order(0, item, Mode.CRAFT, amount, 0, false), null);
     }
     private static CascadeReport build(int menu, QuantumComputer desk, QuantumComputer.Order order, JobTrace trace) {

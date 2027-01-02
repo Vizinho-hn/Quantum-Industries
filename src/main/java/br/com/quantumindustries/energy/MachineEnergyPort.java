@@ -1,6 +1,7 @@
 package br.com.quantumindustries.energy;
 
 import java.util.Objects;
+import java.util.function.IntSupplier;
 import java.util.function.BooleanSupplier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -16,15 +17,25 @@ public final class MachineEnergyPort extends DelegatingEnergyHandler {
     private final BooleanSupplier receives;
     private final BooleanSupplier supplies;
     private final TransferBudget budget;
+    private final IntSupplier capacity;
+    private final IntSupplier rate;
     private final SnapshotJournal<TransferBudget.State> journal;
 
     public MachineEnergyPort(BlockEntity machine, EnergyHandler battery, BooleanSupplier receives,
             BooleanSupplier supplies, TransferBudget budget, Runnable changed) {
+        this(machine, battery, receives, supplies, budget,
+                () -> (int) battery.getCapacityAsLong(), () -> Integer.MAX_VALUE, changed);
+    }
+
+    public MachineEnergyPort(BlockEntity machine, EnergyHandler battery, BooleanSupplier receives,
+            BooleanSupplier supplies, TransferBudget budget, IntSupplier capacity, IntSupplier rate, Runnable changed) {
         super(battery);
         this.machine = machine;
         this.receives = receives;
         this.supplies = supplies;
         this.budget = Objects.requireNonNull(budget);
+        this.capacity = Objects.requireNonNull(capacity);
+        this.rate = Objects.requireNonNull(rate);
         journal = new SnapshotJournal<>() {
             @Override protected TransferBudget.State createSnapshot() {
                 return budget.snapshot();
@@ -63,7 +74,8 @@ public final class MachineEnergyPort extends DelegatingEnergyHandler {
     public int insert(int amount, TransactionContext transaction) {
         if (!(machine.getLevel() instanceof ServerLevel level) || machine.isRemoved() || !receives.getAsBoolean()) return 0;
         long tick = level.getGameTime();
-        int limit = Math.min(amount, budget.receiveRemaining(tick));
+        int room = Math.max(0, capacity.getAsInt() - (int) super.getAmountAsLong());
+        int limit = Math.min(amount, Math.min(room, Math.min(rate.getAsInt(), budget.receiveRemaining(tick))));
         if (limit <= 0) return 0;
         int inserted = super.insert(limit, transaction);
         if (inserted > 0) {

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IPI",
+    "PSP",
+    "IAI"
+  ],
+  "key": {
+    "S": "quantumindustries:storage_ssd",
+    "P": "quantumindustries:phase_chip",
+    "A": "quantumindustries:analysis_film",
+    "I": "quantumindustries:invar_sheet"
+  },
+  "result": {
+    "id": "quantumindustries:factory_disk",
+    "count": 1
+  }
+}

@@ -2,6 +2,7 @@ package br.com.quantumindustries.block.entity;
 
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.gas.IndustrialGas;
+import br.com.quantumindustries.orders.MachineBoosts;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -17,7 +18,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 /** Inline gas pressure booster. Pulls low-pressure gas from its inlet side and compresses it to its outlet side. */
-public final class GasCompressorBlockEntity extends BlockEntity {
+public final class GasCompressorBlockEntity extends BlockEntity implements MachineBoosts.Target {
     public static final int CAPACITY = 2000, PUMP_RATE = 40, MAX_KPA = GasTransporterBlockEntity.MAX_KPA;
     public static final int BOOST_KPA = 180;
     private IndustrialGas gas;
@@ -25,6 +26,7 @@ public final class GasCompressorBlockEntity extends BlockEntity {
     private int outAmount;
     private boolean enabled = true;
     private boolean active;
+    private MachineBoosts.Channel qiChannel;
 
     public GasCompressorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.GAS_COMPRESSOR_ENTITY.get(), pos, state);
@@ -35,6 +37,8 @@ public final class GasCompressorBlockEntity extends BlockEntity {
     public int outAmount() { return outAmount; }
     public boolean enabled() { return enabled; }
     public boolean active() { return active; }
+    @Override public MachineBoosts.Channel qiChannel() { return qiChannel; }
+    @Override public void qiChannel(MachineBoosts.Channel channel) { qiChannel = channel; }
 
     public Direction facing() {
         return getBlockState().hasProperty(BlockStateProperties.HORIZONTAL_FACING)
@@ -98,9 +102,15 @@ public final class GasCompressorBlockEntity extends BlockEntity {
 
     public void tick() {
         if (!(level instanceof ServerLevel server)) return;
+        int speed = qiChannel == null ? 1 : qiChannel.speed(null);
+        boolean canCompress = enabled && gas != null && inAmount > 0 && outAmount < CAPACITY;
+        if (!canCompress) speed = 1;
+        int extraCost = (speed - 1) * PUMP_RATE;
+        if (extraCost > 0 && qiChannel.drawExact(extraCost) != extraCost) speed = 1;
+        int rate = PUMP_RATE * speed;
         boolean moved = false;
         if (enabled && gas != null && inAmount > 0 && outAmount < CAPACITY) {
-            int transfer = Math.min(PUMP_RATE, Math.min(inAmount, CAPACITY - outAmount));
+            int transfer = Math.min(rate, Math.min(inAmount, CAPACITY - outAmount));
             inAmount -= transfer;
             outAmount += transfer;
             moved = transfer > 0;
@@ -114,9 +124,9 @@ public final class GasCompressorBlockEntity extends BlockEntity {
                 Direction face = outDir.getOpposite();
                 int pushed = 0;
                 if (neighbor instanceof GasTankBlockEntity tank && tank.acceptsFace(face) && outPressureKpa() > tank.pressureKpa()) {
-                    pushed = tank.insertGas(gas, Math.min(outAmount, PUMP_RATE), face);
+                    pushed = tank.insertGas(gas, Math.min(outAmount, rate), face);
                 } else if (neighbor instanceof GasBottlerBlockEntity bottler && bottler.acceptsFace(face) && outPressureKpa() > bottler.pressureKpa()) {
-                    pushed = bottler.insertGas(gas, Math.min(outAmount, PUMP_RATE), face);
+                    pushed = bottler.insertGas(gas, Math.min(outAmount, rate), face);
                 }
                 if (pushed > 0) {
                     outAmount -= pushed;
@@ -132,7 +142,7 @@ public final class GasCompressorBlockEntity extends BlockEntity {
             if (server.hasChunkAt(prev)) {
                 var neighbor = server.getBlockEntity(prev);
                 Direction face = inDir.getOpposite();
-                int room = Math.min(PUMP_RATE, CAPACITY - inAmount);
+                int room = Math.min(rate, CAPACITY - inAmount);
                 if (neighbor instanceof GasTankBlockEntity tank && tank.acceptsFace(face) && tank.gas() != null
                         && (gas == null || gas == tank.gas())) {
                     IndustrialGas srcGas = tank.gas();

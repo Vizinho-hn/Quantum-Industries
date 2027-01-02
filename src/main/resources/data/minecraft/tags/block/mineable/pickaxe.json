@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "quantumindustries:temporal_anchor",
     "quantumindustries:fusion_plant",
     "quantumindustries:particle_converter",
     "quantumindustries:tokamak_solenoid",

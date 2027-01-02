@@ -36,9 +36,10 @@ public final class EnergyPreview {
     private static final boolean ON = Boolean.getBoolean("quantumindustries.energyPreview");
     private static final BlockPos POS = FurnacePreview.POS;
 
-    private enum Machine { BATTERY, BANK, RELAY, RELAY_OPEN, SWITCH_OFF, SWITCH_ON, PUMP, PIPE, TURBINE, OLD }
+    private enum Machine { BATTERY, BANK, RELAY, RELAY_OPEN, SWITCH_OFF, SWITCH_ON, PUMP, PIPE, TURBINE, OLD, ANCHOR, CARTRIDGES }
     private record Shot(String name, Machine machine, double x, double y, double z) {}
-    private static final Shot[] SHOTS = {
+    /** -PenergyOnly=anchor keeps only the shots whose name starts with it. */
+    private static final Shot[] SHOTS = java.util.Arrays.stream(new Shot[] {
         new Shot("battery", Machine.BATTERY, -.9, 1.6, -1.5), new Shot("battery-front", Machine.BATTERY, .5, .7, -1.6),
         new Shot("battery-side", Machine.BATTERY, -1.6, 1.1, .2), new Shot("battery-back", Machine.BATTERY, -.9, 1.7, 2.4), new Shot("bank", Machine.BANK, -1.8, 2, -3),
         new Shot("relay", Machine.RELAY, -1, 1.7, -1.3), new Shot("relay-side", Machine.RELAY, -1.5, .8, .5),
@@ -52,7 +53,10 @@ public final class EnergyPreview {
         new Shot("turbine-back", Machine.TURBINE, 4.6, 3.4, -4), new Shot("turbine-side", Machine.TURBINE, .5, 1.6, -5),
         new Shot("old", Machine.OLD, -1.6, 2.2, -2.2),
         new Shot("item", Machine.OLD, -1.6, 2.2, -2.2),
-    };
+        new Shot("anchor", Machine.ANCHOR, -.9, 1.9, -1.4), new Shot("anchor-front", Machine.ANCHOR, .5, .6, -1.5),
+        new Shot("anchor-back", Machine.ANCHOR, 1.9, 1.9, 2.4), new Shot("anchor-top", Machine.ANCHOR, .5, 2.9, -.3),
+        new Shot("anchor-cartridges", Machine.CARTRIDGES, .5, 1.2, -1.4),
+    }).filter(s -> s.name().startsWith(System.getProperty("quantumindustries.energyOnly", ""))).toArray(Shot[]::new);
 
     private static volatile boolean ready, captured;
     private static volatile int requested, applied = -1, age;
@@ -136,6 +140,21 @@ public final class EnergyPreview {
                 use(player, ModItems.HYDRO_TURBINE.get(), POS.east(2), Direction.WEST);
                 use(player, ModItems.HYDRO_GENERATOR.get(), POS.offset(1, 0, 1), Direction.UP);
                 for (int z = 2; z <= 4; z++) put(level, ModBlocks.HIGH_VOLTAGE_CABLE.get().defaultBlockState(), POS.offset(0, 1, z));
+            }
+            case ANCHOR -> {
+                level.setBlock(POS, ModBlocks.TEMPORAL_ANCHOR.get().defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(POS.east(2), ModBlocks.GRID_BATTERY.get().defaultBlockState(), Block.UPDATE_ALL);
+                for (int x = 1; x <= 1; x++) put(level, cable, POS.offset(x, 0, 0));
+            }
+            case CARTRIDGES -> {
+                int x = 1;
+                for (ItemLike item : new ItemLike[] {ModItems.OVERCLOCK_CARTRIDGE, ModItems.AUTARCHY_CARTRIDGE, ModItems.FACTORY_DISK}) {
+                    var at = POS.offset(x--, 0, 0);
+                    level.setBlock(at.south(), Blocks.POLISHED_DEEPSLATE.defaultBlockState(), Block.UPDATE_ALL);
+                    var frame = new net.minecraft.world.entity.decoration.ItemFrame(level, at, Direction.NORTH);
+                    frame.setItem(new ItemStack(item), false);
+                    level.addFreshEntity(frame);
+                }
             }
             case OLD -> {
                 // Placed before the machines grew.

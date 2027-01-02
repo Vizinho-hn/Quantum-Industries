@@ -34,7 +34,7 @@ import static br.com.quantumindustries.qa.TerminalHand.RIGHT;
 @EventBusSubscriber(modid = "quantumindustries", value = Dist.CLIENT)
 public final class CascadePreview extends FactoryScene<CascadePreview.View> {
     enum View { BUILD, STORAGE, HANDS, CRAFTABLE, DIALOG, QUEUED, CASCADE, STATION, DEVICE, CPU, DONE, BANK, SPLIT, FORMULA, ASSEMBLE, REBUILT,
-        ENERGY, ITEMS, WAITS, MAP }
+        ENERGY, ITEMS, WAITS, MAP, BENCH, COMPUTER }
     private static final CascadePreview RUN = "cascade".equals(System.getProperty("quantumindustries.productionPreview"))
             ? new CascadePreview() : null;
     private static final BlockPos CELL = ChamberRig.REAR.west(2), COLD = ChamberRig.REAR.west(3), BOARD = ChamberRig.REAR.east(2),
@@ -57,6 +57,7 @@ public final class CascadePreview extends FactoryScene<CascadePreview.View> {
     @Override protected String result() {
         return "Direct take and store, wheel order, stock search preserved, manual tracking, four live steps, station detail, split, formula, rebuild, measured advice.";
     }
+    private int[] near;
     private static ItemLike rack() { return ModItems.MEMORY_RACK.get(); }
     private void feed(ItemLike item, int n) {
         var stack = new ItemStack(item, n);
@@ -99,6 +100,18 @@ public final class CascadePreview extends FactoryScene<CascadePreview.View> {
             case STORAGE -> menu(player);
             case QUEUED -> check(stock(ModItems.QUARTZ_GRIT.get()) == 8 && player.getInventory().isEmpty(), "hands kept something");
             case SPLIT -> check(atoms() == 0, "atoms from nowhere");
+            case BENCH -> {
+                for (var it : java.util.List.of(Items.OAK_PLANKS, Items.IRON_INGOT, Items.GOLD_INGOT, Items.REDSTONE, Items.DIAMOND,
+                        Items.EMERALD, Items.LAPIS_LAZULI, Items.QUARTZ, Items.COAL, Items.GLASS, Items.OBSIDIAN, Items.BRICKS))
+                    desk.supply(new ItemStack(it, 64));
+                var bag = player.getInventory();
+                int n = 0;
+                for (var it : java.util.List.of(Items.DIAMOND_PICKAXE, Items.DIAMOND_AXE, Items.TORCH, Items.BREAD, Items.STONE, Items.OAK_LOG))
+                    bag.setItem(n++, new ItemStack(it));
+                var hub = (br.com.quantumindustries.facility.Cabinet) rig.rack();
+                hub.swapModule(br.com.quantumindustries.facility.CabinetModule.OVERCLOCK, new ItemStack(ModItems.OVERCLOCK_CARTRIDGE.get()));
+                hub.swapModule(br.com.quantumindustries.facility.CabinetModule.FACTORY, new ItemStack(ModItems.FACTORY_DISK.get()));
+            }
             default -> {}
         }
     }
@@ -218,10 +231,7 @@ public final class CascadePreview extends FactoryScene<CascadePreview.View> {
             case STATION -> {
                 var stages = m.cascade().stages();
                 for (int i = 0; i < stages.size(); i++) if (stages.get(i).phase() == CascadeReport.Phase.RUNNING
-                        && stages.get(i).kind() == CascadeReport.Kind.PLANT && i < 4) {
-                    TerminalHand.step(game, i + 1);
-                    return true;
-                }
+                        && stages.get(i).kind() == CascadeReport.Kind.PLANT) return TerminalHand.step(game, stages.get(i).output());
                 return false;
             }
             case DEVICE -> press(game, "terminal.see");
@@ -230,7 +240,44 @@ public final class CascadePreview extends FactoryScene<CascadePreview.View> {
                 return m.cascade() != null && m.cascade().stages().stream().anyMatch(s -> s.kind() == CascadeReport.Kind.CPU
                         && s.output() == ModItems.COPPER_WIRE.get() && s.phase() == CascadeReport.Phase.DONE);
             }
-            case DONE -> { return racks == 2 && m.queued() == 0 && ++step > 12; }
+            case DONE -> {
+                if (racks != 2 || m.queued() != 0 || ++step < 12) return false;
+                var screen = (ComputerScreen) game.screen;
+                if (step == 12) {
+                    TerminalHand.click(game, 60, 200, TerminalHand.RIGHT, 0);
+                    return false;
+                }
+                if (step == 16) {
+                    // A finished branch is folded until it is clicked.
+                    check(screen.spot(ModItems.COOLED_WAFER.get()) == null, "finished branch is open");
+                    check(TerminalHand.step(game, ModItems.ETCHED_PROCESSOR.get()), "processor is not on the tree");
+                    return false;
+                }
+                if (step == 20) {
+                    check(screen.spot(ModItems.COOLED_WAFER.get()) != null, "click did not open the branch");
+                    near = screen.spot(rack().asItem());
+                    TerminalHand.drag(game, 60, 200, 25, 12);
+                    return false;
+                }
+                if (step == 24) {
+                    var moved = screen.spot(rack().asItem());
+                    check(Math.abs(moved[0] - near[0] - 25) < 4 && Math.abs(moved[1] - near[1] - 12) < 4, "drag " + near[0] + "," + near[1] + " to " + moved[0] + "," + moved[1]);
+                    for (int i = 0; i < 30; i++) TerminalHand.drag(game, 60, 200, -200, -200);
+                    TerminalHand.wheel(game, 200, 120, 1);
+                    return false;
+                }
+                if (step == 28) {
+                    var moved = screen.spot(rack().asItem());
+                    check(moved[0] > -60 && moved[1] > -120, "tree left the board");
+                    TerminalHand.click(game, 60, 200, TerminalHand.RIGHT, 0);
+                    return false;
+                }
+                if (step == 32) {
+                    var back = screen.spot(rack().asItem());
+                    check(Math.abs(back[0] - near[0]) < 2 && Math.abs(back[1] - near[1]) < 2, "right click did not restore the view");
+                }
+                return step > 40;
+            }
             case BANK -> {
                 press(game, "cpu.network");
                 TerminalHand.machine(game, m, ModBlocks.ATOMIC_BANK.get());
@@ -263,6 +310,32 @@ public final class CascadePreview extends FactoryScene<CascadePreview.View> {
             case ITEMS -> press(game, "terminal.chart.1");
             case WAITS -> press(game, "terminal.chart.2");
             case MAP -> { press(game, "cpu.network"); TerminalHand.device(game, 0); }
+            case BENCH -> {
+                // The result is taken with the mouse and the grid must come back full.
+                if (step == 0) { press(game, "terminal.stock"); TerminalHand.search(game, ""); step++; return false; }
+                if (step == 1) {
+                    if (m.link() == null || m.showingFaces) return false;
+                    net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new br.com.quantumindustries.orders.TerminalLink.Request(
+                            m.containerId, br.com.quantumindustries.orders.TerminalLink.Action.LAYOUT, Items.AIR, 0, m.position, "minecraft:chest"));
+                    step++;
+                    return false;
+                }
+                if (step == 2) {
+                    if (!m.getSlot(ComputerMenu.RESULT).hasItem()) return false;
+                    TerminalHand.click(game, 188, 144, LEFT, 0);
+                    step++;
+                    return false;
+                }
+                if (step == 3) {
+                    if (!m.getCarried().is(Items.CHEST)) return false;
+                    TerminalHand.click(game, 152, 184, LEFT, 0);
+                    step++;
+                    return false;
+                }
+                return ++step > 20 && m.getCarried().isEmpty() && m.getSlot(ComputerMenu.RESULT).hasItem()
+                        && game.player.getInventory().countItem(Items.CHEST) == 1;
+            }
+            case COMPUTER -> press(game, "terminal.computer");
             default -> {}
         }
         return true;

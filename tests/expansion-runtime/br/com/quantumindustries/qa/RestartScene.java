@@ -69,6 +69,7 @@ public abstract class RestartScene {
             case "orbit" -> new OrbitRestart(level);
             case "phase" -> new PhaseRestart(level);
             case "mind" -> new MindRestart(level);
+            case "overdrive" -> new OverdriveRestart(level);
             case "precision" -> new PrecisionRestart(level);
             case "swarm" -> new SwarmRestart(level);
             case "isotope" -> new IsotopeRestart(level);
@@ -76,6 +77,7 @@ public abstract class RestartScene {
             case "lift" -> new LiftRestart(level);
             case "workshop" -> new WorkshopRestart(level);
             case "matter" -> new MatterRestart(level);
+            case "stellar" -> new StellarRestart(level);
             case "orders" -> new OrdersRestart(level);
             case "origin" -> new OriginRestart(level);
             case "relay" -> new RelayRestart(level);
@@ -83,6 +85,7 @@ public abstract class RestartScene {
             case "construction" -> new ConstructionRestart(level);
             case "quantum" -> new QuantumRestart(level);
             case "terminal" -> new TerminalRestart(level);
+            case "autarchy" -> new AutarchyRestart(level);
             default -> null;
         };
         if (scene == null) return;

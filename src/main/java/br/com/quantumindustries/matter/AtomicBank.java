@@ -69,8 +69,17 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
     public AtomicBank(BlockPos pos, BlockState state) {
         super(ModBlocks.ATOMIC_BANK_ENTITY.get(), pos, state, CAPACITY, RATE);
     }
+    @Override public void onLoad() {
+        super.onLoad();
+        br.com.quantumindustries.facility.stellar.StellarSynthesizer.register(this);
+    }
+    @Override public void setRemoved() {
+        br.com.quantumindustries.facility.stellar.StellarSynthesizer.unregister(this);
+        super.setRemoved();
+    }
     private java.util.UUID operator;
     public boolean ownedBy(java.util.UUID id) { return id != null && id.equals(operator); }
+    public java.util.UUID stellarOwner() { return operator; }
     public void assignOperator(ServerPlayer player) {
         if (operator == null && canUse(player)) {
             operator = player.getUUID();
@@ -87,6 +96,13 @@ public final class AtomicBank extends PoweredMachine implements ProductionPort, 
     public ItemStack stack(int i) { return inventory.getItem(i); }
     public int balance(int index) { return stock.get(ElementStock.SYMBOLS.get(index)); }
     public Map<String, Integer> balances() { return stock.snapshot(); }
+    /** Adds one synthesized atom only when the real stock ledger has capacity for it. */
+    public boolean creditStellarAtoms(String symbol) {
+        if (!(level instanceof ServerLevel) || isRemoved() || operator == null || !ElementStock.SYMBOLS.contains(symbol)) return false;
+        boolean credited = stock.add(Map.of(symbol, 1));
+        if (credited) changed();
+        return credited;
+    }
     public int progress() { return progress; }
     public int duration() { return duration; }
     public int draw() { return draw; }

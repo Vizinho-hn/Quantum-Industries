@@ -67,6 +67,10 @@ public final class ConsoleBlock extends BaseEntityBlock {
     }
     @Override protected InteractionResult useItemOn(net.minecraft.world.item.ItemStack held, BlockState state,
             Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (level.getBlockEntity(pos) instanceof Cabinet rack && java.util.Arrays.stream(CabinetModule.values()).anyMatch(slot -> held.is(slot.item()))) {
+            if (player instanceof ServerPlayer user) rack.installModule(user, held);
+            return InteractionResult.SUCCESS;
+        }
         if (held.is(ModItems.WIRELESS_MODULE.get()) && level.getBlockEntity(pos) instanceof Cabinet rack) {
             if (player instanceof ServerPlayer user) rack.installRadio(user, held);
             return InteractionResult.SUCCESS;
@@ -91,7 +95,10 @@ public final class ConsoleBlock extends BaseEntityBlock {
     }
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer user && level.getBlockEntity(pos) instanceof Facility core) {
-            if (core instanceof Cabinet rack && user.isShiftKeyDown() && user.getMainHandItem().isEmpty()
+            if (core instanceof Cabinet rack && user.isShiftKeyDown() && hit.getDirection() == Direction.UP
+                    && rack.removeModule(user, hit)) return InteractionResult.SUCCESS;
+            if (core instanceof Cabinet rack && user.isShiftKeyDown() && hit.getDirection() != Direction.UP
+                    && user.getMainHandItem().isEmpty()
                     && rack.removeRadio(user)) return InteractionResult.SUCCESS;
             if (core.bind(user)) user.openMenu(new SimpleMenuProvider((id, inv, viewer) -> new FacilityMenu(id, inv, pos),
                     core.statusTitle()), pos);

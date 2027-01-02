@@ -31,7 +31,14 @@ final class OrbitRestart extends OrbitRig {
                 && MatrioshkaBrain.performance(99, true) == 100, "physical limits");
         check(!brain.configure(user, 4), "invalid action");
     }
-    @Override protected boolean tick() {
+    /** This scene measures the plain economy. OrbitResonanceRestart covers the resonant one. */
+    private void holdResonance() throws ReflectiveOperationException {
+        var field = MatrioshkaBrain.class.getDeclaredField("lastReroute");
+        field.setAccessible(true);
+        field.setLong(brain, end.getGameTime());
+    }
+    @Override protected boolean tick() throws Exception {
+        if (brain != null) holdResonance();
         if (ticks > 1100) throw new AssertionError("Orbit stalled " + phase + " " + brain.condition()
                 + " " + brain.progress() + " " + brain.grid().online() + " " + brain.problem());
         if (phase == 0) {

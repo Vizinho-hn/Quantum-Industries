@@ -53,6 +53,22 @@ Para qualquer modelo com transmissão mecânica, aplicar também o **[Padrão de
 - Evitar peças flutuantes, faces coplanares com *z-fighting*, UVs fora do atlas e microgeometria ilegível.
 - Não copiar proporções de uma imagem conceitual cegamente: a imagem pode conter perspectiva impossível, ligações desconexas ou peças que não cabem na grade do Minecraft.
 
+### Identidade de chassi (casings do mod)
+
+A identidade visual do Quantum Industries vem de um **esqueleto de chassi compartilhado** (pilares de canto, vigas horizontais, rebites e painéis recuados) organizado por **função e material** — não por era. Assim, qualquer jogador reconhece na hora que os blocos são do mesmo mod, mesmo quando uma máquina térmica ou de fluido aparece em fases diferentes.
+
+| Preset (`pecas.casing`) | Materiais no `mk.py` | Onde usar |
+|---|---|---|
+| `steel` *(padrão QI)* | `steel` + `iron` | Cara principal do mod (elétricas, processamento, gás/pressão, uso geral). |
+| `wood` | `oak` + `iron` | Máquinas manuais e mecânicas artesanais. |
+| `aluminum` | `zinc` + `steel` | Máquinas leves ou de alta precisão. |
+| `invar` | `iron` + `dark` | Estruturas de alta carga ou grande porte. |
+
+- **Acento pela função (sem trocar a base):** use `copper` para calor/energia, `brass` para gás/pressão/fluidos e ciano/roxo apenas em eletrônicos e quânticos.
+- **Blocos já prontos:** ajuste somente a paleta quando destoar; não redesenhe modelos aprovados sem necessidade.
+- **Crafting:** fora do escopo visual atual — as receitas serão reorganizadas depois em torno dessas casings.
+- **Auxiliar de código:** `pecas.casing(m, preset="steel", open_sides=...)` em `scripts/pecas.py` monta o esqueleto sem faces sobrepostas.
+
 ### Padrão das máquinas elétricas
 
 A [Fornalha Elétrica](../design/concept-art/electric_furnace_steel.png) é a referência aprovada para refazer os blocos elétricos. Cada máquina recebe um modelo próprio.

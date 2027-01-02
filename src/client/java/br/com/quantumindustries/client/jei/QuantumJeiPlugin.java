@@ -62,6 +62,11 @@ public final class QuantumJeiPlugin implements IModPlugin {
 
     @Override public Identifier getPluginUid() { return id("jei"); }
 
+    @Override public void registerRecipeTransferHandlers(mezz.jei.api.registration.IRecipeTransferRegistration registration) {
+        registration.addRecipeTransferHandler(new TerminalRecipeTransfer(registration.getTransferHelper()),
+                mezz.jei.api.constants.RecipeTypes.CRAFTING);
+    }
+
     @Override public void registerGuiHandlers(IGuiHandlerRegistration registration) {
         registration.addGuiScreenHandler(br.com.quantumindustries.client.engineering.EngineeringScreen.class, screen -> null);
         registration.addGuiContainerHandler(br.com.quantumindustries.client.engineering.EngineeringScreen.class,

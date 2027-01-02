@@ -432,6 +432,13 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ConstructionDock>> CONSTRUCTION_DOCK_ENTITY =
             BLOCK_ENTITIES.register("construction_dock", () -> new BlockEntityType<>(ConstructionDock::new,
                     Set.of(CONSTRUCTION_DOCK.get()), false));
+    public static final DeferredBlock<br.com.quantumindustries.facility.stellar.TemporalAnchorBlock> TEMPORAL_ANCHOR =
+            BLOCKS.registerBlock("temporal_anchor", br.com.quantumindustries.facility.stellar.TemporalAnchorBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredHolder<BlockEntityType<?>,
+            BlockEntityType<br.com.quantumindustries.facility.stellar.TemporalAnchorEntity>> TEMPORAL_ANCHOR_ENTITY =
+            BLOCK_ENTITIES.register("temporal_anchor", () -> new BlockEntityType<>(
+                    br.com.quantumindustries.facility.stellar.TemporalAnchorEntity::new, Set.of(TEMPORAL_ANCHOR.get()), false));
     public static final DeferredBlock<ConsoleBlock> CALIBRATION_CHAMBER =
             BLOCKS.registerBlock("calibration_chamber", props -> new ConsoleBlock(props, ConsoleBlock.Type.CALIBRATION_CHAMBER),
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());

@@ -27,7 +27,8 @@ public final class EnergyPorts {
         if (state.getBlock() instanceof br.com.quantumindustries.hydro.HydroGeneratorBlock)
             return br.com.quantumindustries.hydro.HydroGeneratorBlock.terminal(state, face);
         if (state.getBlock() instanceof br.com.quantumindustries.hydro.HydroTurbineBlock) return false;
-        if (state.getBlock() instanceof br.com.quantumindustries.block.GridBatteryBlock) return face != state.getValue(BlockStateProperties.HORIZONTAL_FACING);
+        if (state.getBlock() instanceof br.com.quantumindustries.block.GridBatteryBlock
+                || state.is(br.com.quantumindustries.core.ModBlocks.TEMPORAL_ANCHOR.get())) return face != state.getValue(BlockStateProperties.HORIZONTAL_FACING);
         if (state.getBlock() instanceof br.com.quantumindustries.hydro.FillingPumpBlock)
             return br.com.quantumindustries.hydro.FillingPumpBlock.terminal(state, face);
         if (state.getBlock() instanceof br.com.quantumindustries.block.SubmersiblePumpBlock) return face != Direction.UP;
