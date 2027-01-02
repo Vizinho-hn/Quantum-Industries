@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LSL",
+    "RBR",
+    "LSL"
+  ],
+  "key": {
+    "L": "quantumindustries:lead_sheet",
+    "S": "quantumindustries:steel_sheet",
+    "R": "quantumindustries:refractory_brick",
+    "B": "quantumindustries:invar_sheet"
+  },
+  "result": {
+    "id": "quantumindustries:lead_steel_shielding",
+    "count": 2
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "display": {
+    "icon": {
+      "id": "quantumindustries:steam_boiler"
+    },
+    "title": {
+      "translate": "advancement.quantumindustries.steam_boiler.title"
+    },
+    "description": {
+      "translate": "advancement.quantumindustries.steam_boiler.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "quantumindustries:steam_boiler"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "quantumindustries:combustion_generator"
+}

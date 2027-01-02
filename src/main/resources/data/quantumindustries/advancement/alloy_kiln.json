@@ -1,0 +1,36 @@
+{
+  "display": {
+    "icon": {
+      "id": "quantumindustries:bellows_alloy_kiln"
+    },
+    "title": {
+      "translate": "advancement.quantumindustries.alloy_kiln.title"
+    },
+    "description": {
+      "translate": "advancement.quantumindustries.alloy_kiln.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "quantumindustries:bellows_alloy_kiln"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "quantumindustries:jaw_crusher"
+}

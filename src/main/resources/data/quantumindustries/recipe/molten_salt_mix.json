@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FGF",
+    "SFS",
+    "GCG"
+  ],
+  "key": {
+    "F": "quantumindustries:fluorite_gem",
+    "G": "quantumindustries:graphite_dust",
+    "S": "quantumindustries:sulfur_dust",
+    "C": "quantumindustries:salt_rock"
+  },
+  "result": {
+    "id": "quantumindustries:molten_salt_mix",
+    "count": 2
+  }
+}

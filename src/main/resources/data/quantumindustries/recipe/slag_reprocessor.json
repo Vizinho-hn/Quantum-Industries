@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SFS",
+    "PBP",
+    "IRI"
+  ],
+  "key": {
+    "S": "quantumindustries:steel_sheet",
+    "F": "quantumindustries:industrial_piston",
+    "P": "quantumindustries:lead_steel_shielding",
+    "B": "quantumindustries:basic_circuit_board",
+    "I": "quantumindustries:invar_sheet",
+    "R": "quantumindustries:refractory_brick"
+  },
+  "result": {
+    "id": "quantumindustries:slag_reprocessor",
+    "count": 1
+  }
+}

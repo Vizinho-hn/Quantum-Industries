@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "quantumindustries:block/pressurized_gas_tank"
+    }
+  }
+}

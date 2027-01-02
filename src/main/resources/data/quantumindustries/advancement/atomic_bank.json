@@ -1,0 +1,36 @@
+{
+  "display": {
+    "icon": {
+      "id": "quantumindustries:atomic_bank"
+    },
+    "title": {
+      "translate": "advancement.quantumindustries.atomic_bank.title"
+    },
+    "description": {
+      "translate": "advancement.quantumindustries.atomic_bank.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "quantumindustries:atomic_bank"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "quantumindustries:electric_furnace"
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "SBS",
+    "RCR",
+    "S S"
+  ],
+  "key": {
+    "S": "quantumindustries:steel_sheet",
+    "B": "minecraft:stone_button",
+    "R": "minecraft:redstone_block",
+    "C": "quantumindustries:basic_circuit_board"
+  },
+  "result": {
+    "id": "quantumindustries:emergency_scram",
+    "count": 1
+  }
+}

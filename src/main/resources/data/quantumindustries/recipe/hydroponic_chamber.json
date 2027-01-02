@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IGI",
+    "FDF",
+    "IBI"
+  ],
+  "key": {
+    "I": "quantumindustries:invar_sheet",
+    "G": "quantumindustries:glass_pipe",
+    "F": "quantumindustries:fluid_pipe",
+    "D": "minecraft:dirt",
+    "B": "quantumindustries:basic_circuit_board"
+  },
+  "result": {
+    "id": "quantumindustries:hydroponic_chamber",
+    "count": 1
+  }
+}

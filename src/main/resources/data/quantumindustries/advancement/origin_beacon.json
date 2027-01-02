@@ -1,0 +1,36 @@
+{
+  "display": {
+    "icon": {
+      "id": "quantumindustries:origin_beacon"
+    },
+    "title": {
+      "translate": "advancement.quantumindustries.origin_beacon.title"
+    },
+    "description": {
+      "translate": "advancement.quantumindustries.origin_beacon.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "quantumindustries:origin_beacon"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "quantumindustries:quantum_computer"
+}

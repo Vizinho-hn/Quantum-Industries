@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SFS",
+    "CPC",
+    "SFS"
+  ],
+  "key": {
+    "S": "quantumindustries:steel_sheet",
+    "F": "quantumindustries:cooling_fin",
+    "C": "quantumindustries:thermal_conduit",
+    "P": "quantumindustries:fluid_pipe"
+  },
+  "result": {
+    "id": "quantumindustries:cooling_tower",
+    "count": 1
+  }
+}

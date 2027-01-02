@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "quantumindustries:block/hydroponic_chamber",
+    "particle": "quantumindustries:block/hydroponic_chamber"
+  }
+}
