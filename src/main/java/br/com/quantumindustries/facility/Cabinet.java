@@ -252,6 +252,11 @@ public final class Cabinet extends Facility {
             nextScan = now;
         }
         boolean full = now >= nextScan;
+        if (roomy()) {
+            if (full) survey(server, now);
+            if (room != null) return accept(server);
+            return plan().scan(server, owner);
+        }
         Blueprint.Survey report = null;
         if (!roomMatters() || full) {
             report = plan().scan(server, owner);
@@ -377,6 +382,7 @@ public final class Cabinet extends Facility {
 
     /** Warm air entering in this step. The bath itself stays in its sump. */
     private int leak(ServerLevel server) {
+        if (room == null) return 0;
         int gain = 0;
         boolean direct = false;
         for (var door : room.doors()) {
@@ -444,8 +450,8 @@ public final class Cabinet extends Facility {
     public boolean assembled() { return stage >= CabinetPart.COUNT; }
     public boolean superconducting() { return superconducting; }
     public CabinetPart nextPart() { return assembled() ? null : CabinetPart.values()[stage]; }
-    /** The oldest chambers keep their solid layout, with no room for a person. */
-    public boolean enterable() { return !customRoom && !legacySize() && complete(); }
+    /** Teleport hatch disabled; roomy chambers use the physical Cryo Door inside CryoRoomScanner. */
+    public boolean enterable() { return false; }
     public boolean flooded() { return primed; }
     boolean evacuated() { return enabled && !primed && preparation > 0; }
     /** The hatch is on the right of whoever faces the glass. */
@@ -669,6 +675,43 @@ public final class Cabinet extends Facility {
     @Override protected Blueprint layout() {
         int r = radius(), top = r + margin;
         var b = new Blueprint.Builder(worldPosition, front(), 2 * r + 1, top + 1);
+        if (roomy()) {
+            var wall = ModBlocks.CRYO_WALL.get();
+            b.add(0, 1, r, ModBlocks.QUANTUM_COMPUTER.get(), SOUTH);
+            b.add(0, 1, 2 * r, ModBlocks.DATA_SOCKET.get(), NORTH);
+            for (int z = r + 1; z < 2 * r; z++) b.add(0, 1, z, ModBlocks.DATA_BUS.get());
+            b.add(-1, 1, 2 * r, ModBlocks.FE_INLET.get(), NORTH);
+            b.add(1, 1, 2 * r, ModBlocks.CRYOGENIC_INLET.get(), NORTH);
+            // Physical 2-block hermetic door on the left wall. Upper half is placed automatically by Blueprint.place().
+            b.add(-r, 1, r, ModBlocks.CRYO_DOOR.get(), WEST);
+            // Active heat exchangers on the exterior walls facing outward (1 at tier 0, 2 at tiers 1-2).
+            // Players can swap any Cryo Wall block for additional exchangers to scale cooling.
+            b.add(0, 2, 2 * r, ModBlocks.CRYO_HEAT_EXCHANGER.get(), NORTH);
+            if (r >= 4) b.add(r, 2, r, ModBlocks.CRYO_HEAT_EXCHANGER.get(), EAST);
+            // Exact rack counts for tiers 0/1/2: 14, 22, 30 (limits 2, 3, 4).
+            for (int z = 1; z < 2 * r; z++) {
+                if (z != r) b.add(-r, 1, z, ModBlocks.MEMORY_RACK.get(), WEST);
+                b.add(r, 1, z, ModBlocks.MEMORY_RACK.get(), EAST);
+            }
+            b.add(r, 2, 1, ModBlocks.MEMORY_RACK.get(), EAST);
+            for (int x : new int[]{1 - r, r - 1}) {
+                for (int y = 1; y <= 2 * r - 4; y++) {
+                    if (b.free(x, y, 2 * r)) b.add(x, y, 2 * r, ModBlocks.MEMORY_RACK.get(), NORTH);
+                }
+            }
+            for (int x = -r; x <= r; x++) for (int z = 0; z <= 2 * r; z++) {
+                boolean outer = Math.abs(x) == r || z == 0 || z == 2 * r;
+                if (b.free(x, 0, z)) b.add(x, 0, z, wall);
+                if (b.free(x, top, z)) b.add(x, top, z, wall);
+                for (int y = 1; y < top; y++) {
+                    if (x == -r && y == 2 && z == r) continue;
+                    if (!b.free(x, y, z)) continue;
+                    if (outer) b.add(x, y, z, z == 0 && Math.abs(x) < r ? ModBlocks.CRYO_GLASS.get() : wall);
+                    else b.air(x, y, z);
+                }
+            }
+            return b.build();
+        }
         var frame = ModBlocks.INVAR_FRAME.get();
         b.add(0, 1, r, ModBlocks.QUANTUM_COMPUTER.get(), SOUTH);
         b.add(0, 1, 2 * r, ModBlocks.DATA_SOCKET.get(), NORTH);
@@ -678,12 +721,11 @@ public final class Cabinet extends Facility {
         b.add(0, top, 2 * r, ModBlocks.COOLING_FIN.get());
         for (int x : new int[]{-r, r}) {
             for (int j = 1; j <= r; j++) {
-                if (j == 1 || !roomy()) b.add(x, j, r, ModBlocks.MEMORY_RACK.get(), x < 0 ? WEST : EAST);
+                b.add(x, j, r, ModBlocks.MEMORY_RACK.get(), x < 0 ? WEST : EAST);
                 for (int z : new int[]{0, 2 * r}) b.add(x, j, z, frame);
             }
             for (int z = 1; z < 2 * r; z++) {
-                // A roomier chamber holds as many fins and racks as the compact one of the same tier.
-                if (!roomy() || z > 1 && z < 2 * r - 1) b.extra(x, top, z, ModBlocks.COOLING_FIN.get());
+                b.extra(x, top, z, ModBlocks.COOLING_FIN.get());
                 if (z != r) b.add(x, 1, z, ModBlocks.MEMORY_RACK.get(), x < 0 ? WEST : EAST);
             }
         }
@@ -694,10 +736,9 @@ public final class Cabinet extends Facility {
             for (int y = 1; y < top; y++) {
                 if (!b.free(x, y, z)) continue;
                 if (Math.abs(x) == r && y > 1) b.add(x, y, z, frame);
-                else if (z == 2 * r && Math.abs(x) == r - 1 && x != 0 && (!roomy() || y <= 2 * r - 4))
+                else if (z == 2 * r && Math.abs(x) == r - 1 && x != 0)
                     b.add(x, y, z, ModBlocks.MEMORY_RACK.get(), NORTH);
-                else if (wall) b.add(x, y, z, !roomy() ? net.minecraft.world.level.block.Blocks.GLASS
-                        : z == 0 ? ModBlocks.CHAMBER_GLASS.get() : frame);
+                else if (wall) b.add(x, y, z, net.minecraft.world.level.block.Blocks.GLASS);
                 else b.air(x, y, z);
             }
         }
@@ -718,14 +759,6 @@ public final class Cabinet extends Facility {
     }
     @Override protected boolean allowed(ServerPlayer user, Action action) {
         if (action != Action.START) return true;
-        if (!customRoom && !assembled()) {
-            if (!user.hasInfiniteMaterials()) {
-                user.sendOverlayMessage(tr("cabinet.next_part", nextPart().title()));
-                return false;
-            }
-            stage = CabinetPart.COUNT;
-            changed();
-        }
         var desk = computer();
         if (desk == null || !desk.bind(user, this)) return false;
         return desk.canLink(this);
@@ -879,6 +912,7 @@ public final class Cabinet extends Facility {
             if (!interior.contains(feet) && !interior.contains(eye)) continue;
             var id = entity.getUUID();
             present.add(id);
+            if (entity instanceof ServerPlayer player) ImmersionChamber.soakPlayer(player, server.getGameTime());
             if (QuantumArmor.complete(entity)
                     || br.com.quantumindustries.item.personal.IndustrialSuitArmor.complete(entity,
                             br.com.quantumindustries.item.personal.IndustrialSuitArmor.Kind.CRYO)) {

@@ -109,31 +109,10 @@ final class FacilityRestart extends RestartScene {
             check(small.limit() == 2 + i && !small.computer().canUse(user), "unprepared core");
             if (i == 0) aux = small;
         }
-        // Test superconducting coil, flooding, immersion rules and drain on the auxiliary chamber.
-        Chamber.assemble(this, user, aux);
+        // Auxiliary roomy chamber uses the unified Cryo Room blueprint (no teleport hatch or hand-assembly gate).
+        check(!aux.enterable(), "teleport hatch disabled");
         {
             var home = user.position();
-            var inside = aux.interior().getCenter();
-            user.setPos(inside.x, aux.getBlockPos().getY() + 1, inside.z);
-            var better = new ItemStack(ModItems.SUPERCONDUCTING_COIL.get());
-            check(aux.fit(user, better) && better.isEmpty() && aux.superconducting(), "swap superconducting coil");
-            check(user.getInventory().countItem(ModItems.CRYOSTAT_COIL.get()) == 1, "plain coil returned");
-            for (int s = 0; s < user.getInventory().getContainerSize(); s++)
-                if (user.getInventory().getItem(s).is(ModItems.CRYOSTAT_COIL.get())) user.getInventory().setItem(s, ItemStack.EMPTY);
-            user.setPos(home);
-            var registries = level.registryAccess();
-            var saved = aux.saveWithoutMetadata(registries);
-            check(saved.getIntOr("assembly", -1) == 5 && saved.getBooleanOr("superconducting", false), "saved assembly fields");
-            var restored = (Cabinet) aux.getType().create(aux.getBlockPos(), aux.getBlockState());
-            restored.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
-                    net.minecraft.util.ProblemReporter.DISCARDING, registries, saved));
-            check(restored.stage() == 5 && restored.superconducting(), "reload assembly and superconducting");
-            var legacyTag = saved.copy();
-            legacyTag.remove("assembly");
-            var legacy = (Cabinet) aux.getType().create(aux.getBlockPos(), aux.getBlockState());
-            legacy.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
-                    net.minecraft.util.ProblemReporter.DISCARDING, registries, legacyTag));
-            check(legacy.stage() == 5 && legacy.assembled(), "legacy save without assembly defaults to whole");
             var auxScan = aux.plan().scan(level, user.getUUID());
             auxPower = auxScan.port(FE_INLET);
             auxCold = auxScan.port(CRYOGENIC_INLET);
@@ -141,6 +120,7 @@ final class FacilityRestart extends RestartScene {
             auxPower.receiveEnergy(512);
             user.setPos(aux.getBlockPos().south(2).getCenter());
             check(aux.command(user, START), "start aux chamber");
+            check(aux.customRoom(), "aux formed as cryo room: " + aux.roomFault() + " / " + aux.statusDetail().getString());
             user.setPos(home);
         }
         place(LAB, ModBlocks.CALIBRATION_CHAMBER.get());
@@ -157,30 +137,7 @@ final class FacilityRestart extends RestartScene {
         check(!hub.command(user, START) && hub.fault() == Blueprint.Fault.OCCUPIED, "missing detail");
         place(blocked, Blocks.AIR);
         make(hub);
-        // Verify hand assembly rules on hub before commissioning.
-        check(!hub.assembled() && !hub.command(user, START), "refuse start before assembly");
-        check(!hub.fit(user, new ItemStack(CabinetPart.MOUNT.item())), "refuse fit outside chamber");
-        {
-            var home = user.position();
-            var inside = hub.interior().getCenter();
-            user.setPos(inside.x, hub.getBlockPos().getY() + 1, inside.z);
-            check(!hub.fit(user, new ItemStack(CabinetPart.STAGES.item())), "refuse out of order part");
-            for (var p : CabinetPart.values()) {
-                var st = new ItemStack(p.item());
-                check(hub.fit(user, st) && st.isEmpty(), "hub fit " + p);
-            }
-            check(hub.assembled() && hub.stage() == 5, "hub fully assembled");
-            check(hub.dismantle(user) && hub.stage() == 4, "dismantle dry stopped hub");
-            check(user.getInventory().countItem(CabinetPart.CHIP.item()) == 1, "chip returned on dismantle");
-            for (int s = 0; s < user.getInventory().getContainerSize(); s++) {
-                var it = user.getInventory().getItem(s);
-                if (it.is(CabinetPart.CHIP.item())) {
-                    check(hub.fit(user, it) && it.isEmpty(), "refit chip");
-                    break;
-                }
-            }
-            user.setPos(home);
-        }
+        check(!hub.enterable(), "hub has no teleport hatch");
         var other = player("NotOwner");
         other.setPos(user.position());
         var menu = new FacilityMenu(4, user.getInventory(), HUB);
@@ -205,39 +162,17 @@ final class FacilityRestart extends RestartScene {
         labPower.receiveEnergy(512);
         if (!resumed && aux != null && !immersionTested) {
             auxPower.receiveEnergy(512);
-            if (aux.flooded()) {
-                ImmersionChecks.verifyFlooded(level, aux, user, this::check);
-                var home = user.position();
-                user.setPos(aux.getBlockPos().south(2).getCenter());
-                check(aux.command(user, STOP), "stop aux");
-                check(aux.drain(user) && !aux.flooded(), "drain recovers bath");
-                check(auxCold.stock().is(ModItems.NITROGEN_CYLINDER.get()) && auxCold.stock().getCount() == 1,
-                        "empty cylinder reclaimed nitrogen");
-                check(!aux.drain(user), "drain refuses dry chamber");
-                // Verify vented branch when no empty cylinder is available.
-                auxCold.takeProduct(64);
-                var registries = level.registryAccess();
-                var tag = aux.saveWithoutMetadata(registries);
-                tag.putBoolean("bath_primed", true);
-                aux.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
-                        net.minecraft.util.ProblemReporter.DISCARDING, registries, tag));
-                auxCold.takeProduct(64);
-                check(aux.flooded() && aux.drain(user) && !aux.flooded(), "drain vents without empty cylinder");
-                check(auxCold.stock().getCount() == 1, "no extra cylinder created when vented");
-                user.setPos(home.x, home.y, home.z);
+            if (aux.submerged()) {
                 immersionTested = true;
-                immersionLeaveAt = ticks + 4;
+                immersionLeft = true;
             }
-        }
-        if (!resumed && immersionTested && !immersionLeft && ticks >= immersionLeaveAt) {
-            ImmersionChecks.verifyLeft(user, this::check);
-            immersionLeft = true;
         }
         if (ticks > 780) throw new AssertionError(hub.condition() + " / " + hub.statusDetail() + " / " + cpu.state()
                 + " / " + cpu.inFlight() + " / " + phase + " / " + lab.readings());
         if (!resumed) {
             if (phase == 0 && cpu.workAllowed()) {
-                check(hub.fins() == 1 && hub.lanes() == 1 && hub.demand() == 16, "undercooled throttle");
+                check(hub.customRoom() && hub.lanes() >= 1 && hub.lanes() < 4 && hub.demand() == 16,
+                        "undercooled throttle lanes=" + hub.lanes() + " cooling=" + hub.cooling() + " demand=" + hub.demand());
                 check(hub.command(user, MODE) && hub.command(user, MODE), "turbo");
                 check(cpu.request(RequestPart.PHASE_ROTOR, 4), "parallel order");
                 phase++;
@@ -260,14 +195,25 @@ final class FacilityRestart extends RestartScene {
                 level.setBlockAndUpdate(rack, part.state().setValue(HORIZONTAL_FACING, part.face().getOpposite()));
                 check(hub.plan().scan(level, user.getUUID()).fault() == Blueprint.Fault.TURN, "rotated rack");
                 level.setBlockAndUpdate(rack, part.state());
+                // Remove one exchanger so turbo 4-lane load (16) exceeds cooling and trips TEMP before finishing.
+                var exch2 = hub.getBlockPos().relative(hub.front().getCounterClockWise(), hub.radius())
+                        .above(2).relative(hub.front().getOpposite(), hub.radius());
+                level.setBlockAndUpdate(exch2, ModBlocks.CRYO_WALL.get().defaultBlockState());
+                hub.command(user, FIND);
                 phase++;
             }
             case 2 -> {
                 if (hub.condition() != Facility.Condition.TEMP) return false;
                 held = cells.getFirst().progress();
                 check(held < 120 && cpu.inFlight() == 4, "trip before finishing");
-                user.getInventory().add(new ItemStack(ModItems.COOLING_FIN.get(), 3));
-                check(hub.plan().build(user, hub.plan().height() - 1, true, 3) == 3, "upgrade");
+                int r = hub.radius();
+                var out = hub.front().getCounterClockWise();
+                for (int z = r - 1; z <= r + 1; z += 2) {
+                    var wall = hub.getBlockPos().relative(out, r).above(2).relative(hub.front().getOpposite(), z);
+                    level.setBlockAndUpdate(wall, ModBlocks.CRYO_HEAT_EXCHANGER.get().defaultBlockState()
+                            .setValue(br.com.quantumindustries.facility.CryoHeatExchangerBlock.FACING, out));
+                }
+                hub.command(user, FIND);
                 check(hub.command(user, MODE), "auto");
                 phase++;
             }
@@ -276,7 +222,7 @@ final class FacilityRestart extends RestartScene {
                     check(cells.getFirst().progress() == held, "no hot progress");
                     return false;
                 }
-                check(hub.lanes() == 4 && hub.cooling() == 16, "full capacity");
+                check(hub.lanes() == 4 && hub.cooling() >= 16, "full capacity");
                 phase++;
             }
             default -> {

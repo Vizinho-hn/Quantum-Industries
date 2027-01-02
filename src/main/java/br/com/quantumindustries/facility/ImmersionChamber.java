@@ -78,14 +78,7 @@ public final class ImmersionChamber {
             return;
         }
         if (event.getHand() != InteractionHand.MAIN_HAND) return;
-        var hatch = find(event.getLevel(), event.getPos(), rack -> rack.hatch(event.getPos()));
-        if (hatch != null && (!sneaking || empty)) {
-            if (player instanceof ServerPlayer user) {
-                if (sneaking) hatch.drain(user);
-                else pass(user, hatch);
-            }
-            finish(event);
-        } else if (room != null && event.getPos().equals(room.computerPos())) {
+        if (room != null && event.getPos().equals(room.computerPos())) {
             if (player instanceof ServerPlayer user) room.dismantle(user);
             finish(event);
         } else if (part && event.getLevel().getBlockEntity(event.getPos()) instanceof Cabinet rack && rack.enterable()) {
@@ -137,6 +130,8 @@ public final class ImmersionChamber {
         if (!armor && !IndustrialSuitEffects.breathe(user)) suffocate(level, user);
         if (bath && !armor && !IndustrialSuitArmor.complete(user, IndustrialSuitArmor.Kind.CRYO)) freeze(level, user);
     }
+
+    static void soakPlayer(ServerPlayer user, long now) { soak(user, now); }
 
     private static void soak(ServerPlayer user, long now) {
         LAST.put(user, now);
