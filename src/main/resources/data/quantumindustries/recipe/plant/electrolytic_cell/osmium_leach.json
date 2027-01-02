@@ -1,0 +1,22 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "electrolytic_cell",
+  "feed": {
+    "id": "quantumindustries:raw_osmium",
+    "count": 1
+  },
+  "additive": {
+    "id": "quantumindustries:hydrochloric_acid",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:osmium_ingot",
+    "count": 3
+  },
+  "residue": {
+    "id": "minecraft:glass_bottle",
+    "count": 1
+  },
+  "ticks": 110,
+  "power": 16
+}

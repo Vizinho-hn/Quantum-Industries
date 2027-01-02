@@ -1,36 +1,47 @@
 package br.com.quantumindustries.gas;
 
 import br.com.quantumindustries.ModItems;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /** Gas identity is separate from NeoForge liquid resources. */
 public enum IndustrialGas {
-    STEAM("steam", 100, 0xFFE6EEF2),
-    NITROGEN("nitrogen", 20, 0xFF7CA7D6),
-    OXYGEN("oxygen", 20, 0xFF66C7C4),
-    DEUTERIUM("deuterium", 20, 0xFFE0B45A),
-    HELIUM3("helium3", 20, 0xFFA28AD6),
-    HELIUM4("helium4", 20, 0xFF9AC2A8),
-    AIR("air", 20, 0xFFC5E3ED);
+    STEAM("steam", 100, 0xFFE6EEF2, 400),
+    NITROGEN("nitrogen", -196, 0xFF7CA7D6, 320),
+    OXYGEN("oxygen", 20, 0xFF66C7C4, 300),
+    DEUTERIUM("deuterium", 20, 0xFFE0B45A, 320),
+    HELIUM3("helium3", 20, 0xFFA28AD6, 320),
+    HELIUM4("helium4", 20, 0xFF9AC2A8, 320),
+    AIR("air", 20, 0xFFC5E3ED, 300),
+    HYDROGEN("hydrogen", 20, 0xFFE8C8A0, 340);
 
     public static final int CYLINDER_VOLUME = 1000;
 
     public final Identifier id;
     public final int temperatureC;
     public final int color;
+    public final int nominalKpa;
 
-    IndustrialGas(String path, int temperatureC, int color) {
+    IndustrialGas(String path, int temperatureC, int color, int nominalKpa) {
         this.id = Identifier.fromNamespaceAndPath("quantumindustries", path);
         this.temperatureC = temperatureC;
         this.color = color;
+        this.nominalKpa = nominalKpa;
     }
 
-    /** Gameplay pressure, calibrated to 400 kPa at 100 C and a full segment. */
+    public Component displayName() {
+        return Component.translatable("gas.quantumindustries." + id.getPath());
+    }
+
+    /** Gameplay pressure, calibrated to 400 kPa at 100 C for steam and nominalKpa for industrial gases. */
     public int pressureKpa(int amount, int capacity) {
-        return (int) Math.round((amount / (double) capacity) * 400.0
-                * (temperatureC + 273.15) / 373.15);
+        if (this == STEAM) {
+            return (int) Math.round((amount / (double) capacity) * 400.0
+                    * (temperatureC + 273.15) / 373.15);
+        }
+        return (int) Math.round((amount / (double) capacity) * nominalKpa);
     }
 
     /** Tint used behind the glass sight of a gas duct. Higher pressure looks brighter. */
@@ -57,6 +68,7 @@ public enum IndustrialGas {
             case HELIUM3 -> ModItems.HELIUM3_CYLINDER.get();
             case HELIUM4 -> ModItems.HELIUM4_CYLINDER.get();
             case AIR -> ModItems.COMPRESSED_AIR.get();
+            case HYDROGEN -> null;
         };
     }
 

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "S S",
+    "BGB",
+    "S S"
+  ],
+  "key": {
+    "S": "quantumindustries:steel_sheet",
+    "B": "quantumindustries:bronze_ingot",
+    "G": "quantumindustries:plant_grease"
+  },
+  "result": {
+    "id": "quantumindustries:steel_bearing",
+    "count": 2
+  }
+}

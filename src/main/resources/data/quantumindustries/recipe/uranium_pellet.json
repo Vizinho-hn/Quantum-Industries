@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "GUG",
+    " G "
+  ],
+  "key": {
+    "G": "quantumindustries:graphite_dust",
+    "U": "quantumindustries:uranium_ingot"
+  },
+  "result": {
+    "id": "quantumindustries:uranium_pellet",
+    "count": 2
+  }
+}

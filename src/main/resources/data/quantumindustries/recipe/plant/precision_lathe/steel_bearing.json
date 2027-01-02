@@ -1,0 +1,18 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "precision_lathe",
+  "feed": {
+    "id": "quantumindustries:steel_ingot",
+    "count": 1
+  },
+  "additive": {
+    "id": "quantumindustries:plant_grease",
+    "count": 1
+  },
+  "result": {
+    "id": "quantumindustries:steel_bearing",
+    "count": 2
+  },
+  "ticks": 80,
+  "power": 10
+}

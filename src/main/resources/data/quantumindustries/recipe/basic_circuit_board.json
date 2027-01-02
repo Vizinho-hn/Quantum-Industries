@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WRW",
+    "EGE",
+    "WQW"
+  ],
+  "key": {
+    "W": "quantumindustries:electrum_wire",
+    "R": "minecraft:redstone",
+    "E": "quantumindustries:ebonite_rod",
+    "G": "quantumindustries:copper_sheet",
+    "Q": "minecraft:quartz"
+  },
+  "result": {
+    "id": "quantumindustries:basic_circuit_board",
+    "count": 2
+  }
+}

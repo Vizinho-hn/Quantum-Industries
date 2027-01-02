@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "quantumindustries:block/slag_reprocessor"
+    },
+    "facing=east": {
+      "model": "quantumindustries:block/slag_reprocessor",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "quantumindustries:block/slag_reprocessor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "quantumindustries:block/slag_reprocessor",
+      "y": 270
+    }
+  }
+}

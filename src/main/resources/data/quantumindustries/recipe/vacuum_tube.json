@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IRI",
+    "G G",
+    "IRI"
+  ],
+  "key": {
+    "I": "quantumindustries:invar_sheet",
+    "R": "quantumindustries:tungsten_ingot",
+    "G": "minecraft:tinted_glass"
+  },
+  "result": {
+    "id": "quantumindustries:vacuum_tube",
+    "count": 2
+  }
+}

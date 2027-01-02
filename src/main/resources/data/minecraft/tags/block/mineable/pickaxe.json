@@ -201,6 +201,14 @@
     "quantumindustries:gas_bottler",
     "quantumindustries:pressure_relief_valve",
     "quantumindustries:gas_compressor",
-    "quantumindustries:pressure_regulator"
+    "quantumindustries:pressure_regulator",
+    "quantumindustries:pressurized_gas_tank",
+    "quantumindustries:thermal_conduit",
+    "quantumindustries:emergency_scram",
+    "quantumindustries:hydroponic_chamber",
+    "quantumindustries:deep_core_miner",
+    "quantumindustries:cooling_tower",
+    "quantumindustries:industrial_sensor",
+    "quantumindustries:slag_reprocessor"
   ]
 }

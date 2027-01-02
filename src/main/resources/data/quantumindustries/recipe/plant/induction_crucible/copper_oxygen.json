@@ -1,0 +1,22 @@
+{
+  "type": "quantumindustries:plant",
+  "station": "induction_crucible",
+  "feed": {
+    "id": "minecraft:raw_copper",
+    "count": 1
+  },
+  "additive": {
+    "id": "quantumindustries:oxygen_cylinder",
+    "count": 1
+  },
+  "result": {
+    "id": "minecraft:copper_ingot",
+    "count": 3
+  },
+  "residue": {
+    "id": "quantumindustries:empty_cylinder",
+    "count": 1
+  },
+  "ticks": 90,
+  "power": 12
+}

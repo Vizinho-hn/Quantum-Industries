@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BCB",
+    "CQC",
+    "BCB"
+  ],
+  "key": {
+    "B": "minecraft:brick",
+    "C": "minecraft:clay_ball",
+    "Q": "quantumindustries:quartz_grit"
+  },
+  "result": {
+    "id": "quantumindustries:ceramic_insulator",
+    "count": 4
+  }
+}

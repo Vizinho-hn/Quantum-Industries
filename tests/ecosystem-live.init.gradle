@@ -1,0 +1,10 @@
+allprojects {
+    afterEvaluate {
+        sourceSets.main.java.srcDir('tests/ecosystem-live')
+        neoForge.runs.client {
+            gameDirectory = file('build/ecosystem-live')
+            systemProperty 'quantumindustries.ecosystemLive', 'true'
+            programArguments.addAll '--width', '1280', '--height', '720'
+        }
+    }
+}

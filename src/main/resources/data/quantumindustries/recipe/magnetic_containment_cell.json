@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RFR",
+    "GCG",
+    "RFR"
+  ],
+  "key": {
+    "R": "quantumindustries:tungsten_ingot",
+    "F": "quantumindustries:toroidal_coil",
+    "G": "minecraft:tinted_glass",
+    "C": "quantumindustries:ceramic_insulator"
+  },
+  "result": {
+    "id": "quantumindustries:magnetic_containment_cell",
+    "count": 1
+  }
+}

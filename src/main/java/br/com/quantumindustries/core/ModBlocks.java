@@ -527,6 +527,58 @@ public class ModBlocks {
     public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.GasTransporterBlockEntity>> GAS_TRANSPORTER_ENTITY =
             BLOCK_ENTITIES.register("gas_pipe", () -> new BlockEntityType<>(
                     br.com.quantumindustries.block.entity.GasTransporterBlockEntity::new, Set.of(GAS_TRANSPORTER.get()), false));
+    public static final DeferredBlock<br.com.quantumindustries.block.PressurizedGasTankBlock> PRESSURIZED_GAS_TANK =
+            BLOCKS.registerBlock("pressurized_gas_tank", br.com.quantumindustries.block.PressurizedGasTankBlock::new,
+                    props -> props.strength(3.5F).noOcclusion());
+    public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.PressurizedGasTankBlockEntity>> PRESSURIZED_GAS_TANK_ENTITY =
+            BLOCK_ENTITIES.register("pressurized_gas_tank", () -> new BlockEntityType<>(
+                    br.com.quantumindustries.block.entity.PressurizedGasTankBlockEntity::new, Set.of(PRESSURIZED_GAS_TANK.get()), false));
+    public static final DeferredBlock<br.com.quantumindustries.block.ThermalConduitBlock> THERMAL_CONDUIT =
+            BLOCKS.registerBlock("thermal_conduit",
+                    br.com.quantumindustries.block.ThermalConduitBlock::new,
+                    props -> props.strength(2.5F));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.ThermalConduitBlockEntity>> THERMAL_CONDUIT_ENTITY =
+            BLOCK_ENTITIES.register("thermal_conduit", () -> new BlockEntityType<>(
+                    br.com.quantumindustries.block.entity.ThermalConduitBlockEntity::new, Set.of(THERMAL_CONDUIT.get()), false));
+    public static final DeferredBlock<br.com.quantumindustries.block.EmergencyScramBlock> EMERGENCY_SCRAM =
+            BLOCKS.registerBlock("emergency_scram",
+                    br.com.quantumindustries.block.EmergencyScramBlock::new,
+                    props -> props.strength(2.5F));
+    public static final DeferredBlock<br.com.quantumindustries.block.HydroponicChamberBlock> HYDROPONIC_CHAMBER =
+            BLOCKS.registerBlock("hydroponic_chamber",
+                    br.com.quantumindustries.block.HydroponicChamberBlock::new,
+                    props -> props.strength(3.0F));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.HydroponicChamberBlockEntity>> HYDROPONIC_CHAMBER_ENTITY =
+            BLOCK_ENTITIES.register("hydroponic_chamber", () -> new BlockEntityType<>(
+                    br.com.quantumindustries.block.entity.HydroponicChamberBlockEntity::new, Set.of(HYDROPONIC_CHAMBER.get()), false));
+    public static final DeferredBlock<br.com.quantumindustries.block.DeepCoreMinerBlock> DEEP_CORE_MINER =
+            BLOCKS.registerBlock("deep_core_miner",
+                    br.com.quantumindustries.block.DeepCoreMinerBlock::new,
+                    props -> props.strength(4.0F));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.DeepCoreMinerBlockEntity>> DEEP_CORE_MINER_ENTITY =
+            BLOCK_ENTITIES.register("deep_core_miner", () -> new BlockEntityType<>(
+                    br.com.quantumindustries.block.entity.DeepCoreMinerBlockEntity::new, Set.of(DEEP_CORE_MINER.get()), false));
+    public static final DeferredBlock<br.com.quantumindustries.block.CoolingTowerBlock> COOLING_TOWER =
+            BLOCKS.registerBlock("cooling_tower",
+                    br.com.quantumindustries.block.CoolingTowerBlock::new,
+                    props -> props.strength(3.0F));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.CoolingTowerBlockEntity>> COOLING_TOWER_ENTITY =
+            BLOCK_ENTITIES.register("cooling_tower", () -> new BlockEntityType<>(
+                    br.com.quantumindustries.block.entity.CoolingTowerBlockEntity::new, Set.of(COOLING_TOWER.get()), false));
+    public static final DeferredBlock<br.com.quantumindustries.block.IndustrialSensorBlock> INDUSTRIAL_SENSOR =
+            BLOCKS.registerBlock("industrial_sensor",
+                    br.com.quantumindustries.block.IndustrialSensorBlock::new,
+                    props -> props.strength(2.5F));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.IndustrialSensorBlockEntity>> INDUSTRIAL_SENSOR_ENTITY =
+            BLOCK_ENTITIES.register("industrial_sensor", () -> new BlockEntityType<>(
+                    br.com.quantumindustries.block.entity.IndustrialSensorBlockEntity::new, Set.of(INDUSTRIAL_SENSOR.get()), false));
+    public static final DeferredBlock<br.com.quantumindustries.block.SlagReprocessorBlock> SLAG_REPROCESSOR =
+            BLOCKS.registerBlock("slag_reprocessor",
+                    br.com.quantumindustries.block.SlagReprocessorBlock::new,
+                    props -> props.strength(3.5F));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.block.entity.SlagReprocessorBlockEntity>> SLAG_REPROCESSOR_ENTITY =
+            BLOCK_ENTITIES.register("slag_reprocessor", () -> new BlockEntityType<>(
+                    br.com.quantumindustries.block.entity.SlagReprocessorBlockEntity::new, Set.of(SLAG_REPROCESSOR.get()), false));
     public static final DeferredBlock<br.com.quantumindustries.block.SteamHeadBlock> STEAM_HEAD =
             BLOCKS.registerBlock("steam_head", br.com.quantumindustries.block.SteamHeadBlock::new,
                     props -> props.strength(3).noOcclusion().noLootTable()
