@@ -50,6 +50,8 @@ import static br.com.quantumindustries.orders.OrderStock.*;
 /** Small job controller. All production runs at the attached blocks, with independent power supplies. */
 public final class QuantumComputer extends PoweredMachine implements ProductionPort {
     private static final int BASE_ORDER = 64, ORDER_PER_RACK = 32, QUEUE_PER_RACK = 16;
+    /** Squared distance. The console of the largest chamber stands five blocks in front of the computer. */
+    public static final int REACH = 121;
     private static final int RACKS_AT_MAXIMUM = Cabinet.MAX_MEMORY_RACKS;
     public static final int CAPACITY = 18000, RATE = 4096, LOCAL_QUEUE = 32, ORBITAL_QUEUE = 128,
             QUEUE = LOCAL_QUEUE + QUEUE_PER_RACK * RACKS_AT_MAXIMUM,
@@ -417,7 +419,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
     }
     public boolean bind(ServerPlayer player) {
         if (owner == null && player.level() == level && player.mayBuild() && !player.isSpectator()
-                && player.level().mayInteract(player, worldPosition) && player.distanceToSqr(worldPosition.getCenter()) <= 64) {
+                && player.level().mayInteract(player, worldPosition) && player.distanceToSqr(worldPosition.getCenter()) <= REACH) {
             owner = player.getUUID();
             changed();
         }
@@ -444,7 +446,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
     private boolean canManage(ServerPlayer user) {
         return user.getUUID().equals(owner) && user.level() == level && !isRemoved() && user.isAlive()
                 && user.mayBuild() && !user.isSpectator() && user.level().mayInteract(user, worldPosition)
-                && user.distanceToSqr(worldPosition.getCenter()) <= 64;
+                && user.distanceToSqr(worldPosition.getCenter()) <= REACH;
     }
     public Order order(int index) { return index >= 0 && index < queue.size() ? queue.get(index) : null; }
     public StateCode state() { return state; }

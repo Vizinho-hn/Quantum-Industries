@@ -274,11 +274,13 @@ final class QuantumRestart extends RestartScene {
         }
         place(HUB, ModBlocks.CABINET_CONSOLE.get());
         hub = (Cabinet) level.getBlockEntity(HUB);
+        Chamber.compact(hub);
         check(hub.bind(user), "claim");
         for (var e : hub.plan().materials().entrySet())
             for (int left = e.getValue(); left > 0; left -= 64)
                 check(user.getInventory().add(new ItemStack(e.getKey(), Math.min(64, left))), "space");
         for (int i = 0; i < hub.plan().height(); i++) check(hub.plan().build(user, i, false, 256) > 0, "layer " + i);
+        Chamber.assemble(this, user, hub);
         place(OUTLET, ModBlocks.DATA_BUS.get());
         place(LATHE, Station.PRECISION_LATHE.block());
         attach();

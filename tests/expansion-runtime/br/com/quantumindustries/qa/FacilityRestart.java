@@ -4,8 +4,10 @@ import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.facility.Blueprint;
 import br.com.quantumindustries.facility.Cabinet;
+import br.com.quantumindustries.facility.CabinetPart;
 import br.com.quantumindustries.facility.Calibration;
 import br.com.quantumindustries.facility.Facility;
+import br.com.quantumindustries.facility.ImmersionChecks;
 import br.com.quantumindustries.facility.ServiceHatch;
 import br.com.quantumindustries.menu.FacilityMenu;
 import br.com.quantumindustries.orders.QuantumComputer;
@@ -27,13 +29,17 @@ import static br.com.quantumindustries.facility.HatchBlock.Type.*;
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 
 final class FacilityRestart extends RestartScene {
-    private static final BlockPos HUB = new BlockPos(6, 148, 10), LAB = HUB.east(6);
+    private static final BlockPos HUB = new BlockPos(6, 148, 12), LAB = HUB.east(8);
     private final List<PlantBlockEntity> cells = new ArrayList<>();
     private FakePlayer user;
     private Cabinet hub;
     private Calibration lab;
     private QuantumComputer cpu;
     private ServiceHatch power, cold, labPower, labCold, input, output;
+    private Cabinet aux;
+    private ServiceHatch auxPower, auxCold;
+    private boolean immersionTested, immersionLeft;
+    private int immersionLeaveAt = -1;
     private int phase, held;
     private BlockPos rack;
     private int[] paused;
@@ -91,16 +97,51 @@ final class FacilityRestart extends RestartScene {
             return;
         }
         for (int i = 0; i < 2; i++) {
-            var test = HUB.above(8 + 8 * i);
+            var test = i == 0 ? HUB.above(10) : HUB.offset(4, 20, -3);
             level.setBlockAndUpdate(test, ModBlocks.CABINET_CONSOLE.get().defaultBlockState()
                     .setValue(HORIZONTAL_FACING, i == 0 ? Direction.WEST : Direction.EAST));
             var small = (Cabinet) level.getBlockEntity(test);
             user.setPos(test.south(2).getCenter());
             if (i == 1) check(small.command(user, LARGER), "medium");
             var footprint = small.plan();
-            check(footprint.width() == 5 + 2 * i && footprint.height() == i + 5, "size");
+            check(footprint.width() == 7 + 2 * i && footprint.height() == i + 7, "size");
             make(small);
             check(small.limit() == 2 + i && !small.computer().canUse(user), "unprepared core");
+            if (i == 0) aux = small;
+        }
+        // Test superconducting coil, flooding, immersion rules and drain on the auxiliary chamber.
+        Chamber.assemble(this, user, aux);
+        {
+            var home = user.position();
+            var inside = aux.interior().getCenter();
+            user.setPos(inside.x, aux.getBlockPos().getY() + 1, inside.z);
+            var better = new ItemStack(ModItems.SUPERCONDUCTING_COIL.get());
+            check(aux.fit(user, better) && better.isEmpty() && aux.superconducting(), "swap superconducting coil");
+            check(user.getInventory().countItem(ModItems.CRYOSTAT_COIL.get()) == 1, "plain coil returned");
+            for (int s = 0; s < user.getInventory().getContainerSize(); s++)
+                if (user.getInventory().getItem(s).is(ModItems.CRYOSTAT_COIL.get())) user.getInventory().setItem(s, ItemStack.EMPTY);
+            user.setPos(home);
+            var registries = level.registryAccess();
+            var saved = aux.saveWithoutMetadata(registries);
+            check(saved.getIntOr("assembly", -1) == 5 && saved.getBooleanOr("superconducting", false), "saved assembly fields");
+            var restored = (Cabinet) aux.getType().create(aux.getBlockPos(), aux.getBlockState());
+            restored.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
+                    net.minecraft.util.ProblemReporter.DISCARDING, registries, saved));
+            check(restored.stage() == 5 && restored.superconducting(), "reload assembly and superconducting");
+            var legacyTag = saved.copy();
+            legacyTag.remove("assembly");
+            var legacy = (Cabinet) aux.getType().create(aux.getBlockPos(), aux.getBlockState());
+            legacy.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
+                    net.minecraft.util.ProblemReporter.DISCARDING, registries, legacyTag));
+            check(legacy.stage() == 5 && legacy.assembled(), "legacy save without assembly defaults to whole");
+            var auxScan = aux.plan().scan(level, user.getUUID());
+            auxPower = auxScan.port(FE_INLET);
+            auxCold = auxScan.port(CRYOGENIC_INLET);
+            check(auxCold.supply(new ItemStack(ModItems.NITROGEN_CYLINDER.get())), "aux nitrogen");
+            auxPower.receiveEnergy(512);
+            user.setPos(aux.getBlockPos().south(2).getCenter());
+            check(aux.command(user, START), "start aux chamber");
+            user.setPos(home);
         }
         place(LAB, ModBlocks.CALIBRATION_CHAMBER.get());
         lab = (Calibration) level.getBlockEntity(LAB);
@@ -116,6 +157,30 @@ final class FacilityRestart extends RestartScene {
         check(!hub.command(user, START) && hub.fault() == Blueprint.Fault.OCCUPIED, "missing detail");
         place(blocked, Blocks.AIR);
         make(hub);
+        // Verify hand assembly rules on hub before commissioning.
+        check(!hub.assembled() && !hub.command(user, START), "refuse start before assembly");
+        check(!hub.fit(user, new ItemStack(CabinetPart.MOUNT.item())), "refuse fit outside chamber");
+        {
+            var home = user.position();
+            var inside = hub.interior().getCenter();
+            user.setPos(inside.x, hub.getBlockPos().getY() + 1, inside.z);
+            check(!hub.fit(user, new ItemStack(CabinetPart.STAGES.item())), "refuse out of order part");
+            for (var p : CabinetPart.values()) {
+                var st = new ItemStack(p.item());
+                check(hub.fit(user, st) && st.isEmpty(), "hub fit " + p);
+            }
+            check(hub.assembled() && hub.stage() == 5, "hub fully assembled");
+            check(hub.dismantle(user) && hub.stage() == 4, "dismantle dry stopped hub");
+            check(user.getInventory().countItem(CabinetPart.CHIP.item()) == 1, "chip returned on dismantle");
+            for (int s = 0; s < user.getInventory().getContainerSize(); s++) {
+                var it = user.getInventory().getItem(s);
+                if (it.is(CabinetPart.CHIP.item())) {
+                    check(hub.fit(user, it) && it.isEmpty(), "refit chip");
+                    break;
+                }
+            }
+            user.setPos(home);
+        }
         var other = player("NotOwner");
         other.setPos(user.position());
         var menu = new FacilityMenu(4, user.getInventory(), HUB);
@@ -138,6 +203,36 @@ final class FacilityRestart extends RestartScene {
         for (var cell : cells) cell.receiveEnergy(64);
         power.receiveEnergy(512);
         labPower.receiveEnergy(512);
+        if (!resumed && aux != null && !immersionTested) {
+            auxPower.receiveEnergy(512);
+            if (aux.flooded()) {
+                ImmersionChecks.verifyFlooded(level, aux, user, this::check);
+                var home = user.position();
+                user.setPos(aux.getBlockPos().south(2).getCenter());
+                check(aux.command(user, STOP), "stop aux");
+                check(aux.drain(user) && !aux.flooded(), "drain recovers bath");
+                check(auxCold.stock().is(ModItems.NITROGEN_CYLINDER.get()) && auxCold.stock().getCount() == 1,
+                        "empty cylinder reclaimed nitrogen");
+                check(!aux.drain(user), "drain refuses dry chamber");
+                // Verify vented branch when no empty cylinder is available.
+                auxCold.takeProduct(64);
+                var registries = level.registryAccess();
+                var tag = aux.saveWithoutMetadata(registries);
+                tag.putBoolean("bath_primed", true);
+                aux.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
+                        net.minecraft.util.ProblemReporter.DISCARDING, registries, tag));
+                auxCold.takeProduct(64);
+                check(aux.flooded() && aux.drain(user) && !aux.flooded(), "drain vents without empty cylinder");
+                check(auxCold.stock().getCount() == 1, "no extra cylinder created when vented");
+                user.setPos(home.x, home.y, home.z);
+                immersionTested = true;
+                immersionLeaveAt = ticks + 4;
+            }
+        }
+        if (!resumed && immersionTested && !immersionLeft && ticks >= immersionLeaveAt) {
+            ImmersionChecks.verifyLeft(user, this::check);
+            immersionLeft = true;
+        }
         if (ticks > 780) throw new AssertionError(hub.condition() + " / " + hub.statusDetail() + " / " + cpu.state()
                 + " / " + cpu.inFlight() + " / " + phase + " / " + lab.readings());
         if (!resumed) {
@@ -149,7 +244,7 @@ final class FacilityRestart extends RestartScene {
             }
             if (ticks > 200 && cpu.inFlight() != 4) throw new AssertionError("no parallel work " + cpu.state()
                     + " " + hub.condition() + " " + cpu.inFlight() + " " + cpu.cables());
-            return cpu.inFlight() == 4 && cells.getFirst().progress() >= 28;
+            return immersionLeft && cpu.inFlight() == 4 && cells.getFirst().progress() >= 28;
         }
         switch (phase) {
             case 0 -> {

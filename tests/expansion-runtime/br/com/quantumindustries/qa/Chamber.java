@@ -25,17 +25,38 @@ record Chamber(Cabinet hub, QuantumComputer desk, ServiceHatch power) {
         owner.setPos(pos.south(2).getCenter());
         scene.place(pos, ModBlocks.CABINET_CONSOLE.get());
         var hub = (Cabinet) scene.level.getBlockEntity(pos);
+        compact(hub);
         scene.check(hub.bind(owner), "chamber owner");
         for (var part : hub.plan().materials().entrySet())
             for (int left = part.getValue(); left > 0; left -= 64)
                 scene.check(owner.getInventory().add(new ItemStack(part.getKey(), Math.min(64, left))), "chamber parts");
         for (int i = 0; i < hub.plan().height(); i++) scene.check(hub.plan().build(owner, i, false, 256) > 0, "chamber layer " + i);
+        assemble(scene, owner, hub);
         scene.place(outlet(desk), ModBlocks.DATA_BUS.get());
         scene.check(hub.plan().scan(scene.level, owner.getUUID()).port(CRYOGENIC_INLET)
                 .supply(new ItemStack(ModItems.NITROGEN_CYLINDER.get())), "chamber nitrogen");
         scene.check(hub.command(owner, Facility.Action.START), "chamber start");
         owner.setPos(home);
         return find(scene.level, owner, desk);
+    }
+    /** Turns a fresh console into one saved before the roomy chamber, with its smaller footprint. */
+    static void compact(Cabinet hub) {
+        var registries = hub.getLevel().registryAccess();
+        var tag = hub.saveWithoutMetadata(registries);
+        tag.remove("margin");
+        hub.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, registries, tag));
+        if (hub.plan().width() != 5 + 2 * hub.tier() || hub.roomy()) throw new AssertionError("compact save");
+    }
+    static void assemble(RestartScene scene, FakePlayer owner, Cabinet hub) {
+        var home = owner.position();
+        var inside = hub.interior().getCenter();
+        owner.setPos(inside.x, hub.getBlockPos().getY() + 1, inside.z);
+        for (var part : br.com.quantumindustries.facility.CabinetPart.values()) {
+            var stack = new ItemStack(part.item());
+            scene.check(hub.fit(owner, stack) && stack.isEmpty(), "fit " + part);
+        }
+        owner.setPos(home);
     }
     static Chamber find(ServerLevel level, FakePlayer owner, BlockPos desk) {
         var hub = (Cabinet) level.getBlockEntity(console(desk));

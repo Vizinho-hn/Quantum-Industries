@@ -402,6 +402,10 @@ public class ModBlocks {
     public static final DeferredBlock<ModuleBlock> INVAR_FRAME =
             BLOCKS.registerBlock("invar_frame", ModuleBlock::new,
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<net.minecraft.world.level.block.TransparentBlock> CHAMBER_GLASS =
+            BLOCKS.registerBlock("chamber_glass", net.minecraft.world.level.block.TransparentBlock::new,
+                    p -> p.strength(1.5f).sound(SoundType.GLASS).noOcclusion().isViewBlocking((s, l, q) -> false)
+                            .isSuffocating((s, l, q) -> false).isRedstoneConductor((s, l, q) -> false));
     public static final DeferredBlock<ModuleBlock> MEMORY_RACK =
             BLOCKS.registerBlock("memory_rack", ModuleBlock::new,
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());

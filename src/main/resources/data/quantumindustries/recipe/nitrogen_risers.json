@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PGP",
+    "PGP",
+    "PGP"
+  ],
+  "key": {
+    "P": "quantumindustries:gas_pipe",
+    "G": "minecraft:glass"
+  },
+  "result": {
+    "id": "quantumindustries:nitrogen_risers",
+    "count": 1
+  }
+}

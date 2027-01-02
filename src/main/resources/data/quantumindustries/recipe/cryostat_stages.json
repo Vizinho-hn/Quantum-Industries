@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "W W",
+    "GGG"
+  ],
+  "key": {
+    "G": "quantumindustries:gold_sheet",
+    "W": "quantumindustries:copper_wire"
+  },
+  "result": {
+    "id": "quantumindustries:cryostat_stages",
+    "count": 1
+  }
+}

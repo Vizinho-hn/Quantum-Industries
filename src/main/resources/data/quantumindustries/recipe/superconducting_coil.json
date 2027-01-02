@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PEP",
+    "ECE",
+    "PEP"
+  ],
+  "key": {
+    "P": "quantumindustries:phase_coil",
+    "E": "quantumindustries:electrum_sheet",
+    "C": "quantumindustries:cryostat_coil"
+  },
+  "result": {
+    "id": "quantumindustries:superconducting_coil",
+    "count": 1
+  }
+}
