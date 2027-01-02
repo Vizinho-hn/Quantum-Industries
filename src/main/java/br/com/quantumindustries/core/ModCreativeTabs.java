@@ -131,6 +131,7 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.TRANSMISSION_DRIVE.get());
                     output.accept(ModItems.ORBITAL_PLAN.get());
                     output.accept(ModItems.INVAR_FRAME.get());
+                    output.accept(ModItems.CHAMBER_GLASS.get());
                     output.accept(ModItems.MEMORY_RACK.get());
                     output.accept(ModItems.CRYOSTAT_MOUNT.get());
                     output.accept(ModItems.CRYOSTAT_STAGES.get());

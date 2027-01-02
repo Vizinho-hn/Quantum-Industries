@@ -120,7 +120,7 @@ O **Computador Quântico** controla uma célula de produção. A graxa feita no 
 | Gravadora | Lente + cristal de cinza | Prisma de cinza | 1.760 FE |
 | Gravadora | Rotor + prisma | Bússola Estelar | 4.800 FE |
 
-No gabinete 5×5×5 em modo automático, os sete lotes custam **11.726 FE** com os sete envios de 32 FE. Preparação e supervisão da câmara são cobradas à parte. Sobram dois lingotes de bronze. Uma peça disponível encurta a rota. Se o estanho vier do Banco Atômico, acrescente uma operação de 720 FE e um envio.
+No gabinete 7×7×7 em modo automático, os sete lotes custam **11.726 FE** com os sete envios de 32 FE. Preparação e supervisão da câmara são cobradas à parte. Sobram dois lingotes de bronze. Uma peça disponível encurta a rota. Se o estanho vier do Banco Atômico, acrescente uma operação de 720 FE e um envio.
 
 ### Fila e interrupções
 
@@ -265,11 +265,11 @@ A fila, o estoque e as entregas ficam no Computador Quântico. O gabinete comple
 
 | Estrutura | Canais máximos | FE por despacho normal | Dissipadores para carga plena sem ME | Carga por tarefa |
 | --- | ---: | ---: | ---: | ---: |
-| 5×5×5 | 2 | 32 | 1 | 2 |
-| 7×7×6 | 3 | 26 | 3 | 3 |
-| 9×9×7 | 4 | 20 | 4 | 4 |
+| 7×7×7 | 2 | 32 | 1 | 2 |
+| 9×9×8 | 3 | 26 | 3 | 3 |
+| 11×11×9 | 4 | 20 | 4 | 4 |
 
-Use as setas para escolher largura, profundidade e altura. A menor câmara tem janela de 3×3 blocos. Os consoles antigos já vinculados preservam as dimensões originais. Confira o vidro e as demais peças na planta antes de reativá-los. Instale o computador um bloco acima do piso, feche as janelas com vidro e conecte os dados atrás. Forneça FE à esquerda, coloque um cilindro de N₂ à direita e recolha o vazio na mesma porta. Clique em **Preparar**. O console faz o vácuo, resfria o núcleo e estabiliza os qubits. Use **Abrir rede** após a preparação. Se faltar energia ou uma janela quebrar, o computador fica indisponível. O banho de 1.000 mB é recuperado no próprio gabinete. A supervisão custa 1 FE a cada 5 ticks com carga.
+Use as setas para escolher largura, profundidade e altura. A menor câmara tem janela de 5×5 blocos, feita de Vidro de Câmara, que não mostra emendas. Os consoles colocados antes desta versão preservam as dimensões originais, com vidro comum. Para passar ao tamanho novo, desmonte a câmara e coloque o console outra vez. Confira o vidro e as demais peças na planta antes de reativá-los. Instale o computador um bloco acima do piso, feche a frente com Vidro de Câmara e conecte os dados atrás. Forneça FE à esquerda, coloque um cilindro de N₂ à direita e recolha o vazio na mesma porta. Clique em **Preparar**. O console faz o vácuo, resfria o núcleo e estabiliza os qubits. Use **Abrir rede** após a preparação. Se faltar energia ou uma janela quebrar, o computador fica indisponível. O banho de 1.000 mB é recuperado no próprio gabinete. A supervisão custa 1 FE a cada 5 ticks com carga.
 
 Cada dissipador retira 4 unidades de calor. Para ganhar mais 4, pare o console e clique nele com um cilindro de hélio-3 da cascata e um de hélio-4 da fusão, em qualquer ordem. Os cilindros voltam vazios. A mistura fica selada no console. Prepare outra vez para acompanhar as metas de 50 K e 4 K e a diluição até 10 mK. As temperaturas representam etapas simuladas do jogo. O circuito de hélio é separado do banho de nitrogênio.
 
@@ -666,8 +666,8 @@ Conecte o centro do [Banco integrado](#banco-integrado) ao computador pelo Cabo 
 Na aba **Fabricação**, ligue **×16** com a oficina sem tarefas em curso. O Computador Quântico passa a enviar receitas iguais em grupo. Cada estação recebe até 16 lotes de uma vez e termina a receita em 1/16 do tempo, arredondado para cima. Um envio usa até 16 estações, ou 256 lotes.
 
 - Os ingredientes de todos os lotes saem do estoque no envio. Se só houver material para cinco lotes, o grupo tem cinco. Entradas, produtos e subprodutos precisam caber nos slots da estação, o que reduz grupos de itens com pilha menor.
-- Cada lote paga a taxa de envio da câmara e um pulso extra igual ao consumo da receita por tick. A estação gasta seu FE normal por tick durante o ciclo curto. Dezesseis engrenagens de bronze num gabinete 5×5×5 custam 592 FE no envio e 25 FE no torno.
-- Um grupo de 16 lotes gera 3 unidades de calor. O modo automático desconta a carga do AE2 e abre os grupos que a câmara sustenta. Sem reforços ME e com todos os dissipadores, são 9 no gabinete 5×5×5, 14 no 7×7×6 e 16 no 9×9×7. O circuito de hélio eleva os dois primeiros para 10 e 16. O modo intensivo abre 16 em qualquer tamanho e pode desarmar a câmara por temperatura.
+- Cada lote paga a taxa de envio da câmara e um pulso extra igual ao consumo da receita por tick. A estação gasta seu FE normal por tick durante o ciclo curto. Dezesseis engrenagens de bronze num gabinete 7×7×7 custam 592 FE no envio e 25 FE no torno.
+- Um grupo de 16 lotes gera 3 unidades de calor. O modo automático desconta a carga do AE2 e abre os grupos que a câmara sustenta. Sem reforços ME e com todos os dissipadores, são 9 no gabinete 7×7×7, 14 no 9×9×8 e 16 no 11×11×9. O circuito de hélio eleva os dois primeiros para 10 e 16. O modo intensivo abre 16 em qualquer tamanho e pode desarmar a câmara por temperatura.
 - As etapas intermediárias também são agrupadas quando o estoque fecha todas as unidades que dependem delas. Estações iguais e livres dividem os lotes. Os demais pedidos esperam a etapa terminar. Se o material não alcança o pedido inteiro, o Quantum faz a parte que consegue concluir. A CPU do Quantum junta até 16 montagens de bancada, contra 4 no modo normal.
 - O Banco Atômico forma até 16 unidades da mesma matéria-prima por ciclo e termina cada trabalho em 1/16 do tempo. O FE por átomo não muda: a mesma energia sai mais depressa da reserva de 24.000 FE do banco. Pedidos maiores que a reserva seguem no ritmo da alimentação, de 96 FE/t. Cada unidade paga a taxa de envio, sem o pulso extra das estações.
 - Com a [Matriosca vinculada](#processamento-entre-dimensões), até quatro montagens de bancada adicionais podem rodar em paralelo, inclusive no modo ×16. As estações físicas da oficina em ×16 continuam usando os canais locais.

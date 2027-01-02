@@ -132,6 +132,7 @@ final class TerminalRestart extends RestartScene {
         br.com.quantumindustries.orders.LineStockChecks.verifyCatalog(level, this::check);
         place(HUB, ModBlocks.CABINET_CONSOLE.get());
         hub = (Cabinet) level.getBlockEntity(HUB);
+        Chamber.compact(hub);
         check(hub.bind(user), "claim");
         for (var e : hub.plan().materials().entrySet())
             for (int left = e.getValue(); left > 0; left -= 64)

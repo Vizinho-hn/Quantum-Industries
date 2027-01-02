@@ -30,10 +30,14 @@ public final class Cabinet extends Facility {
     public static final int MAX_MEMORY_RACKS = 30;
     private int preparation, lanes, busy, dispatches;
     private int memoryRacks;
-    /** Racks in the biggest layout, counted once. */
-    private static int largestRacks;
+    /** Every new chamber. Saves from before it keep the margin they were built with. */
+    private static final int ROOMY = 3, COMPACT = 2, LEGACY = 1;
+    /** Racks in the biggest layout of each margin, counted once. */
+    private static final int[] LARGEST_RACKS = new int[ROOMY + 1];
     private long memoryRacksSample = Long.MIN_VALUE;
-    private boolean helium3, helium4, legacySize, wireless, quantum;
+    private boolean helium3, helium4, wireless, quantum;
+    /** Blocks between the computer and the walls of the smallest size. The roof follows the same number. */
+    private int margin = ROOMY;
     /** Pieces of the refrigerator already hung, in the order of {@link CabinetPart}. */
     private int stage;
     private boolean superconducting;
@@ -214,15 +218,17 @@ public final class Cabinet extends Facility {
     }
 
     // Keep previously installed cores at their saved coordinates.
-    public int radius() { return tier + (legacySize ? 1 : 2); }
-    public boolean legacySize() { return legacySize; }
+    public int radius() { return tier + margin; }
+    public boolean legacySize() { return margin == LEGACY; }
+    /** The roomy chamber has a clear pane in front and a closed back wall. */
+    public boolean roomy() { return margin == ROOMY; }
 
     public int stage() { return stage; }
     public boolean assembled() { return stage >= CabinetPart.COUNT; }
     public boolean superconducting() { return superconducting; }
     public CabinetPart nextPart() { return assembled() ? null : CabinetPart.values()[stage]; }
     /** The oldest chambers keep their solid layout, with no room for a person. */
-    public boolean enterable() { return !legacySize && complete(); }
+    public boolean enterable() { return !legacySize() && complete(); }
     public boolean flooded() { return primed; }
     boolean evacuated() { return enabled && !primed && preparation > 0; }
     /** The hatch is on the right of whoever faces the glass. */
@@ -426,7 +432,7 @@ public final class Cabinet extends Facility {
         return level != null && level.hasChunkAt(p) && level.getBlockEntity(p) instanceof QuantumComputer desk ? desk : null;
     }
     @Override protected Blueprint layout() {
-        int r = radius(), top = r + (legacySize ? 1 : 2);
+        int r = radius(), top = r + margin;
         var b = new Blueprint.Builder(worldPosition, front(), 2 * r + 1, top + 1);
         var frame = ModBlocks.INVAR_FRAME.get();
         b.add(0, 1, r, ModBlocks.QUANTUM_COMPUTER.get(), SOUTH);
@@ -437,11 +443,12 @@ public final class Cabinet extends Facility {
         b.add(0, top, 2 * r, ModBlocks.COOLING_FIN.get());
         for (int x : new int[]{-r, r}) {
             for (int j = 1; j <= r; j++) {
-                b.add(x, j, r, ModBlocks.MEMORY_RACK.get(), x < 0 ? WEST : EAST);
+                if (j == 1 || !roomy()) b.add(x, j, r, ModBlocks.MEMORY_RACK.get(), x < 0 ? WEST : EAST);
                 for (int z : new int[]{0, 2 * r}) b.add(x, j, z, frame);
             }
             for (int z = 1; z < 2 * r; z++) {
-                b.extra(x, top, z, ModBlocks.COOLING_FIN.get());
+                // A roomier chamber holds as many fins and racks as the compact one of the same tier.
+                if (!roomy() || z > 1 && z < 2 * r - 1) b.extra(x, top, z, ModBlocks.COOLING_FIN.get());
                 if (z != r) b.add(x, 1, z, ModBlocks.MEMORY_RACK.get(), x < 0 ? WEST : EAST);
             }
         }
@@ -452,9 +459,10 @@ public final class Cabinet extends Facility {
             for (int y = 1; y < top; y++) {
                 if (!b.free(x, y, z)) continue;
                 if (Math.abs(x) == r && y > 1) b.add(x, y, z, frame);
-                else if (z == 2 * r && Math.abs(x) == r - 1 && x != 0)
+                else if (z == 2 * r && Math.abs(x) == r - 1 && x != 0 && (!roomy() || y <= 2 * r - 4))
                     b.add(x, y, z, ModBlocks.MEMORY_RACK.get(), NORTH);
-                else if (wall) b.add(x, y, z, net.minecraft.world.level.block.Blocks.GLASS);
+                else if (wall) b.add(x, y, z, !roomy() ? net.minecraft.world.level.block.Blocks.GLASS
+                        : z == 0 ? ModBlocks.CHAMBER_GLASS.get() : frame);
                 else b.air(x, y, z);
             }
         }
@@ -533,10 +541,12 @@ public final class Cabinet extends Facility {
             int next = 0;
             if (attached) {
                 int actual = intactMemoryRacks(server);
+                int largestRacks = LARGEST_RACKS[margin];
                 if (largestRacks == 0) {
                     var largest = new Cabinet(worldPosition, getBlockState());
                     largest.tier = tiers() - 1;
-                    largestRacks = (int) largest.plan().cells().stream()
+                    largest.margin = margin;
+                    LARGEST_RACKS[margin] = largestRacks = (int) largest.plan().cells().stream()
                             .filter(cell -> cell.block() == ModBlocks.MEMORY_RACK.get()).count();
                 }
                 if (largestRacks > 0) next = Math.min(largestRacks, actual) * MAX_MEMORY_RACKS / largestRacks;
@@ -639,7 +649,8 @@ public final class Cabinet extends Facility {
         super.saveAdditional(out);
         out.putInt("assembly", stage);
         out.putBoolean("superconducting", superconducting);
-        out.putBoolean("legacy_size", legacySize);
+        out.putBoolean("legacy_size", legacySize());
+        out.putInt("margin", margin);
         out.putBoolean("attached", attached);
         out.putBoolean("bath_primed", primed);
         out.putBoolean("helium3", helium3);
@@ -656,9 +667,10 @@ public final class Cabinet extends Facility {
         out.putInt("memory_racks", memoryRacks);
     }
     @Override protected void loadAdditional(ValueInput in) {
-        boolean legacy = in.getBooleanOr("legacy_size", in.getBooleanOr("attached", false));
-        if (legacy != legacySize) invalidatePlan();
-        legacySize = legacy;
+        int saved = in.getBooleanOr("legacy_size", in.getBooleanOr("attached", false)) ? LEGACY
+                : Math.clamp(in.getIntOr("margin", COMPACT), COMPACT, ROOMY);
+        if (saved != margin) invalidatePlan();
+        margin = saved;
         super.loadAdditional(in);
         // Computers from before the hand assembly were delivered whole.
         stage = Math.clamp(in.getIntOr("assembly", CabinetPart.COUNT), 0, CabinetPart.COUNT);

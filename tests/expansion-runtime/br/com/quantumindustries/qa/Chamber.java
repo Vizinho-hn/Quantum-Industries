@@ -25,6 +25,7 @@ record Chamber(Cabinet hub, QuantumComputer desk, ServiceHatch power) {
         owner.setPos(pos.south(2).getCenter());
         scene.place(pos, ModBlocks.CABINET_CONSOLE.get());
         var hub = (Cabinet) scene.level.getBlockEntity(pos);
+        compact(hub);
         scene.check(hub.bind(owner), "chamber owner");
         for (var part : hub.plan().materials().entrySet())
             for (int left = part.getValue(); left > 0; left -= 64)
@@ -37,6 +38,15 @@ record Chamber(Cabinet hub, QuantumComputer desk, ServiceHatch power) {
         scene.check(hub.command(owner, Facility.Action.START), "chamber start");
         owner.setPos(home);
         return find(scene.level, owner, desk);
+    }
+    /** Turns a fresh console into one saved before the roomy chamber, with its smaller footprint. */
+    static void compact(Cabinet hub) {
+        var registries = hub.getLevel().registryAccess();
+        var tag = hub.saveWithoutMetadata(registries);
+        tag.remove("margin");
+        hub.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, registries, tag));
+        if (hub.plan().width() != 5 + 2 * hub.tier() || hub.roomy()) throw new AssertionError("compact save");
     }
     static void assemble(RestartScene scene, FakePlayer owner, Cabinet hub) {
         var home = owner.position();

@@ -27,12 +27,14 @@ public abstract class PortConfigurationMenu extends AbstractContainerMenu {
     }
 
     /** A replacement at the same coordinates has a different inventory, even if its block type matches. */
+    /** Squared distance from which the panel stays open. */
+    protected int reach() { return 64; }
     protected final boolean canUseMachine(Player player, BlockEntity bound) {
         return player.level().isClientSide()
                 || bound != null && !bound.isRemoved() && player.isAlive() && player.mayBuild()
                 && player.level() instanceof ServerLevel level && level.hasChunkAt(position)
                 && level.getBlockEntity(position) == bound && level.mayInteract(player, position)
-                && player.distanceToSqr(position.getCenter()) <= 64;
+                && player.distanceToSqr(position.getCenter()) <= reach();
     }
 
     protected Block machineBlock(Player player) { return player.level().getBlockState(position).getBlock(); }

@@ -255,6 +255,7 @@ public class ModItems {
     public static final DeferredItem<BlockItem> INVAR_FRAME = ITEMS.registerSimpleBlockItem(ModBlocks.INVAR_FRAME);
     public static final DeferredItem<BlockItem> STORAGE_RACK = ITEMS.registerSimpleBlockItem(ModBlocks.STORAGE_RACK);
     public static final DeferredItem<Item> STORAGE_SSD = ITEMS.registerItem("storage_ssd", p -> new Item(p.stacksTo(1)));
+    public static final DeferredItem<BlockItem> CHAMBER_GLASS = ITEMS.registerSimpleBlockItem(ModBlocks.CHAMBER_GLASS);
     public static final DeferredItem<BlockItem> MEMORY_RACK = ITEMS.registerSimpleBlockItem(ModBlocks.MEMORY_RACK);
     public static final DeferredItem<BlockItem> COOLING_FIN = ITEMS.registerSimpleBlockItem(ModBlocks.COOLING_FIN);
     public static final DeferredItem<BlockItem> DATA_SOCKET = ITEMS.registerSimpleBlockItem(ModBlocks.DATA_SOCKET);

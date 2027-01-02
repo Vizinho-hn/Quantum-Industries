@@ -46,9 +46,12 @@ public final class ChamberImmersionPreview {
         HATCH("camara-escotilha"),
         ASSEMBLING("camara-montando"),
         FLOODED("camara-cheia"),
+        FRONT("camara-frente"),
+        BACK("camara-costas"),
         SUPER("camara-supercondutora"),
         INSIDE("camara-dentro"),
         SIZES("camara-tamanhos"),
+        OLD_SAVE("camara-antiga"),
         SUIT_FRONT("traje-frente"),
         SUIT_BACK("traje-costas"),
         ITEMS("traje-itens");
@@ -61,7 +64,7 @@ public final class ChamberImmersionPreview {
     private static volatile int requested, applied = -1, age;
     private static volatile float camYaw, camPitch;
     private static int ticks, frames;
-    private static boolean saving;
+    private static boolean saving, compact;
 
     private static void run(ServerPlayer player, String cmd) {
         var server = player.level().getServer();
@@ -69,15 +72,15 @@ public final class ChamberImmersionPreview {
     }
 
     private static void clearArea(ServerLevel level) {
-        for (int x = -14; x <= 28; x++) for (int z = -8; z <= 20; z++) {
-            for (int y = 99; y <= 112; y++) {
+        for (int x = -18; x <= 38; x++) for (int z = -12; z <= 38; z++) {
+            for (int y = 99; y <= 114; y++) {
                 var p = new BlockPos(x, y, z);
                 var block = y == 99 ? ((Math.abs(x) + Math.abs(z)) % 2 == 0 ? Blocks.DEEPSLATE_TILES : Blocks.POLISHED_DEEPSLATE) : Blocks.AIR;
                 level.setBlock(p, block.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
         }
         for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class,
-                new net.minecraft.world.phys.AABB(-20, 96, -15, 35, 120, 30)))
+                new net.minecraft.world.phys.AABB(-20, 96, -15, 40, 120, 40)))
             if (!(e instanceof ServerPlayer)) e.discard();
     }
 
@@ -114,6 +117,12 @@ public final class ChamberImmersionPreview {
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
         var rack = (Cabinet) level.getBlockEntity(pos);
         player.connection.teleport(pos.getX() + 0.5, pos.getY(), pos.getZ() + 2.5, 180, 0);
+        if (compact) {
+            var registries = level.registryAccess();
+            var old = rack.saveWithoutMetadata(registries);
+            old.remove("margin");
+            rack.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, registries, old));
+        }
         rack.bind(player);
         for (int i = 0; i < tier; i++) rack.command(player, Facility.Action.LARGER);
         for (int layer = 0; layer < rack.plan().height(); layer++) {
@@ -178,36 +187,51 @@ public final class ChamberImmersionPreview {
         switch (shot) {
             case EMPTY -> {
                 buildChamber(player, level, BASE, 0, 0, false, false);
-                aim(player, 11.8, 103.7, 15.0, 8.5, 102.5, 6.5);
+                aim(player, 15.2, 106.2, 17.6, 8.5, 103.2, 6.0);
             }
             case HATCH -> {
                 buildChamber(player, level, BASE, 0, 3, false, false);
-                mannequin(level, 12.6, 100.0, 8.1, 125, true, new ItemStack(ModItems.CRYOSTAT_COIL.get()));
-                aim(player, 16.4, 102.2, 9.8, 10.9, 101.9, 6.7);
+                mannequin(level, 14.0, 100.0, 7.4, 125, true, new ItemStack(ModItems.CRYOSTAT_COIL.get()));
+                aim(player, 20.5, 103.6, 10.6, 11.6, 102.9, 5.5);
             }
             case ASSEMBLING -> {
                 buildChamber(player, level, BASE, 0, 3, false, false);
-                mannequin(level, 9.5, 101.0, 6.8, 55, true, new ItemStack(ModItems.CRYOSTAT_COIL.get()));
-                aim(player, 11.4, 103.3, 14.2, 8.5, 102.5, 6.5);
+                mannequin(level, 10.6, 101.0, 6.2, 90, true, new ItemStack(ModItems.CRYOSTAT_COIL.get()));
+                aim(player, 11.2, 104.0, 17.4, 8.5, 103.3, 6.0);
             }
             case FLOODED -> {
                 buildChamber(player, level, BASE, 0, 5, false, true);
-                mannequin(level, 9.5, 101.35, 6.8, 55, true, ItemStack.EMPTY);
-                aim(player, 11.4, 103.3, 14.2, 8.5, 102.5, 6.5);
+                mannequin(level, 6.5, 102.1, 6.4, -50, true, ItemStack.EMPTY);
+                aim(player, 12.9, 106.3, 17.4, 8.5, 103.2, 6.0);
+            }
+            case FRONT -> {
+                buildChamber(player, level, BASE, 0, 5, false, true);
+                mannequin(level, 6.5, 102.1, 6.4, -50, true, ItemStack.EMPTY);
+                aim(player, 8.5, 103.6, 18.2, 8.5, 103.4, 6.0);
+            }
+            case BACK -> {
+                buildChamber(player, level, BASE, 0, 5, false, true);
+                aim(player, 1.0, 107.5, -6.4, 8.5, 103.0, 5.5);
             }
             case SUPER -> {
                 buildChamber(player, level, BASE, 0, 5, true, true);
-                aim(player, 9.8, 103.0, 12.3, 8.5, 102.6, 6.5);
+                aim(player, 9.7, 104.1, 12.4, 8.5, 103.6, 6.0);
             }
             case INSIDE -> {
                 buildChamber(player, level, BASE, 0, 5, false, true);
-                aim(player, 7.35, 102.5, 7.75, 9.25, 102.5, 6.45);
+                aim(player, 6.45, 102.75, 7.35, 9.0, 103.6, 5.0);
             }
             case SIZES -> {
-                buildChamber(player, level, new BlockPos(-1, 100, 8), 0, 5, false, true);
+                buildChamber(player, level, new BlockPos(-3, 100, 8), 0, 5, false, true);
                 buildChamber(player, level, new BlockPos(8, 100, 8), 1, 5, false, true);
-                buildChamber(player, level, new BlockPos(20, 100, 8), 2, 5, true, true);
-                aim(player, 13.5, 109.2, 27.5, 9.5, 102.5, 6.0);
+                buildChamber(player, level, new BlockPos(21, 100, 8), 2, 5, true, true);
+                aim(player, 10.5, 110.5, 35.5, 10.5, 103.2, 5.0);
+            }
+            case OLD_SAVE -> {
+                compact = true;
+                buildChamber(player, level, BASE, 0, 5, false, true);
+                compact = false;
+                aim(player, 13.5, 104.6, 14.6, 8.5, 102.4, 6.2);
             }
             case SUIT_FRONT -> {
                 mannequin(level, 8.5, 100.0, 8.5, 24, true, ItemStack.EMPTY);
@@ -282,7 +306,7 @@ public final class ChamberImmersionPreview {
             game.player.xRotO = camPitch;
         }
         if (++frames > 900) throw new AssertionError("Timed out at " + shot.file);
-        if (saving || age < 45 || frames < (requested == 0 ? 80 : 30)) return;
+        if (saving || age < (shot.file.startsWith("camara") ? 140 : 45) || frames < (requested == 0 ? 80 : 30)) return;
         saving = true;
         Screenshot.grab(game.gameDirectory, shot.file + ".png", game.getMainRenderTarget(), 1, m -> captured = true);
     }

@@ -29,7 +29,7 @@ import static br.com.quantumindustries.facility.HatchBlock.Type.*;
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 
 final class FacilityRestart extends RestartScene {
-    private static final BlockPos HUB = new BlockPos(6, 148, 10), LAB = HUB.east(6);
+    private static final BlockPos HUB = new BlockPos(6, 148, 12), LAB = HUB.east(8);
     private final List<PlantBlockEntity> cells = new ArrayList<>();
     private FakePlayer user;
     private Cabinet hub;
@@ -97,14 +97,14 @@ final class FacilityRestart extends RestartScene {
             return;
         }
         for (int i = 0; i < 2; i++) {
-            var test = HUB.above(8 + 8 * i);
+            var test = i == 0 ? HUB.above(10) : HUB.offset(4, 20, -3);
             level.setBlockAndUpdate(test, ModBlocks.CABINET_CONSOLE.get().defaultBlockState()
                     .setValue(HORIZONTAL_FACING, i == 0 ? Direction.WEST : Direction.EAST));
             var small = (Cabinet) level.getBlockEntity(test);
             user.setPos(test.south(2).getCenter());
             if (i == 1) check(small.command(user, LARGER), "medium");
             var footprint = small.plan();
-            check(footprint.width() == 5 + 2 * i && footprint.height() == i + 5, "size");
+            check(footprint.width() == 7 + 2 * i && footprint.height() == i + 7, "size");
             make(small);
             check(small.limit() == 2 + i && !small.computer().canUse(user), "unprepared core");
             if (i == 0) aux = small;
