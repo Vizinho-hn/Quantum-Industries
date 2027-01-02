@@ -31,7 +31,8 @@ public final class Blueprint {
     public record Cell(BlockPos pos, Block block, Direction face, boolean optional, int layer, int section) {
         public BlockState state() {
             var placed = block.defaultBlockState();
-            return face == null ? placed : placed.setValue(HORIZONTAL_FACING, face);
+            if (face == null) return placed;
+            return placed.setValue(block instanceof CryoHeatExchangerBlock ? CryoHeatExchangerBlock.FACING : HORIZONTAL_FACING, face);
         }
         public Fault test(Level level) {
             if (!level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos)) return Fault.BORDER;
@@ -39,7 +40,10 @@ public final class Blueprint {
             var state = level.getBlockState(pos);
             if (state.isAir()) return block == Blocks.AIR || optional ? Fault.OK : Fault.MISSING;
             if (!state.is(block)) return Fault.OCCUPIED;
-            if (face != null && state.getValue(HORIZONTAL_FACING) != face) return Fault.TURN;
+            if (face != null) {
+                var prop = block instanceof CryoHeatExchangerBlock ? CryoHeatExchangerBlock.FACING : HORIZONTAL_FACING;
+                if (state.getValue(prop) != face) return Fault.TURN;
+            }
             return Fault.OK;
         }
     }
@@ -131,6 +135,7 @@ public final class Blueprint {
         public void add(int x, int y, int z, Block block) { add(x, y, z, block, null, false); }
         public void add(int x, int y, int z, Block block, Direction local) { add(x, y, z, block, local, false); }
         public void extra(int x, int y, int z, Block block) { add(x, y, z, block, null, true); }
+        public void extra(int x, int y, int z, Block block, Direction local) { add(x, y, z, block, local, true); }
         public void air(int x, int y, int z) { add(x, y, z, Blocks.AIR); }
         private void add(int x, int y, int z, Block block, Direction local, boolean optional) {
             if (x < -width / 2 || x > width / 2 || z + shift < 0 || z + shift >= depth || y < 0 || y >= height)
@@ -231,16 +236,24 @@ public final class Blueprint {
         BlockPos pos = cell.pos;
         if (core.plan() != this || cell.block == Blocks.AIR || !level.isInWorldBounds(pos)
                 || !level.getWorldBorder().isWithinBounds(pos) || !level.hasChunkAt(pos) || !level.isEmptyBlock(pos)) return false;
+        boolean door = cell.block instanceof CryoDoorBlock;
+        if (door && (!level.isInWorldBounds(pos.above()) || !level.isEmptyBlock(pos.above()))) return false;
         var cost = new ItemStack(cell.block);
         if (cost.isEmpty() || !level.mayInteract(user, pos) || !user.mayUseItemAt(pos, Direction.UP, cost)
                 || !available(user, core, source, slot, cost, creative)) return false;
-        var state = Block.updateFromNeighbourShapes(cell.state(), level, pos);
+        var state = door ? cell.state() : Block.updateFromNeighbourShapes(cell.state(), level, pos);
         if (!state.is(cell.block) || !level.isUnobstructed(state, pos, CollisionContext.empty())
-                || !state.canSurvive(level, pos)) return false;
+                || (!door && !state.canSurvive(level, pos))) return false;
         var old = BlockSnapshot.create(level.dimension(), level, pos);
         if (!level.setBlock(pos, state, Block.UPDATE_CLIENTS)) return false;
+        if (door) {
+            var upper = state.setValue(CryoDoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
+            level.setBlock(pos.above(), upper, Block.UPDATE_CLIENTS);
+        }
         if (EventHooks.onBlockPlace(user, old, Direction.UP) || cell.test(level) != Fault.OK
                 || !level.getBlockState(pos).is(cell.block) || !available(user, core, source, slot, cost, creative)) {
+            if (door && level.getBlockState(pos.above()).is(cell.block))
+                level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
             old.restore();
             return false;
         }
@@ -248,8 +261,9 @@ public final class Blueprint {
             source.removeItem(slot, 1);
             source.setChanged();
         }
-        cell.block.setPlacedBy(level, pos, state, user, cost);
+        if (!door) cell.block.setPlacedBy(level, pos, state, user, cost);
         level.updateNeighborsAt(pos, cell.block);
+        if (door) level.updateNeighborsAt(pos.above(), cell.block);
         return true;
     }
 

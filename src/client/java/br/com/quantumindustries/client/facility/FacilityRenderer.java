@@ -510,16 +510,6 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         }
         int shelves = f.roomy ? Math.min(top - 1, 2 * r - 4) : top - 1;
         for (int y = 1; y <= shelves; y++) for (int x = 1 - r; x < r; x += back - 2) bank(f, kit, x, y, back - 1, 180, tint);
-
-        if (!f.enterable) return;
-        float size = f.roomy ? 1.25f : 1;
-        int ring = f.flooded ? 0xffffb45c : 0xff70f1ff;
-        // The bones are centred half a block above their origin. Keep the centre when the hatch grows.
-        float y = 2.5f - .5f * size;
-        kit.put("hatch_outer", -r - .5f, y, r, size, 0, f.lightCoords, -1);
-        kit.put("hatch_led_outer", -r - .5f, y, r, size, 0, FULL, ring);
-        kit.put("hatch_inner", .5f - r, y, r, size, 0, f.lightCoords, -1);
-        kit.put("hatch_led_inner", .5f - r, y, r, size, 0, FULL, ring);
     }
 
     private static void bank(Frame f, Kit kit, int x, int y, int z, int turn, int tint) {
