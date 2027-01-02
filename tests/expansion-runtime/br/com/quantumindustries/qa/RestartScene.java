@@ -80,6 +80,7 @@ public abstract class RestartScene {
             case "origin" -> new OriginRestart(level);
             case "relay" -> new RelayRestart(level);
             case "facility" -> new FacilityRestart(level);
+            case "cryoroom" -> new CryoRoomRestart(level);
             case "construction" -> new ConstructionRestart(level);
             case "quantum" -> new QuantumRestart(level);
             case "terminal" -> new TerminalRestart(level);

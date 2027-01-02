@@ -53,7 +53,10 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
     private static final Identifier CRYOSTAT = Identifier.fromNamespaceAndPath("quantumindustries",
             "textures/block/dilution_refrigerator.png");
     private static final Identifier RAY = Identifier.fromNamespaceAndPath("quantumindustries", "textures/block/origin_ray.png");
+    private static final float MAX_STACK = 5;
     private final ItemModelResolver items;
+    /** Exterior of each visible free room, measured again every two seconds. */
+    private final java.util.Map<Facility, CryoRoomTrim> trims = new java.util.WeakHashMap<>();
     private record Pallet(float x, int count, ItemStackRenderState model) {}
     private record Ghost(Vec3 pos, Vec3 arrow, int color, boolean first) {}
     public static final class Frame extends BlockEntityRenderState {
@@ -76,7 +79,10 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         boolean brainBuilt, stellar;
         float construction;
         int localBuilders, bath, radius, aperture;
-        boolean cabinet, stable;
+        boolean cabinet, stable, freeRoom;
+        CryoRoomTrim trim;
+        int lamps;
+        float coreX, coreY, coreZ, ceiling, stack;
         float sinceInjection, sinceFlash, returnFlash;
         int echoes, presses, filled;
         boolean nano, wind;
@@ -113,8 +119,27 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         f.cabinet = machine instanceof Cabinet && machine.complete();
         f.radius = f.cabinet ? ((Cabinet) machine).radius() : 0;
         f.aperture = f.cabinet ? machine.plan().height() - 2 : 0;
-        f.bath = f.cabinet ? ((Cabinet) machine).liquid() : 0;
+        f.bath = f.cabinet ? ((Cabinet) machine).bathLevel() : 0;
         f.stable = f.cabinet && ((Cabinet) machine).ready();
+        f.freeRoom = f.cabinet && ((Cabinet) machine).customRoom();
+        f.trim = null;
+        if (f.freeRoom) {
+            var chamber = (Cabinet) machine;
+            f.trim = CryoRoomTrim.of(trims.get(machine), chamber, level);
+            f.lamps = CryoRoomTrim.tone(chamber);
+            trims.put(machine, f.trim);
+            if (f.bath > 0 && f.trim.submerged(camera.x, camera.y, camera.z, f.bath))
+                CryoSubmersionOverlay.mark(level.getGameTime(), f.heat >= 700);
+            var core = chamber.coreOffset();
+            var back = machine.front().getOpposite();
+            var left = machine.front().getClockWise();
+            f.coreX = .5f + core.getX() * left.getStepX() + core.getZ() * left.getStepZ();
+            f.coreY = core.getY();
+            f.coreZ = .5f + core.getX() * back.getStepX() + core.getZ() * back.getStepZ();
+            f.ceiling = f.coreY + 1 + chamber.headroom();
+            // The widest stage spans 0.83 of the height, so the walls limit the stack before it is stretched.
+            f.stack = Math.min(Math.min(chamber.headroom(), MAX_STACK), (chamber.reach() + .5f) / .42f);
+        }
         f.load = machine instanceof Cabinet cabinet ? cabinet.busy() : machine.load();
         f.active = machine.running();
         f.step = machine.progress();
@@ -246,6 +271,8 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         }
         if (!f.ghosts.isEmpty()) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                 (matrix, out) -> shadows(new BeamMesh(matrix, out), f));
+        if (f.trim != null) f.trim.submit(pose, collector, f.lamps);
+        if (f.freeRoom && f.bath > 0 && f.trim != null) f.trim.submitBath(pose, collector, f.bath, f.heat, f.time);
         if (!f.lifts.isEmpty()) ConstructionRenderer.submit(f, pose, collector);
         if (f.assembly == null) return;
         pose.pushPose();
@@ -279,7 +306,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
             pose.popPose();
         }
         if (f.cabinet) refrigerator(f, pose, collector);
-        if (f.bath > 0) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
+        if (!f.freeRoom && f.bath > 0) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RAY),
                 (matrix, out) -> bath(new BeamMesh(matrix, out), f));
         if (f.presses > 0) LineRenderer.submit(f, pose, collector);
         else if (!f.trolley.isEmpty()) trolley(f, pose, collector);
@@ -347,6 +374,20 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         var layer = RenderTypes.entityCutout(CRYOSTAT);
         int light = f.stable ? 0x00F000F0 : f.lightCoords;
         int tint = !f.stable ? 0xff36505a : f.heat > 700 ? 0xffffaa56 : 0xffffffff;
+        if (f.freeRoom) {
+            // The real walls, windows and racks replace the decorative lining. CryoRoomTrim draws the outer armour.
+            if (f.stack <= 0) return;
+            pose.pushPose();
+            pose.translate(f.coreX, f.ceiling - f.stack, f.coreZ);
+            pose.scale(f.stack, f.stack, f.stack);
+            pose.translate(-.5, 0, -.5);
+            collector.submitCustomGeometry(pose, layer, (pass, out) -> {
+                QksCompiledModel.submitBone(model.bone("cryostat"), pass, out, light);
+                QksCompiledModel.submitBone(model.bone("qubits"), pass, out, light, tint);
+            });
+            pose.popPose();
+            return;
+        }
         float height = f.aperture;
         // The front pane occupies the first block of depth. Keep the cold stack in front of the core.
         pose.pushPose();
@@ -376,11 +417,8 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         panel(pose, collector, model, f, "canopy", .5, height + 1, 0, span, 1, span);
         panel(pose, collector, model, f, "banks", .5, 1, 0, span, height / 3, span);
         panel(pose, collector, model, f, "ports", .5, 1, 0, span, 1, span);
-        panel(pose, collector, model, f, "console", .5, 1, 0, 1, 1, 1);
-        if (f.stable) {
-            panel(pose, collector, model, f, "bank_leds", .5, 1, 0, span, height / 3, span);
-            panel(pose, collector, model, f, "scope", .5, 1, 0, 1, 1, 1);
-        }
+        // The console block has its own desk and screen, so the decorative copy would only hide it.
+        if (f.stable) panel(pose, collector, model, f, "bank_leds", .5, 1, 0, span, height / 3, span);
         // Line the open Invar skeleton, leaving the inlet faces and the data socket unobstructed.
         for (int sign : new int[]{-1, 1}) {
             for (int z : new int[]{0, 2 * f.radius}) {
@@ -398,20 +436,26 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         pose.scale(sx, sy, sz);
         pose.translate(-.5, 0, 0);
         var bone = model.bone(name);
-        int light = name.equals("scope") || name.equals("bank_leds") ? 0x00F000F0 : f.lightCoords;
+        int light = name.equals("bank_leds") ? 0x00F000F0 : f.lightCoords;
         collector.submitCustomGeometry(pose, RenderTypes.entityCutout(CRYOSTAT),
                 (pass, out) -> QksCompiledModel.submitBone(bone, pass, out, light));
         pose.popPose();
     }
 
     private static void bath(BeamMesh mesh, Frame f) {
-        double width = f.radius - .54;
-        double surface = 1.02 + (f.aperture - .10) * f.bath / 1000.0;
-        double x0 = .5 - width, x1 = .5 + width;
-        double z0 = .055, z1 = 2 * f.radius + .04;
+        // A free room keeps its bath in a sump around the computer instead of flooding the floor.
+        double width = f.freeRoom ? .56 : f.radius - .54;
+        double center = f.freeRoom ? f.coreX : .5, base = f.freeRoom ? f.coreY + .02 : 1.02;
+        double surface = base + (f.freeRoom ? .90 : f.aperture - .10) * f.bath / 1000.0;
+        double x0 = center - width, x1 = center + width;
+        double z0 = f.freeRoom ? f.coreZ - width : .055, z1 = f.freeRoom ? f.coreZ + width : 2 * f.radius + .04;
         int tint = f.heat >= 700 ? 0xffb45c : 0x63edff;
-        for (double y = 1.02; y < surface; y += .0625)
+        for (double y = base; y < surface; y += .0625) {
             mesh.beam(new Vec3(x0,y,z0),new Vec3(x1,y,z0),.033,0x3389cc,24);
+            if (!f.freeRoom) continue;
+            mesh.beam(new Vec3(x0,y,z1),new Vec3(x1,y,z1),.033,0x3389cc,24);
+            for (double x : new double[]{x0,x1}) mesh.beam(new Vec3(x,y,z0),new Vec3(x,y,z1),.033,0x3389cc,24);
+        }
         for (double z : new double[]{z0,z1})
             mesh.beam(new Vec3(x0,surface,z),new Vec3(x1,surface,z),.016,tint,226);
         for (double x : new double[]{x0,x1})
@@ -419,7 +463,7 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         for (int i=0; i<10*(1+f.tier); i++) {
             double phase = (f.time * (.006 + (i%3)*.002) + i*.38197) % 1;
             double x = x0 + (x1-x0)*((.13+i*.61803)%1);
-            mesh.sparkle(new Vec3(x,1.02+(surface-1.02)*phase,z0-.012),.022*Math.sin(Math.PI*phase),tint);
+            mesh.sparkle(new Vec3(x,base+(surface-base)*phase,z0-.012),.022*Math.sin(Math.PI*phase),tint);
         }
     }
 
@@ -670,6 +714,12 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
                 Vec3 p = core.add(.86 * Math.sin(a), span * (2 * t - 1), .86 * Math.cos(a));
                 mesh.beam(p, p.add(0, .32, 0), .046, 0xffbb40, (int) (250 * Math.sin(Math.PI * t)));
             }
+        } else if (f.freeRoom) {
+            var tip = new Vec3(f.coreX, f.ceiling - f.stack + .1, f.coreZ);
+            var core = new Vec3(f.coreX, f.coreY + 1, f.coreZ);
+            int tone = f.heat > 650 ? 0xff7145 : 0x54fcd9;
+            if (tip.y > core.y) mesh.beam(tip, core, .03, tone, 150);
+            for (int i = 0; i < f.load; i++) mesh.sparkle(tip.lerp(core, (f.motion / 40 + .25 * i) % 1), .12, 0xffcf78);
         } else if (f.assembly == ProcessAssembly.CABINET_CONSOLE) {
             int r = f.tier + 1;
             int tone = f.heat > 650 ? 0xff7145 : 0x54fcd9;
@@ -713,6 +763,15 @@ public final class FacilityRenderer implements BlockEntityRenderer<Facility, Fac
         }
         if (machine instanceof MatrioshkaBrain && machine.complete())
             return box.inflate(17, 1, 17).expandTowards(0, 27, 0);
+        if (machine instanceof Cabinet rack && rack.customRoom() && rack.complete()) {
+            // A projected plan may reach past the room itself.
+            if (rack.projected()) box = box.inflate(Math.max(rack.plan().depth(), rack.plan().width()) + 1);
+            // One block of shell, then the armour. The trim also knows the vestibules outside these bounds.
+            box = box.minmax(AABB.encapsulatingFullBlocks(machine.getBlockPos().offset(rack.roomMin()),
+                    machine.getBlockPos().offset(rack.roomMax()))).inflate(2);
+            var trim = trims.get(machine);
+            return trim == null ? box : box.minmax(trim.bounds());
+        }
         if (machine instanceof Cabinet rack && rack.complete() && !rack.projected())
             return box.inflate(rack.radius() + 1, 0, rack.radius() + 1)
                     .expandTowards(rack.front().getOpposite().getStepX() * rack.radius(), rack.plan().height() - 1,

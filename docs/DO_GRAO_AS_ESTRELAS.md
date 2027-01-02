@@ -279,6 +279,22 @@ Cada dissipador retira 4 unidades de calor. Para ganhar mais 4, pare o console e
 
 Uma peça removida ou invertida interrompe os trabalhos vinculados. Corrija a montagem e eles retomam o progresso. Para redimensionar, termine os pedidos, pare o console e desengate o computador antes de desmontar. Guarde as peças e recupere o conteúdo de cada porta.
 
+### Sala criogênica de formato livre
+
+Os três gabinetes prontos continuam iguais. Para desenhar a própria sala, feche um espaço de 27 a 4.096 blocos internos em qualquer formato, com um único Computador Quântico dentro.
+
+1. Feche piso, paredes e teto com **Painel de Isolamento**. Quinas e arestas podem ficar vazias, mas o acabamento fica melhor com elas preenchidas. O **Vidro de Vácuo** é opcional e as janelas vizinhas se unem em uma só. Racks e dissipadores também vedam, mas deixam entrar mais calor. Vidro comum e Estrutura de Invar servem só para os três gabinetes prontos.
+2. Encaixe o console na parede com a tela para fora e a parte de trás voltada para o interior. Coloque também na casca uma entrada de FE e uma criogênica. A Tomada de Dados liga o computador à rede de fora.
+3. Ponha o **Trocador de Calor Criogênico** na parede, com a serpentina para dentro e a ventoinha para fora. Ele retira 12 unidades de calor com o ar livre. Gelo compactado, gelo azul ou água perto da saída ajudam. Um bloco na frente da ventoinha zera a troca e o console avisa.
+4. Distribua os racks. Com 14 racks a sala tem dois canais, como o gabinete 5×5×5, e cada oito racks a mais liberam outro, até 16. Os despachos ficam mais baratos até o mínimo de 8 FE.
+5. Clique em **Preparar**. Se houver vazamento, o console mostra a posição da abertura. Salas maiores que o gabinete 9×9×7 demoram mais para evacuar.
+
+Com a sala selada, os painéis se fundem em chapas lisas e a parte de fora ganha rodapé, pilares, coroa e moldura nas janelas, em qualquer formato. A faixa de luz da coroa fica apagada em repouso, ciano em serviço e âmbar com uma porta vazando ou calor acima de 70%. Abrir um bloco desfaz o conjunto.
+
+A **Porta Hermética** fecha sozinha em 90 ticks e espera quem estiver na passagem. Uma porta aberta direto para fora aquece a sala aos poucos, sem derramar o banho nem parar os pedidos na hora. Para quase não perder frio, use duas portas com um vestíbulo fechado entre elas. Enquanto uma está aberta, a outra trava e acende a luz âmbar. **Shift + clique** força a passagem.
+
+O cenário de servidor `bash tools/verify-expansion.sh cryoroom` cobre vedação, portas, trocador e reinício. O cenário de cliente usa `-PproductionPreview=cryoroom`.
+
 [Ver a demonstração](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/gabinetes.mp4) · [Câmara no Blockbench](../design/industrial/calibration_chamber.bbmodel) · [Console no Blockbench](../design/industrial/cabinet_console.bbmodel)
 
 O cenário de servidor `bash tools/verify-expansion.sh facility` salva com quatro trabalhos em curso, reinicia, desmonta uma parte e força o limite de temperatura. O cenário de cliente usa `-PproductionPreview=cabinet`.

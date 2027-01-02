@@ -46,6 +46,7 @@ public enum ProcessAssembly {
     ATMOSPHERIC_COLLECTOR("atmospheric_collector"),
     AIR_COMPRESSOR("air_compressor"),
     HEAT_EXCHANGER("heat_exchanger"),
+    CRYO_HEAT_EXCHANGER("cryo_heat_exchanger"),
     CRYOGENIC_COLUMN("cryogenic_column"),
     ELECTROLYTIC_CELL("electrolytic_cell"),
     STONE_MILL("stone_mill"),
@@ -111,6 +112,7 @@ public enum ProcessAssembly {
         if (state.is(ModBlocks.ATMOSPHERIC_COLLECTOR.get())) return ATMOSPHERIC_COLLECTOR;
         if (state.is(ModBlocks.AIR_COMPRESSOR.get())) return AIR_COMPRESSOR;
         if (state.is(ModBlocks.HEAT_EXCHANGER.get())) return HEAT_EXCHANGER;
+        if (state.is(ModBlocks.CRYO_HEAT_EXCHANGER.get())) return CRYO_HEAT_EXCHANGER;
         if (state.is(ModBlocks.CRYOGENIC_COLUMN.get())) return CRYOGENIC_COLUMN;
         if (state.is(ModBlocks.ELECTROLYTIC_CELL.get())) return ELECTROLYTIC_CELL;
         if (state.is(ModBlocks.STONE_MILL.get())) return STONE_MILL;
@@ -253,7 +255,7 @@ public enum ProcessAssembly {
                 pose.popPose();
             }
             case ATMOSPHERIC_COLLECTOR -> rotate(pose, parts.bone("impeller"), Axis.YP, turns, submit);
-            case HEAT_EXCHANGER -> rotate(pose, parts.bone("fan"), Axis.ZP, turns * 2, submit);
+            case HEAT_EXCHANGER, CRYO_HEAT_EXCHANGER -> rotate(pose, parts.bone("fan"), Axis.ZP, turns * 2, submit);
             case AIR_COMPRESSOR -> {
                 rotate(pose, parts.bone("crank"), Axis.ZP, turns, submit);
                 float travel = .75f * (1 - (float) Math.cos(turns * Math.TAU));

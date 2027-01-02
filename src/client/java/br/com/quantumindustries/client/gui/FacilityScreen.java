@@ -318,7 +318,7 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
             controls.get(ACCESS).active = chamber.ready() && chamber.condition() != Facility.Condition.POWER;
         }
         controls.get(STOP).active = m.enabled();
-        controls.get(FIND).active = m.problem() != null;
+        controls.get(FIND).active = m.problem() != null || m instanceof Cabinet cold && !cold.complete();
         if (menu.remote()) {
             controls.forEach((action, button) -> {
                 if (action != BELOW && action != ABOVE && (!m.reactor() || action != START && action != STOP))
@@ -854,7 +854,8 @@ public final class FacilityScreen extends QuiMachineScreen<FacilityMenu> {
         };
         frame(g, m.condition().text(), ink);
         var plan = m.plan();
-        fitted(g, Component.literal(plan.width() + "×" + plan.depth() + "×" + plan.height()), 313, 34, 47, .91f, TEXT);
+        fitted(g, m instanceof Cabinet free && free.customRoom() ? Component.translatable("gui.quantumindustries.facility.cabinet.room.size", free.volume())
+                : Component.literal(plan.width() + "×" + plan.depth() + "×" + plan.height()), 313, 34, 47, .91f, TEXT);
         panelAt(g, 7, 48, 377, 140);
         panelAt(g, 7, 191, 387, 82);
         if (page == 7 && model != null && model.selected() != null)

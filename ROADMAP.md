@@ -12,6 +12,7 @@ Consulte o [Sistema de pesquisa científica](docs/RESEARCH_SYSTEM.md), a [arquit
 
 - [x] Câmara de Calibração, dez leituras, planta por camada, montagem com peças do jogador e projeção no terreno.
 - [x] Computador independente e gabinetes em três tamanhos com uma fila persistente, dois a quatro canais, custo de despacho variável e limite térmico. [Construção e vídeo](docs/DO_GRAO_AS_ESTRELAS.md#computação-em-paralelo).
+- [x] Sala criogênica de formato livre, com painéis, vidro de vácuo conectado, portas com intertravamento, trocador de calor e acabamento externo de multibloco. [Construção](docs/DO_GRAO_AS_ESTRELAS.md#sala-criogênica-de-formato-livre).
 
 ### Gestão da fábrica
 

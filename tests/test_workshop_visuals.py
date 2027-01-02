@@ -99,6 +99,12 @@ ROTATIONS = {
     "data_socket": (2, set()),
     "cooling_fin": (1, set()),
     "memory_rack": (1, set()),
+    "cryo_wall": (1, set()),
+    "cryo_wall_formed": (1, set()),
+    "cryo_heat_exchanger": (2, {"fan"}),
+    "cryo_door_lower": (2, set()),
+    "cryo_door_upper": (2, set()),
+    "cryo_door_upper_locked": (2, set()),
     "invar_frame": (1, set()),
     "return_antenna": (2, {"polarizer"}),
     "return_station": (2, {"takeup", "supply"}),
@@ -509,3 +515,64 @@ class WorkshopVisuals(unittest.TestCase):
                     for i, j in (dynamic if step else pairs):
                         if intersects(poses[i], poses[j]):
                             self.fail(f"{name} {step}/{steps}: {boxes[i]['name']} intersects {boxes[j]['name']}")
+
+    def test_hermetic_door_opens_clear_of_its_frame(self):
+        """An open leaf swings outside the block, so its boxes are checked here instead of in the sweep."""
+        for name in ("lower_open", "upper_open", "upper_open_locked"):
+            with self.subTest(name=name):
+                data, owners = project_data("industrial/cryo_door_" + name)
+                self.assertEqual(data["resolution"], {"width": 64, "height": 64})
+                for a, b in itertools.combinations(data["elements"], 2):
+                    self.assertTrue(any(a["to"][i] <= b["from"][i] + EPS or b["to"][i] <= a["from"][i] + EPS for i in range(3)),
+                                    (a["name"], b["name"]))
+                for box in data["elements"]:
+                    size = [b - a for a, b in zip(box["from"], box["to"])]
+                    self.assertGreaterEqual(min(size), .5, box["name"])
+                    for face, (i, j) in AXES.items():
+                        u, v, U, V = box["faces"][face]["uv"]
+                        self.assertEqual((abs(U - u), abs(V - v)), (2 * size[i], 2 * size[j]), (box["name"], face))
+                    if owners[box["uuid"]]["name"] in ("leaf", "glass"):
+                        self.assertLessEqual(box["to"][2], 3, "the doorway behind the frame must stay open")
+        states = json.loads((ASSETS / "blockstates/cryo_door.json").read_text())["variants"]
+        self.assertEqual(len(states), 4 * (2 + 4))
+
+    def test_connected_glass_frames_only_the_rim_of_a_window(self):
+        for name in ("cryo_glass", "cryo_glass_frame"):
+            data, owners = project_data("industrial/" + name)
+            for box in data["elements"]:
+                for face, (i, j) in AXES.items():
+                    u, v, U, V = box["faces"][face]["uv"]
+                    size = [b - a for a, b in zip(box["from"], box["to"])]
+                    self.assertEqual((abs(U - u), abs(V - v)), (2 * size[i], 2 * size[j]), (name, box["name"], face))
+        # Loose parts include alternatives for the same place, so only the assembled window is checked for overlaps.
+        data, owners = project_data("industrial/cryo_glass")
+        bars = [box for box in data["elements"] if owners[box["uuid"]]["name"] != "glass"]
+        for a, b in itertools.combinations(bars, 2):
+            self.assertTrue(any(a["to"][i] <= b["from"][i] + EPS or b["to"][i] <= a["from"][i] + EPS for i in range(3)),
+                            (a["name"], b["name"]))
+
+        parts = json.loads((ASSETS / "blockstates/cryo_glass.json").read_text())["multipart"]
+
+        def drawn(**joined):
+            state = {side: "true" if joined.get(side) else "false" for side in AXES}
+            found = [p["apply"]["model"].rsplit("/")[1].removeprefix("cryo_glass_frame_") for p in parts
+                     if all(state[k] == v for k, v in p.get("when", {}).items())]
+            for name in found:
+                self.assertTrue((ASSETS / f"models/block/cryo_glass_frame_{name}.json").is_file(), name)
+            return found
+
+        alone = drawn()
+        self.assertEqual(sum(name.endswith("corner") for name in alone), 8)
+        self.assertEqual(sum(name in ("top", "low", "side") for name in alone), 12)
+        self.assertEqual(drawn(north=True, south=True, east=True, west=True, up=True, down=True), ["glass"])
+        # The middle of a window in a wall: glass on four sides, air in front and behind.
+        self.assertEqual(drawn(east=True, west=True, up=True, down=True), ["glass"])
+        edge = drawn(east=True, west=True, down=True)
+        self.assertFalse(any("corner" in name or name in ("low", "side") for name in edge), edge)
+        self.assertEqual(edge.count("top"), 2)
+        self.assertEqual(sum("corner" in name for name in drawn(east=True, down=True)), 2)
+
+    def test_only_full_cryogenic_cubes_cull_shared_faces(self):
+        for name in ("cryo_wall", "cryo_wall_formed", "cryo_glass_frame_glass"):
+            box, = json.loads((ASSETS / f"models/block/{name}.json").read_text())["elements"]
+            self.assertEqual({side: face["cullface"] for side, face in box["faces"].items()}, {s: s for s in AXES})

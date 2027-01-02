@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WG",
+    "WB",
+    "WR"
+  ],
+  "key": {
+    "W": "quantumindustries:cryo_wall",
+    "G": "quantumindustries:cryo_glass",
+    "B": "quantumindustries:brass_sheet",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "quantumindustries:cryo_door",
+    "count": 1
+  }
+}

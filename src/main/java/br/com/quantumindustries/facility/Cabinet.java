@@ -2,6 +2,7 @@ package br.com.quantumindustries.facility;
 
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.core.ModBlocks;
+import br.com.quantumindustries.item.personal.QuantumArmor;
 import br.com.quantumindustries.menu.ComputerMenu;
 import br.com.quantumindustries.orders.Commission;
 import br.com.quantumindustries.orders.QuantumComputer;
@@ -11,15 +12,21 @@ import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 
 import static br.com.quantumindustries.facility.HatchBlock.Type.*;
 import static net.minecraft.core.Direction.*;
@@ -29,6 +36,23 @@ public final class Cabinet extends Facility {
     private static final int VACUUM = 8, COLD = 20, READY = 26;
     private int preparation, lanes, busy, dispatches;
     private boolean helium3, helium4, legacySize, wireless, quantum;
+
+    private static final int SCAN_PERIOD = 40, IDLE_PERIOD = 200, MAX_SCALED_LANES = QuantumComputer.LOCAL_GROUPS;
+    /** An open door costs about 180 units in its 90 ticks. A vestibule cycle pays one pulse of 14, near 8%. */
+    private static final int DOOR_LEAK = 10, AIRLOCK_PULSE = 14, VAPOR = 1;
+    /** Interior of the 9 x 9 x 7 plan. Larger rooms take proportionally longer to evacuate and chill. */
+    private static final int PLANNED_VOLUME = 7 * 7 * 5;
+    private CryoRoomScanner.Room room;
+    private CryoRoomScanner.Fault roomFault = CryoRoomScanner.Fault.NONE;
+    private BlockPos roomWhere = BlockPos.ZERO, coreOffset = BlockPos.ZERO, roomMin = BlockPos.ZERO, roomMax = BlockPos.ZERO;
+    private boolean customRoom, dedicated, venting;
+    private int racks, volume, headroom, reach, ambient, exchanged, exchangers, blocked, pace;
+    private long nextScan, doorMask;
+    private final java.util.Set<BlockPos> pulsed = new java.util.HashSet<>();
+    private final java.util.Set<BlockPos> spinning = new java.util.HashSet<>();
+    private final java.util.Set<UUID> shielded = new java.util.HashSet<>();
+    private int cryoPulse;
+    private final java.util.Set<BlockPos> plated = new java.util.HashSet<>();
 
     private UUID orbit;
     private long renewAt, wakeUntil;
@@ -123,7 +147,199 @@ public final class Cabinet extends Facility {
         return true;
     }
 
+    public boolean customRoom() { return customRoom; }
+    public CryoRoomScanner.Fault roomFault() { return roomFault; }
+    public BlockPos coreOffset() { return coreOffset; }
+    public BlockPos roomMin() { return roomMin; }
+    public BlockPos roomMax() { return roomMax; }
+    /** Free blocks between the computer and the ceiling, and from the computer to the nearest wall. */
+    public int headroom() { return headroom; }
+    public int reach() { return reach; }
+    public int volume() { return volume; }
+    public int racks() { return racks; }
+    public int ambientGain() { return ambient; }
+    public int blockedExchangers() { return blocked; }
+    public boolean venting() { return venting; }
+    private boolean roomMatters() { return customRoom || dedicated; }
+
+    @Override protected void rescan() { nextScan = 0; }
+
+    /** The exact plan always wins. Otherwise a sealed room of any shape takes its place. */
+    @Override protected Blueprint.Survey inspect(ServerLevel server) {
+        long now = server.getGameTime();
+        if (customRoom && room != null && now < nextScan) {
+            if (CryoRoomScanner.verify(server, room, owner).sealed() && doorMask == doors(server, room)) return accept(server);
+            nextScan = now;
+        }
+        boolean full = now >= nextScan;
+        Blueprint.Survey report = null;
+        if (!roomMatters() || full) {
+            report = plan().scan(server, owner);
+            if (report.ready()) {
+                if (roomMatters()) leaveRoom();
+                return report;
+            }
+        }
+        if (full) survey(server, now);
+        if (room != null) return accept(server);
+        if (roomMatters()) return Blueprint.Survey.unsealed();
+        return report == null ? plan().scan(server, owner) : report;
+    }
+
+    private void leaveRoom() {
+        fans(false);
+        plates(false);
+        shielded.clear();
+        customRoom = dedicated = venting = false;
+        room = null;
+        roomFault = CryoRoomScanner.Fault.NONE;
+        racks = volume = ambient = exchanged = exchangers = blocked = 0;
+        changed();
+    }
+
+    private void survey(ServerLevel server, long now) {
+        var result = CryoRoomScanner.scan(server, worldPosition, front(), owner);
+        var where = result.where() == null ? BlockPos.ZERO : result.where();
+        if (roomFault != result.fault() || !roomWhere.equals(where)) changed();
+        roomFault = result.fault();
+        roomWhere = where;
+        room = result.room();
+        dedicated = result.dedicated();
+        nextScan = now + (room != null || dedicated ? SCAN_PERIOD : IDLE_PERIOD);
+        // A neighbour chunk that is still loading has not opened the wall.
+        if (room != null || roomFault != CryoRoomScanner.Fault.UNLOADED) plates(room != null);
+        if (room == null) {
+            venting = false;
+            // Without a link or a dedicated block, guide the player with the ready-made plan again.
+            if (!attached && !dedicated) customRoom = false;
+            return;
+        }
+        doorMask = doors(server, room);
+        int up = 0, side = Integer.MAX_VALUE;
+        while (up < CryoRoomScanner.MAX_INTERIOR && !CryoRoomScanner.shell(server.getBlockState(room.core().above(up + 1)))) up++;
+        for (var way : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            int span = 0;
+            while (span < side && !CryoRoomScanner.shell(server.getBlockState(room.core().above(Math.min(up, 1)).relative(way, span + 1)))) span++;
+            side = Math.min(side, span);
+        }
+        var core = room.core().subtract(worldPosition);
+        if (!customRoom || volume != room.volume() || racks != room.racks().size() || headroom != up || reach != side
+                || !coreOffset.equals(core)) changed();
+        customRoom = true;
+        volume = room.volume();
+        racks = room.racks().size();
+        headroom = up;
+        reach = side;
+        coreOffset = core;
+        roomMin = room.min().subtract(worldPosition);
+        roomMax = room.max().subtract(worldPosition);
+    }
+
+    private static long doors(ServerLevel server, CryoRoomScanner.Room room) {
+        long mask = 1;
+        for (var door : room.doors()) mask = 31 * mask + (CryoDoorBlock.isOpen(server, door) ? 1 : 2);
+        return mask;
+    }
+
+    private Blueprint.Survey accept(ServerLevel server) {
+        int total = 0, stopped = room.misplaced();
+        for (var pos : room.exchangers()) {
+            int output = CryoHeatExchangerBlock.output(server, pos);
+            total += output;
+            if (output == 0) stopped++;
+        }
+        int climate = CryoHeatExchangerBlock.hotBiome(server, worldPosition) ? 150
+                : CryoHeatExchangerBlock.coldBiome(server, worldPosition) ? 50 : 100;
+        int gain = room.heat() * climate / 10_000;
+        if (total != exchanged || stopped != blocked || gain != ambient || exchangers != room.exchangers().size()) changed();
+        exchanged = total;
+        blocked = stopped;
+        ambient = gain;
+        exchangers = room.exchangers().size();
+        var hatches = new java.util.ArrayList<ServiceHatch>();
+        for (var pos : room.hatches()) if (server.getBlockEntity(pos) instanceof ServiceHatch hatch) hatches.add(hatch);
+        return Blueprint.Survey.sealed(plan().required(), room.fins(), hatches);
+    }
+
+    private void fans(boolean on) {
+        if (level == null) return;
+        if (on && room != null) spinning.addAll(room.exchangers());
+        for (var pos : spinning) {
+            if (!level.hasChunkAt(pos)) continue;
+            var state = level.getBlockState(pos);
+            if (!(state.getBlock() instanceof CryoHeatExchangerBlock)) continue;
+            boolean lit = on && CryoHeatExchangerBlock.output(level, pos) > 0;
+            if (state.getValue(CryoHeatExchangerBlock.LIT) != lit)
+                level.setBlock(pos, state.setValue(CryoHeatExchangerBlock.LIT, lit), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        }
+        if (!on) spinning.clear();
+    }
+
+    /** Joins the walls of the sealed room into one plate, or returns them to loose panels. */
+    private void plates(boolean on) {
+        if (level == null) return;
+        java.util.Set<BlockPos> sealed = on && room != null ? new java.util.HashSet<>(room.plates()) : java.util.Set.of();
+        for (var pos : plated) if (!sealed.contains(pos)) plate(pos, false);
+        for (var pos : sealed) plate(pos, true);
+        if (plated.equals(sealed)) return;
+        plated.clear();
+        plated.addAll(sealed);
+        setChanged();
+    }
+
+    private void plate(BlockPos pos, boolean formed) {
+        if (!level.hasChunkAt(pos)) return;
+        var state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof CryoWallBlock) || state.getValue(CryoWallBlock.FORMED) == formed) return;
+        level.setBlock(pos, state.setValue(CryoWallBlock.FORMED, formed), net.minecraft.world.level.block.Block.UPDATE_CLIENTS
+                | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+    }
+
+    /** Warm air entering in this step. The bath itself stays in its sump. */
+    private int leak(ServerLevel server) {
+        int gain = 0;
+        boolean direct = false;
+        for (var door : room.doors()) {
+            if (!CryoDoorBlock.isOpen(server, door)) { pulsed.remove(door); continue; }
+            var partners = CryoRoomScanner.partners(server, door);
+            if (partners.isEmpty() || partners.stream().anyMatch(other -> CryoDoorBlock.isOpen(server, other))) direct = true;
+            else if (pulsed.add(door)) gain += AIRLOCK_PULSE;
+        }
+        if (direct) {
+            // Proportional to the remaining temperature difference.
+            gain += Math.max(1, DOOR_LEAK * (ServiceHatch.CYLINDER - heat) / ServiceHatch.CYLINDER);
+            if (primed && payment(0, VAPOR) == null) pay(0, VAPOR);
+            if (!venting) server.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.NOTE_BLOCK_CHIME.value(),
+                    net.minecraft.sounds.SoundSource.BLOCKS, .5f, .7f);
+            if (submerged()) {
+                for (var door : room.doors()) {
+                    if (!CryoDoorBlock.isOpen(server, door)) continue;
+                    var out = server.getBlockState(door).getValue(CryoDoorBlock.FACING);
+                    double mx = door.getX() + .5 + out.getStepX() * .35;
+                    double my = door.getY() + 1.0;
+                    double mz = door.getZ() + .5 + out.getStepZ() * .35;
+                    server.sendParticles(ParticleTypes.SNOWFLAKE, mx, my, mz, 5, .25, .45, .25, .02);
+                    server.sendParticles(ParticleTypes.CLOUD, mx, my - .3, mz, 2, .2, .25, .2, .01);
+                }
+            }
+        }
+        if (direct != venting) changed();
+        venting = direct;
+        return gain;
+    }
+    @Override protected boolean leaking() { return enabled && venting; }
+
+    @Override public Component statusDetail() {
+        if (roomMatters() && roomFault != CryoRoomScanner.Fault.NONE)
+            return tr("cabinet.room." + roomFault.name().toLowerCase(java.util.Locale.ROOT), roomWhere.toShortString());
+        if (venting) return tr("cabinet.door_open");
+        if (customRoom && blocked > 0) return tr("cabinet.exchanger_blocked", blocked);
+        return super.statusDetail();
+    }
+
     @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        fans(false);
+        plates(false);
         super.preRemoveSideEffects(pos, state);
         if (level instanceof ServerLevel server && wireless) {
             wireless = false;
@@ -182,7 +398,17 @@ public final class Cabinet extends Facility {
     @Override public int duration() { return preparing() ? READY : 100; }
     private boolean attached, tripped, primed;
     public int liquid() { return primed ? Math.max(0, ServiceHatch.CYLINDER - heat) : 0; }
+    /** Visual submersion level of the bath: empty when stopped in a free room, rising while chilling. */
+    public int bathLevel() {
+        if (!customRoom) return liquid();
+        if (!enabled || !complete() || !primed || preparation < VACUUM) return 0;
+        if (preparation < COLD) return liquid() * (preparation - VACUUM) / (COLD - VACUUM);
+        return liquid();
+    }
+    public boolean submerged() { return customRoom && enabled && complete() && bathLevel() > 0; }
+    /** Null when a free-form room has no data socket in its shell. */
     public BlockPos outlet() {
+        if (customRoom) return room == null ? null : room.socket();
         return worldPosition.above().relative(front().getOpposite(), 2 * radius());
     }
     private long permitUntil = -1;
@@ -191,11 +417,13 @@ public final class Cabinet extends Facility {
     @Override public int tiers() { return 3; }
     @Override protected boolean keepsLoaded() { return true; }
     @Override public int settings() { return 3; }
-    public int limit() { return tier + 2; }
+    /** The three plans hold 14, 22 and 30 racks for 2, 3 and 4 lanes. Free rooms continue the same line. */
+    public int limit() { return customRoom ? Math.clamp((racks + 2) / 8, 1, MAX_SCALED_LANES) : tier + 2; }
+    private int rating() { return customRoom ? Math.clamp(limit(), 2, 4) : tier + 2; }
     public int lanes() { return lanes; }
     public int dispatchLanes(boolean accelerated) {
         if (mode == 1) return 1;
-        if (!accelerated) return mode == 2 ? limit() : Math.min(limit(), cooling / (tier + 2));
+        if (!accelerated) return mode == 2 ? limit() : Math.min(limit(), cooling / rating());
         if (mode == 2) return QuantumComputer.LOCAL_GROUPS;
         // Automatic mode sustains full groups after cooling the ME boosts.
         var cpu = computer();
@@ -203,10 +431,16 @@ public final class Cabinet extends Facility {
         return Math.clamp(spare / Commission.GROUP_LOAD, cooling > 0 ? 1 : 0, QuantumComputer.LOCAL_GROUPS);
     }
     public int busy() { return busy; }
-    public int fee() { return 32 - 6 * tier + (mode == 2 ? 4 : 0); }
+    public int fee() {
+        int base = customRoom ? Math.clamp(32 - 6 * (limit() - 2), 8, 32) : 32 - 6 * tier;
+        return base + (mode == 2 ? 4 : 0);
+    }
     public int maximum() { return quantum ? QuantumComputer.LOCAL_GROUPS : limit(); }
-    public int demand() { return (quantum ? Commission.GROUP_LOAD : tier + 2) * (mode == 1 ? 1 : maximum()); }
-    public BlockPos computerPos() { return worldPosition.above().relative(front().getOpposite(), radius()); }
+    public int demand() { return (quantum ? Commission.GROUP_LOAD : rating()) * (mode == 1 ? 1 : maximum()); }
+    public BlockPos computerPos() {
+        if (customRoom) return worldPosition.offset(coreOffset);
+        return worldPosition.above().relative(front().getOpposite(), radius());
+    }
     public QuantumComputer computer() {
         var p = computerPos();
         return level != null && level.hasChunkAt(p) && level.getBlockEntity(p) instanceof QuantumComputer desk ? desk : null;
@@ -262,7 +496,7 @@ public final class Cabinet extends Facility {
     @Override protected boolean allowed(ServerPlayer user, Action action) {
         if (action != Action.START) return true;
         var desk = computer();
-        if (desk == null || !desk.bind(user)) return false;
+        if (desk == null || !desk.bind(user, this)) return false;
         return desk.canLink(this);
     }
     @Override protected boolean eligible(ServerLevel server) {
@@ -284,7 +518,12 @@ public final class Cabinet extends Facility {
                 && desk.getBlockPos().equals(computerPos()) && desk.linkedTo(worldPosition);
     }
     @Override protected void stopped() {
-        if (!enabled || !complete() || condition == Condition.LOST || condition == Condition.OWNER) {
+        if (!enabled || !complete()) venting = false;
+        if (!ready()) fans(false);
+        if (!submerged()) shielded.clear();
+        // A neighbour chunk that is still loading has not broken the vacuum.
+        boolean waiting = enabled && customRoom && roomFault == CryoRoomScanner.Fault.UNLOADED;
+        if (!enabled || !complete() && !waiting || condition == Condition.LOST || condition == Condition.OWNER) {
             if (preparation != 0) changed();
             preparation = 0;
             progress = 0;
@@ -310,14 +549,18 @@ public final class Cabinet extends Facility {
         var cpu = computer();
         if (!attached || cpu == null || !cpu.linkedTo(worldPosition)) return Condition.LOST;
         if (!cpu.canLink(this)) return Condition.OWNER;
-        cooling = 4 * fins() + (dilution() ? 4 : 0);
+        cooling = Math.max(0, 4 * fins() + (dilution() ? 4 : 0) + exchanged - ambient);
+        if (customRoom) {
+            heat = Math.clamp(heat + leak(server), 0, ServiceHatch.CYLINDER);
+            chillOccupants(server);
+        }
         quantum = cpu.accelerated();
         lanes = dispatchLanes(quantum);
         busy = cpu.inFlight();
         progress = cpu.progress();
         cycles = cpu.delivered();
         dispatches = cpu.operations();
-        load = cpu.localHeat(tier + 2) + cpu.auxiliaryHeat();
+        load = cpu.localHeat(rating()) + cpu.auxiliaryHeat();
         if (cpu.energy() == 0) return Condition.POWER;
         if (preparation >= VACUUM && !primed) {
             int fill = ServiceHatch.CYLINDER - cpu.industrial().legacyCoolant();
@@ -339,7 +582,7 @@ public final class Cabinet extends Facility {
             int draw = preparation < VACUUM ? 16 : preparation < COLD ? 32 : 12;
             if (!cpu.prepare(this, draw)) return Condition.POWER;
             cost += draw;
-            preparation++;
+            if (evacuated()) preparation++;
             progress = preparation;
             changed();
             if (preparation < VACUUM) return Condition.EVACUATING;
@@ -347,18 +590,61 @@ public final class Cabinet extends Facility {
             if (preparation < READY) return Condition.STABILIZING;
             progress = cpu.progress();
         }
+        if (customRoom) fans(true);
         // In the sealed bath, heat tracks the fraction in the vapor phase.
         // Fins condense it again. The cylinder is charged only when priming the chamber.
         if (load > 0) {
             if (!cpu.monitoringFee(this)) return Condition.POWER;
             cost++;
-            heat = Math.clamp(heat + 5 * (load - cooling), 0, ServiceHatch.CYLINDER);
+            int drift = 5 * (load - cooling);
+            heat = Math.clamp(heat + (venting ? Math.max(0, drift) : drift), 0, ServiceHatch.CYLINDER);
             changed();
         }
         permitUntil = server.getGameTime() + 5;
         monitorOrbit(server, false);
         if (load == 0) return cpu.queued() > 0 && cpu.cables() == 0 ? Condition.NO_NETWORK : Condition.IDLE;
         return Condition.RUNNING;
+    }
+    /** Freezes unsuited occupants inside the flooded main chamber while leaving the dry airlock safe. */
+    private void chillOccupants(ServerLevel server) {
+        if (room == null || !submerged()) {
+            shielded.clear();
+            return;
+        }
+        var interior = room.interior();
+        var box = AABB.encapsulatingFullBlocks(room.min(), room.max());
+        var present = new java.util.HashSet<UUID>();
+        boolean damageTick = ++cryoPulse % 4 == 0;
+        boolean warnTick = cryoPulse % 8 == 0;
+        for (var entity : server.getEntitiesOfClass(LivingEntity.class, box, LivingEntity::isAlive)) {
+            var feet = entity.blockPosition();
+            var eye = BlockPos.containing(entity.getX(), entity.getEyeY(), entity.getZ());
+            if (!interior.contains(feet) && !interior.contains(eye)) continue;
+            var id = entity.getUUID();
+            present.add(id);
+            if (QuantumArmor.complete(entity)) {
+                if (entity.getTicksFrozen() > 0) entity.setTicksFrozen(0);
+                if (entity instanceof ServerPlayer player && shielded.add(id))
+                    player.sendOverlayMessage(tr("cabinet.suit_sealed"));
+                continue;
+            }
+            if (entity instanceof Player player && (player.isCreative() || player.isSpectator())) continue;
+            shielded.remove(id);
+            entity.setTicksFrozen(Math.min(entity.getTicksRequiredToFreeze() + 40, entity.getTicksFrozen() + 25));
+            entity.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 30, 1, false, false, true));
+            if (damageTick) entity.hurtServer(server, server.damageSources().freeze(), 2.0f);
+            if (warnTick && entity instanceof ServerPlayer player)
+                player.sendOverlayMessage(tr("cabinet.cryo_hazard"));
+        }
+        shielded.retainAll(present);
+    }
+    /** Every step is paid, but a room larger than the biggest plan needs more than one step per stage. */
+    private boolean evacuated() {
+        int needed = 100 + (customRoom ? Math.max(0, volume - PLANNED_VOLUME) / 16 : 0);
+        pace += 100;
+        if (pace < needed) return false;
+        pace -= needed;
+        return true;
     }
     @Override public Component line(int index) {
         if (preparing()) return switch (index) {
@@ -371,7 +657,8 @@ public final class Cabinet extends Facility {
         return switch (index) {
             case 0 -> orbitalLanes == -1 ? tr("cabinet.lanes", busy, lanes, maximum())
                     : tr("cabinet.parallel", busy, lanes, Math.max(0, orbitalLanes));
-            case 1 -> tr("cabinet.cooling", cooling, demand(), fins());
+            case 1 -> customRoom ? tr("cabinet.climate", cooling, demand(), exchangers, ambient)
+                    : tr("cabinet.cooling", cooling, demand(), fins());
             case 2 -> tr("cabinet.charge", fee(), liquid());
             case 3 -> orbitalLanes == -1 ? tr("cabinet.output", cycles, dispatches)
                     : tr(orbitalLanes == -2 ? "cabinet.sleep" : orbitalLanes == 0 ? "cabinet.orbit_offline" : "cabinet.orbit", orbitalLanes);
@@ -381,6 +668,7 @@ public final class Cabinet extends Facility {
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registry) {
         var tag = super.getUpdateTag(registry);
         tag.remove("orbital_link");
+        tag.remove("room_plates");
         tag.putInt("orbital_display", orbitalLanes);
         return tag;
     }
@@ -388,6 +676,26 @@ public final class Cabinet extends Facility {
     @Override protected void saveAdditional(ValueOutput out) {
         super.saveAdditional(out);
         out.putBoolean("legacy_size", legacySize);
+        out.putBoolean("custom_room", customRoom);
+        out.putBoolean("room_dedicated", dedicated);
+        out.putBoolean("room_venting", venting);
+        out.putInt("room_fault", roomFault.ordinal());
+        out.store("room_where", BlockPos.CODEC, roomWhere);
+        if (customRoom) {
+            out.store("room_core", BlockPos.CODEC, coreOffset);
+            out.store("room_min", BlockPos.CODEC, roomMin);
+            out.store("room_max", BlockPos.CODEC, roomMax);
+            out.putInt("room_racks", racks);
+            out.putInt("room_volume", volume);
+            out.putInt("room_headroom", headroom);
+            out.putInt("room_reach", reach);
+            out.putInt("room_ambient", ambient);
+            out.putInt("room_exchangers", exchangers);
+            out.putInt("room_blocked", blocked);
+        }
+        // Kept so that a wall opened right after loading still returns to loose panels.
+        if (!plated.isEmpty()) out.store("room_plates", com.mojang.serialization.Codec.LONG_STREAM,
+                plated.stream().mapToLong(BlockPos::asLong));
         out.putBoolean("attached", attached);
         out.putBoolean("bath_primed", primed);
         out.putBoolean("helium3", helium3);
@@ -407,6 +715,26 @@ public final class Cabinet extends Facility {
         legacySize = legacy;
         super.loadAdditional(in);
         attached = in.getBooleanOr("attached", false);
+        customRoom = in.getBooleanOr("custom_room", false);
+        dedicated = in.getBooleanOr("room_dedicated", false);
+        venting = in.getBooleanOr("room_venting", false);
+        roomFault = CryoRoomScanner.Fault.values()[Math.clamp(in.getIntOr("room_fault", 0), 0, CryoRoomScanner.Fault.values().length - 1)];
+        roomWhere = in.read("room_where", BlockPos.CODEC).orElse(BlockPos.ZERO);
+        coreOffset = in.read("room_core", BlockPos.CODEC).orElse(BlockPos.ZERO);
+        roomMin = in.read("room_min", BlockPos.CODEC).orElse(BlockPos.ZERO);
+        roomMax = in.read("room_max", BlockPos.CODEC).orElse(BlockPos.ZERO);
+        racks = in.getIntOr("room_racks", 0);
+        volume = in.getIntOr("room_volume", 0);
+        headroom = in.getIntOr("room_headroom", 0);
+        reach = in.getIntOr("room_reach", 0);
+        ambient = in.getIntOr("room_ambient", 0);
+        exchangers = in.getIntOr("room_exchangers", 0);
+        blocked = in.getIntOr("room_blocked", 0);
+        room = null;
+        nextScan = 0;
+        plated.clear();
+        in.read("room_plates", com.mojang.serialization.Codec.LONG_STREAM)
+                .ifPresent(all -> all.mapToObj(BlockPos::of).forEach(plated::add));
         primed = in.getBooleanOr("bath_primed", false);
         helium3 = in.getBooleanOr("helium3", false);
         helium4 = in.getBooleanOr("helium4", false);

@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"atlas":"quantumindustries:block/cryo_glass","particle":"quantumindustries:block/cryo_glass","glass":{"sprite":"quantumindustries:block/cryo_glass_glass","force_translucent":true}},
+  "display": {"gui":{"rotation":[26,212,0],"translation":[0,0,0],"scale":[0.625,0.625,0.625]},"ground":{"rotation":[0,0,0],"translation":[0,3,0],"scale":[0.25,0.25,0.25]},"fixed":{"rotation":[0,180,0],"translation":[0,0,0],"scale":[0.5,0.5,0.5]},"thirdperson_righthand":{"rotation":[75,45,0],"translation":[0,2.5,0],"scale":[0.375,0.375,0.375]},"firstperson_righthand":{"rotation":[0,45,0],"translation":[0,0,0],"scale":[0.4,0.4,0.4]}},
+  "ambientocclusion": false,
+  "elements": [
+    {"name":"low_clamp","from":[0.5,0.5,0.5],"to":[3.5,3.5,3.5],"faces":{"north":{"uv":[2.0,14.0,3.5,15.5],"texture":"#atlas"},"south":{"uv":[2.0,14.0,3.5,15.5],"texture":"#atlas"},"east":{"uv":[2.0,14.0,3.5,15.5],"texture":"#atlas"},"west":{"uv":[2.0,14.0,3.5,15.5],"texture":"#atlas"},"up":{"uv":[2.0,14.0,3.5,15.5],"texture":"#atlas"},"down":{"uv":[2.0,14.0,3.5,15.5],"texture":"#atlas"}}}
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CIC",
+    "FWF",
+    "CBC"
+  ],
+  "key": {
+    "C": "quantumindustries:copper_sheet",
+    "I": "quantumindustries:copper_impeller",
+    "F": "quantumindustries:cooling_fin",
+    "W": "quantumindustries:cryo_wall",
+    "B": "quantumindustries:brass_sheet"
+  },
+  "result": {
+    "id": "quantumindustries:cryo_heat_exchanger",
+    "count": 1
+  }
+}
