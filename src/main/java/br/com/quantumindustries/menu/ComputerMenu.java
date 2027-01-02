@@ -3,6 +3,7 @@ package br.com.quantumindustries.menu;
 import br.com.quantumindustries.orders.IndustrialController;
 
 import br.com.quantumindustries.core.ModMenuTypes;
+import br.com.quantumindustries.facility.CabinetModule;
 import br.com.quantumindustries.facility.SuitTerminal;
 import br.com.quantumindustries.orders.QuantumComputer;
 import br.com.quantumindustries.orders.LineStock;
@@ -19,17 +20,34 @@ import br.com.quantumindustries.orders.WorkshopNetwork;
 import br.com.quantumindustries.orders.RemotePanel;
 import br.com.quantumindustries.orders.MachinePanel;
 import br.com.quantumindustries.production.PlantBlockEntity;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ResultContainer;
+import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -40,12 +58,18 @@ public final class ComputerMenu extends PortConfigurationMenu {
     public static final int ORDER = 1000, KEEP = 2000, FORGET = 301, PAUSE = 302, RESUME = 303,
             OPEN = 304, CLOSE = 305, FACTORY = 306, ROW_ACTION = 16384;
     public static final int INDUSTRIAL = 400, ADD_CPU = 410, REMOVE_CPU = 411, PREV_CABLE = 412, NEXT_CABLE = 413;
-    public static final int MAX_CPU = 414, ACCELERATE = 415, REMOVE_CPUS = 416;
-    private static final int METRICS = 42, PRODUCTS = METRICS + ElementStock.SYMBOLS.size(),
+    public static final int MAX_CPU = 414, ACCELERATE = 415, REMOVE_CPUS = 416, CLEAR_GRID = 417, CLEAR_DISK = 418;
+    /** Three cartridges, the crafted item and the nine cells of the grid come before the 36 player slots. */
+    public static final int RESULT = CabinetModule.values().length, GRID = RESULT + 1, PLAYER = GRID + 9;
+    private static final int METRICS = 46, PRODUCTS = METRICS + ElementStock.SYMBOLS.size(),
             DATA = (PRODUCTS + RECENT * 2) * 2;
     private final QuantumComputer desk;
     private final Player viewer;
     private final ContainerData data;
+    private final TransientCraftingContainer grid = new TransientCraftingContainer(this, 3, 3);
+    private final ResultContainer output = new ResultContainer();
+    /** Set while the grid changes cell by cell, so that the recipe is looked up once. */
+    private boolean arranging;
     private FactoryReport report;
     private TerminalLink link;
     private TerminalLink.Upgrades upgrades;
@@ -133,7 +157,7 @@ public final class ComputerMenu extends PortConfigurationMenu {
     }
     private boolean watch(TerminalLink.Request request) {
         boolean preview = request.action() == TerminalLink.Action.PREVIEW;
-        if (preview && (request.amount() < 1 || request.amount() > 64) || !preview && request.amount() < VIEW_NETWORK) return false;
+        if (preview && (request.amount() < 1 || request.amount() > desk.maxOrder()) || !preview && request.amount() < VIEW_NETWORK) return false;
         quote = preview ? request.item() : null;
         quoted = preview ? request.amount() : 0;
         view = preview ? 0 : request.amount();
@@ -215,6 +239,7 @@ public final class ComputerMenu extends PortConfigurationMenu {
                 done = desk.reserve(item, amount);
                 if (!done) return feedback(user, "refused");
             }
+            case LAYOUT -> done = !showingFaces && getCarried().isEmpty() && layout(user, request.route());
             default -> { return false; }
         }
         nextSurvey = nextView = now;
@@ -227,7 +252,7 @@ public final class ComputerMenu extends PortConfigurationMenu {
         long now = user.level().getGameTime();
         switch (request.action()) {
             case WATCH, PREVIEW -> { return watch(request); }
-            case TAKE, STORE, CRAFT, ATOMS, DISMANTLE, RESERVE -> { return terminal(user, request, now); }
+            case TAKE, STORE, CRAFT, ATOMS, DISMANTLE, RESERVE, LAYOUT -> { return terminal(user, request, now); }
             default -> { if (!getCarried().isEmpty()) return false; }
         }
         if (now < nextAction) return false;
@@ -327,6 +352,37 @@ public final class ComputerMenu extends PortConfigurationMenu {
         super(ModMenuTypes.COMPUTER_MENU.get(), id, pos);
         viewer = inv.player;
         this.desk = desk;
+        var cartridges = desk == null ? new SimpleContainer(RESULT) : new SimpleContainer(RESULT) {
+            @Override public ItemStack getItem(int i) { return desk.cartridge(CabinetModule.values()[i]); }
+            @Override public void setItem(int i, ItemStack stack) { desk.swapCartridge(CabinetModule.values()[i], stack); }
+            @Override public ItemStack removeItem(int i, int count) { return count < 1 ? ItemStack.EMPTY : removeItemNoUpdate(i); }
+            @Override public ItemStack removeItemNoUpdate(int i) {
+                var stack = getItem(i);
+                if (!stack.isEmpty()) setItem(i, ItemStack.EMPTY);
+                return stack;
+            }
+        };
+        for (int i = 0; i < RESULT; i++) {
+            var module = CabinetModule.values()[i];
+            addSlot(new Slot(cartridges, i, 259, 42 + 26 * i) {
+                @Override public boolean isActive() { return !showingFaces; }
+                @Override public int getMaxStackSize() { return 1; }
+                @Override public boolean mayPlace(ItemStack stack) { return stack.is(module.item()) && cartridgesOpen(); }
+                @Override public boolean mayPickup(Player player) { return cartridgesOpen(); }
+            });
+        }
+        addSlot(new ResultSlot(viewer, grid, output, 0, 180, 136) {
+            @Override public boolean isActive() { return !showingFaces; }
+            @Override public void onTake(Player player, ItemStack stack) {
+                var before = cells();
+                super.onTake(player, stack);
+                if (player instanceof ServerPlayer user && !arranging) restock(user, before);
+            }
+        });
+        for (int i = 0; i < 9; i++)
+            addSlot(new Slot(grid, i, 90 + 18 * (i % 3), 118 + 18 * (i / 3)) {
+                @Override public boolean isActive() { return !showingFaces; }
+            });
         // All computer stock, including deliveries, is accessible through the terminal grid.
         for (int i = 0; i < 36; i++)
             addSlot(new Slot(inv, (i + 9) % 36, 72 + 18 * (i % 9), i < 27 ? 176 + 18 * (i / 9) : 234) {
@@ -389,6 +445,10 @@ public final class ComputerMenu extends PortConfigurationMenu {
             case 39 -> remote() ? 1 : 0;
             case 40 -> desk.queueLimit();
             case 41 -> desk.completionId();
+            case 42 -> desk.maxOrder();
+            case 43 -> Math.round(desk.diskRate() * 100);
+            case 44 -> desk.diskProgress();
+            case 45 -> desk.diskRecorded() ? 1 : 0;
             default -> 0;
         };
     }
@@ -437,7 +497,12 @@ public final class ComputerMenu extends PortConfigurationMenu {
     public int active() { return read(19); }
     public int banks() { return read(20); }
     public int balance(int i) { return read(METRICS + i); }
-    public int queueLimit() { return read(40) == QUEUE ? QUEUE : LOCAL_QUEUE; }
+    public int queueLimit() { return Math.max(LOCAL_QUEUE, read(40)); }
+    public int maxOrder() { return Math.max(64, read(42)); }
+    /** Items per second delivered by the factory disk. */
+    public float diskRate() { return read(43) / 100f; }
+    public int diskProgress() { return read(44); }
+    public boolean diskRecorded() { return read(45) != 0; }
     public int completionId() { return read(41); }
     public Completion completion(int index) {
         int at = PRODUCTS + index * 2;
@@ -487,6 +552,13 @@ public final class ComputerMenu extends PortConfigurationMenu {
             nextSurvey = 0;
             return true;
         }
+        if (id == CLEAR_GRID) {
+            if (showingFaces || grid.isEmpty()) return false;
+            empty((ServerPlayer) player);
+            nextSurvey = 0;
+            return true;
+        }
+        if (id == CLEAR_DISK) return !remote() && desk.clearDisk();
         if (id == ACCELERATE) return desk.toggleAcceleration();
         if (id == MAX_CPU) {
             if (link == null || link.state() == TerminalLink.State.ABSENT) return false;
@@ -526,6 +598,28 @@ public final class ComputerMenu extends PortConfigurationMenu {
         var stock = slot.getItem();
         var before = stock.copy();
         if (!(player instanceof ServerPlayer user)) return ItemStack.EMPTY;
+        if (index == RESULT) {
+            craftStack(user);
+            return ItemStack.EMPTY;
+        }
+        if (index < PLAYER) {
+            var moving = stock.copy();
+            if (index >= GRID) moving.shrink(store(user, moving, moving.getCount()));
+            if (!moving.isEmpty()) moveItemStackTo(moving, PLAYER, slots.size(), true);
+            if (moving.getCount() == before.getCount()) return ItemStack.EMPTY;
+            slot.setByPlayer(moving.isEmpty() ? ItemStack.EMPTY : moving);
+            slot.onTake(player, before);
+            nextSurvey = 0;
+            return ItemStack.EMPTY;
+        }
+        for (int i = 0; i < RESULT; i++) {
+            var socket = getSlot(i);
+            if (socket.hasItem() || !socket.mayPlace(stock)) continue;
+            socket.setByPlayer(stock.split(1));
+            if (stock.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
+            else slot.setChanged();
+            return ItemStack.EMPTY;
+        }
         int moved = store(user, stock, stock.getCount());
         if (moved == 0) return moveWithinInventory(player, index);
         stock.shrink(moved);
@@ -534,5 +628,166 @@ public final class ComputerMenu extends PortConfigurationMenu {
         else slot.setChanged();
         slot.onTake(player, stock);
         return before;
+    }
+
+    // ---- Crafting grid ----
+
+    private boolean cartridgesOpen() {
+        return viewer instanceof ServerPlayer user ? desk.cartridgesOpen(user) : !remote() && inFlight() == 0;
+    }
+    private List<ItemStack> cells() { return grid.getItems().stream().map(ItemStack::copy).toList(); }
+
+    @Override public void slotsChanged(Container changed) {
+        if (changed != grid) super.slotsChanged(changed);
+        else if (!arranging && viewer instanceof ServerPlayer user) assemble(user);
+    }
+    /** The server alone decides what the grid makes. */
+    private void assemble(ServerPlayer user) {
+        var level = user.level();
+        var input = grid.asCraftInput();
+        var found = level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, level);
+        var made = ItemStack.EMPTY;
+        if (found.isPresent() && output.setRecipeUsed(user, found.get())) {
+            var product = found.get().value().assemble(input);
+            if (product.isItemEnabled(level.enabledFeatures())) made = product;
+        }
+        output.setItem(0, made);
+    }
+    private void arrange(ServerPlayer user, Runnable work) {
+        boolean outer = arranging;
+        arranging = true;
+        try { work.run(); }
+        finally { arranging = outer; }
+        if (!outer) assemble(user);
+    }
+    /** Brings each cell back to what it held before, from the stock or to it. */
+    private void restock(ServerPlayer user, List<ItemStack> before) {
+        if (!stillValid(user)) return;
+        arrange(user, () -> {
+            var missing = new LinkedHashMap<Item, List<Integer>>();
+            for (int i = 0; i < 9; i++) {
+                var was = before.get(i);
+                var now = grid.getItem(i);
+                if (was.isEmpty() || !desk.accepts(was) || !now.isEmpty() && !ItemStack.isSameItemSameComponents(was, now)) continue;
+                int extra = now.getCount() - was.getCount();
+                if (extra > 0) {
+                    give(user, now.copyWithCount(extra));
+                    grid.setItem(i, was.copy());
+                }
+                for (int n = extra; n < 0; n++) missing.computeIfAbsent(was.getItem(), key -> new ArrayList<>()).add(i);
+            }
+            missing.forEach((item, places) -> fill(user, item, places));
+        });
+        nextSurvey = 0;
+    }
+    /** One withdrawal per kind of item, one unit for each place in the list. */
+    private void fill(ServerPlayer user, Item item, List<Integer> places) {
+        int got = pull(user, item, places.size());
+        for (int cell : places) {
+            if (got-- <= 0) break;
+            grid.setItem(cell, new ItemStack(item, grid.getItem(cell).getCount() + 1));
+        }
+    }
+    private void give(ServerPlayer user, ItemStack stack) {
+        stack.shrink(store(user, stack, stack.getCount()));
+        if (!stack.isEmpty()) user.getInventory().placeItemBackInInventory(stack);
+    }
+    private void empty(ServerPlayer user) {
+        arrange(user, () -> {
+            for (int i = 0; i < 9; i++) {
+                var stack = grid.removeItemNoUpdate(i);
+                if (!stack.isEmpty()) give(user, stack);
+            }
+        });
+    }
+    private boolean fits(Player player, ItemStack stack) {
+        int room = 0;
+        for (int i = 0; i < 36; i++) {
+            var there = player.getInventory().getItem(i);
+            if (there.isEmpty() || ItemStack.isSameItemSameComponents(there, stack))
+                room += Math.max(0, stack.getMaxStackSize() - there.getCount());
+        }
+        return room >= stack.getCount();
+    }
+    /** Shift-click makes up to one stack and leaves the grid as it was. */
+    private void craftStack(ServerPlayer user) {
+        var slot = getSlot(RESULT);
+        var product = slot.getItem().copy();
+        if (product.isEmpty()) return;
+        var before = cells();
+        int rounds = Math.max(1, product.getMaxStackSize() / product.getCount());
+        arrange(user, () -> {
+            var wanted = new LinkedHashMap<Item, List<Integer>>();
+            for (int round = 1; round < rounds; round++) for (int i = 0; i < 9; i++) {
+                var stack = before.get(i);
+                if (!stack.isEmpty() && desk.accepts(stack) && stack.getCount() + round <= stack.getMaxStackSize())
+                    wanted.computeIfAbsent(stack.getItem(), key -> new ArrayList<>()).add(i);
+            }
+            wanted.forEach((item, places) -> fill(user, item, places));
+            for (int round = 0; round < rounds; round++) {
+                assemble(user);
+                var made = slot.getItem().copy();
+                if (!ItemStack.isSameItemSameComponents(made, product) || !fits(user, made)) break;
+                var moving = made.copy();
+                moveItemStackTo(moving, PLAYER, slots.size(), true);
+                slot.onQuickCraft(moving, made);
+                output.setItem(0, ItemStack.EMPTY);
+                slot.onTake(user, made);
+            }
+        });
+        restock(user, before);
+    }
+    /** Lays a recipe on the grid with items from the stock first and from the player second. */
+    private boolean layout(ServerPlayer user, String id) {
+        var key = Identifier.tryParse(id);
+        var found = key == null ? null : user.level().recipeAccess().byKey(ResourceKey.create(Registries.RECIPE, key)).orElse(null);
+        if (found == null || !(found.value() instanceof CraftingRecipe recipe) || recipe.isSpecial()) return false;
+        var wanted = new Ingredient[9];
+        if (recipe instanceof ShapedRecipe shaped) {
+            if (shaped.getWidth() > 3 || shaped.getHeight() > 3) return false;
+            for (int i = 0; i < shaped.getIngredients().size(); i++)
+                wanted[i / shaped.getWidth() * 3 + i % shaped.getWidth()] = shaped.getIngredients().get(i).orElse(null);
+        } else {
+            var parts = recipe.placementInfo().ingredients();
+            if (parts.isEmpty() || parts.size() > 9) return false;
+            for (int i = 0; i < parts.size(); i++) wanted[i] = parts.get(i);
+        }
+        empty(user);
+        arrange(user, () -> {
+            var stock = new HashMap<Item, Long>(link.combined());
+            LineStock.count(user, desk, stock);
+            var places = new LinkedHashMap<Item, List<Integer>>();
+            for (int i = 0; i < 9; i++) {
+                if (wanted[i] == null) continue;
+                var choice = wanted[i].items().map(Holder::value).filter(item -> stock.getOrDefault(item, 0L) > 0).findFirst();
+                if (choice.isPresent()) {
+                    stock.merge(choice.get(), -1L, Long::sum);
+                    places.computeIfAbsent(choice.get(), item -> new ArrayList<>()).add(i);
+                }
+            }
+            places.forEach((item, list) -> fill(user, item, list));
+            for (int i = 0; i < 9; i++) for (int j = 0; j < 36 && wanted[i] != null && grid.getItem(i).isEmpty(); j++)
+                // Named, damaged or enchanted items stay with the player.
+                if (desk.accepts(user.getInventory().getItem(j)) && wanted[i].test(user.getInventory().getItem(j))) grid.setItem(i, user.getInventory().removeItem(j, 1));
+        });
+        return true;
+    }
+    /** Throwing the whole stack repeats while the slot refills, which would craft until the stock ran out. */
+    @Override public void clicked(int index, int button, ContainerInput action, Player player) {
+        super.clicked(index, index == RESULT && action == ContainerInput.THROW ? 0 : button, action, player);
+    }
+    @Override public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
+        return slot.container != output && super.canTakeItemForPickAll(stack, slot);
+    }
+    /** What is left on the grid goes to the stock, or to the player when the stock cannot take it. */
+    @Override public void removed(Player player) {
+        super.removed(player);
+        if (!(player instanceof ServerPlayer user) || grid.isEmpty()) return;
+        if (stillValid(user)) empty(user);
+        else {
+            arranging = true;
+            clearContainer(user, grid);
+        }
+        output.clearContent();
     }
 }

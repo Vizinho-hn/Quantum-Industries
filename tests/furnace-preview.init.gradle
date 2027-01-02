@@ -16,11 +16,14 @@ allprojects {
             def pipes = providers.gradleProperty('pipePreview').getOrElse('false')
             def energy = providers.gradleProperty('energyPreview').getOrElse('false')
             systemProperty 'quantumindustries.energyPreview', energy
+            systemProperty 'quantumindustries.energyOnly', providers.gradleProperty('energyOnly').getOrElse('')
+            def suits = providers.gradleProperty('suitsPreview').getOrElse('false')
+            systemProperty 'quantumindustries.suitsPreview', suits
             def cables = providers.gradleProperty('cablePreview').getOrElse('false')
             systemProperty 'quantumindustries.cablePreview', cables
             systemProperty 'quantumindustries.pipePreview', pipes
             systemProperty 'quantumindustries.transportPreview', transport
-            systemProperty 'quantumindustries.furnacePreview', lot || 'true' in [smelter, press, sawmill, cables, pipes, transport, energy] ? 'false' : 'true'
+            systemProperty 'quantumindustries.furnacePreview', lot || 'true' in [smelter, press, sawmill, cables, pipes, transport, energy, suits] ? 'false' : 'true'
             systemProperty 'quantumindustries.lotPreview', lot
             systemProperty 'quantumindustries.pressPreview', press
             systemProperty 'quantumindustries.sawmillPreview', sawmill

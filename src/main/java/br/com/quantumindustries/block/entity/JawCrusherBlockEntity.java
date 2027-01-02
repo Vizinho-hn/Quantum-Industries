@@ -10,6 +10,7 @@ import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.mechanical.KineticNetworkManager;
 import br.com.quantumindustries.mechanical.RotationalBlockEntity;
 import br.com.quantumindustries.material.CrushingCatalog;
+import br.com.quantumindustries.orders.MachineBoosts;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -28,7 +29,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 /** Crushes raw ore, grain and coal by crank strokes or work delivered at the flywheel. */
-public final class JawCrusherBlockEntity extends RotationalBlockEntity implements MachineStatusInspectable {
+public final class JawCrusherBlockEntity extends RotationalBlockEntity implements MachineStatusInspectable, MachineBoosts.Target {
     public static final int WORK_TICKS = 20;
     private static final int STROKE_TICKS = 8;
     private static final int SHAFT_LOAD = 6;
@@ -40,6 +41,7 @@ public final class JawCrusherBlockEntity extends RotationalBlockEntity implement
     private double workRemainder;
     private boolean shaftWorking;
     private String automationOperator = "";
+    private MachineBoosts.Channel qiChannel;
     public boolean automationAuthorized() {
         return ProcessingAuthorization.permitted(level, automationOperator, "mineral_beneficiation");
     }
@@ -214,7 +216,10 @@ public final class JawCrusherBlockEntity extends RotationalBlockEntity implement
             workRemainder += work;
             int earned = (int) (workRemainder / WORK_PER_PROGRESS);
             workRemainder -= earned * WORK_PER_PROGRESS;
-            progress = Math.min(WORK_TICKS, progress + earned);
+            int speed = qiChannel == null ? 1 : qiChannel.speed(null);
+            int extraCost = (speed - 1) * SHAFT_LOAD;
+            if (extraCost > 0 && qiChannel.drawExact(extraCost) != extraCost) speed = 1;
+            progress = Math.min(WORK_TICKS, progress + earned + speed - 1);
             setChanged();
             if (progress >= WORK_TICKS) {
                 finishIfReady(server);
@@ -227,6 +232,9 @@ public final class JawCrusherBlockEntity extends RotationalBlockEntity implement
             server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
     }
+
+    @Override public MachineBoosts.Channel qiChannel() { return qiChannel; }
+    @Override public void qiChannel(MachineBoosts.Channel channel) { qiChannel = channel; }
 
     public boolean working() { return isCranking() || shaftWorking; }
 

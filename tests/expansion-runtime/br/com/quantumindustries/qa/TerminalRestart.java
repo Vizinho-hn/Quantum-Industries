@@ -3,6 +3,7 @@ package br.com.quantumindustries.qa;
 import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.facility.Cabinet;
+import br.com.quantumindustries.facility.CabinetModule;
 import br.com.quantumindustries.facility.ServiceHatch;
 import br.com.quantumindustries.matter.AtomicBank;
 import br.com.quantumindustries.matter.AtomicTable;
@@ -21,6 +22,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -45,7 +47,7 @@ final class TerminalRestart extends RestartScene {
     private AtomicBank bank;
     private ServiceHatch power;
     private ComputerMenu menu;
-    private int phase, waited;
+    private int phase, waited, part;
     private long fees;
     private boolean cascade;
 
@@ -161,6 +163,73 @@ final class TerminalRestart extends RestartScene {
                 && !send(Action.TAKE, Items.DIAMOND, 1), "bad requests");
         check(stock(Items.OAK_LOG) == 10 && menu.getCarried().isEmpty(), "nothing moved");
     }
+    private void tap(int slot, int button, ContainerInput action) { menu.clicked(slot, button, action, user); }
+    private ItemStack at(int slot) { return menu.getSlot(slot).getItem(); }
+    private boolean lay(String recipe) {
+        return menu.execute(user, new Request(menu.containerId, Action.LAYOUT, Items.AIR, 0, menu.position, recipe));
+    }
+    private int held(Item item) { return user.getInventory().countItem(item); }
+    /** The 3x3 grid refills from the stock, never makes or loses an item and empties itself on closing. */
+    private void bench() {
+        check(send(Action.TAKE, Items.OAK_LOG, 1), "one log");
+        tap(ComputerMenu.GRID + 4, 0, ContainerInput.PICKUP);
+        check(at(ComputerMenu.GRID + 4).is(Items.OAK_LOG) && at(ComputerMenu.RESULT).is(Items.OAK_PLANKS)
+                && at(ComputerMenu.RESULT).getCount() == 4 && stock(Items.OAK_LOG) == 9, "planks offered");
+        tap(ComputerMenu.RESULT, 0, ContainerInput.PICKUP);
+        check(menu.getCarried().is(Items.OAK_PLANKS) && menu.getCarried().getCount() == 4
+                && at(ComputerMenu.GRID + 4).getCount() == 1 && stock(Items.OAK_LOG) == 8, "grid refilled from the stock");
+        check(send(Action.STORE, Items.OAK_PLANKS, 0) && stock(Items.OAK_PLANKS) == 4, "planks stored");
+        tap(ComputerMenu.RESULT, 0, ContainerInput.QUICK_MOVE);
+        check(held(Items.OAK_PLANKS) == 36 && stock(Items.OAK_LOG) == 0 && at(ComputerMenu.GRID + 4).isEmpty()
+                && at(ComputerMenu.RESULT).isEmpty(), "nine logs make 36 planks " + held(Items.OAK_PLANKS) + " " + stock(Items.OAK_LOG));
+        check(!lay("minecraft:nothing") && !lay("not an id") && !lay("minecraft:iron_ingot_from_smelting_raw_iron"), "foreign recipes");
+        check(lay("minecraft:chest") && at(ComputerMenu.RESULT).is(Items.CHEST) && at(ComputerMenu.GRID + 4).isEmpty()
+                && stock(Items.OAK_PLANKS) == 0 && held(Items.OAK_PLANKS) == 32, "four planks from the stock and four from the player");
+        for (int i = ComputerMenu.PLAYER; i < menu.slots.size(); i++) if (at(i).is(Items.OAK_PLANKS)) tap(i, 0, ContainerInput.QUICK_MOVE);
+        check(stock(Items.OAK_PLANKS) == 32 && held(Items.OAK_PLANKS) == 0, "planks back in stock");
+        tap(ComputerMenu.RESULT, 1, ContainerInput.THROW);
+        var dropped = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, user.getBoundingBox().inflate(6),
+                e -> e.getItem().is(Items.CHEST));
+        check(dropped.stream().mapToInt(e -> e.getItem().getCount()).sum() == 1 && stock(Items.OAK_PLANKS) == 24, "throwing makes one chest only");
+        dropped.forEach(net.minecraft.world.entity.Entity::discard);
+        check(menu.clickMenuButton(user, ComputerMenu.HIDE_MACHINE_SLOTS) && !lay("minecraft:chest"), "hidden grid");
+        tap(ComputerMenu.RESULT, 0, ContainerInput.PICKUP);
+        check(menu.getCarried().isEmpty() && menu.clickMenuButton(user, ComputerMenu.SHOW_MACHINE_SLOTS), "hidden result");
+        check(menu.clickMenuButton(user, ComputerMenu.CLEAR_GRID) && stock(Items.OAK_PLANKS) == 32 && at(ComputerMenu.RESULT).isEmpty(), "clear key");
+
+        var named = new ItemStack(Items.OAK_LOG, 2);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("Keep"));
+        check(lay("minecraft:stick"), "sticks");
+        menu.setCarried(named.copy());
+        tap(ComputerMenu.GRID + 8, 0, ContainerInput.PICKUP);
+        menu.removed(user);
+        check(stock(Items.OAK_PLANKS) == 32 && user.getInventory().getItem(0).getCount() == 2
+                && ItemStack.matches(user.getInventory().getItem(0), named), "closing returns the grid");
+        user.getInventory().clearContent();
+        open();
+        for (int i = 0; i < cpu.inventory().getContainerSize(); i++)
+            if (cpu.inventory().getItem(i).is(Items.OAK_PLANKS)) cpu.inventory().setItem(i, ItemStack.EMPTY);
+        check(cpu.supply(new ItemStack(Items.OAK_LOG, 10)), "logs again");
+    }
+    private void cartridges() {
+        var overclock = CabinetModule.OVERCLOCK;
+        menu.setCarried(new ItemStack(overclock.item(), 2));
+        tap(1, 0, ContainerInput.PICKUP);
+        check(menu.getCarried().getCount() == 2 && hub.module(CabinetModule.AUTARCHY).isEmpty(), "wrong socket");
+        tap(0, 0, ContainerInput.PICKUP);
+        check(menu.getCarried().getCount() == 1 && hub.module(overclock).getCount() == 1, "one cartridge goes in");
+        tap(0, 0, ContainerInput.PICKUP);
+        check(menu.getCarried().getCount() + hub.module(overclock).getCount() == 2, "no copy of the cartridge");
+        menu.setCarried(ItemStack.EMPTY);
+        if (hub.module(overclock).isEmpty()) hub.swapModule(overclock, new ItemStack(overclock.item()));
+        tap(0, 0, ContainerInput.QUICK_MOVE);
+        check(hub.module(overclock).isEmpty() && held(overclock.item()) == 1, "shift takes it back");
+        for (int i = ComputerMenu.PLAYER; i < menu.slots.size(); i++) if (at(i).is(overclock.item())) tap(i, 0, ContainerInput.QUICK_MOVE);
+        check(hub.module(overclock).getCount() == 1 && held(overclock.item()) == 0 && stock(overclock.item()) == 0, "shift puts it in");
+        tap(0, 0, ContainerInput.PICKUP);
+        check(hub.module(overclock).isEmpty() && menu.getCarried().getCount() == 1, "hand takes it");
+        menu.setCarried(ItemStack.EMPTY);
+    }
     private void special() {
         var named = new ItemStack(Items.OAK_LOG, 3);
         named.set(DataComponents.CUSTOM_NAME, Component.literal("Keep"));
@@ -188,7 +257,12 @@ final class TerminalRestart extends RestartScene {
         switch (phase) {
             case 0 -> {
                 if (!cpu.workAllowed() || cpu.energy() < 4000 || bank.energy() < 9000) return false;
-                hands();
+                // The menu accepts eight terminal actions in a tick.
+                switch (part++) {
+                    case 0 -> { hands(); return false; }
+                    case 1 -> { bench(); return false; }
+                    default -> cartridges();
+                }
                 next();
             }
             case 1 -> {

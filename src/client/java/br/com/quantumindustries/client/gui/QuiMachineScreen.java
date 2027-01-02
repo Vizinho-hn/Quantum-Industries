@@ -181,23 +181,29 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
         model(g, icon, leftPos + x, topPos + y, w, h, yaw, pitch, preview);
     }
     void bar(GuiGraphicsExtractor g,int x,int y,int w,int h,int current,int max,int color){meter(g,leftPos+x,topPos+y,w,h,current,max,color);}
+    /** Background of a small key. Returns the color of its text. */
+    int face(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean active, boolean chosen, boolean hover) {
+        return WorkshopTheme.button(g, x, y, w, h, active, chosen, hover);
+    }
+    void mark(GuiGraphicsExtractor g, String text, int x, int y, int w, int h, int ink) {
+        int width = font.width(text);
+        float scale = Math.min(1f, (w - 6f) / Math.max(1, width));
+        CodexTheme.drawScaledText(g, font, text, x + (w - Math.round(width * scale)) / 2,
+                y + (h - Math.round(8 * scale)) / 2, scale, ink);
+    }
     Button tab(String key,String symbol,int x,int y,int w,int h,BooleanSupplier selected,Runnable click) {
         Component label=tr(key);
         var widget=new Button(Button.builder(label,b->click.run()).bounds(leftPos+x,topPos+y,w,h)) {
             @Override protected void extractDefaultLabel(net.minecraft.client.gui.ActiveTextCollector collector){}
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float pt) {
-                int ink = WorkshopTheme.button(g, getX(), getY(), getWidth(), getHeight(),
+                int ink = face(g, getX(), getY(), getWidth(), getHeight(),
                         active, selected.getAsBoolean(), isHoveredOrFocused());
                 if("book".equals(symbol)){
                     book(g, getX() + 3, getY() + 3);
                     return;
                 }
                 Component caption=symbol==null?label:Component.literal(symbol);
-                int width = font.width(caption);
-                float scale = Math.min(1f, (getWidth() - 6f) / Math.max(1, width));
-                CodexTheme.drawScaledText(g, font, caption.getString(),
-                        getX() + (getWidth() - Math.round(width * scale)) / 2,
-                        getY() + (getHeight() - Math.round(8 * scale)) / 2, scale, ink);
+                mark(g, caption.getString(), getX(), getY(), getWidth(), getHeight(), ink);
             }
         };
         widget.setTooltip(Tooltip.create(label));
@@ -222,6 +228,9 @@ abstract class QuiMachineScreen<M extends AbstractContainerMenu> extends Abstrac
     void slotFrame(GuiGraphicsExtractor g, int x, int y) { slot(g, leftPos+x, topPos+y); }
     void finish(GuiGraphicsExtractor g,int mx,int my,float pt) {
         for(var slot:menu.slots) if(slot.isActive()) slotFrame(g,slot.x,slot.y);
+        drawWidgets(g,mx,my,pt);
+    }
+    final void drawWidgets(GuiGraphicsExtractor g,int mx,int my,float pt) {
         super.extractContents(g,mx,my,pt);
         extractTooltip(g,mx,my);
     }

@@ -34,8 +34,14 @@ import static net.minecraft.core.Direction.*;
 /** The existing computer remains the only authority over its inventory, reservations and queue. */
 public final class Cabinet extends Facility {
     private static final int VACUUM = 8, COLD = 20, READY = 26;
+    public static final int MAX_MEMORY_RACKS = 30;
     private int preparation, lanes, busy, dispatches;
+    private int memoryRacks;
+    /** Racks in the biggest layout, counted once. */
+    private static int largestRacks;
+    private long memoryRacksSample = Long.MIN_VALUE;
     private boolean helium3, helium4, legacySize, wireless, quantum;
+    private final java.util.EnumMap<CabinetModule, ItemStack> modules = new java.util.EnumMap<>(CabinetModule.class);
 
     private static final int SCAN_PERIOD = 40, IDLE_PERIOD = 200, MAX_SCALED_LANES = QuantumComputer.LOCAL_GROUPS;
     /** An open door costs about 180 units in its 90 ticks. A vestibule cycle pays one pulse of 14, near 8%. */
@@ -124,6 +130,70 @@ public final class Cabinet extends Facility {
     }
 
     public boolean wireless() { return wireless; }
+    public boolean overclockReady(QuantumComputer cpu) {
+        return !module(CabinetModule.OVERCLOCK).isEmpty() && permits(cpu);
+    }
+    public boolean autarchyReady(QuantumComputer cpu) {
+        return !module(CabinetModule.AUTARCHY).isEmpty() && permits(cpu);
+    }
+    public boolean factoryReady(QuantumComputer cpu) {
+        return !module(CabinetModule.FACTORY).isEmpty() && permits(cpu);
+    }
+    public boolean writeModule(QuantumComputer cpu, CabinetModule slot, java.util.function.UnaryOperator<ItemStack> update) {
+        if (cpu == null || !cpu.linkedTo(worldPosition) || !cpu.canLink(this) || !permits(cpu)) return false;
+        var current = modules.getOrDefault(slot, ItemStack.EMPTY);
+        if (current.isEmpty()) return false;
+        var next = update.apply(current.copy());
+        if (next.isEmpty() || !next.is(slot.item())) return false;
+        modules.put(slot, next.copyWithCount(1));
+        changed();
+        return true;
+    }
+
+    public ItemStack module(CabinetModule slot) { return modules.getOrDefault(slot, ItemStack.EMPTY).copy(); }
+
+    /** The terminal checks the player and the running work before it moves a cartridge. */
+    public void swapModule(CabinetModule slot, ItemStack stack) {
+        if (stack.isEmpty()) modules.remove(slot);
+        else if (stack.is(slot.item())) modules.put(slot, stack.copyWithCount(1));
+        else return;
+        changed();
+    }
+
+    public void installModule(ServerPlayer player, ItemStack held) {
+        if (!bind(player)) return;
+        for (var slot : CabinetModule.values()) {
+            if (!held.is(slot.item()) || !module(slot).isEmpty()) continue;
+            modules.put(slot, held.copyWithCount(1));
+            if (!player.isCreative()) held.shrink(1);
+            changed();
+            player.sendOverlayMessage(tr("cabinet.module_installed"));
+            return;
+        }
+    }
+
+    public boolean removeModule(ServerPlayer player, net.minecraft.world.phys.BlockHitResult hit) {
+        if (!bind(player)) return false;
+        if (!player.getMainHandItem().isEmpty() || hit.getDirection() != UP) return false;
+        CabinetModule installed = null;
+        for (var slot : CabinetModule.values()) if (!module(slot).isEmpty()) { installed = slot; break; }
+        if (installed == null) return false;
+        var cpu = computer();
+        if (cpu != null && cpu.inFlight() != 0) {
+            player.sendOverlayMessage(tr("cabinet.radio_busy"));
+            return true;
+        }
+        var stack = modules.remove(installed);
+        player.getInventory().placeItemBackInInventory(stack);
+        changed();
+        player.sendOverlayMessage(tr("cabinet.module_removed"));
+        return true;
+    }
+
+    public OrbitalPowerSnapshot orbitalPower() {
+        return level instanceof ServerLevel server ? OrbitalPowerSnapshot.read(server, orbit, owner, false)
+                : OrbitalPowerSnapshot.OFFLINE;
+    }
 
     void installRadio(ServerPlayer player, ItemStack module) {
         if (!bind(player) || wireless || !module.is(ModItems.WIRELESS_MODULE.get())) return;
@@ -345,6 +415,9 @@ public final class Cabinet extends Facility {
             wireless = false;
             net.minecraft.world.level.block.Block.popResource(server, pos, new ItemStack(ModItems.WIRELESS_MODULE.get()));
         }
+        if (level instanceof ServerLevel server) for (var stack : modules.values())
+            if (!stack.isEmpty()) net.minecraft.world.level.block.Block.popResource(server, pos, stack.copy());
+        modules.clear();
     }
 
     // Keep previously installed cores at their saved coordinates.
@@ -428,7 +501,9 @@ public final class Cabinet extends Facility {
         // Automatic mode sustains full groups after cooling the ME boosts.
         var cpu = computer();
         int spare = cooling - (cpu == null ? 0 : cpu.auxiliaryHeat());
-        return Math.clamp(spare / Commission.GROUP_LOAD, cooling > 0 ? 1 : 0, QuantumComputer.LOCAL_GROUPS);
+        int groupLoad = Commission.groupLoad(cpu != null && cpu.overclockReady()
+                ? Commission.OVERCLOCK_WIDTH : Commission.WIDTH);
+        return Math.clamp(spare / groupLoad, cooling > 0 ? 1 : 0, QuantumComputer.LOCAL_GROUPS);
     }
     public int busy() { return busy; }
     public int fee() {
@@ -436,7 +511,13 @@ public final class Cabinet extends Facility {
         return base + (mode == 2 ? 4 : 0);
     }
     public int maximum() { return quantum ? QuantumComputer.LOCAL_GROUPS : limit(); }
-    public int demand() { return (quantum ? Commission.GROUP_LOAD : rating()) * (mode == 1 ? 1 : maximum()); }
+    public int demand() {
+        var cpu = computer();
+        int groupLoad = quantum ? Commission.groupLoad(cpu != null && cpu.overclockReady()
+                ? Commission.OVERCLOCK_WIDTH : Commission.WIDTH) : rating();
+        return groupLoad * (mode == 1 ? 1 : maximum());
+    }
+    public int memoryRackCount() { return memoryRacks; }
     public BlockPos computerPos() {
         if (customRoom) return worldPosition.offset(coreOffset);
         return worldPosition.above().relative(front().getOpposite(), radius());
@@ -537,12 +618,35 @@ public final class Cabinet extends Facility {
         var battery = port(FE_INLET);
         var cpu = computer();
         if (battery == null || battery.isRemoved() || cpu == null || !cpu.canLink(this) || !cpu.linkedTo(worldPosition)) return;
-        int accepted = cpu.receiveEnergy(Math.min(QuantumComputer.RATE, battery.energy()));
+        int accepted = cpu.receiveEnergy(Math.min(cpu.receiveRate(), battery.energy()));
         if (accepted > 0) battery.draw(accepted);
     }
     @Override public void tick() {
         if (level instanceof ServerLevel && enabled && attached && complete()) transferPower();
         super.tick();
+        if (level instanceof ServerLevel server && server.getGameTime() != memoryRacksSample
+                && (memoryRacksSample == Long.MIN_VALUE || server.getGameTime() % 20 == 0)) {
+            memoryRacksSample = server.getGameTime();
+            int next = 0;
+            if (attached) {
+                int actual = intactMemoryRacks(server);
+                if (largestRacks == 0) {
+                    var largest = new Cabinet(worldPosition, getBlockState());
+                    largest.tier = tiers() - 1;
+                    largestRacks = (int) largest.plan().cells().stream()
+                            .filter(cell -> cell.block() == ModBlocks.MEMORY_RACK.get()).count();
+                }
+                if (largestRacks > 0) next = Math.min(largestRacks, actual) * MAX_MEMORY_RACKS / largestRacks;
+            }
+            if (memoryRacks != next) {
+                memoryRacks = next;
+                changed();
+            }
+        }
+    }
+    private int intactMemoryRacks(ServerLevel server) {
+        return (int) plan().cells().stream().filter(cell -> cell.block() == ModBlocks.MEMORY_RACK.get()
+                && cell.test(server) == Blueprint.Fault.OK).count();
     }
     @Override protected Condition operate(ServerLevel server) {
         permitUntil = -1;
@@ -560,7 +664,7 @@ public final class Cabinet extends Facility {
         progress = cpu.progress();
         cycles = cpu.delivered();
         dispatches = cpu.operations();
-        load = cpu.localHeat(rating()) + cpu.auxiliaryHeat();
+        load = cpu.localHeat(rating()) + cpu.auxiliaryHeat() + cpu.diskHeat();
         if (cpu.energy() == 0) return Condition.POWER;
         if (preparation >= VACUUM && !primed) {
             int fill = ServiceHatch.CYLINDER - cpu.industrial().legacyCoolant();
@@ -669,6 +773,7 @@ public final class Cabinet extends Facility {
         var tag = super.getUpdateTag(registry);
         tag.remove("orbital_link");
         tag.remove("room_plates");
+        for (var slot : CabinetModule.values()) tag.remove("cartridge_" + slot.name().toLowerCase(java.util.Locale.ROOT));
         tag.putInt("orbital_display", orbitalLanes);
         return tag;
     }
@@ -701,6 +806,7 @@ public final class Cabinet extends Facility {
         out.putBoolean("helium3", helium3);
         out.putBoolean("helium4", helium4);
         out.putBoolean("wireless", wireless);
+        for (var entry : modules.entrySet()) out.store("cartridge_" + entry.getKey().name().toLowerCase(java.util.Locale.ROOT), ItemStack.CODEC, entry.getValue());
         if (orbit != null) out.store("orbital_link", UUIDUtil.CODEC, orbit);
         out.putInt("preparation", preparation);
         out.putBoolean("tripped", tripped);
@@ -708,6 +814,7 @@ public final class Cabinet extends Facility {
         out.putInt("lanes", lanes);
         out.putInt("busy", busy);
         out.putInt("dispatches", dispatches);
+        out.putInt("memory_racks", memoryRacks);
     }
     @Override protected void loadAdditional(ValueInput in) {
         boolean legacy = in.getBooleanOr("legacy_size", in.getBooleanOr("attached", false));
@@ -739,6 +846,11 @@ public final class Cabinet extends Facility {
         helium3 = in.getBooleanOr("helium3", false);
         helium4 = in.getBooleanOr("helium4", false);
         wireless = in.getBooleanOr("wireless", false);
+        modules.clear();
+        for (var slot : CabinetModule.values()) {
+            var stack = in.read("cartridge_" + slot.name().toLowerCase(java.util.Locale.ROOT), ItemStack.CODEC).orElse(ItemStack.EMPTY);
+            if (stack.is(slot.item())) modules.put(slot, stack.copyWithCount(1));
+        }
         orbit = in.read("orbital_link", UUIDUtil.CODEC).orElse(null);
         orbitalLanes = in.getIntOr("orbital_display", orbit == null ? -1 : -2);
         renewAt = wakeUntil = 0;
@@ -748,6 +860,8 @@ public final class Cabinet extends Facility {
         lanes = in.getIntOr("lanes", 0);
         busy = in.getIntOr("busy", 0);
         dispatches = in.getIntOr("dispatches", 0);
+        memoryRacks = Math.clamp(in.getIntOr("memory_racks", 0), 0, MAX_MEMORY_RACKS);
+        memoryRacksSample = Long.MIN_VALUE;
         permitUntil = -1;
     }
 }

@@ -54,6 +54,7 @@ final class MindRestart extends OrbitRig {
             wear();
             var saved = SuitMind.read(user);
             check(saved.trained() && saved.speed() == 25 && saved.protection() == 20, "saved weights");
+            check(SuitMind.effectiveRank(user, TRAVEL) == saved.rank(TRAVEL), "overdrive needs mastery");
             check(!brain.configure(user, 13) && brain.cost() == 480, "no double debit");
             check(!SuitMind.read(player("Nova")).trained(), "per player");
             var next = saved.observe(user.getUUID(), TRAVEL, 200);
@@ -77,7 +78,10 @@ final class MindRestart extends OrbitRig {
         signal(2, true);
         check(!brain.configure(user, 13) && brain.cost() == 0, "one offline sector");
         signal(2, false);
-        check(brain.configure(user, 13) && brain.cost() == 480 && brain.used() == 40, "four paid sectors");
+        // Four cooled sectors on line resonate, and a resonant sector spends 2 mB instead of 10.
+        check(brain.configure(user, 13) && brain.cost() == 480 && brain.used() == 8,
+                "four paid sectors " + brain.cost() + " FE, " + brain.used() + " mB");
+        check(brain.resonant(), "resonance with four cooled sectors");
         check(SuitMind.read(user).trained() && !brain.configure(user, 13), "only once");
         samples();
         return true;

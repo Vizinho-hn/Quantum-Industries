@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 scene="${1:-matter}"
 if [[ $# -gt 0 ]]; then shift; fi
 case "$scene" in
-    lift|workshop|matter|orders|origin|relay|facility|cryoroom|construction|quantum|terminal|central|yard|reactor|crystal|geothermal|sorption|ring|trap|fission|panels|orbit|phase|mind|precision|swarm|isotope|fusion) ;;
+    lift|workshop|matter|orders|origin|relay|facility|cryoroom|construction|quantum|terminal|central|yard|reactor|crystal|geothermal|sorption|ring|trap|fission|panels|orbit|phase|mind|overdrive|precision|swarm|isotope|fusion|orbit_resonance|stellar|autarchy) ;;
     *) printf 'Unknown expansion scene %s\n' "$scene" >&2; exit 2 ;;
 esac
 mkdir -p build/expansion

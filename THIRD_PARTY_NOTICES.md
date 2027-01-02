@@ -11,9 +11,11 @@ Agradecemos aos autores e colaboradores dos projetos abaixo. Estes são os mods 
 | [GeckoLib](https://github.com/bernie-g/geckolib) | Equipe GeckoLib e colaboradores | [MIT](https://github.com/bernie-g/geckolib/blob/main/LICENSE) | Dependência externa obrigatória de animação |
 | [NeoForge](https://github.com/neoforged/NeoForge) | Equipe NeoForged e colaboradores | [LGPL-2.1-only](https://github.com/neoforged/NeoForge/blob/26.3.x/README-LICENSE.md) (salvo exceções do projeto) | Plataforma obrigatória |
 
+A fonte [Geist](https://github.com/vercel/geist-font) Regular, de The Geist Project Authors, é distribuída dentro do JAR sob a [SIL Open Font License 1.1](src/main/resources/assets/quantumindustries/font/geist-license.txt) e desenha os textos do terminal do Computador Quântico.
+
 Minecraft é propriedade da Mojang/Microsoft e está sujeito à [EULA](https://www.minecraft.net/en-us/eula).
 
-As dependências são obtidas separadamente de seus repositórios; esta integração não incorpora seus JARs ou código ao JAR do Quantum Industries. A licença do Quantum Industries permanece inalterada e não substitui as licenças de terceiros.
+As dependências são obtidas separadamente de seus repositórios; esta integração não incorpora os JARs ou o código dos mods e da plataforma acima ao JAR do Quantum Industries. A licença do Quantum Industries permanece inalterada e não substitui as licenças de terceiros.
 
 Este documento é um reconhecimento de autoria e referência às licenças originais, não um substituto dos avisos legais integrais. Antes de qualquer redistribuição, incorporação de código/assets ou publicação de modpack, verificar as condições da versão exata, manter os avisos exigidos e obter permissões quando necessárias.
 

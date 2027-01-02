@@ -59,6 +59,9 @@ public final class OrbitalLinks extends SavedData {
         var addr = entries.get(key);
         return addr != null && addr.owner.equals(owner);
     }
+    List<UUID> owned(UUID owner) {
+        return entries.values().stream().filter(address -> address.owner.equals(owner)).map(Address::key).toList();
+    }
     MatrioshkaBrain resolve(ServerLevel level, UUID key, UUID owner, boolean wake) {
         if (!matches(key, owner)) return null;
         var end = level.getServer().getLevel(Level.END);

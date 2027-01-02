@@ -21,6 +21,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.EntityReference;
+import net.minecraft.world.entity.projectile.ProjectileDeflection;
+import net.minecraft.world.phys.EntityHitResult;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
@@ -45,7 +49,9 @@ public final class NaniteSwarm {
         }
     }
     private static final String UNITS = "nanites", PROGRAM = "nano_mode", LAST = "nano_pulse",
-            KIND = "nano_effect", SHIELD = "nano_shield";
+            KIND = "nano_effect", SHIELD = "nano_shield", DEFLECT = "nano_deflect";
+    private static final int OVERDRIVE_VEIN_BUDGET = 4, OVERDRIVE_VEIN_LIMIT = 128,
+            DEFLECT_COOLDOWN = 10, OVERDRIVE_REPAIR_PERIOD = 20, OVERDRIVE_REPAIR = 8;
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.CHEST, EquipmentSlot.HEAD, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final WeakHashMap<ServerPlayer, Vein> JOBS = new WeakHashMap<>();
     private NaniteSwarm() {}
@@ -78,6 +84,10 @@ public final class NaniteSwarm {
     private static void alert(ServerPlayer user) {
         var s = read(plate(user));
         user.sendOverlayMessage(tr("stock", s.mode.title(), s.units, CAPACITY));
+    }
+    public static void refillForRescue(ServerPlayer user) {
+        var armor = plate(user);
+        CustomData.update(DataComponents.CUSTOM_DATA, armor, data -> data.putInt(UNITS, CAPACITY));
     }
     public static boolean load(ServerPlayer user, InteractionHand hand) {
         if (!PhaseDrive.available(user) || !user.getItemInHand(hand).is(ModItems.NANITE_CELL.get())) return false;
@@ -152,6 +162,21 @@ public final class NaniteSwarm {
         if (s.units > price) user.sendOverlayMessage(tr("shield", (int)Math.ceil(absorbed), s.units - price));
     }
 
+    // Acts on the impact: cancelling only the damage would let vanilla arrows bounce a second time.
+    @SubscribeEvent public static void deflect(ProjectileImpactEvent event) {
+        var projectile = event.getProjectile();
+        if (!(event.getRayTraceResult() instanceof EntityHitResult hit) || !(hit.getEntity() instanceof ServerPlayer user)
+                || user.isCreative() || projectile.getOwner() == user
+                || SuitMind.effectiveRank(user, SuitMind.Task.GUARD) != 4
+                || user.level().getGameTime() < PhaseDrive.tag(plate(user)).getLongOr(DEFLECT, 0)) return;
+        var incoming = user.position().subtract(projectile.position());
+        if (projectile.getDeltaMovement().dot(incoming) <= 0 || !SuitMind.payOverdrive(user)
+                || !projectile.deflect(ProjectileDeflection.REVERSE, user, EntityReference.of(user), true)) return;
+        CustomData.update(DataComponents.CUSTOM_DATA, plate(user), data ->
+                data.putLong(DEFLECT, user.level().getGameTime() + DEFLECT_COOLDOWN));
+        event.setCanceled(true);
+    }
+
     // Never keep the player as a field of a weak map value. A saved world contains no pending break requests.
     private static final class Vein {
         final ServerLevel level;
@@ -181,7 +206,10 @@ public final class NaniteSwarm {
             if (!PhaseDrive.available(user) || !enabled(user) || user.isShiftKeyDown() || user.isCreative()
                     || user.level() != level || level.getGameTime() > expiry || plate(user) != plate
                     || user.getMainHandItem() != tool || tool.isEmpty() || !read(plate).accepts(Mode.VEIN)) return false;
-            while (!pending.isEmpty()) {
+            int rankFour = SuitMind.effectiveRank(user, SuitMind.Task.MINING);
+            int budget = rankFour == 4 ? Math.min(OVERDRIVE_VEIN_BUDGET, read(plate).units) : 1;
+            int mined = 0;
+            while (!pending.isEmpty() && mined < budget) {
                 var pos = pending.removeFirst();
                 if (!level.isInWorldBounds(pos) || !level.hasChunkAt(pos) || !level.getWorldBorder().isWithinBounds(pos)
                         || !user.isWithinBlockInteractionRange(pos, 0) || !user.mayInteract(level, pos)) continue;
@@ -190,12 +218,18 @@ public final class NaniteSwarm {
                         || !tool.isCorrectToolForDrops(state)) continue;
                 if (!user.gameMode.destroyBlock(pos) || level.getBlockState(pos).is(ore)) continue;
                 spend(user, plate, Mode.VEIN, 1, 0);
+                mined++;
+                if (mined == 1 && rankFour == 4 && !SuitMind.payOverdrive(user)) {
+                    rankFour = 3;
+                    budget = 1;
+                }
                 level.sendParticles(ParticleTypes.END_ROD, pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5,
                         4, .22, .22, .22, .015);
                 extend(pos);
-                return --left > 0 && !pending.isEmpty();
+                left--;
+                if (mined >= budget) break;
             }
-            return false;
+            return left > 0 && !pending.isEmpty();
         }
     }
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -209,7 +243,9 @@ public final class NaniteSwarm {
         var s = read(plate(user));
         if (!s.accepts(Mode.VEIN)) return;
         boolean predicted = s.mode == Mode.AUTO && SuitMind.read(user).predicts(SuitMind.Task.MINING);
-        JOBS.put(user, new Vein(user, event.getState().getBlock(), event.getPos(), predicted ? 15 : 7));
+        int rankFour = SuitMind.effectiveRank(user, SuitMind.Task.MINING);
+        JOBS.put(user, new Vein(user, event.getState().getBlock(), event.getPos(),
+                rankFour == 4 ? OVERDRIVE_VEIN_LIMIT : predicted ? 15 : 7));
     }
     @SubscribeEvent public static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer user)) return;
@@ -219,23 +255,37 @@ public final class NaniteSwarm {
             if (!task.advance(user)) JOBS.remove(user);
             return;
         }
+        if (enabled(user) && !user.isCreative() && user.tickCount % OVERDRIVE_REPAIR_PERIOD == 0
+                && SuitMind.effectiveRank(user, SuitMind.Task.TRAVEL) == 4) {
+            // Orbital repair spends flux instead of nanites and also works on the move.
+            var repaired = mostDamaged(user, 1);
+            if (!repaired.isEmpty() && SuitMind.payOverdrive(user)) {
+                repaired.setDamageValue(Math.max(0, repaired.getDamageValue() - OVERDRIVE_REPAIR));
+                return;
+            }
+        }
         if (user.tickCount % 40 != 0 || !enabled(user) || user.isCreative() || user.hurtTime > 0
                 || !user.onGround() || user.getDeltaMovement().horizontalDistanceSqr() > .001) return;
         var plate = plate(user);
         var s = read(plate);
         if (!s.accepts(Mode.REPAIR) || s.mode == Mode.AUTO && s.units <= 4) return;
         int restore = s.mode == Mode.AUTO && SuitMind.read(user).predicts(SuitMind.Task.TRAVEL) ? 12 : 8;
-        ItemStack chosen = ItemStack.EMPTY;
-        double worst = 0;
-        for (var slot : SLOTS) {
-            var piece = user.getItemBySlot(slot);
-            if (!piece.isDamaged() || piece.getDamageValue() < restore && s.mode == Mode.AUTO) continue;
-            double wear = piece.getDamageValue() / (double)piece.getMaxDamage();
-            if (wear > worst) { chosen = piece; worst = wear; }
-        }
+        ItemStack chosen = mostDamaged(user, s.mode == Mode.AUTO ? restore : 1);
         if (chosen.isEmpty()) return;
         chosen.setDamageValue(Math.max(0, chosen.getDamageValue() - restore));
         spend(user, plate, Mode.REPAIR, 1, 0);
         user.level().sendParticles(ParticleTypes.WAX_ON, user.getX(), user.getY() + 1, user.getZ(), 7, .27, .42, .27, .01);
+    }
+
+    private static ItemStack mostDamaged(ServerPlayer user, int least) {
+        ItemStack chosen = ItemStack.EMPTY;
+        double worst = 0;
+        for (var slot : SLOTS) {
+            var piece = user.getItemBySlot(slot);
+            if (!piece.isDamaged() || piece.getDamageValue() < least) continue;
+            double wear = piece.getDamageValue() / (double) piece.getMaxDamage();
+            if (wear > worst) { chosen = piece; worst = wear; }
+        }
+        return chosen;
     }
 }

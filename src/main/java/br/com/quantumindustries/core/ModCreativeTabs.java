@@ -113,6 +113,10 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.DATA_BUS.get());
                     output.accept(ModItems.WIRELESS_MODULE.get());
                     output.accept(ModItems.WIRELESS_RECEIVER.get());
+                    output.accept(ModItems.OVERCLOCK_CARTRIDGE.get());
+                    output.accept(ModItems.AUTARCHY_CARTRIDGE.get());
+                    output.accept(ModItems.FACTORY_DISK.get());
+                    output.accept(ModItems.TEMPORAL_ANCHOR.get());
                     output.accept(ModItems.ROTATION_GOVERNOR.get());
                     output.accept(ModItems.ETCHED_PROCESSOR.get());
                     output.accept(ModItems.PHASE_CHIP.get());

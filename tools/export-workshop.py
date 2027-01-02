@@ -142,6 +142,7 @@ PROJECTS = {
     "industrial/penstock": (),
     "industrial/filling_pump": (),
     "industrial/filling_pump_tall": (),
+    "industrial/temporal_anchor": (),
     "industrial/grid_battery": (),
     "mechanical/fluid_pipe": (),
     "mechanical/fluid_pipe_core": (),

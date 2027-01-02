@@ -89,6 +89,16 @@ public final class LineStock {
         return net.conflict() || net.oversized() || net.supply().isEmpty() ? null : new LineStock(level, user, null, net);
     }
 
+    /** Adds the shelf of the computer and the linked storage to the counts. */
+    public static void count(ServerPlayer user, QuantumComputer desk, Map<Item, Long> counts) {
+        if (!desk.serves(user)) return;
+        for (int i = 0; i < QuantumComputer.SLOT_COUNT; i++) {
+            var stack = desk.inventory().getItem(i);
+            if (OrderStock.plain(stack)) counts.merge(stack.getItem(), (long) stack.getCount(), Long::sum);
+        }
+        countStorage(user, desk, counts);
+    }
+
     static void countStorage(ServerPlayer user, QuantumComputer desk, Map<Item, Long> counts) {
         var stock = storage(user, desk);
         if (stock == null) return;

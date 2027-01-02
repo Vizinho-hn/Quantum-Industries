@@ -4,6 +4,8 @@ import br.com.quantumindustries.ModItems;
 import br.com.quantumindustries.core.ModBlocks;
 import br.com.quantumindustries.item.personal.PhaseDrive;
 import br.com.quantumindustries.item.personal.QuantumArmor;
+import br.com.quantumindustries.item.personal.SuitMind;
+import br.com.quantumindustries.item.personal.NaniteSwarm;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -18,6 +20,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -28,7 +32,8 @@ import static net.minecraft.core.Direction.*;
 
 /** One pre-paid rescue moves the actual player. No inventory, XP or player snapshot is ever saved here. */
 public final class ReconstructionChamber extends Facility implements OperatingCurve.Instrument {
-    public static final int LIMIT = 3, BIND = 10, UNBIND = 11, RECHARGE = 12, PRICE = 50;
+    public static final int LIMIT = 3, ORBITAL_LIMIT = 9, ORBITAL_PRICE = 20_000,
+            BIND = 10, UNBIND = 11, RECHARGE = 12, PRICE = 50;
     private static final String SERIAL = "phase_link";
     private ItemStack matrix = ItemStack.EMPTY;
     private UUID serial;
@@ -46,6 +51,10 @@ public final class ReconstructionChamber extends Facility implements OperatingCu
     public int stored() { return stored; }
     public int rescues() { return rescues; }
     public boolean linked() { return linked; }
+    private int rescueLimit() {
+        boolean online = level instanceof ServerLevel server && owner != null && SuitMind.orbital(server, owner).online();
+        return Math.max(stored, online ? ORBITAL_LIMIT : LIMIT);
+    }
     public BlockPos landing() { return worldPosition.relative(front().getOpposite()).above(); }
     public int workGas() { return coupled() ? 12 : 8; }
     public int workEnergy() { return 240; }
@@ -57,7 +66,7 @@ public final class ReconstructionChamber extends Facility implements OperatingCu
         return matrix.isEmpty() ? List.of() : List.of(matrix.copy());
     }
     @Override public boolean hasClear() { return !enabled && !matrix.isEmpty(); }
-    @Override public int comparator() { return complete() && enabled && linked ? 5 * stored : 0; }
+    @Override public int comparator() { return complete() && enabled && linked ? Math.min(15, 5 * stored) : 0; }
 
     // Normalized power of a narrow resonance near the selected center. The game sets its width.
     public static int response(int frequency, boolean cooled) {
@@ -177,7 +186,14 @@ public final class ReconstructionChamber extends Facility implements OperatingCu
             if (rescue) {
                 chamber.stored--;
                 chamber.rescues++;
-                actor.sendOverlayMessage(PhaseDrive.tr("saved", chamber.stored, LIMIT));
+                actor.sendOverlayMessage(PhaseDrive.tr("saved", chamber.stored, chamber.rescueLimit()));
+                var orbital = SuitMind.orbital(actor);
+                if (orbital.online()) {
+                    PhaseDrive.charge(actor.getItemBySlot(EquipmentSlot.CHEST), PhaseDrive.SUIT);
+                    NaniteSwarm.refillForRescue(actor);
+                    actor.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 3));
+                    actor.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 100, 2));
+                }
             }
             chamber.pulse = world.getGameTime();
             chamber.changed();
@@ -207,7 +223,18 @@ public final class ReconstructionChamber extends Facility implements OperatingCu
         }
     }
     @Override protected Condition operate(ServerLevel server) {
-        if (stored == LIMIT) return Condition.COMPLETE;
+        var orbital = owner == null ? null : SuitMind.orbital(server, owner);
+        if (matrix.isEmpty() && orbital != null && orbital.online() && stored < ORBITAL_LIMIT) {
+            if (OrbitalPowerSnapshot.drawFlux(server, orbital.link(), owner, ORBITAL_PRICE)) {
+                stored++;
+                cycles++;
+                cost += ORBITAL_PRICE;
+                pulse = server.getGameTime();
+                changed();
+                return stored == ORBITAL_LIMIT ? Condition.COMPLETE : Condition.ARMED;
+            }
+        }
+        if (stored >= LIMIT) return Condition.COMPLETE;
         var feed = port(MATERIAL_INLET);
         if (matrix.isEmpty() && !feed.stock().is(ModItems.ECHO_MATRIX.get()))
             return stored > 0 ? Condition.ARMED : Condition.INPUT;
@@ -224,20 +251,20 @@ public final class ReconstructionChamber extends Facility implements OperatingCu
         matrix = ItemStack.EMPTY;
         stored++;
         cycles++;
-        return stored == LIMIT ? Condition.COMPLETE : Condition.ARMED;
+        return stored >= LIMIT ? Condition.COMPLETE : Condition.ARMED;
     }
     @Override public Component statusDetail() {
         if (problem() == null) {
             if (condition == Condition.INPUT) return tr("echo.missing");
             if (condition == Condition.COMPLETE || condition == Condition.ARMED)
-                return tr(linked ? "echo.ready" : "echo.unbound", stored, LIMIT);
+                return tr(linked ? "echo.ready" : "echo.unbound", stored, rescueLimit());
             if (running()) return tr("echo.forming", remaining() * interval());
         }
         return super.statusDetail();
     }
     @Override public Component line(int index) {
         return switch (index) {
-            case 0 -> tr("echo.count", stored, LIMIT, rescues);
+            case 0 -> tr("echo.count", stored, rescueLimit(), rescues);
             case 1 -> tr("echo.stock", stock, matrix.getCount());
             case 2 -> tr("echo.power", workEnergy(), workGas());
             case 3 -> tr("echo.coils", fins(), 2);
@@ -267,7 +294,7 @@ public final class ReconstructionChamber extends Facility implements OperatingCu
         serial = in.read(SERIAL, UUIDUtil.CODEC).orElse(null);
         matrix = in.read("matrix", ItemStack.CODEC)
                 .filter(s -> s.is(ModItems.ECHO_MATRIX.get()) && s.getCount() == 1).orElse(ItemStack.EMPTY);
-        stored = Math.clamp(in.getIntOr("stored", 0), 0, LIMIT);
+        stored = Math.clamp(in.getIntOr("stored", 0), 0, ORBITAL_LIMIT);
         stock = Math.clamp(in.getIntOr("stock", 0), 0, 64);
         rescues = Math.max(0, in.getIntOr("rescues", 0));
         cold = in.getBooleanOr("cold", false);

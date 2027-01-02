@@ -26,7 +26,7 @@ final class TerminalHand {
     }
     /** Cell of the storage grid, counted from the top left. */
     static void cell(Minecraft game, int i, int button, int modifiers) {
-        click(game, 80 + i % 9 * 18, 72 + i / 9 * 18, button, modifiers);
+        click(game, 80 + i % 9 * 18, ((ComputerScreen) game.screen).gridTop() + 9 + i / 9 * 18, button, modifiers);
     }
     static void search(Minecraft game, String text) {
         var screen = (ComputerScreen) game.screen;
@@ -80,7 +80,26 @@ final class TerminalHand {
         }
         device(game, row);
     }
-    static void job(Minecraft game, int row) { click(game, 40, 77 + 20 * row, LEFT, 0); }
-    /** Row zero is the shelf, the rows below are the steps of the cascade. */
-    static void step(Minecraft game, int row) { click(game, 280, 98 + 23 * row, LEFT, 0); }
+    static void job(Minecraft game, int i) { click(game, 168 + 21 * i, 12, LEFT, 0); }
+    private static MouseButtonEvent at(Minecraft game, int x, int y, int button) {
+        var screen = game.screen;
+        return new MouseButtonEvent(BiofuelPanelPreview.canvas(screen, "logicalX", (screen.width - 416) / 2 + x),
+                BiofuelPanelPreview.canvas(screen, "logicalY", (screen.height - 282) / 2 + y), new MouseButtonInfo(button, 0));
+    }
+    /** Holds the left button over the tree and moves it. */
+    static void drag(Minecraft game, int x, int y, int dx, int dy) {
+        game.screen.mouseClicked(at(game, x, y, LEFT), false);
+        game.screen.mouseDragged(at(game, x + dx, y + dy, LEFT), dx, dy);
+        game.screen.mouseReleased(at(game, x + dx, y + dy, LEFT));
+    }
+    static void wheel(Minecraft game, int x, int y, int turn) {
+        var spot = at(game, x, y, LEFT);
+        game.screen.mouseScrolled(spot.x(), spot.y(), 0, turn);
+    }
+    /** Clicks an item of the crafting tree. */
+    static boolean step(Minecraft game, ItemLike item) {
+        var spot = ((ComputerScreen) game.screen).spot(item.asItem());
+        if (spot != null) click(game, spot[0], spot[1], LEFT, 0);
+        return spot != null;
+    }
 }
