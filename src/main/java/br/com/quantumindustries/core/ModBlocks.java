@@ -408,6 +408,21 @@ public class ModBlocks {
     public static final DeferredBlock<ModuleBlock> COOLING_FIN =
             BLOCKS.registerBlock("cooling_fin", ModuleBlock::new,
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<br.com.quantumindustries.facility.CryoWallBlock> CRYO_WALL =
+            BLOCKS.registerBlock("cryo_wall", br.com.quantumindustries.facility.CryoWallBlock::new, p -> p.strength(5f).sound(SoundType.METAL));
+    public static final DeferredBlock<br.com.quantumindustries.facility.CryoGlassBlock> CRYO_GLASS =
+            BLOCKS.registerBlock("cryo_glass", br.com.quantumindustries.facility.CryoGlassBlock::new,
+                    p -> p.strength(3.5f).sound(SoundType.GLASS).noOcclusion()
+                            .isValidSpawn((state, level, pos, type) -> false)
+                            .isSuffocating((state, level, pos) -> false)
+                            .isViewBlocking((state, level, pos) -> false));
+    public static final DeferredBlock<br.com.quantumindustries.facility.CryoDoorBlock> CRYO_DOOR =
+            BLOCKS.registerBlock("cryo_door", br.com.quantumindustries.facility.CryoDoorBlock::new,
+                    p -> p.strength(5f).sound(SoundType.METAL).noOcclusion()
+                            .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY));
+    public static final DeferredBlock<br.com.quantumindustries.facility.CryoHeatExchangerBlock> CRYO_HEAT_EXCHANGER =
+            BLOCKS.registerBlock("cryo_heat_exchanger", br.com.quantumindustries.facility.CryoHeatExchangerBlock::new,
+                    p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
     public static final DeferredBlock<ModuleBlock> DATA_SOCKET =
             BLOCKS.registerBlock("data_socket", ModuleBlock::new,
                     p -> p.strength(4f).sound(SoundType.METAL).noOcclusion());
@@ -453,6 +468,9 @@ public class ModBlocks {
                             DRY_CASK.get(),
                             WATER_INLET.get(), FE_OUTLET.get(),
                             STOCK_READER.get(), CRYOGENIC_INLET.get(), MATERIAL_INLET.get(), MATERIAL_OUTLET.get()), false));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<br.com.quantumindustries.facility.CryoHeatExchanger>>
+            CRYO_HEAT_EXCHANGER_ENTITY = BLOCK_ENTITIES.register("cryo_heat_exchanger", () -> new BlockEntityType<>(
+                    br.com.quantumindustries.facility.CryoHeatExchanger::new, Set.of(CRYO_HEAT_EXCHANGER.get()), false));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Facility>> FACILITY_ENTITY =
             BLOCK_ENTITIES.register("facility", () -> new BlockEntityType<>(Facility::create,
                     Set.of(CALIBRATION_CHAMBER.get(),

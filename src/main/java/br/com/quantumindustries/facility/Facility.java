@@ -228,6 +228,7 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
                 crew.stop();
             }
             case START -> {
+                rescan();
                 refresh(server);
                 if (!operational() || !allowed(user, action) || !eligible(server)) { send(server); return false; }
                 enabled = true;
@@ -244,6 +245,7 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
             case PROJECT -> projected = !projected;
             case BELOW, ABOVE -> layer = Math.floorMod(layer + (action == Action.ABOVE ? 1 : -1), plan().height());
             case FIND -> {
+                rescan();
                 refresh(server);
                 if (problem() != null) layer = problem().layer();
                 projected = true;
@@ -264,8 +266,11 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
         return true;
     }
 
+    protected Blueprint.Survey inspect(ServerLevel server) { return plan().scan(server, owner); }
+    /** Drops any remembered topology before the next survey. */
+    protected void rescan() { }
     protected final void refresh(ServerLevel server) {
-        survey = plan().scan(server, owner);
+        survey = inspect(server);
         int index = survey.problem() == null ? -1 : plan().cells().indexOf(survey.problem());
         dirty |= first != index || matched != survey.matched() || fins != survey.fins()
                 || faults != survey.faults() || fault != survey.fault();
@@ -312,9 +317,11 @@ public abstract class Facility extends BlockEntity implements MachineStatusInspe
             wait = interval() - 1;
         }
         if (running()) clock++;
-        if (heat > 0 && !running()) { heat = Math.max(0, heat - 2); changed(); }
+        if (heat > 0 && !running() && !leaking()) { heat = Math.max(0, heat - 2); changed(); }
         if (condition != before || (dirty || running()) && now - lastSend >= 5) send(server);
     }
+    /** Passive cooling stops while warm air enters. */
+    protected boolean leaking() { return false; }
     /** While enabled, the console keeps its own area running without a player nearby. */
     protected boolean keepsLoaded() { return false; }
     @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {

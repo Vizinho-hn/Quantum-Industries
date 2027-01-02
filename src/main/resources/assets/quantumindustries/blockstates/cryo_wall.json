@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "formed=false": {
+      "model": "quantumindustries:block/cryo_wall"
+    },
+    "formed=true": {
+      "model": "quantumindustries:block/cryo_wall_formed"
+    }
+  }
+}

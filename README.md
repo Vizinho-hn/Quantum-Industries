@@ -91,7 +91,7 @@ A [Estação de Retorno](docs/DO_GRAO_AS_ESTRELAS.md#a-segunda-transmissão) une
 
 ![Moinho e prensa em funcionamento](docs/qa/expansao/moinho-prensa.jpg)
 
-Expanda o [Computador Quântico](docs/DO_GRAO_AS_ESTRELAS.md#computação-em-paralelo) até quatro canais de produção. Na planta do console, consulte as peças por andar, projete os encaixes no terreno e acompanhe a refrigeração.
+Expanda o [Computador Quântico](docs/DO_GRAO_AS_ESTRELAS.md#computação-em-paralelo) até quatro canais de produção. Na planta do console, consulte as peças por andar, projete os encaixes no terreno e acompanhe a refrigeração. Se preferir, construa uma [sala criogênica de qualquer formato](docs/DO_GRAO_AS_ESTRELAS.md#sala-criogênica-de-formato-livre) com painéis isolantes, vidro de vácuo opcional, portas herméticas e trocadores de calor. Ao selar, os blocos se fundem em um único multibloco blindado.
 
 [![Calibração e gabinetes em três escalas](docs/qa/expansao/gabinetes.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/gabinetes.mp4)
 

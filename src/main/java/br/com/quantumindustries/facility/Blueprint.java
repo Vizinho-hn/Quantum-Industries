@@ -67,6 +67,20 @@ public final class Blueprint {
             failed |= 1 << cell.section;
             if (problem == null) { problem = cell; fault = why; }
         }
+        /** A sealed free-form room stands in for the whole plan. */
+        static Survey sealed(int matched, int fins, List<ServiceHatch> hatches) {
+            var report = new Survey();
+            report.matched = matched;
+            report.fins = fins;
+            for (var hatch : hatches) report.parts.computeIfAbsent(hatch.type(), key -> new ArrayList<>()).add(hatch);
+            return report;
+        }
+        /** A free-form room has no planned cell to point at. Its console reports the position itself. */
+        static Survey unsealed() {
+            var report = new Survey();
+            report.faults = 1;
+            return report;
+        }
         public boolean ready() { return faults == 0; }
         public int matched() { return matched; }
         public int faults() { return faults; }

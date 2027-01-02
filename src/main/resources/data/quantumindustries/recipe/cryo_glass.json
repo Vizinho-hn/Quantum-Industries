@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BGB",
+    "GFG",
+    "BGB"
+  ],
+  "key": {
+    "B": "quantumindustries:brass_sheet",
+    "G": "minecraft:glass",
+    "F": "quantumindustries:invar_frame"
+  },
+  "result": {
+    "id": "quantumindustries:cryo_glass",
+    "count": 4
+  }
+}

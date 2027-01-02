@@ -1,0 +1,470 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_glass"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_top"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_top_west"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_top_east"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_top_corner"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_low"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_low_west"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_low_east"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_low_corner"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_side"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_side_up"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_side_down"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_top",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_top_west",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_top_east",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_top_corner",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_low",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_low_west",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_low_east",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_low_corner",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_side",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_side_up",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_side_down",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_top",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_top_west",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_top_east",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_top_corner",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_low",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_low_west",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_low_east",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_low_corner",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_side",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_side_up",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_side_down",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_top",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_top_west",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_top_east",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_top_corner",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_low",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_low_west",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_low_east",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_low_corner",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_side",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_side_up",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "quantumindustries:block/cryo_glass_frame_side_down",
+        "y": 270
+      }
+    }
+  ]
+}

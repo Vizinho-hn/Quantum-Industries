@@ -252,7 +252,7 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         return true;
     }
     public boolean unlink(ServerPlayer user, Cabinet cabinet) {
-        if (!canManage(user) || cabinetPos == null || !level.hasChunkAt(cabinetPos)) return false;
+        if (!canManage(user) && !(ownedBy(user.getUUID()) && reaches(user, cabinet)) || cabinetPos == null || !level.hasChunkAt(cabinetPos)) return false;
         var actual = level.getBlockEntity(cabinetPos);
         if (actual instanceof Cabinet bound && (bound != cabinet || bound.enabled() || !bound.canUse(user))) return false;
         cabinetPos = null;
@@ -284,7 +284,12 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
         var hub = cabinet();
         if (hub == null) return null;
         var socket = hub.outlet();
-        var outside = socket.relative(hub.front().getOpposite());
+        if (socket == null || !level.hasChunkAt(socket)) return null;
+        var plug = level.getBlockState(socket);
+        var outward = plug.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)
+                ? plug.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)
+                : hub.front().getOpposite();
+        var outside = socket.relative(hub.customRoom() ? outward : hub.front().getOpposite());
         return level.hasChunkAt(outside) && level.getBlockState(outside).is(ModBlocks.DATA_BUS.get()) ? outside : socket;
     }
     public boolean prepare(Cabinet cabinet, int cost) {
@@ -417,6 +422,19 @@ public final class QuantumComputer extends PoweredMachine implements ProductionP
             changed();
         }
         return canManage(player);
+    }
+    /** In a large free room the computer may stand out of reach, so the console in use vouches for its player. */
+    public boolean bind(ServerPlayer player, Cabinet console) {
+        if (!reaches(player, console)) return bind(player);
+        if (owner == null) {
+            owner = player.getUUID();
+            changed();
+        }
+        return ownedBy(player.getUUID());
+    }
+    private boolean reaches(ServerPlayer player, Cabinet console) {
+        return console.customRoom() && console.getLevel() == level && !isRemoved() && console.canUse(player)
+                && console.computerPos().equals(worldPosition) && player.level().mayInteract(player, worldPosition);
     }
     public boolean canUse(ServerPlayer user) { return canManage(user) && workAllowed(); }
     /** Also accepts the owner's paired suit. Machine panels and links still require canUse. */

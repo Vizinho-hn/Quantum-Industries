@@ -257,6 +257,10 @@ public class ModItems {
     public static final DeferredItem<Item> STORAGE_SSD = ITEMS.registerItem("storage_ssd", p -> new Item(p.stacksTo(1)));
     public static final DeferredItem<BlockItem> MEMORY_RACK = ITEMS.registerSimpleBlockItem(ModBlocks.MEMORY_RACK);
     public static final DeferredItem<BlockItem> COOLING_FIN = ITEMS.registerSimpleBlockItem(ModBlocks.COOLING_FIN);
+    public static final DeferredItem<BlockItem> CRYO_WALL = ITEMS.registerSimpleBlockItem(ModBlocks.CRYO_WALL);
+    public static final DeferredItem<BlockItem> CRYO_GLASS = ITEMS.registerSimpleBlockItem(ModBlocks.CRYO_GLASS);
+    public static final DeferredItem<BlockItem> CRYO_DOOR = ITEMS.registerSimpleBlockItem(ModBlocks.CRYO_DOOR);
+    public static final DeferredItem<BlockItem> CRYO_HEAT_EXCHANGER = ITEMS.registerSimpleBlockItem(ModBlocks.CRYO_HEAT_EXCHANGER);
     public static final DeferredItem<BlockItem> DATA_SOCKET = ITEMS.registerSimpleBlockItem(ModBlocks.DATA_SOCKET);
     public static final DeferredItem<BlockItem> OPTICAL_CRADLE = ITEMS.registerSimpleBlockItem(ModBlocks.OPTICAL_CRADLE);
     public static final DeferredItem<BlockItem> FE_INLET = ITEMS.registerSimpleBlockItem(ModBlocks.FE_INLET);

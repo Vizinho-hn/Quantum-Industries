@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SCS",
+    "CFC",
+    "SCS"
+  ],
+  "key": {
+    "S": "quantumindustries:steel_sheet",
+    "C": "quantumindustries:ceramic_insulator",
+    "F": "quantumindustries:invar_frame"
+  },
+  "result": {
+    "id": "quantumindustries:cryo_wall",
+    "count": 8
+  }
+}

@@ -92,6 +92,17 @@ PROJECTS = {
     "industrial/data_socket": (),
     "industrial/cooling_fin": (),
     "industrial/memory_rack": (),
+    "industrial/cryo_wall": (),
+    "industrial/cryo_wall_formed": (),
+    "industrial/cryo_glass": (),
+    "industrial/cryo_glass_frame": (),
+    "industrial/cryo_heat_exchanger": ("fan",),
+    "industrial/cryo_door_lower": (),
+    "industrial/cryo_door_lower_open": (),
+    "industrial/cryo_door_upper": (),
+    "industrial/cryo_door_upper_locked": (),
+    "industrial/cryo_door_upper_open": (),
+    "industrial/cryo_door_upper_open_locked": (),
     "industrial/invar_frame": (),
     "industrial/return_antenna": ("polarizer",),
     "industrial/return_station": ("takeup", "supply"),
@@ -222,6 +233,14 @@ PROJECTS = {
     "industrial/steam_boiler": ("water", "embers"),
     "models/voltaic_pile": (),
 }
+# An open leaf swings out in front of its own frame.
+SWINGING = {f"industrial/cryo_door_{half}": ((0, 16), (0, 16), (-16, 16))
+            for half in ("lower_open", "upper_open", "upper_open_locked")}
+# Full cubes drop the faces they share with a neighbour.
+TILED = {"industrial/cryo_wall", "industrial/cryo_wall_formed", "industrial/cryo_glass",
+         "industrial/cryo_glass_frame"}
+# Each group is a loose part, joined by the multipart state of a connected block.
+CONNECTED = {"industrial/cryo_glass_frame"}
 # Renderer-only parts have no standalone block or item. Bounds are relative to the controller.
 ASSEMBLIES = {
     # The second cell holds an independently repeated rail shoe or pair of rope segments.
@@ -356,8 +375,8 @@ def export(project, animated):
             membership[child] = group["name"]
         if group["name"] in animated:
             bones[group["name"]] = {"name": group["name"], "pivot": local(group["origin"]), "cubes": []}
-    full, fixed, alarm, parts, levels = [], [], [], {}, {}
-    bounds = ASSEMBLIES[project][1] if project in ASSEMBLIES else LONG.get(project, ((0, 16),) * 3)
+    full, fixed, alarm, parts, levels, loose = [], [], [], {}, {}, {}
+    bounds = ASSEMBLIES[project][1] if project in ASSEMBLIES else LONG.get(project, SWINGING.get(project, ((0, 16),) * 3))
     for e in model["elements"]:
         if (e["type"] != "cube" or e["uuid"] not in membership
                 or set(e["faces"]) != {"north", "east", "south", "west", "up", "down"}
@@ -383,11 +402,15 @@ def export(project, animated):
         material = "#glass" if group_name == "glass" else "#atlas"
         box["faces"] = {side: {"uv": [n * 16 / side_px for n in face["uv"]], "texture": material}
                         for side, face in e["faces"].items()}
+        if project in TILED and group_name in ("shell", "glass"):
+            for side, face in box["faces"].items():
+                face["cullface"] = side
         part = name in PORTED and group_name.startswith(("port_", "lid_"))
         if part:
             parts.setdefault(group_name, []).append(box)
         if group_name not in ACTIVE_ONLY.get(project, ()) and not (part and group_name.startswith("port_")):
             full.append(box)
+        loose.setdefault(group_name, []).append(box)
         if group_name in bones:
             bones[group_name]["cubes"].append(moving_cube(e))
         elif name == "grid_battery" and group_name.startswith("level_"):
@@ -411,6 +434,10 @@ def export(project, animated):
     if glazed:
         common["textures"]["glass"] = {"sprite": atlas + "_glass", "force_translucent": True}
         common["ambientocclusion"] = False
+    if project in CONNECTED:
+        for group_name, boxes in loose.items():
+            yield f"models/block/{name}_{group_name}.json", encode(dict(common, elements=boxes))
+        return
     if project in LONG and "large" in name:
         # Smooth lighting would look only at the block in the middle and darken the outer walls.
         common["ambientocclusion"] = False

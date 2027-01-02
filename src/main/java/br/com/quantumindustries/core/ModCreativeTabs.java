@@ -135,6 +135,10 @@ public final class ModCreativeTabs {
                     output.accept(ModItems.STORAGE_RACK.get());
                     output.accept(ModItems.STORAGE_SSD.get());
                     output.accept(ModItems.COOLING_FIN.get());
+                    output.accept(ModItems.CRYO_WALL.get());
+                    output.accept(ModItems.CRYO_GLASS.get());
+                    output.accept(ModItems.CRYO_DOOR.get());
+                    output.accept(ModItems.CRYO_HEAT_EXCHANGER.get());
                     output.accept(ModItems.DATA_SOCKET.get());
                     output.accept(ModItems.OPTICAL_CRADLE.get());
                     output.accept(ModItems.FE_INLET.get());
