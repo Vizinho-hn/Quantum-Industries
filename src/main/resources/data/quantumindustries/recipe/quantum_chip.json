@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "GWG",
+    " P "
+  ],
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "G": "quantumindustries:gold_sheet",
+    "W": "quantumindustries:cooled_wafer",
+    "P": "quantumindustries:etched_processor"
+  },
+  "result": {
+    "id": "quantumindustries:quantum_chip",
+    "count": 1
+  }
+}

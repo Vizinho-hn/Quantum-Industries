@@ -95,6 +95,7 @@ public final class CabinetPreview extends FactoryScene<CabinetPreview.View> {
         place(level, p, ModBlocks.CABINET_CONSOLE.get());
         var hub = (Cabinet) level.getBlockEntity(p);
         stand(player, p);
+        ChamberRig.compact(hub);
         check(hub.bind(player), "owner");
         for (int i = 0; i < size; i++) check(hub.command(player, LARGER), "resize");
         build(player, level, hub);

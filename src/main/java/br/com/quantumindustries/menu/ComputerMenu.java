@@ -509,6 +509,7 @@ public final class ComputerMenu extends PortConfigurationMenu {
         return new Completion(Item.byId(read(at)), read(at + 1));
     }
 
+    @Override protected int reach() { return QuantumComputer.REACH; }
     @Override public boolean stillValid(Player player) {
         return viewer == player && (player.level().isClientSide() || desk != null
                 && player instanceof ServerPlayer operator && (canUseMachine(player, desk) && desk.canUse(operator)

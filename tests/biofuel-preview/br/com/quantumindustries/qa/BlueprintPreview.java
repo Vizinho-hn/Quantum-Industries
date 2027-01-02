@@ -171,7 +171,7 @@ final class BlueprintPreview extends FactoryScene<ConsoleBlock.Type> {
         if (type == ConsoleBlock.Type.CABINET_CONSOLE) {
             tag.putBoolean("legacy_size", true);
             apply.run();
-            check(replica.plan().width() + 2 == drawing.width(), "legacy computer size");
+            check(replica.plan().width() + 4 == drawing.width(), "legacy computer size");
             tag.putBoolean("legacy_size", false);
             apply.run();
             check(replica.plan().cells().equals(drawing.cells()), "current computer size");

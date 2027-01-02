@@ -38,13 +38,16 @@ public final class SuitsPreview {
         new Shot("scuba-front", Scene.FULL, Kind.SCUBA, 30), new Shot("scuba-back", Scene.FULL, Kind.SCUBA, 210),
         new Shot("hazmat-front", Scene.FULL, Kind.HAZMAT, 30), new Shot("hazmat-back", Scene.FULL, Kind.HAZMAT, 210),
         new Shot("exoskeleton-front", Scene.FULL, Kind.EXOSKELETON, 30), new Shot("exoskeleton-back", Scene.FULL, Kind.EXOSKELETON, 210),
+        new Shot("cryo-front", Scene.FULL, Kind.CRYO, 30), new Shot("cryo-back", Scene.FULL, Kind.CRYO, 210),
         new Shot("slim", Scene.SLIM, null, 20), new Shot("slim-back", Scene.SLIM, null, 200),
         new Shot("pieces-scuba", Scene.PIECES, Kind.SCUBA, 20), new Shot("pieces-hazmat", Scene.PIECES, Kind.HAZMAT, 20),
-        new Shot("pieces-exoskeleton", Scene.PIECES, Kind.EXOSKELETON, 20),
+        new Shot("pieces-exoskeleton", Scene.PIECES, Kind.EXOSKELETON, 20), new Shot("pieces-cryo", Scene.PIECES, Kind.CRYO, 20),
         new Shot("stands", Scene.STANDS, null, 20), new Shot("night", Scene.NIGHT, null, 200),
-        new Shot("walk-scuba", Scene.WALK, Kind.SCUBA, 0), new Shot("walk-hazmat", Scene.WALK, Kind.HAZMAT, 0), new Shot("walk-exoskeleton", Scene.WALK, Kind.EXOSKELETON, 0),
-        new Shot("hand-scuba", Scene.HAND, Kind.SCUBA, 0), new Shot("hand-hazmat", Scene.HAND, Kind.HAZMAT, 0), new Shot("hand-exoskeleton", Scene.HAND, Kind.EXOSKELETON, 0),
-        new Shot("inventory", Scene.INVENTORY, Kind.SCUBA, 0),
+        new Shot("walk-scuba", Scene.WALK, Kind.SCUBA, 0), new Shot("walk-hazmat", Scene.WALK, Kind.HAZMAT, 0),
+        new Shot("walk-exoskeleton", Scene.WALK, Kind.EXOSKELETON, 0), new Shot("walk-cryo", Scene.WALK, Kind.CRYO, 0),
+        new Shot("hand-scuba", Scene.HAND, Kind.SCUBA, 0), new Shot("hand-hazmat", Scene.HAND, Kind.HAZMAT, 0),
+        new Shot("hand-exoskeleton", Scene.HAND, Kind.EXOSKELETON, 0), new Shot("hand-cryo", Scene.HAND, Kind.CRYO, 0),
+        new Shot("inventory", Scene.INVENTORY, Kind.CRYO, 0),
     };
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final String[] NAMES = {"helmet", "chestplate", "leggings", "boots"};
@@ -114,23 +117,23 @@ public final class SuitsPreview {
         var kinds = Kind.values();
         switch (shot.scene()) {
             case FULL -> mannequin(player, 0, shot.yaw(), shot.kind(), 15, false);
-            case SLIM, NIGHT -> { for (int i = 0; i < 3; i++) mannequin(player, 1.4 - i * 1.4, shot.yaw(), kinds[i], 15, shot.scene() == Scene.SLIM); }
+            case SLIM, NIGHT -> { for (int i = 0; i < kinds.length; i++) mannequin(player, 2.1 - i * 1.4, shot.yaw(), kinds[i], 15, shot.scene() == Scene.SLIM); }
             case PIECES -> { for (int i = 0; i < 4; i++) mannequin(player, 1.8 - i * 1.2, shot.yaw(), shot.kind(), 1 << i, i % 2 == 1); }
             case STANDS -> {
-                for (int i = 0; i < 3; i++) show(player, new ArmorStand(EntityType.ARMOR_STAND, level), 2.5 - i, shot.yaw(), kinds[i], 15);
-                for (int i = 0; i < 3; i++) {
+                for (int i = 0; i < kinds.length; i++) show(player, new ArmorStand(EntityType.ARMOR_STAND, level), 3.2 - i, shot.yaw(), kinds[i], 15);
+                for (int i = 0; i < kinds.length; i++) {
                     Mob zombie = new net.minecraft.world.entity.monster.zombie.Zombie(EntityType.ZOMBIE, level);
                     zombie.setNoAi(true);
-                    show(player, zombie, -.5 - i, shot.yaw(), kinds[i], 15);
+                    show(player, zombie, -0.8 - i, shot.yaw(), kinds[i], 15);
                 }
             }
             default -> { }
         }
         if (shot.scene() == Scene.INVENTORY) {
             player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-            for (int k = 0; k < 3; k++) for (int i = 0; i < 4; i++) player.getInventory().setItem(9 + k * 9 + i, item(kinds[k], i));
+            for (int k = 0; k < kinds.length; k++) for (int i = 0; i < 4; i++) player.getInventory().setItem(9 + k * 9 + i, item(kinds[k], i));
         }
-        double far = shot.scene() == Scene.FULL ? 2.6 : self ? 3 : 4;
+        double far = shot.scene() == Scene.FULL ? 2.6 : self ? 3 : 5;
         player.getAbilities().flying = !self;
         player.onUpdateAbilities();
         // The camera stands in front of the models, which face north.

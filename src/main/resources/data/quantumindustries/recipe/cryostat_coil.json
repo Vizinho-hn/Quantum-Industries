@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CWC",
+    "W W",
+    "CWC"
+  ],
+  "key": {
+    "C": "quantumindustries:copper_coil",
+    "W": "quantumindustries:copper_wire"
+  },
+  "result": {
+    "id": "quantumindustries:cryostat_coil",
+    "count": 1
+  }
+}

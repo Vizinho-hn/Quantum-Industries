@@ -213,6 +213,14 @@ public final class ServiceHatch extends BlockEntity implements ProductionPort, E
         return true;
     }
 
+    /** Puts one drained cylinder back, using an empty one left here by the filling. */
+    boolean reclaim() {
+        if (!usable() || type != CRYOGENIC_INLET || !product.is(ModItems.EMPTY_CYLINDER.get())
+                || !canSupply(new ItemStack(ModItems.NITROGEN_CYLINDER.get()))) return false;
+        product.shrink(1);
+        return supply(new ItemStack(ModItems.NITROGEN_CYLINDER.get()));
+    }
+
     public void touch(ServerPlayer user, ItemStack held) {
         if (!usable() || user.level() != level || user.isSpectator() || !user.mayBuild() || !accessible(user.getUUID())
                 || !user.level().mayInteract(user, worldPosition) || user.distanceToSqr(worldPosition.getCenter()) > 64) return;

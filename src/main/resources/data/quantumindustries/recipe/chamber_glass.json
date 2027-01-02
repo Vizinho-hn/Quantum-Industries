@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "GGG",
+    "GCG",
+    "GGG"
+  ],
+  "key": {
+    "G": "minecraft:glass",
+    "C": "quantumindustries:copper_wire"
+  },
+  "result": {
+    "id": "quantumindustries:chamber_glass",
+    "count": 8
+  }
+}

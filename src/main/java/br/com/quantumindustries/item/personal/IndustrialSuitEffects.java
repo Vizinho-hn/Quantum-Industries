@@ -22,7 +22,7 @@ import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-/** Gameplay perks for Scuba (F), Hazmat/Reactor (G), and Exoskeleton (B) suits. */
+/** Gameplay perks for Scuba (F), Hazmat/Reactor (G), Exoskeleton (B) and Cryogenic suits. */
 @EventBusSubscriber(modid = QuantumIndustries.MODID)
 public final class IndustrialSuitEffects {
     private static final Identifier SCUBA_SWIM = Identifier.fromNamespaceAndPath(QuantumIndustries.MODID, "scuba_swim");
@@ -57,6 +57,9 @@ public final class IndustrialSuitEffects {
         } else {
             removeModifier(player, NeoForgeMod.SWIM_SPEED, SCUBA_SWIM);
         }
+
+        // The cryogenic suit carries its own oxygen, so it also works under water, without the swimming boost.
+        if (player.isEyeInFluid(FluidTags.WATER) && IndustrialSuitArmor.complete(player, IndustrialSuitArmor.Kind.CRYO)) breathe(player);
 
         // 2. B — Exoesqueleto (Exoskeleton): step-assist, speed, strength, mining speed using FE
         boolean exoFull = IndustrialSuitArmor.complete(player, IndustrialSuitArmor.Kind.EXOSKELETON);
@@ -101,6 +104,21 @@ public final class IndustrialSuitEffects {
             event.setAmount(incoming - blocked);
             if (!player.isCreative()) IndustrialSuitArmor.setCharge(chest, fe - cost);
         }
+    }
+
+    /** Spends one tick of bottled air from a complete sealed suit. False means the wearer has nothing to breathe. */
+    public static boolean breathe(ServerPlayer player) {
+        if (!IndustrialSuitArmor.complete(player, IndustrialSuitArmor.Kind.CRYO)
+                && !IndustrialSuitArmor.complete(player, IndustrialSuitArmor.Kind.SCUBA)) return false;
+        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        int air = IndustrialSuitArmor.charge(chest);
+        if (air < 200) air = autoRefillAir(player, chest, air);
+        if (air <= 0) return false;
+        player.setAirSupply(player.getMaxAirSupply());
+        if (!player.isCreative()) IndustrialSuitArmor.setCharge(chest, air - 1);
+        if (air == 600 || air == 200) player.sendOverlayMessage(
+                net.minecraft.network.chat.Component.translatable("message.quantumindustries.suit.low_air", air / 20));
+        return true;
     }
 
     private static void clearExo(ServerPlayer player) {

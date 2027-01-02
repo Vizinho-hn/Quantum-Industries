@@ -105,7 +105,7 @@ public final class TechnologyCatalog {
         group(nodes, Family.SCIENCE, 4, "calibration_chamber", "cabinet_console");
         group(nodes, Family.LOGISTICS, 4, "construction_dock", "fe_inlet:cabinet_console", "cryogenic_inlet:cabinet_console",
                 "material_inlet:cabinet_console", "material_outlet:cabinet_console",
-                "invar_frame:cabinet_console", "memory_rack:cabinet_console",
+                "invar_frame:cabinet_console", "chamber_glass:cabinet_console", "memory_rack:cabinet_console",
                 "cooling_fin:cabinet_console", "data_socket:cabinet_console",
                 "optical_cradle:cabinet_console");
         group(nodes, Family.PRODUCTS, 4, "optical_capsule:-", "raw_core:-", "calibrated_core:-", "control_case:-");
@@ -291,7 +291,7 @@ public final class TechnologyCatalog {
                 "control_case>circuit_engraver", "calibrated_core>circuit_engraver",
                 "circuit_engraver>cabinet_console");
         link(edges, Relation.ENVIRONMENT, "optical_cradle>calibration_chamber", "invar_frame>calibration_chamber",
-                "memory_rack>cabinet_console", "quantum_computer>cabinet_console",
+                "memory_rack>cabinet_console", "chamber_glass>cabinet_console", "quantum_computer>cabinet_console",
                 "cooling_fin>cabinet_console", "cryogenic_inlet>cabinet_console",
                 "fe_inlet>cabinet_console");
         link(edges, Relation.POWER, "copper_busbar>return_station");

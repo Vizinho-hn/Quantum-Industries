@@ -39,12 +39,22 @@ record ChamberRig(Cabinet rack, QuantumComputer desk, ServiceHatch tank, Service
         FactoryScene.menu(player);
         return rig;
     }
+    /** Turns a fresh console into one saved before the roomy chamber, with its smaller footprint. */
+    static void compact(Cabinet hub) {
+        var registries = hub.getLevel().registryAccess();
+        var tag = hub.saveWithoutMetadata(registries);
+        tag.remove("margin");
+        hub.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, registries, tag));
+        if (hub.plan().width() != 5 + 2 * hub.tier() || hub.roomy()) throw new AssertionError("compact save");
+    }
     /** For scenes with their own layout. The console is in front of the computer and the data outlet three blocks behind it. */
     static ChamberRig at(ServerPlayer player, ServerLevel level, BlockPos core) {
         BlockPos console = core.south(2).below();
         CabinetPreview.stand(player, console);
         FactoryScene.place(level,console,ModBlocks.CABINET_CONSOLE.get());
         var rack = (Cabinet)level.getBlockEntity(console);
+        compact(rack);
         if (!rack.bind(player)) throw new AssertionError("cabinet owner");
         for (int layer=0;layer<rack.plan().height();layer++) {
             rack.plan().build(player,layer,false,256);

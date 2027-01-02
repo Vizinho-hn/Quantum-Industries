@@ -53,7 +53,7 @@ Na Era III, alinhe o decompositor, o Banco Atômico e o montador. Coloque o Anal
 
 [![Arquivo de matéria em três blocos](docs/qa/expansao/banco.jpg)](https://raw.githubusercontent.com/geagas-lab/Quantum-mais-melhor/download-oficina/oficina/materia.mp4)
 
-O **Computador Quântico** precisa de uma câmara fechada. A menor ocupa 5×5×5 blocos e exibe o refrigerador pela janela de 3×3. Monte a planta pelo **Console de Computação**, forneça FE à esquerda e um cilindro de nitrogênio à direita. Clique em **Preparar** e acompanhe o vácuo, o resfriamento e a estabilização dos qubits. Use **Abrir rede** para acessar o estoque, a fabricação e as estações. O banho de 1.000 mB recircula. Para aumentar a refrigeração, pare o console e use nele um cilindro de hélio-3 e outro de hélio-4.
+O **Computador Quântico** precisa de uma câmara fechada. A menor ocupa 7×7×7 blocos e exibe o refrigerador por uma janela inteiriça de 5×5. Monte a planta pelo **Console de Computação**, forneça FE à esquerda e um cilindro de nitrogênio à direita. Clique em **Preparar** e acompanhe o vácuo, o resfriamento e a estabilização dos qubits. Use **Abrir rede** para acessar o estoque, a fabricação e as estações. O banho de 1.000 mB recircula. Para aumentar a refrigeração, pare o console e use nele um cilindro de hélio-3 e outro de hélio-4.
 
 Use o **Módulo Wi-Fi Industrial** no console para conectar suas estações e reatores em um raio de 64 blocos. Na aba **Rede**, selecione o equipamento e escolha **Painel** para acompanhar a produção e comandar o reator. O vínculo funciona em áreas carregadas da mesma dimensão.
 

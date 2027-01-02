@@ -111,6 +111,7 @@ final class AutarchyRestart extends RestartScene {
                 check(user.getInventory().add(new ItemStack(e.getKey(), Math.min(64, left))), "big cabinet parts");
         for (int i = 0; i < bigHub.plan().height(); i++)
             check(bigHub.plan().build(user, i, false, 512) > 0, "big layer " + i);
+        Chamber.assemble(this, user, bigHub);
         check(bigHub.plan().scan(level, user.getUUID()).port(CRYOGENIC_INLET)
                 .supply(new ItemStack(ModItems.NITROGEN_CYLINDER.get())), "big nitrogen");
         check(bigHub.command(user, START), "big start");

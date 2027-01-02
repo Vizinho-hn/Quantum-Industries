@@ -27,10 +27,11 @@ import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.level.Level;
 
-/** The 3 specialized industrial armor sets: Scuba (F), Hazmat/Reactor (G), and Exoskeleton (B). */
+/** The specialized industrial armor sets: Scuba (F), Hazmat/Reactor (G), Exoskeleton (B) and Cryogenic. */
 public final class IndustrialSuitArmor extends Item {
     public static final String CHARGE_KEY = "qi_suit_charge";
     public static final int SCUBA_MAX_AIR = 6000;
+    public static final int CRYO_MAX_AIR = 12000;
     public static final int EXO_MAX_FE = 40000;
 
     public enum Kind {
@@ -48,7 +49,12 @@ public final class IndustrialSuitArmor extends Item {
                 Map.of(ArmorType.HELMET, 3, ArmorType.CHESTPLATE, 7, ArmorType.LEGGINGS, 5,
                         ArmorType.BOOTS, 3, ArmorType.BODY, 9), 14, SoundEvents.ARMOR_EQUIP_IRON, 2.5f, 0.1f,
                 TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("quantumindustries", "repairs_exoskeleton")),
-                ResourceKey.create(EquipmentAssets.ROOT_ID, Identifier.fromNamespaceAndPath("quantumindustries", "exoskeleton"))));
+                ResourceKey.create(EquipmentAssets.ROOT_ID, Identifier.fromNamespaceAndPath("quantumindustries", "exoskeleton")))),
+        CRYO("cryo", new ArmorMaterial(24,
+                Map.of(ArmorType.HELMET, 2, ArmorType.CHESTPLATE, 5, ArmorType.LEGGINGS, 4,
+                        ArmorType.BOOTS, 2, ArmorType.BODY, 5), 12, SoundEvents.ARMOR_EQUIP_LEATHER, 1.0f, 0.0f,
+                TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("quantumindustries", "repairs_cryo_suit")),
+                ResourceKey.create(EquipmentAssets.ROOT_ID, Identifier.fromNamespaceAndPath("quantumindustries", "cryo"))));
 
         public final String id;
         public final ArmorMaterial material;
@@ -62,6 +68,7 @@ public final class IndustrialSuitArmor extends Item {
             return switch (this) {
                 case SCUBA -> SCUBA_MAX_AIR;
                 case EXOSKELETON -> EXO_MAX_FE;
+                case CRYO -> CRYO_MAX_AIR;
                 case HAZMAT -> 0;
             };
         }
@@ -124,9 +131,9 @@ public final class IndustrialSuitArmor extends Item {
         int cur = charge(chest);
         int max = armor.kind.maxCharge();
         if (cur >= max) return false;
-        if (armor.kind == Kind.SCUBA) {
+        if (armor.kind == Kind.SCUBA || armor.kind == Kind.CRYO) {
             if (fuel.is(ModItems.OXYGEN_CYLINDER.get()) || fuel.is(ModItems.COMPRESSED_AIR.get())) {
-                setCharge(chest, cur + 3000);
+                setCharge(chest, cur + max / 2);
                 if (!player.getAbilities().instabuild) {
                     fuel.shrink(1);
                     ItemStack empty = new ItemStack(ModItems.EMPTY_CYLINDER.get());
@@ -151,8 +158,8 @@ public final class IndustrialSuitArmor extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> lines, TooltipFlag flag) {
         lines.accept(Component.translatable("tooltip.quantumindustries.suit." + kind.id));
-        if (part == ArmorType.CHESTPLATE && kind == Kind.SCUBA) {
-            lines.accept(Component.translatable("tooltip.quantumindustries.suit.scuba_air", charge(stack), SCUBA_MAX_AIR));
+        if (part == ArmorType.CHESTPLATE && (kind == Kind.SCUBA || kind == Kind.CRYO)) {
+            lines.accept(Component.translatable("tooltip.quantumindustries.suit.scuba_air", charge(stack), kind.maxCharge()));
         } else if (part == ArmorType.CHESTPLATE && kind == Kind.EXOSKELETON) {
             lines.accept(Component.translatable("tooltip.quantumindustries.suit.exo_fe", charge(stack), EXO_MAX_FE));
         }

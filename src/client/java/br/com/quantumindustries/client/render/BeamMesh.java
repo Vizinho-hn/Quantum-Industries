@@ -30,6 +30,22 @@ public class BeamMesh {
         strip(start, end, perpendicular, tint);
         strip(start, end, normal.cross(perpendicular), tint);
     }
+    /** A flat rectangle of a single colour, sampled from the solid middle of the ray texture. */
+    public final void panel(Vec3 corner, Vec3 across, Vec3 up, int rgb, int alpha) {
+        int tint = alpha << 24 | rgb;
+        point(corner, tint);
+        point(corner.add(across), tint);
+        point(corner.add(across).add(up), tint);
+        point(corner.add(up), tint);
+    }
+    /** The same rectangle facing the other way. The game darkens the back of a face. */
+    public final void reverse(Vec3 corner, Vec3 across, Vec3 up, int rgb, int alpha) {
+        panel(corner.add(across), across.scale(-1), up, rgb, alpha);
+    }
+    private void point(Vec3 p, int color) {
+        out.addVertex(pose, (float) p.x, (float) p.y, (float) p.z).setColor(color).setUv(.5f, .5f)
+                .setOverlay(655360).setLight(0xF000F0).setNormal(pose, 0, 1, 0);
+    }
     private void strip(Vec3 a, Vec3 b, Vec3 w, int argb) {
         vertex(a, w, -1, 0, 0, argb);
         vertex(a, w,  1, 1, 0, argb);

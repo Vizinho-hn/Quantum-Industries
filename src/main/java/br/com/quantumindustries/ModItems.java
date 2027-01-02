@@ -255,6 +255,7 @@ public class ModItems {
     public static final DeferredItem<BlockItem> INVAR_FRAME = ITEMS.registerSimpleBlockItem(ModBlocks.INVAR_FRAME);
     public static final DeferredItem<BlockItem> STORAGE_RACK = ITEMS.registerSimpleBlockItem(ModBlocks.STORAGE_RACK);
     public static final DeferredItem<Item> STORAGE_SSD = ITEMS.registerItem("storage_ssd", p -> new Item(p.stacksTo(1)));
+    public static final DeferredItem<BlockItem> CHAMBER_GLASS = ITEMS.registerSimpleBlockItem(ModBlocks.CHAMBER_GLASS);
     public static final DeferredItem<BlockItem> MEMORY_RACK = ITEMS.registerSimpleBlockItem(ModBlocks.MEMORY_RACK);
     public static final DeferredItem<BlockItem> COOLING_FIN = ITEMS.registerSimpleBlockItem(ModBlocks.COOLING_FIN);
     public static final DeferredItem<BlockItem> CRYO_WALL = ITEMS.registerSimpleBlockItem(ModBlocks.CRYO_WALL);
@@ -492,6 +493,29 @@ public class ModItems {
             p -> new br.com.quantumindustries.item.personal.IndustrialSuitArmor(p, br.com.quantumindustries.item.personal.IndustrialSuitArmor.Kind.EXOSKELETON, net.minecraft.world.item.equipment.ArmorType.LEGGINGS));
     public static final DeferredItem<Item> EXOSKELETON_BOOTS = ITEMS.registerItem("exoskeleton_boots",
             p -> new br.com.quantumindustries.item.personal.IndustrialSuitArmor(p, br.com.quantumindustries.item.personal.IndustrialSuitArmor.Kind.EXOSKELETON, net.minecraft.world.item.equipment.ArmorType.BOOTS));
+    public static final DeferredItem<Item> CRYO_HELMET = ITEMS.registerItem("cryo_helmet",
+            p -> new br.com.quantumindustries.item.personal.IndustrialSuitArmor(p, br.com.quantumindustries.item.personal.IndustrialSuitArmor.Kind.CRYO, net.minecraft.world.item.equipment.ArmorType.HELMET));
+    public static final DeferredItem<Item> CRYO_CHESTPLATE = ITEMS.registerItem("cryo_chestplate",
+            p -> new br.com.quantumindustries.item.personal.IndustrialSuitArmor(p, br.com.quantumindustries.item.personal.IndustrialSuitArmor.Kind.CRYO, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE));
+    public static final DeferredItem<Item> CRYO_LEGGINGS = ITEMS.registerItem("cryo_leggings",
+            p -> new br.com.quantumindustries.item.personal.IndustrialSuitArmor(p, br.com.quantumindustries.item.personal.IndustrialSuitArmor.Kind.CRYO, net.minecraft.world.item.equipment.ArmorType.LEGGINGS));
+    public static final DeferredItem<Item> CRYO_BOOTS = ITEMS.registerItem("cryo_boots",
+            p -> new br.com.quantumindustries.item.personal.IndustrialSuitArmor(p, br.com.quantumindustries.item.personal.IndustrialSuitArmor.Kind.CRYO, net.minecraft.world.item.equipment.ArmorType.BOOTS));
+
+    // Refrigerator of the quantum computer, hung by hand inside the chamber
+    public static final DeferredItem<Item> CRYOSTAT_MOUNT =
+            ITEMS.registerItem("cryostat_mount", br.com.quantumindustries.facility.CabinetPartItem::new);
+    public static final DeferredItem<Item> CRYOSTAT_STAGES =
+            ITEMS.registerItem("cryostat_stages", br.com.quantumindustries.facility.CabinetPartItem::new);
+    public static final DeferredItem<Item> NITROGEN_RISERS =
+            ITEMS.registerItem("nitrogen_risers", br.com.quantumindustries.facility.CabinetPartItem::new);
+    public static final DeferredItem<Item> CRYOSTAT_COIL =
+            ITEMS.registerItem("cryostat_coil", br.com.quantumindustries.facility.CabinetPartItem::new);
+    public static final DeferredItem<Item> QUANTUM_CHIP =
+            ITEMS.registerItem("quantum_chip", br.com.quantumindustries.facility.CabinetPartItem::new);
+    public static final DeferredItem<Item> SUPERCONDUCTING_COIL =
+            ITEMS.registerItem("superconducting_coil", br.com.quantumindustries.facility.CabinetPartItem::new);
+
     public static final DeferredItem<Item> GALVANIC_ELECTROLYTE = ITEMS.registerItem("galvanic_electrolyte",
             properties -> new br.com.quantumindustries.item.ComponentMaterialItem(Component.translatable("tooltip.quantumindustries.galvanic_electrolyte.title"),
                     java.util.List.of(Component.translatable("tooltip.quantumindustries.galvanic_electrolyte.spec_0"), Component.translatable("tooltip.quantumindustries.galvanic_electrolyte.spec_1")),

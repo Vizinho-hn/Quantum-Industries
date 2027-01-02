@@ -37,10 +37,20 @@ public final class Cabinet extends Facility {
     public static final int MAX_MEMORY_RACKS = 30;
     private int preparation, lanes, busy, dispatches;
     private int memoryRacks;
-    /** Racks in the biggest layout, counted once. */
-    private static int largestRacks;
+    /** Every new chamber. Saves from before it keep the margin they were built with. */
+    private static final int ROOMY = 3, COMPACT = 2, LEGACY = 1;
+    /** Racks in the biggest layout of each margin, counted once. */
+    private static final int[] LARGEST_RACKS = new int[ROOMY + 1];
     private long memoryRacksSample = Long.MIN_VALUE;
-    private boolean helium3, helium4, legacySize, wireless, quantum;
+    private boolean helium3, helium4, wireless, quantum;
+    /** Blocks between the computer and the walls of the smallest size. The roof follows the same number. */
+    private int margin = ROOMY;
+    /** Pieces of the refrigerator already hung, in the order of {@link CabinetPart}. */
+    private int stage;
+    private boolean superconducting;
+    /** Drawn level of the bath. Only the client moves it. */
+    private float shownBath = -1;
+    private double shownAt;
     private final java.util.EnumMap<CabinetModule, ItemStack> modules = new java.util.EnumMap<>(CabinetModule.class);
 
     private static final int SCAN_PERIOD = 40, IDLE_PERIOD = 200, MAX_SCALED_LANES = QuantumComputer.LOCAL_GROUPS;
@@ -404,6 +414,7 @@ public final class Cabinet extends Facility {
             return tr("cabinet.room." + roomFault.name().toLowerCase(java.util.Locale.ROOT), roomWhere.toShortString());
         if (venting) return tr("cabinet.door_open");
         if (customRoom && blocked > 0) return tr("cabinet.exchanger_blocked", blocked);
+        if (!customRoom && enterable() && !assembled()) return tr("cabinet.next_part", nextPart().title());
         return super.statusDetail();
     }
 
@@ -418,10 +429,139 @@ public final class Cabinet extends Facility {
         if (level instanceof ServerLevel server) for (var stack : modules.values())
             if (!stack.isEmpty()) net.minecraft.world.level.block.Block.popResource(server, pos, stack.copy());
         modules.clear();
+        if (level instanceof ServerLevel server) for (int i = 0; i < stage; i++)
+            net.minecraft.world.level.block.Block.popResource(server, pos, piece(i));
+        stage = 0;
     }
 
     // Keep previously installed cores at their saved coordinates.
-    public int radius() { return tier + (legacySize ? 1 : 2); }
+    public int radius() { return tier + margin; }
+    public boolean legacySize() { return margin == LEGACY; }
+    /** The roomy chamber has a clear pane in front and a closed back wall. */
+    public boolean roomy() { return margin == ROOMY; }
+
+    public int stage() { return stage; }
+    public boolean assembled() { return stage >= CabinetPart.COUNT; }
+    public boolean superconducting() { return superconducting; }
+    public CabinetPart nextPart() { return assembled() ? null : CabinetPart.values()[stage]; }
+    /** The oldest chambers keep their solid layout, with no room for a person. */
+    public boolean enterable() { return !customRoom && !legacySize() && complete(); }
+    public boolean flooded() { return primed; }
+    boolean evacuated() { return enabled && !primed && preparation > 0; }
+    /** The hatch is on the right of whoever faces the glass. */
+    net.minecraft.core.Direction side() { return front().getCounterClockWise(); }
+    private BlockPos at(int x, int y, int z) {
+        return worldPosition.relative(side(), x).above(y).relative(front().getOpposite(), z);
+    }
+    public net.minecraft.world.phys.AABB interior() {
+        int r = radius();
+        return net.minecraft.world.phys.AABB.encapsulatingFullBlocks(at(1 - r, 1, 1), at(r - 1, r + 1, 2 * r - 1));
+    }
+    boolean holds(net.minecraft.world.entity.Entity actor) { return interior().contains(actor.position().add(0, .1, 0)); }
+    boolean hatch(BlockPos pos) {
+        int r = radius();
+        for (int y = 1; y <= 3; y++) for (int z = r - 1; z <= r + 1; z++) if (at(r, y, z).equals(pos)) return true;
+        return false;
+    }
+    boolean admits(ServerPlayer user) {
+        return user.mayBuild() && user.level().mayInteract(user, worldPosition) && (owner == null || ownedBy(user.getUUID()));
+    }
+    java.util.List<BlockPos> landings(boolean outside) {
+        int r = radius();
+        var spots = new java.util.ArrayList<BlockPos>();
+        if (!outside) {
+            for (int z : new int[]{r, r - 1, r + 1}) spots.add(at(r - 1, 1, z));
+            return spots;
+        }
+        for (int x = r + 1; x <= r + 2; x++) for (int y : new int[]{0, 1, -1, 2}) for (int z : new int[]{r, r - 1, r + 1, r - 2, r + 2})
+            spots.add(at(x, y, z));
+        return spots;
+    }
+
+    private boolean reach(ServerPlayer user) {
+        if (level instanceof ServerLevel server && !complete()) refresh(server);
+        if (admits(user) && enterable() && holds(user)) return true;
+        user.sendOverlayMessage(tr("cabinet.enter_first"));
+        return false;
+    }
+
+    /** Hangs the next piece. The better coil may also replace the copper one with the computer running. */
+    public boolean fit(ServerPlayer user, ItemStack held) {
+        var part = CabinetPart.of(held);
+        if (part == null || !reach(user)) return false;
+        boolean better = held.is(ModItems.SUPERCONDUCTING_COIL.get());
+        boolean swap = better && !superconducting && stage > CabinetPart.COIL.ordinal();
+        if (!swap && part != nextPart()) {
+            user.sendOverlayMessage(assembled() ? tr("cabinet.part_present") : tr("cabinet.next_part", nextPart().title()));
+            return false;
+        }
+        if (!user.hasInfiniteMaterials()) held.shrink(1);
+        if (swap && !user.hasInfiniteMaterials())
+            user.getInventory().placeItemBackInInventory(new ItemStack(ModItems.CRYOSTAT_COIL.get()));
+        if (better) superconducting = true;
+        if (!swap) stage++;
+        changed();
+        clink(1);
+        user.sendOverlayMessage(swap ? tr("cabinet.coil_swapped") : assembled() ? tr("cabinet.assembled")
+                : tr("cabinet.next_part", nextPart().title()));
+        return true;
+    }
+
+    public boolean dismantle(ServerPlayer user) {
+        if (stage == 0 || !reach(user)) return false;
+        if (enabled || primed) {
+            user.sendOverlayMessage(tr(enabled ? "cabinet.power_off_first" : "cabinet.drain_first"));
+            return false;
+        }
+        var stack = piece(stage - 1);
+        if (stage - 1 == CabinetPart.COIL.ordinal()) superconducting = false;
+        stage--;
+        if (!user.hasInfiniteMaterials()) user.getInventory().placeItemBackInInventory(stack);
+        changed();
+        clink(.7f);
+        user.sendOverlayMessage(tr("cabinet.next_part", nextPart().title()));
+        return true;
+    }
+
+    private ItemStack piece(int index) {
+        var part = CabinetPart.values()[index];
+        return new ItemStack(part == CabinetPart.COIL && superconducting ? ModItems.SUPERCONDUCTING_COIL.get() : part.item());
+    }
+
+    private void clink(float pitch) {
+        if (level != null) level.playSound(null, computerPos(), net.minecraft.sounds.SoundEvents.NETHERITE_BLOCK_PLACE,
+                net.minecraft.sounds.SoundSource.BLOCKS, .8f, pitch);
+    }
+
+    /** Empties a stopped chamber. The nitrogen returns to the tank when an empty cylinder is there to take it. */
+    public boolean drain(ServerPlayer user) {
+        if (!admits(user)) return false;
+        if (enabled || !primed) {
+            user.sendOverlayMessage(tr(enabled ? "cabinet.power_off_first" : "cabinet.dry"));
+            return false;
+        }
+        if (survey == null && level instanceof ServerLevel server) refresh(server);
+        var tank = port(CRYOGENIC_INLET);
+        boolean saved = tank != null && tank.reclaim();
+        primed = false;
+        preparation = 0;
+        heat = 0;
+        changed();
+        if (level != null) level.playSound(null, computerPos(), net.minecraft.sounds.SoundEvents.BUCKET_FILL,
+                net.minecraft.sounds.SoundSource.BLOCKS, 1, .6f);
+        user.sendOverlayMessage(tr(saved ? "cabinet.drained" : "cabinet.vented"));
+        return true;
+    }
+
+    /** Eases the drawn level, so filling and draining are seen from outside. */
+    public float shownBath(double time) {
+        float target = liquid() / (float) ServiceHatch.CYLINDER;
+        double passed = time - shownAt;
+        shownAt = time;
+        if (shownBath < 0 || passed < 0 || passed > 100) shownBath = target;
+        float step = (float) passed / 90;
+        return shownBath = shownBath < target ? Math.min(target, shownBath + step) : Math.max(target, shownBath - step);
+    }
 
     public boolean dilution() { return helium3 && helium4; }
 
@@ -527,7 +667,7 @@ public final class Cabinet extends Facility {
         return level != null && level.hasChunkAt(p) && level.getBlockEntity(p) instanceof QuantumComputer desk ? desk : null;
     }
     @Override protected Blueprint layout() {
-        int r = radius(), top = r + (legacySize ? 1 : 2);
+        int r = radius(), top = r + margin;
         var b = new Blueprint.Builder(worldPosition, front(), 2 * r + 1, top + 1);
         var frame = ModBlocks.INVAR_FRAME.get();
         b.add(0, 1, r, ModBlocks.QUANTUM_COMPUTER.get(), SOUTH);
@@ -538,11 +678,12 @@ public final class Cabinet extends Facility {
         b.add(0, top, 2 * r, ModBlocks.COOLING_FIN.get());
         for (int x : new int[]{-r, r}) {
             for (int j = 1; j <= r; j++) {
-                b.add(x, j, r, ModBlocks.MEMORY_RACK.get(), x < 0 ? WEST : EAST);
+                if (j == 1 || !roomy()) b.add(x, j, r, ModBlocks.MEMORY_RACK.get(), x < 0 ? WEST : EAST);
                 for (int z : new int[]{0, 2 * r}) b.add(x, j, z, frame);
             }
             for (int z = 1; z < 2 * r; z++) {
-                b.extra(x, top, z, ModBlocks.COOLING_FIN.get());
+                // A roomier chamber holds as many fins and racks as the compact one of the same tier.
+                if (!roomy() || z > 1 && z < 2 * r - 1) b.extra(x, top, z, ModBlocks.COOLING_FIN.get());
                 if (z != r) b.add(x, 1, z, ModBlocks.MEMORY_RACK.get(), x < 0 ? WEST : EAST);
             }
         }
@@ -553,9 +694,10 @@ public final class Cabinet extends Facility {
             for (int y = 1; y < top; y++) {
                 if (!b.free(x, y, z)) continue;
                 if (Math.abs(x) == r && y > 1) b.add(x, y, z, frame);
-                else if (z == 2 * r && Math.abs(x) == r - 1 && x != 0)
+                else if (z == 2 * r && Math.abs(x) == r - 1 && x != 0 && (!roomy() || y <= 2 * r - 4))
                     b.add(x, y, z, ModBlocks.MEMORY_RACK.get(), NORTH);
-                else if (wall) b.add(x, y, z, net.minecraft.world.level.block.Blocks.GLASS);
+                else if (wall) b.add(x, y, z, !roomy() ? net.minecraft.world.level.block.Blocks.GLASS
+                        : z == 0 ? ModBlocks.CHAMBER_GLASS.get() : frame);
                 else b.air(x, y, z);
             }
         }
@@ -576,6 +718,14 @@ public final class Cabinet extends Facility {
     }
     @Override protected boolean allowed(ServerPlayer user, Action action) {
         if (action != Action.START) return true;
+        if (!customRoom && !assembled()) {
+            if (!user.hasInfiniteMaterials()) {
+                user.sendOverlayMessage(tr("cabinet.next_part", nextPart().title()));
+                return false;
+            }
+            stage = CabinetPart.COUNT;
+            changed();
+        }
         var desk = computer();
         if (desk == null || !desk.bind(user, this)) return false;
         return desk.canLink(this);
@@ -624,16 +774,19 @@ public final class Cabinet extends Facility {
     @Override public void tick() {
         if (level instanceof ServerLevel && enabled && attached && complete()) transferPower();
         super.tick();
+        if (level instanceof ServerLevel server && enterable() && !customRoom) ImmersionChamber.tick(server, this);
         if (level instanceof ServerLevel server && server.getGameTime() != memoryRacksSample
                 && (memoryRacksSample == Long.MIN_VALUE || server.getGameTime() % 20 == 0)) {
             memoryRacksSample = server.getGameTime();
             int next = 0;
             if (attached) {
                 int actual = intactMemoryRacks(server);
+                int largestRacks = LARGEST_RACKS[margin];
                 if (largestRacks == 0) {
                     var largest = new Cabinet(worldPosition, getBlockState());
                     largest.tier = tiers() - 1;
-                    largestRacks = (int) largest.plan().cells().stream()
+                    largest.margin = margin;
+                    LARGEST_RACKS[margin] = largestRacks = (int) largest.plan().cells().stream()
                             .filter(cell -> cell.block() == ModBlocks.MEMORY_RACK.get()).count();
                 }
                 if (largestRacks > 0) next = Math.min(largestRacks, actual) * MAX_MEMORY_RACKS / largestRacks;
@@ -653,7 +806,7 @@ public final class Cabinet extends Facility {
         var cpu = computer();
         if (!attached || cpu == null || !cpu.linkedTo(worldPosition)) return Condition.LOST;
         if (!cpu.canLink(this)) return Condition.OWNER;
-        cooling = Math.max(0, 4 * fins() + (dilution() ? 4 : 0) + exchanged - ambient);
+        cooling = Math.max(0, 4 * fins() + (dilution() ? 4 : 0) + (superconducting ? 4 : 0) + exchanged - ambient);
         if (customRoom) {
             heat = Math.clamp(heat + leak(server), 0, ServiceHatch.CYLINDER);
             chillOccupants(server);
@@ -686,7 +839,7 @@ public final class Cabinet extends Facility {
             int draw = preparation < VACUUM ? 16 : preparation < COLD ? 32 : 12;
             if (!cpu.prepare(this, draw)) return Condition.POWER;
             cost += draw;
-            if (evacuated()) preparation++;
+            if (advancePrep()) preparation++;
             progress = preparation;
             changed();
             if (preparation < VACUUM) return Condition.EVACUATING;
@@ -726,7 +879,9 @@ public final class Cabinet extends Facility {
             if (!interior.contains(feet) && !interior.contains(eye)) continue;
             var id = entity.getUUID();
             present.add(id);
-            if (QuantumArmor.complete(entity)) {
+            if (QuantumArmor.complete(entity)
+                    || br.com.quantumindustries.item.personal.IndustrialSuitArmor.complete(entity,
+                            br.com.quantumindustries.item.personal.IndustrialSuitArmor.Kind.CRYO)) {
                 if (entity.getTicksFrozen() > 0) entity.setTicksFrozen(0);
                 if (entity instanceof ServerPlayer player && shielded.add(id))
                     player.sendOverlayMessage(tr("cabinet.suit_sealed"));
@@ -743,7 +898,7 @@ public final class Cabinet extends Facility {
         shielded.retainAll(present);
     }
     /** Every step is paid, but a room larger than the biggest plan needs more than one step per stage. */
-    private boolean evacuated() {
+    private boolean advancePrep() {
         int needed = 100 + (customRoom ? Math.max(0, volume - PLANNED_VOLUME) / 16 : 0);
         pace += 100;
         if (pace < needed) return false;
@@ -766,7 +921,7 @@ public final class Cabinet extends Facility {
             case 2 -> tr("cabinet.charge", fee(), liquid());
             case 3 -> orbitalLanes == -1 ? tr("cabinet.output", cycles, dispatches)
                     : tr(orbitalLanes == -2 ? "cabinet.sleep" : orbitalLanes == 0 ? "cabinet.orbit_offline" : "cabinet.orbit", orbitalLanes);
-            default -> tr(!primed ? "cabinet.help" : dilution() ? "cabinet.loop" : "cabinet.upgrade");
+            default -> enterable() && !assembled() ? tr("cabinet.next_part", nextPart().title()) : tr(!primed ? "cabinet.help" : dilution() ? "cabinet.loop" : "cabinet.upgrade");
         };
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registry) {
@@ -780,7 +935,10 @@ public final class Cabinet extends Facility {
 
     @Override protected void saveAdditional(ValueOutput out) {
         super.saveAdditional(out);
-        out.putBoolean("legacy_size", legacySize);
+        out.putInt("assembly", stage);
+        out.putBoolean("superconducting", superconducting);
+        out.putBoolean("legacy_size", legacySize());
+        out.putInt("margin", margin);
         out.putBoolean("custom_room", customRoom);
         out.putBoolean("room_dedicated", dedicated);
         out.putBoolean("room_venting", venting);
@@ -817,10 +975,14 @@ public final class Cabinet extends Facility {
         out.putInt("memory_racks", memoryRacks);
     }
     @Override protected void loadAdditional(ValueInput in) {
-        boolean legacy = in.getBooleanOr("legacy_size", in.getBooleanOr("attached", false));
-        if (legacy != legacySize) invalidatePlan();
-        legacySize = legacy;
+        int saved = in.getBooleanOr("legacy_size", in.getBooleanOr("attached", false)) ? LEGACY
+                : Math.clamp(in.getIntOr("margin", COMPACT), COMPACT, ROOMY);
+        if (saved != margin) invalidatePlan();
+        margin = saved;
         super.loadAdditional(in);
+        // Computers from before the hand assembly were delivered whole.
+        stage = Math.clamp(in.getIntOr("assembly", CabinetPart.COUNT), 0, CabinetPart.COUNT);
+        superconducting = in.getBooleanOr("superconducting", false);
         attached = in.getBooleanOr("attached", false);
         customRoom = in.getBooleanOr("custom_room", false);
         dedicated = in.getBooleanOr("room_dedicated", false);
